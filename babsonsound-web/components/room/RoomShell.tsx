@@ -1,0 +1,267 @@
+'use client'
+
+import './room.css'
+import { createContext, useContext, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import Link from 'next/link'
+import { usePathname } from 'next/navigation'
+import { useAuth } from '@/contexts/AuthContext'
+import { signOut } from '@/lib/auth'
+import { LINKS, INSTAGRAM_URL } from '@/lib/links'
+import { activeHref, linksFor, profileMenu } from '@/lib/siteNav'
+import { avatarHex } from '@/lib/profile'
+import { useLiveBundle } from '@/lib/liveStore'
+import { flipTheme } from '@/components/ThemeToggle'
+import { roomLayout, sideRecords, type RoomLayout, type RoomPage } from './geometry'
+import { click } from './sound'
+import PulledCard from './PulledCard'
+
+export interface RoomShow { id: string; slug: string; name: string; category?: string; artworkURL?: string; hostNames?: string[]; totalEpisodes?: number; description?: string }
+
+/** What is in your hands: a show's record, or a blank sleeve (how to host a show). x and y are where it is held, in room pixels. */
+export interface Pulled { key: string; show: RoomShow | null; bg: string; x: number; y: number }
+
+interface RoomCtx { L: RoomLayout; pop: Pulled | null; take: (p: Pulled) => void; drop: () => void }
+const Ctx = createContext<RoomCtx | null>(null)
+export function useRoom(): RoomCtx { const v = useContext(Ctx); if (!v) throw new Error('RoomShell missing'); return v }
+
+const WHITE = '#ece6d6'
+const BEAVER = '/beaver.png'
+
+/**
+ * The listening room: the walnut wall unit with its side shelves, plants, lamp and base cabinet, the header along the top and the
+ * footer plate on the cabinet. Pages put their own things on the centre shelves:
+ * `wall` goes behind everything on the shelves (on the back wall), `children` stands on the shelves, `front` goes in front of the shelf edges.
+ */
+export default function RoomShell({ page, shows, wall, children, front }: { page: RoomPage; shows: RoomShow[]; wall?: ReactNode; children?: ReactNode; front?: ReactNode }) {
+  const L = useMemo(() => roomLayout(page), [page])
+  const [pop, setPop] = useState<Pulled | null>(null)
+  const stage = useRef<HTMLDivElement>(null)
+
+  // Zoom the 1600 px room to the window (CSS does a first guess; this is exact and also covers browsers without the math functions).
+  useEffect(() => {
+    const el = stage.current
+    if (!el) return
+    const fit = () => { const w = el.clientWidth; if (w > 0) el.style.setProperty('--rz', String(Math.min(1.35, Math.max(0.72, w / L.W)))) }
+    fit()
+    const ro = new ResizeObserver(fit)
+    ro.observe(el)
+    return () => ro.disconnect()
+  }, [L.W])
+
+  // Escape puts the record back.
+  useEffect(() => {
+    if (!pop) return
+    const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') setPop(null) }
+    window.addEventListener('keydown', esc)
+    return () => window.removeEventListener('keydown', esc)
+  }, [pop])
+
+  const ctx = useMemo<RoomCtx>(() => ({
+    L, pop,
+    take: p => { click('switch'); setPop(cur => (cur && cur.key === p.key ? null : { ...p, x: Math.max(16, Math.min(L.W - 590, p.x)), y: Math.max(110, Math.min(L.H - 420, p.y)) })) },
+    drop: () => { click('switch'); setPop(null) },
+  }), [L, pop])
+
+  const names = shows.map(s => s.name).join('\n')
+  const recs = useMemo(() => sideRecords(L, names ? names.split('\n') : []), [L, names])
+  const S = L.shell
+
+  return (
+    <Ctx.Provider value={ctx}>
+      <div className="room-stage" ref={stage}>
+        <div className="room-zoom">
+          <div className={`room m${L.mapKey}`} style={{ width: L.W, height: L.H }}>
+
+            {/* the wall unit: bays in perspective (the green is the room's painted wall) */}
+            {L.bays.map((b, i) => (
+              <div key={i} className="bay" style={{ left: b.x, top: b.y, width: b.w, height: b.h }}>
+                <div className="face back" style={{ backgroundPosition: `${b.bx}px ${b.by}px` }} />
+                <div className="face ce" style={{ clipPath: b.ceil }} />
+                <div className="face fl" style={{ clipPath: b.floor, backgroundPosition: `0 0, ${b.bx}px 0` }} />
+                <div className="face sd" style={{ clipPath: b.left }} />
+                <div className="face sd" style={{ clipPath: b.right, transform: 'scaleX(-1)' }} />
+              </div>
+            ))}
+
+            {wall}
+            <div className="frame wh" style={{ left: S.frame.x, top: S.frame.y, width: 112, height: 142 }}>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <div className="mat"><img src={BEAVER} alt="The Babson Radio beaver" /></div>
+            </div>
+
+            {/* side shelves: records standing on end */}
+            {recs.map((g, gi) => (
+              <div key={gi} style={{ position: 'absolute', left: 0, top: 0, width: 0, height: 0 }}>
+                {g.map(r => {
+                  const show = r.show >= 0 ? shows[r.show] ?? null : null
+                  return (
+                    <button key={r.key} type="button" className={`rec${pop?.key === r.key ? ' gone' : ''}`}
+                            aria-label={`${show ? show.name : 'Blank record'}: take it off the shelf`}
+                            onClick={() => ctx.take({ key: r.key, show, bg: show ? r.bg : WHITE, x: r.pullX, y: r.pullY })}
+                            style={{ left: r.x, top: r.y, width: r.w, height: r.h, background: r.bg, color: r.ink, transformOrigin: r.origin, transform: r.tf }}>
+                      <em>{r.text}</em>
+                    </button>
+                  )
+                })}
+              </div>
+            ))}
+            <div className="pot" style={{ left: S.pot3.x, top: S.pot3.y, width: 112, height: 86, borderRadius: '4px 4px 36% 36% / 4px 4px 26% 26%' }}><span className="rim" /></div>
+            <div className="pot" style={{ left: S.pot4.x, top: S.pot4.y, width: 96, height: 74, borderRadius: '4px 4px 36% 36% / 4px 4px 26% 26%' }}><span className="rim" /></div>
+            <Lamp x={S.lamp.x} y={S.lamp.y} />
+
+            {children}
+
+            {/* shelf fronts */}
+            {L.planks.map((p, i) => <div key={i} className="plank" style={{ left: p.x, top: p.y, width: p.w, height: 26, backgroundPosition: `0 0, ${p.px}px 0` }} />)}
+            {L.uprights.map((u, i) => <div key={i} className="upright" style={{ left: u.x, top: 92, width: 24, height: u.h, backgroundPosition: `0 0, ${u.px}px 0` }} />)}
+            <span className="label-plate alu" style={{ zIndex: 21, left: S.label.x, top: S.label.y }}>{L.isLib ? 'All shows' : 'Featured shows'}</span>
+
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img className="plant" src="/room/pothos-floor.webp" alt="" style={{ left: S.pothos2.x, top: S.pothos2.y, width: 230 }} />
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img className="plant" src="/room/pothos-small.webp" alt="" style={{ left: S.pothos3.x, top: S.pothos3.y, width: 200 }} />
+            {front}
+
+            {/* base cabinet, the footer plate, the floor */}
+            <div className="base wh" style={{ left: 0, right: 0, top: S.baseY, height: 190, backgroundPosition: '-100px -300px' }}>
+              {[0, 1, 2, 3].map(i => <div key={i} className="door wv" style={{ backgroundPosition: `${-i * 260}px 0` }}><span className="pull" style={{ [i % 2 ? 'left' : 'right']: 12 }} /></div>)}
+            </div>
+            <span className="piclight alu" style={{ left: L.W / 2 - 320, top: S.picY, width: 640 }} />
+            <FooterPlate y={S.plateY} x={L.W / 2} />
+            <div className="kick" style={{ left: 0, right: 0, top: S.kickY }} />
+            <div className="floorb" style={{ height: 60 }} />
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img className="plant" src="/room/snake-stand.webp" alt="" style={{ left: S.snake.x, top: S.snake.y, width: 236 }} />
+
+            {/* light: the day map multiplies the window light in; the evening map is the lamps (the strip, the lamp, the picture lights, the screens) */}
+            <div className="lmap lm-day" style={{ top: 0 }}>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={`/room/lm/${L.mapKey}/day.png`} alt="" />
+            </div>
+            <div className="lmap lm-night" style={{ top: 0 }}>
+              <div className="amb" />
+              <div className="lt l-strip" style={{ background: 'var(--lc)' }} />
+              <div className="lt l-lamp" style={{ background: 'var(--lc)' }} />
+              <div className="lt l-pic" style={{ background: 'var(--lc)' }} />
+              <div className="lt l-disp" style={{ background: '#3ee695' }} />
+            </div>
+            <div className="night-only">
+              {L.leds.map((l, i) => <span key={i} className="emis strip-led" style={{ left: l.x, top: l.y, width: l.w }} />)}
+            </div>
+
+            <RoomHeader />
+
+            {/* a record taken off the shelf: click anywhere else to put it back */}
+            {pop && <button type="button" className="catch" aria-label="Put the record back" onClick={ctx.drop} />}
+            {pop && <PulledCard pop={pop} />}
+          </div>
+        </div>
+      </div>
+    </Ctx.Provider>
+  )
+}
+
+/** The desk lamp on the left shelf is the light switch: on is the room in the evening (the site's dark look). */
+function Lamp({ x, y }: { x: number; y: number }) {
+  const [dark, setDark] = useState(false)
+  useEffect(() => {
+    const read = () => {
+      const a = document.documentElement.getAttribute('data-theme')
+      setDark(a === 'dark' || (a !== 'light' && window.matchMedia('(prefers-color-scheme: dark)').matches))
+    }
+    queueMicrotask(read)
+    window.addEventListener('br:theme', read)
+    return () => window.removeEventListener('br:theme', read)
+  }, [])
+  const label = dark ? 'Turn the lights up' : 'Dim the lights'
+  return (
+    <button type="button" className="lamp2" aria-label={label} title={label} style={{ left: x, top: y }}
+            onClick={() => { click('switch'); flipTheme() }}>
+      <span className="shade" /><span className="bulb" /><span className="stem" /><span className="foot" />
+    </button>
+  )
+}
+
+function FooterPlate({ x, y }: { x: number; y: number }) {
+  return (
+    <footer className="baseplate alu" style={{ left: x, top: y }}>
+      <span className="screw" style={{ left: 6, top: 6 }} /><span className="screw" style={{ right: 6, top: 6, '--sr': '70deg' } as CSSProperties} />
+      <span className="screw" style={{ left: 6, bottom: 6, '--sr': '110deg' } as CSSProperties} /><span className="screw" style={{ right: 6, bottom: 6 }} />
+      <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'baseline', gap: 12 }}>
+        <b style={{ fontSize: 20 }}>Babson Radio</b>
+        <span style={{ fontSize: 14 }}>The first all-internet radio station in the United States · Made by students at Babson College since 1998</span>
+      </div>
+      <nav aria-label="Footer">
+        <Link href="/about">About us</Link>
+        <a href={LINKS.events} target="_blank" rel="noopener noreferrer">Events</a>
+        <a href={LINKS.join} target="_blank" rel="noopener noreferrer">Join Babson Sound</a>
+        <Link href="/privacy">Privacy</Link>
+        <Link href="/terms">Terms</Link>
+        <Link href="/support">Support</Link>
+        {INSTAGRAM_URL && <a href={INSTAGRAM_URL} target="_blank" rel="noopener noreferrer">Instagram</a>}
+      </nav>
+      <div style={{ marginTop: 6, fontSize: 13, fontWeight: 700 }}><a href="https://ryanedwardmediagroup.com" target="_blank" rel="noopener noreferrer">Designed by Ryan Edward Media Group</a></div>
+    </footer>
+  )
+}
+
+/** The top of the wall unit: the name plate, the page labels in their holders, Host a show, Join Babson Sound and your profile. */
+function RoomHeader() {
+  const { user, userDoc, isAdmin, isDirector, isArts, isBabson, isGuest } = useAuth()
+  const pathname = usePathname()
+  const [open, setOpen] = useState(false)
+  const live = useLiveBundle({ shared: false, sections: user && isBabson ? ['host'] : [] })
+  const hosting = !!user && isBabson && !isGuest && !!live.me?.host?.hosting
+  const links = linksFor({ isGuest, hosting, arts: isArts }).map(l => (l.href === '/' ? { ...l, label: 'Home' } : l))
+  const menu = profileMenu({ isStudent: isBabson, isGuest, staff: isAdmin || isDirector })
+  const initials = (() => {
+    const first = (userDoc?.firstName ?? userDoc?.displayName ?? user?.displayName ?? user?.email ?? 'U').trim()
+    const last = (userDoc?.lastName ?? '').trim()
+    return ((first[0] ?? 'U') + (last[0] ?? '')).toUpperCase()
+  })()
+  const color = avatarHex(typeof userDoc?.avatarColor === 'string' ? userDoc.avatarColor : undefined)
+  useEffect(() => {
+    if (!open) return
+    const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpen(false) }
+    window.addEventListener('keydown', esc)
+    return () => window.removeEventListener('keydown', esc)
+  }, [open])
+  return (
+    <header className="cornice" style={{ left: 0, right: 0 }}>
+      <Link href="/" className="plaque alu" aria-label="Babson Radio, home">
+        <span className="screw" style={{ left: 5, top: 5 }} /><span className="screw" style={{ left: 5, bottom: 5, '--sr': '100deg' } as CSSProperties} />
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={BEAVER} alt="" />Babson Radio
+      </Link>
+      <nav aria-label="Pages" style={{ display: 'flex', gap: 12, marginLeft: 14 }}>
+        {links.map(l => {
+          const on = activeHref(pathname, l.href)
+          return <Link key={l.href} href={l.href} className={`holder alu${on ? ' on' : ''}`} aria-current={on ? 'page' : undefined}><span>{l.label}</span></Link>
+        })}
+      </nav>
+      <div style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: 14, position: 'relative' }}>
+        {isBabson && !isGuest && <Link href="/slots" className="holder alu"><span>Host a show</span></Link>}
+        <a href={LINKS.join} target="_blank" rel="noopener noreferrer" className="holder alu"><span>Join Babson Sound</span></a>
+        {user ? (
+          <>
+            <button type="button" className="avatar" style={{ '--c': color } as CSSProperties} aria-label="Profile menu" aria-expanded={open}
+                    onClick={() => { click('switch'); setOpen(o => !o) }}>{initials}</button>
+            {open && (
+              <>
+                <button type="button" aria-label="Close the menu" onClick={() => setOpen(false)} style={{ position: 'fixed', inset: 0, background: 'transparent', border: 0, cursor: 'default', zIndex: 39 }} />
+                <div className="pmenu" role="menu">
+                  {menu.map(m => <Link key={m.href} href={m.href} role="menuitem" onClick={() => setOpen(false)}>{m.label}</Link>)}
+                  {isGuest && <Link href="/delete-account" role="menuitem" onClick={() => setOpen(false)}>Delete account</Link>}
+                  <hr />
+                  <button type="button" role="menuitem" onClick={() => { setOpen(false); void signOut() }}>Sign out</button>
+                </div>
+              </>
+            )}
+          </>
+        ) : (
+          <Link href="/auth" className="holder alu signin"><span>Sign in</span></Link>
+        )}
+      </div>
+    </header>
+  )
+}

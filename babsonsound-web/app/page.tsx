@@ -8,20 +8,27 @@ import LiveShell from '@/components/LiveShell'
 import AutoUpcoming from '@/components/AutoUpcoming'
 import ArtTheme from '@/components/ArtTheme'
 import { HideForGuests } from '@/components/GuestFence'
-import { getRecentEpisodes, getTodaySchedule } from '@/lib/firestore'
+import { getRecentEpisodes, getShows, getTodaySchedule } from '@/lib/firestore'
+import RoomHome from '@/components/room/RoomHome'
+import { roomShows } from '@/components/room/roomShows'
+import { NarrowOnly } from '@/lib/useRoomWide'
 
 export const revalidate = 60 // re-fetch data every 60 seconds
 
 export default async function HomePage() {
-  const [episodes, schedule] = await Promise.all([
+  const [episodes, schedule, shows] = await Promise.all([
     getRecentEpisodes(8),
     getTodaySchedule(),
+    getShows(),
   ])
 
+  // Wide windows get the listening room; phones and small windows get the page below (CSS shows one, components/room/room.css).
   return (
-    <ArtTheme className="max-w-[1340px] mx-auto px-4 lg:px-10 py-10 space-y-10 hw-stage">
+    <>
+    <RoomHome shows={roomShows(shows)} />
+    <ArtTheme className="max-w-[1340px] mx-auto px-4 lg:px-10 py-10 space-y-10 hw-stage room-fallback">
 
-      <LiveShell>
+      <NarrowOnly><LiveShell>
         {/* Cover and amp */}
         <LivePlayer pane />
 
@@ -60,7 +67,7 @@ export default async function HomePage() {
           </section>
           <VoteCard />
         </div>
-      </LiveShell>
+      </LiveShell></NarrowOnly>
 
       {/* Library picks (Students only: guests get the Live page and nothing else) */}
       <HideForGuests><section className="hw-panel hw-big">
@@ -83,5 +90,6 @@ export default async function HomePage() {
         )}
       </section></HideForGuests>
     </ArtTheme>
+    </>
   )
 }

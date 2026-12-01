@@ -1,0 +1,132 @@
+// The listening room's layout: a walnut wall unit seen from a camera 7 m back, eye height 400 px down the page.
+// Everything is in room pixels (1 px is about 1 mm) on a 1600 px wide room; the stage zooms it to the window.
+// The lighting maps in public/room/lm were baked from this same layout, so the numbers here must not drift from them.
+// No React, so it can be tested.
+
+export type RoomPage = 'home' | 'schedule' | 'library' | 'members' | 'about'
+export const ROOM_W = 1600
+
+export interface Bay { x: number; y: number; w: number; h: number; bx: number; by: number; ceil: string; floor: string; left: string; right: string }
+export interface Plank { x: number; y: number; w: number; px: number }
+export interface Upright { x: number; h: number; px: number }
+export interface Pt { x: number; y: number }
+
+const D = 330, DC = 7000, EY = 400
+const sOf = (z: number) => DC / (DC + D - z)
+
+export function roomLayout(page: RoomPage) {
+  const W = ROOM_W
+  const isHome = page === 'home', isLib = page === 'library', niche = !isHome && !isLib
+  const ex = W / 2, ey = EY, k = D / (DC + D)
+  const baseY = (fy: number, z: number) => ey + (fy - ey) * sOf(z)
+  const pX = (x: number, z: number) => ex + (x - ex) * sOf(z)
+
+  const cx0 = 258, cw = W - 516
+  const lx = 24, rxs = W - 234, sw = 210
+  const libRows: [number, number][] = [0, 1, 2, 3, 4, 5].map(i => [92 + i * 376, 350])
+  const rowsC: [number, number][] = isLib ? libRows : niche ? [[92, 1272], [1390, 350]] : [[92, 540], [658, 330], [1014, 350], [1390, 350]]
+  const rowsS: [number, number][] = isLib ? libRows : [[92, 250], [368, 264], [658, 330], [1014, 350], [1390, 350]]
+  const last = rowsC[rowsC.length - 1], baseTop = last[0] + last[1] + 26, H = baseTop + 190 + 14 + 60
+
+  const bays: Bay[] = [], planks: Plank[] = []
+  const poly = (a: number[][]) => 'polygon(' + a.map(p => p[0].toFixed(1) + 'px ' + p[1].toFixed(1) + 'px').join(',') + ')'
+  const mkBay = (x: number, y: number, w: number, h: number) => {
+    const c = Math.max(0, (ey - y) * k), d = Math.max(0, (y + h - ey) * k), wl = Math.max(0, (ex - x) * k), wr = Math.max(0, (x + w - ex) * k)
+    bays.push({ x, y, w, h, bx: -x * 0.7, by: -y * 0.5,
+      ceil: poly([[0, 0], [w, 0], [w - wr, c], [wl, c]]), floor: poly([[wl, h - d], [w - wr, h - d], [w, h], [0, h]]),
+      left: poly([[0, 0], [wl, c], [wl, h - d], [0, h]]), right: poly([[0, 0], [wr, c], [wr, h - d], [0, h]]) })
+    planks.push({ x, y: y + h, w, px: -((x * 7 + y * 3) % 1100) })
+  }
+  rowsC.forEach(r => mkBay(cx0, r[0], cw, r[1]))
+  rowsS.forEach(r => mkBay(lx, r[0], sw, r[1]))
+  rowsS.forEach(r => mkBay(rxs, r[0], sw, r[1]))
+  const uprights: Upright[] = [0, 234, W - 258, W - 24].map((x, i) => ({ x, h: baseTop - 92, px: -i * 310 }))
+
+  const fy = (i: number) => rowsC[i][0] + rowsC[i][1]
+  const sideFy = (i: number) => rowsS[i][0] + rowsS[i][1]
+  const frame: Pt = { x: pX(lx + 14, 8), y: baseY(sideFy(1), 8) - 142 }
+  const lamp: Pt = { x: pX(lx + 110, 170), y: baseY(sideFy(1), 170) - 156 }
+  const pot3: Pt = { x: pX(lx + 50, 290), y: baseY(sideFy(3), 290) - 86 }
+  const pot4: Pt = { x: pX(rxs + 62, 290), y: baseY(sideFy(1), 290) - 74 }
+  const shell = {
+    frame, lamp, pot3, pot4,
+    pothos2: { x: pot3.x + 56 - 115, y: pot3.y - 60 },
+    pothos3: { x: pot4.x + 48 - 100, y: pot4.y - 44 },
+    snake: { x: W - 250, y: H - 6 - 845 },
+    label: { x: cx0 + cw / 2, y: (isHome ? fy(1) : fy(0)) + 2 },
+    baseY: baseTop, picY: baseTop + 20, plateY: baseTop + 44, kickY: baseTop + 190,
+  }
+  // the LED strips under the shelves above eye height
+  const leds = bays.filter(b => b.y < ey).map(b => ({ x: b.x + 10, y: b.y + 1, w: b.w - 20 }))
+  const mapKey = isHome ? '1600' : page
+  return { W, H, page, isHome, isLib, niche, ex, ey, cx0, cw, lx, rxs, sw, rowsC, rowsS, bays, planks, uprights, fy, sideFy, baseY, pX, shell, leds, mapKey }
+}
+export type RoomLayout = ReturnType<typeof roomLayout>
+
+/** Home: where the record player, receiver, poster, clipboard and calendar stand. */
+export function homeSpots(L: RoomLayout) {
+  const { cx0, cw, rowsC, fy, pX, baseY } = L
+  const sleeveS = 314
+  const rx = cx0 + 196, rb = baseY(fy(0), 250)
+  const rcv = { x: pX(rx - 10, 250), y: rb - 118 }
+  const ttH = 70 + 63
+  const pot1 = { x: pX(cx0 + 70, 300), y: baseY(fy(1), 300) - 96 }
+  return {
+    sleeve: { x: pX(cx0 + 16, 12), y: baseY(fy(0), 12) - sleeveS, s: sleeveS },
+    rcv, tt: { x: rcv.x + 70, y: rb - 118 - ttH, h: ttH },
+    poster: { x: pX(cx0 + cw - 16 - 296, 2), y: rowsC[0][0] + 74 },
+    clip: { x: pX(cx0 + cw - 40 - 270, 4), y: rowsC[1][0] + 16 },
+    cal: { x: pX(cx0 + cw / 2 - 185, 3), y: rowsC[1][0] + 28 },
+    pot1, pothos: { x: pot1.x + 62 - 145, y: pot1.y - 64 },
+    spec: { x: rcv.x + 85, y: rcv.y - 4 },
+  }
+}
+
+/** Sleeves standing on the centre shelves, three to a shelf, each leaning a little differently. */
+export function sleeveSpots(L: RoomLayout, n: number, firstRow: number) {
+  const g3 = (L.cw - 3 * 314) / 4
+  const jit = [[8, 6, -0.8], [-6, 4, 0.9], [4, 7, -0.4], [-4, 5, 0.6], [10, 4, -1.1], [-8, 6, 0.5]]
+  return Array.from({ length: n }, (_, i) => {
+    const j = jit[i % 6], row = firstRow + Math.floor(i / 3)
+    const x = L.pX(L.cx0 + g3 + (i % 3) * (314 + g3) + j[0], 12), y = L.baseY(L.fy(row), 12) - 314
+    return { x, y, lean: j[1], rot: j[2], row }
+  })
+}
+
+export interface Rec { key: string; x: number; y: number; w: number; h: number; bg: string; ink: string; text: string; origin: string; tf: string; show: number; pullX: number; pullY: number }
+
+/** Records leaning against one side wall of a side shelf. `show` is which show a sleeve is (-1 for a blank one waiting for a show). */
+export function sideRecords(L: RoomLayout, showNames: string[]): Rec[][] {
+  const { lx, rxs, sw, rowsS, baseY, pX, ex } = L
+  const sleeves: [string, string, boolean][] = [['#c9a77a', '#3b2a14', false], ['#1b1a17', '#d9cfb3', false], ['#ece6d6', '#3b3731', false], ['#1d6b4a', '#f3efe2', true], ['#2e5c96', '#f3efe2', false],
+    ['#ece6d6', '#3b3731', false], ['#7a3e8c', '#f3efe2', false], ['#c46a2b', '#1b1914', false], ['#1b1a17', '#d9cfb3', false], ['#1d6b4a', '#f3efe2', true], ['#aa3030', '#f3efe2', false], ['#b89a6c', '#2b1f10', false]]
+  let showTurn = 0
+  const fill = (oid: string, bx: number, row: [number, number], singles: boolean, dir: 'L' | 'R', seed: number, n: number): Rec[] => {
+    let r = seed * 7919 + 17
+    const rnd = () => { r = (r * 16807) % 2147483647; return r / 2147483647 }
+    const by = baseY(row[0] + row[1], 300), deg = 8 + Math.floor(rnd() * 8), th = deg * Math.PI / 180, out: Rec[] = []
+    // they lean on each other with the first one's top against the side wall, so none pass through the wood
+    const first = singles ? 180 : 314
+    let x = dir === 'L' ? bx + 3 + first * Math.sin(th) : bx + sw - 3 - first * Math.sin(th)
+    for (let i = 0; i < n; i++) {
+      const w = singles ? 4 + Math.floor(rnd() * 3) : 5 + Math.floor(rnd() * 5)
+      const sv = sleeves[Math.floor(rnd() * sleeves.length)], h = (singles ? 180 : 314) - Math.floor(rnd() * 3)
+      const show = sv[2] && showNames.length ? showTurn++ % showNames.length : -1
+      const left = dir === 'L' ? x : x - w
+      out.push({ key: oid + '-' + i, x: pX(left, 300), y: by - h, w, h, bg: sv[0], ink: sv[1], text: show >= 0 && w >= 8 ? showNames[show] : '',
+        origin: dir === 'L' ? '0 100%' : '100% 100%', tf: 'rotate(' + (dir === 'L' ? -deg : deg) + 'deg)', show,
+        pullX: bx < ex ? bx + sw + 10 : bx - 580, pullY: row[0] - 10 })
+      x += (dir === 'L' ? 1 : -1) * w / Math.cos(th)
+    }
+    return out
+  }
+  if (L.isLib) return [fill('sl0', lx, rowsS[0], false, 'L', 1, 6), fill('sl2', lx, rowsS[2], false, 'R', 2, 5), fill('sl5', lx, rowsS[5], false, 'L', 3, 6),
+    fill('sr0', rxs, rowsS[0], false, 'R', 5, 6), fill('sr2', rxs, rowsS[2], false, 'L', 6, 6), fill('sr3', rxs, rowsS[3], false, 'R', 7, 5), fill('sr4', rxs, rowsS[4], false, 'L', 8, 6)]
+  return [fill('sl0', lx, rowsS[0], true, 'L', 1, 6), fill('sl2', lx, rowsS[2], false, 'R', 2, 5),
+    fill('sr0', rxs, rowsS[0], true, 'R', 5, 6), fill('sr2', rxs, rowsS[2], false, 'L', 6, 6), fill('sr3', rxs, rowsS[3], false, 'R', 7, 5)]
+}
+
+/** Category colors (the same as the app's). */
+export const CATEGORY_COLORS: Record<string, string> = { Music: '#1d7850', Interview: '#2e5c96', Podcast: '#7a3e8c', Talk: '#c46a2b', News: '#aa3030' }
+export const catColor = (c: string | undefined) => CATEGORY_COLORS[Object.keys(CATEGORY_COLORS).find(k => k.toLowerCase() === (c ?? '').toLowerCase()) ?? ''] ?? '#46463f'
+export const PLACEHOLDER_BGS = ['linear-gradient(150deg,#46463f,#1b1b18)', 'linear-gradient(150deg,#8a4c9c,#4d2259)', 'linear-gradient(150deg,#d07a38,#8e4417)', 'linear-gradient(150deg,#3b6f9e,#1f3e5e)', 'linear-gradient(150deg,#1d7850,#0f2a1d)']

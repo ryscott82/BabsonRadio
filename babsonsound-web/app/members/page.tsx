@@ -9,6 +9,8 @@ import AccessStatus from '@/components/members/AccessStatus'
 import ResourcesCard from '@/components/members/ResourcesCard'
 import ClubEvents from '@/components/members/ClubEvents'
 import InfoCard from '@/components/members/InfoCard'
+import RoomMembers from '@/components/room/RoomMembers'
+import { useRoomWide } from '@/lib/useRoomWide'
 import { badgeRows, bannedNotice, fmtWhen, nextUp, sectionsFor, signInPrompt, viewerOf, type SectionId, type Standing } from '@/lib/membersPage'
 
 interface MeTraining { studioExpiresAt?: number | null; radioExpiresAt?: number | null; studioExpired?: boolean; radioExpired?: boolean }
@@ -34,15 +36,18 @@ export default function MembersPage() {
   const [shows, setShows] = useState<MineShow[]>([])
   const [studioMine, setStudioMine] = useState<StudioMine | null>(null)
   const student = viewer === 'student'
+  // Wide windows show the studio panel in the listening room instead (components/room/RoomMembers.tsx), which loads its own data.
+  const wide = useRoomWide()
 
   useEffect(() => {
-    if (!student) return
+    if (!student || wide) return
     apiGet<Standing>('/api/me/standing').then(setStanding).catch(() => {})
     apiGet<{ training?: MeTraining }>('/api/me').then(m => setTraining(m.training ?? null)).catch(() => {})
     apiGet<{ requests: MineShow[] }>('/api/slots/mine').then(r => setShows(r.requests)).catch(() => {})
-  }, [student])
+  }, [student, wide])
 
   const onMine = useCallback((m: StudioMine) => setStudioMine(m), [])
+  if (wide) return <RoomMembers />
   if (loading) return null
 
   const badges = badgeRows(training, { studio: studioTrained, radio: radioTrained })
@@ -55,7 +60,7 @@ export default function MembersPage() {
   const dueTraining = items.find(i => i.kind === 'training')
 
   return (
-    <div className="max-w-6xl w-full mx-auto px-4 py-6 space-y-6">
+    <div className="max-w-6xl w-full mx-auto px-4 py-6 space-y-6 room-fallback">
       <h1 className="font-display text-br-dk-text text-3xl">Members</h1>
 
       {prompt && (

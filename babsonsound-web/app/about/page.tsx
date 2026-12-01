@@ -5,6 +5,9 @@ import { INSTAGRAM_URL } from '@/lib/links'
 import Rich from '@/components/Rich'
 import { loadSiteText } from '@/lib/server/siteText'
 import { lines, txt } from '@/lib/siteText'
+import RoomAbout from '@/components/room/RoomAbout'
+import { roomShows } from '@/components/room/roomShows'
+import { getShows } from '@/lib/firestore'
 
 export const metadata: Metadata = {
   title: 'About us | Babson Radio',
@@ -27,10 +30,17 @@ function Section({ title, items }: { title: string; items: string[] }) {
 }
 
 export default async function AboutPage() {
-  const t = await loadSiteText()
+  const [t, shows] = await Promise.all([loadSiteText(), getShows()])
   const a = 'text-br-gold underline underline-offset-4'
+  const room = {
+    title: txt(t, 'about.title'), subtitle: txt(t, 'about.subtitle'), contactTitle: txt(t, 'about.contact.title'),
+    sections: (['what', 'listen', 'host', 'sound'] as const).map(k => ({ title: txt(t, `about.${k}.title`), items: lines(t, `about.${k}.items`) })),
+  }
+  // Wide windows get the listening room; phones and small windows get the page below (components/room/room.css).
   return (
-    <div className="max-w-2xl mx-auto px-4 py-10 space-y-10">
+    <>
+    <RoomAbout shows={roomShows(shows)} text={room} />
+    <div className="max-w-2xl mx-auto px-4 py-10 space-y-10 room-fallback">
       <div>
         <h1 className="font-display text-br-dk-text text-5xl sm:text-6xl">{txt(t, 'about.title')}</h1>
         <p className="text-xl text-br-dk-sub mt-3">{txt(t, 'about.subtitle')}</p>
@@ -50,5 +60,6 @@ export default async function AboutPage() {
         </ul>
       </section>
     </div>
+    </>
   )
 }

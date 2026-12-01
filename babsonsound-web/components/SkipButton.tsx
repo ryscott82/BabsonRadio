@@ -8,8 +8,8 @@ import type { NowPlaying } from '@/lib/nowplaying'
 import { skipView, type SkipView as Skip } from '@/lib/liveBundle'
 import { noteMine, useLiveBundle, useOverlay } from '@/lib/liveStore'
 
-/** Next-track button beside play/pause. Only shows when the station is playing its own music; shows "X/Y requested". */
-export default function SkipButton({ np }: { np: NowPlaying | null }) {
+/** Asking to skip the station's own music: what the button shows and what pressing it does. The room's receiver uses it too. */
+export function useSkip(np: NowPlaying | null) {
   const { user, isGuest } = useAuth()
   const autoPlay = !!np?.title && !np.isLive && !np.isShow
   // The tally comes with the rest of the live page (lib/liveStore.ts); which skip is yours is in your own half, refreshed after you act.
@@ -31,9 +31,17 @@ export default function SkipButton({ np }: { np: NowPlaying | null }) {
     finally { pending.current = false }
   }
 
+  // Guests and signed-out visitors press it to sign in.
+  const signIn = () => { (isGuest ? signOut() : Promise.resolve()).finally(() => openSignIn(!isGuest)) }
+  const mode: 'signin' | 'off' | 'on' = !user || isGuest ? 'signin' : !skip?.eligible ? 'off' : 'on'
+  return { mode, skip, ask, err, signIn, isGuest }
+}
+
+/** Next-track button beside play/pause. Only shows when the station is playing its own music; shows "X/Y requested". */
+export default function SkipButton({ np }: { np: NowPlaying | null }) {
+  const { mode, skip, ask, err, signIn: go, isGuest } = useSkip(np)
   // Guests and signed-out visitors see the button too; pressing it takes them to sign in.
-  if (!user || isGuest) {
-    const go = () => { (isGuest ? signOut() : Promise.resolve()).finally(() => openSignIn(!isGuest)) }
+  if (mode === 'signin') {
     return (
       <div className="flex flex-col items-center gap-2">
         <button type="button" onClick={go} aria-label={isGuest ? 'Sign in to ask to skip this song' : 'Sign up to ask to skip this song'}
@@ -45,7 +53,7 @@ export default function SkipButton({ np }: { np: NowPlaying | null }) {
     )
   }
   // Signed-in members always see the button; it is greyed out when skipping is not available (live shows).
-  if (!skip?.eligible) return (
+  if (mode === 'off' || !skip) return (
     <div className="flex flex-col items-center gap-2">
       <button type="button" disabled aria-label="Skipping is not available right now"
               className="hw-knob-sm hw-skip w-[58px] h-[58px] rounded-full flex items-center justify-center text-[#1a1710] opacity-50 cursor-not-allowed">

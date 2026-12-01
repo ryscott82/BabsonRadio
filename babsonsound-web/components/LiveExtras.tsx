@@ -174,6 +174,8 @@ export function LiveExtrasProvider({ np, children }: { np: NowPlaying | null; ch
   return <Ctx.Provider value={v}>{children}</Ctx.Provider>
 }
 function useX(): Extras { const v = useContext(Ctx); if (!v) throw new Error('LiveExtrasProvider missing'); return v }
+/** The live page's reactions, set list and ratings (inside LiveShell). The room's poster uses it for its tear-off reaction tabs. */
+export const useLiveExtras = useX
 
 /** The row of reaction keys (steel keys; tap one and a handful rain down on every screen). */
 export function ReactionKeys({ className = '' }: { className?: string }) {

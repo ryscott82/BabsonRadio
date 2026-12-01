@@ -4,23 +4,32 @@ import { useEffect, useState } from 'react'
 
 type Theme = 'light' | 'dark'
 
-function current(): Theme {
+export function currentTheme(): Theme {
   const attr = document.documentElement.getAttribute('data-theme')
   if (attr === 'light' || attr === 'dark') return attr
   return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
 }
 
+/** Switch light and dark (the room's lamp uses it too: dark is the room in the evening). Tells other toggles on the page. */
+export function flipTheme(): Theme {
+  const next: Theme = currentTheme() === 'dark' ? 'light' : 'dark'
+  document.documentElement.setAttribute('data-theme', next)
+  document.querySelectorAll('meta[name="theme-color"]').forEach(m => { m.removeAttribute('media'); m.setAttribute('content', next === 'dark' ? '#0a0a09' : '#FBF8F0') })
+  try { localStorage.setItem('br-theme', next) } catch {}
+  window.dispatchEvent(new Event('br:theme'))
+  return next
+}
+
 export default function ThemeToggle() {
   const [theme, setTheme] = useState<Theme | null>(null)
-  useEffect(() => { queueMicrotask(() => setTheme(current())) }, [])
+  useEffect(() => {
+    queueMicrotask(() => setTheme(currentTheme()))
+    const on = () => setTheme(currentTheme())
+    window.addEventListener('br:theme', on)
+    return () => window.removeEventListener('br:theme', on)
+  }, [])
 
-  function flip() {
-    const next: Theme = current() === 'dark' ? 'light' : 'dark'
-    document.documentElement.setAttribute('data-theme', next)
-    document.querySelectorAll('meta[name="theme-color"]').forEach(m => { m.removeAttribute('media'); m.setAttribute('content', next === 'dark' ? '#0a0a09' : '#FBF8F0') })
-    try { localStorage.setItem('br-theme', next) } catch {}
-    setTheme(next)
-  }
+  function flip() { setTheme(flipTheme()) }
 
   const dark = theme === 'dark'
   return (

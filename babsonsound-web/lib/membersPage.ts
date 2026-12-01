@@ -94,9 +94,13 @@ export const INFO = {
     'Clean the studio when you leave: desk clear, mics off, chairs pushed in.',
     'Walk-ins are welcome whenever the studio is free. A booking just reserves it.',
     'Missed shows and bookings count as strikes: the first sends an email, the second pauses the studio for a week, the third bans you for the semester. Only an admin can excuse a strike.',
+    'Everyone in the studio must be trained.',
+    'No food or drink in the studio except water.',
+    'Report all equipment damage right away.',
+    'Studio bookings can be cancelled up to 12 hours ahead without a strike.',
   ],
   cleanHours: 'Clean hours are 6 AM to 8 PM Eastern: no explicit music or language on air. Not sure about a word? Check the Explicit phrase reference under Resources.',
-  quietHours: 'Quiet hours: Monday to Friday 9 AM to 4 PM and 10 PM to 7 AM. No loud DJ sets, keep the volume as low as possible. Nothing is blocked.',
+  quietHours: 'Quiet hours: Monday to Friday 9 AM to 4 PM, and every night 10 PM to 8 AM. No loud DJ sets, keep the volume as low as possible. Nothing is blocked.',
   contactNote: 'Questions? Write to the E-board. Anyone can reach us from the Support page.',
 }
 

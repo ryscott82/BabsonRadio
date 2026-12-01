@@ -44,5 +44,5 @@ test('Resources on the Members page: the reference first, then every guide, and 
     assert.match(md, /^# /, g.slug)
     assert.match(g.slug, /^[a-z0-9-]+$/)
   }
-  assert.match(src('app/members/page.tsx'), /<Quadrant id="resources" title="Resources"><ResourcesCard/)
+  assert.match(src('components/room/RoomDesk.tsx'), /TOOLS\.map[\s\S]*GUIDES\.map/)
 })

@@ -2,6 +2,8 @@
 export const SITE_URL = 'https://babsonradio.com'
 export const CALENDAR_URL = `${SITE_URL}/api/calendar.ics`
 export const AUTODJ_CALENDAR_URL = `${SITE_URL}/api/calendar-music.ics`
+/** Babson Sound events only (ours and Belong's), no radio shows. */
+export const EVENTS_CALENDAR_URL = `${SITE_URL}/api/events.ics`
 
 export const LINKS = {
   about: 'https://belong.babson.edu/BCR',

@@ -35,18 +35,6 @@ const BEAVER = '/beaver.png'
 export default function RoomShell({ page, shows, wall, children, front }: { page: RoomPage; shows: RoomShow[]; wall?: ReactNode; children?: ReactNode; front?: ReactNode }) {
   const L = useMemo(() => roomLayout(page), [page])
   const [pop, setPop] = useState<Pulled | null>(null)
-  const stage = useRef<HTMLDivElement>(null)
-
-  // Zoom the 1600 px room to the window (CSS does a first guess; this is exact and also covers browsers without the math functions).
-  useEffect(() => {
-    const el = stage.current
-    if (!el) return
-    const fit = () => { const w = el.clientWidth; if (w > 0) el.style.setProperty('--rz', String(Math.min(1.35, Math.max(0.72, w / L.W)))) }
-    fit()
-    const ro = new ResizeObserver(fit)
-    ro.observe(el)
-    return () => ro.disconnect()
-  }, [L.W])
 
   // Escape puts the record back.
   useEffect(() => {
@@ -68,8 +56,7 @@ export default function RoomShell({ page, shows, wall, children, front }: { page
 
   return (
     <Ctx.Provider value={ctx}>
-      <div className="room-stage" ref={stage}>
-        <div className="room-zoom">
+      <Stage>
           <div className={`room m${L.mapKey}`} style={{ width: L.W, height: L.H }}>
 
             {/* the wall unit: bays in perspective (the green is the room's painted wall) */}
@@ -98,7 +85,7 @@ export default function RoomShell({ page, shows, wall, children, front }: { page
                     <button key={r.key} type="button" className={`rec${pop?.key === r.key ? ' gone' : ''}`}
                             aria-label={`${show ? show.name : 'Blank record'}: take it off the shelf`}
                             onClick={() => ctx.take({ key: r.key, show, bg: show ? r.bg : WHITE, x: r.pullX, y: r.pullY })}
-                            style={{ left: r.x, top: r.y, width: r.w, height: r.h, background: r.bg, color: r.ink, transformOrigin: r.origin, transform: r.tf }}>
+                            style={{ left: r.x, top: r.y, width: r.w, height: r.h, background: r.bg, color: r.ink, transformOrigin: r.origin, '--tf': r.tf } as CSSProperties}>
                       <em>{r.text}</em>
                     </button>
                   )
@@ -113,7 +100,7 @@ export default function RoomShell({ page, shows, wall, children, front }: { page
 
             {/* shelf fronts */}
             {L.planks.map((p, i) => <div key={i} className="plank" style={{ left: p.x, top: p.y, width: p.w, height: 26, backgroundPosition: `0 0, ${p.px}px 0` }} />)}
-            {L.uprights.map((u, i) => <div key={i} className="upright" style={{ left: u.x, top: 92, width: 24, height: u.h, backgroundPosition: `0 0, ${u.px}px 0` }} />)}
+            {L.uprights.map((u, i) => <div key={i} className="upright" style={{ left: u.x, top: L.T, width: 24, height: u.h, backgroundPosition: `0 0, ${u.px}px 0` }} />)}
             <span className="label-plate alu" style={{ zIndex: 21, left: S.label.x, top: S.label.y }}>{L.isLib ? 'All shows' : 'Featured shows'}</span>
 
             {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -155,14 +142,28 @@ export default function RoomShell({ page, shows, wall, children, front }: { page
             {pop && <button type="button" className="catch" aria-label="Put the record back" onClick={ctx.drop} />}
             {pop && <PulledCard pop={pop} />}
           </div>
-        </div>
-      </div>
+      </Stage>
     </Ctx.Provider>
   )
 }
 
-/** The desk lamp on the left shelf is the light switch: on is the room in the evening (the site's dark look). */
-function Lamp({ x, y }: { x: number; y: number }) {
+/** The 1600 px room, zoomed to the window (CSS makes a first guess; this is exact and also covers browsers without the math functions). */
+export function Stage({ children }: { children: ReactNode }) {
+  const stage = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    const el = stage.current
+    if (!el) return
+    const fit = () => { const w = el.clientWidth; if (w > 0) el.style.setProperty('--rz', String(Math.min(1.35, Math.max(0.72, w / 1600)))) }
+    fit()
+    const ro = new ResizeObserver(fit)
+    ro.observe(el)
+    return () => ro.disconnect()
+  }, [])
+  return <div className="room-stage" ref={stage}><div className="room-zoom">{children}</div></div>
+}
+
+/** Evening is the site's dark look. */
+export function useEvening(): boolean {
   const [dark, setDark] = useState(false)
   useEffect(() => {
     const read = () => {
@@ -173,6 +174,12 @@ function Lamp({ x, y }: { x: number; y: number }) {
     window.addEventListener('br:theme', read)
     return () => window.removeEventListener('br:theme', read)
   }, [])
+  return dark
+}
+
+/** The desk lamp on the left shelf is the light switch: on is the room in the evening (the site's dark look). */
+function Lamp({ x, y }: { x: number; y: number }) {
+  const dark = useEvening()
   const label = dark ? 'Turn the lights up' : 'Dim the lights'
   return (
     <button type="button" className="lamp2" aria-label={label} title={label} style={{ left: x, top: y }}
@@ -182,18 +189,18 @@ function Lamp({ x, y }: { x: number; y: number }) {
   )
 }
 
-function FooterPlate({ x, y }: { x: number; y: number }) {
+export function FooterPlate({ x = 0, y = 0, flow = false }: { x?: number; y?: number; flow?: boolean }) {
   return (
-    <footer className="baseplate alu" style={{ left: x, top: y }}>
+    <div className="baseplate alu" role="contentinfo" style={flow ? { position: 'relative', left: 'auto', top: 'auto', transform: 'none', width: 'auto', maxWidth: 980, margin: '0 auto' } : { left: x, top: y }}>
       <span className="screw" style={{ left: 6, top: 6 }} /><span className="screw" style={{ right: 6, top: 6, '--sr': '70deg' } as CSSProperties} />
       <span className="screw" style={{ left: 6, bottom: 6, '--sr': '110deg' } as CSSProperties} /><span className="screw" style={{ right: 6, bottom: 6 }} />
-      <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'baseline', gap: 12 }}>
+      <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'baseline', gap: '4px 12px', flexWrap: 'wrap' }}>
         <b style={{ fontSize: 20 }}>Babson Radio</b>
         <span style={{ fontSize: 14 }}>The first all-internet radio station in the United States · Made by students at Babson College since 1998</span>
       </div>
       <nav aria-label="Footer">
         <Link href="/about">About us</Link>
-        <a href={LINKS.events} target="_blank" rel="noopener noreferrer">Events</a>
+        <Link href="/events">Events</Link>
         <a href={LINKS.join} target="_blank" rel="noopener noreferrer">Join Babson Sound</a>
         <Link href="/privacy">Privacy</Link>
         <Link href="/terms">Terms</Link>
@@ -201,12 +208,12 @@ function FooterPlate({ x, y }: { x: number; y: number }) {
         {INSTAGRAM_URL && <a href={INSTAGRAM_URL} target="_blank" rel="noopener noreferrer">Instagram</a>}
       </nav>
       <div style={{ marginTop: 6, fontSize: 13, fontWeight: 700 }}><a href="https://ryanedwardmediagroup.com" target="_blank" rel="noopener noreferrer">Designed by Ryan Edward Media Group</a></div>
-    </footer>
+    </div>
   )
 }
 
 /** The top of the wall unit: the name plate, the page labels in their holders, Host a show, Join Babson Sound and your profile. */
-function RoomHeader() {
+export function RoomHeader() {
   const { user, userDoc, isAdmin, isDirector, isArts, isBabson, isGuest } = useAuth()
   const pathname = usePathname()
   const [open, setOpen] = useState(false)

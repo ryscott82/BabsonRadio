@@ -12,11 +12,11 @@ import GuestFence from '@/components/GuestFence'
 import SignInModal from '@/components/SignInModal'
 import { THEME_SCRIPT } from '@/lib/themeScript'
 
-// Colors the browser's address bar to match the top bar (not the wood). ThemeToggle and the head script follow the chosen theme.
+// Colors the browser's address bar to match the walnut top bar. ThemeToggle and the head script follow the chosen theme.
 export const viewport: Viewport = {
   themeColor: [
-    { media: '(prefers-color-scheme: light)', color: '#FBF8F0' },
-    { media: '(prefers-color-scheme: dark)', color: '#0a0a09' },
+    { media: '(prefers-color-scheme: light)', color: '#4a2d1b' },
+    { media: '(prefers-color-scheme: dark)', color: '#2b1a10' },
   ],
 }
 

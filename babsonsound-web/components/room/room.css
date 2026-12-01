@@ -11,13 +11,13 @@
   box-shadow: inset 0 1px 0 rgba(255,255,255,.22), inset 0 -1px 0 rgba(0,0,0,.6), 0 0 0 1px #0b0b0c; }
 .room .screw { position: absolute; width: 6px; height: 6px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #f4f5f6, #7d8084 70%); box-shadow: inset 0 0 0 .5px rgba(0,0,0,.4), 0 .5px 1px rgba(0,0,0,.5); }
 .room .screw::after { content: ''; position: absolute; left: 1px; right: 1px; top: 2.5px; height: 1px; background: rgba(0,0,0,.45); transform: rotate(var(--sr, 30deg)); }
-.room .cornice { position: absolute; top: 0; height: 92px; z-index: 15; display: flex; align-items: center; gap: 14px; padding: 4px 40px 0;
+.room .cornice { position: absolute; top: 0; height: 72px; z-index: 15; display: flex; align-items: center; gap: 12px; padding: 2px 40px 0;
   background-image: linear-gradient(rgba(0,0,0,.6), rgba(0,0,0,0) 8px, rgba(255,230,196,.16) 10px, rgba(255,230,196,0) 13px, rgba(0,0,0,0) 70%, rgba(0,0,0,.35) 96%, rgba(255,226,190,.25) 98%, rgba(0,0,0,.6)), url(/room/walnut-h.jpg);
   background-size: auto, 1300px auto; background-position: 0 0, 0 -260px; background-color: #4a2d1b; }
-.room .plaque { position: relative; display: inline-flex; align-items: center; gap: 10px; height: 54px; padding: 0 20px 0 14px; border-radius: 4px; text-decoration: none; font-weight: 700; font-size: 25px; line-height: 1; white-space: nowrap; flex: none; }
-.room .plaque img { width: 36px; height: 36px; }
-.room .holder { position: relative; display: inline-grid; place-items: center; height: 46px; padding: 5px 7px; border-radius: 3px; text-decoration: none; flex: none; }
-.room .holder > span { white-space: nowrap; display: grid; place-items: center; height: 100%; min-width: 92px; padding: 0 14px; border-radius: 1px; font-size: 17px; font-weight: 600; color: #2b2720; text-shadow: none;
+.room .plaque { position: relative; display: inline-flex; align-items: center; gap: 9px; height: 44px; padding: 0 18px 0 14px; border-radius: 4px; text-decoration: none; font-weight: 700; font-size: 22px; line-height: 1; white-space: nowrap; flex: none; }
+.room .plaque img { width: 30px; height: 30px; }
+.room .holder { position: relative; display: inline-grid; place-items: center; height: 38px; padding: 4px 6px; border-radius: 3px; text-decoration: none; flex: none; }
+.room .holder > span { white-space: nowrap; display: grid; place-items: center; height: 100%; min-width: 86px; padding: 0 13px; border-radius: 1px; font-size: 16px; font-weight: 600; color: #2b2720; text-shadow: none;
   background: #f3eee0 url(/room/paper.jpg) 0 0 / 300px auto; box-shadow: inset 0 1px 3px rgba(0,0,0,.45), inset 0 0 0 1px rgba(40,40,40,.25); }
 .room .holder .screw { top: 50%; margin-top: -3px; width: 5px; height: 5px; }
 .room .holder.on > span { color: #0c5a3c; font-weight: 700; background-color: #e7efdf; }
@@ -28,7 +28,7 @@
 .room .switchplate i.up { top: 12px; }
 .room .switchplate i.down { top: 29px; }
 .room .switchplate .screw { left: 50%; margin-left: -3px; }
-.room .avatar { display: grid; place-items: center; width: 46px; height: 46px; border-radius: 50%; border: 0; cursor: pointer; color: #fff; font-size: 16px; font-weight: 700; flex: none;
+.room .avatar { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; border: 0; cursor: pointer; color: #fff; font-size: 16px; font-weight: 700; flex: none;
   background: radial-gradient(circle at 40% 30%, rgba(255,255,255,.35), rgba(255,255,255,0) 55%), var(--c, #3f7fbf); box-shadow: 0 0 0 3px #b9bcbf, 0 0 0 4px #55585c, 0 3px 6px rgba(0,0,0,.55); }
 .room .bay { position: absolute; overflow: hidden; }
 .room .bay .face { position: absolute; inset: 0; }
@@ -169,7 +169,7 @@
 .room .bboard { position: absolute; height: 46px; background: linear-gradient(rgba(255,255,255,.18), rgba(255,255,255,0) 3px, rgba(0,0,0,0) 70%, rgba(0,0,0,.25)), #2a5a42; box-shadow: inset 0 2px 0 rgba(255,255,255,.12), 0 -1px 0 rgba(0,0,0,.25); }
 .room .bboard::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 8px; background: linear-gradient(rgba(255,255,255,.2), rgba(0,0,0,.2)); }
 .room .catch { position: absolute; inset: 0; z-index: 18; background: transparent; border: 0; padding: 0; cursor: default; }
-.room .rec { position: absolute; border: 0; padding: 0; cursor: pointer; border-radius: 1px 1px 0 0; transition: transform .18s ease;
+.room .rec { position: absolute; border: 0; padding: 0; cursor: pointer; border-radius: 1px 1px 0 0; transition: transform .18s ease; transform: var(--tf);
   box-shadow: inset 1px 0 0 rgba(255,255,255,.25), inset -1px 0 0 rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.3); }
 .room .rec::before { content: ''; position: absolute; inset: -2px -5px; }
 .room .rec::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, rgba(0,0,0,.2), rgba(255,255,255,.12) 45%, rgba(0,0,0,.15)); pointer-events: none; }
@@ -361,6 +361,31 @@
 .room .record.grab { cursor: grab; touch-action: none; }
 .room .record.grab:active { cursor: grabbing; }
 .room .aframe .ink2 { font-size: inherit; color: #021309; border-bottom-color: rgba(2,19,9,.5); }
+.room .rec:hover, .room .rec:focus-visible { transform: translateY(-12px) var(--tf); }
+.room .rlid { position: absolute; width: 580px; border-radius: 3px 3px 0 0; clip-path: polygon(10px 0, calc(100% - 10px) 0, 100% 100%, 0 100%);
+  background: linear-gradient(rgba(255,255,255,.1), rgba(0,0,0,.35)), repeating-linear-gradient(90deg, rgba(255,255,255,.04) 0 1px, rgba(0,0,0,0) 1px 3px), #1d1e20; box-shadow: inset 0 1px 0 rgba(255,255,255,.18); }
+.room .eqm.sim .c > i { animation: none; height: calc(var(--lv, .1) * 100%); }
+.room .eqm.sim .c > b { position: absolute; left: 0; right: 0; height: 3px; bottom: calc(var(--pk, .1) * 100%); background: #c8ffe0; box-shadow: 0 0 4px rgba(80,255,160,.8); }
+.room .eqm .c { position: relative; }
+.room .corkb { position: absolute; padding: 16px; border-radius: 3px; background: #4a2d1b url(/room/walnut-h.jpg) 0 0 / 1300px auto; box-shadow: inset 0 0 0 1px rgba(0,0,0,.5), inset 1px 1px 0 rgba(255,230,200,.2), 3px 6px 12px rgba(0,0,0,.45); }
+.room .corkb .cork-in { height: 100%; padding: 18px 20px; border-radius: 1px; background: #b98a5a url(/room/cork.jpg) 0 0 / 420px auto; box-shadow: inset 2px 3px 8px rgba(0,0,0,.45); overflow: hidden; }
+.room .stencil { font-size: 64px; font-weight: 700; line-height: 1; color: #f6f1e4; text-shadow: 0 2px 0 rgba(0,0,0,.25); }
+.room .corkb .tag { padding: 4px 10px; font-size: 15px; font-weight: 700; color: #2b2720; background: #f2c94c; transform: rotate(-1deg); box-shadow: 1px 2px 3px rgba(0,0,0,.35); }
+.room .flyers { display: grid; grid-template-columns: repeat(2, 1fr); gap: 30px 30px; padding: 6px 8px; }
+.room .flyer { position: relative; display: grid; grid-template-columns: 64px 1fr; grid-template-rows: auto auto auto 1fr; column-gap: 12px; row-gap: 2px; align-items: start; min-height: 220px; padding: 26px 20px 16px; border: 0; text-align: left; cursor: pointer; font: inherit; color: #1b1914;
+  background: #f6f2e6 url(/room/paper.jpg) 0 0 / 300px auto; box-shadow: 1px 3px 5px rgba(0,0,0,.4); transform: rotate(var(--r, 0deg)); transition: transform .18s; }
+.room .flyer:hover, .room .flyer:focus-visible { transform: rotate(0deg) translateY(-4px) scale(1.02); }
+.room .flyer.on { box-shadow: 0 0 0 3px #0b5236, 1px 3px 5px rgba(0,0,0,.4); }
+.room .flyer .pin { position: absolute; left: 50%; top: 6px; width: 14px; height: 14px; margin-left: -7px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, rgba(255,255,255,.8), var(--pin, #c22f22) 45%, rgba(0,0,0,.5)); box-shadow: 1px 3px 3px rgba(0,0,0,.45); }
+.room .flyer .date { grid-row: 1 / span 3; display: grid; place-items: center; height: 64px; border-radius: 3px; color: #fff; background: #0b5236; line-height: 1; }
+.room .flyer .date b { font-size: 30px; font-weight: 700; }
+.room .flyer .date i { font-style: normal; font-size: 14px; font-weight: 700; margin-top: -10px; }
+.room .flyer .ttl { font-size: 24px; font-weight: 700; line-height: 1.1; }
+.room .flyer .when { font-size: 15px; font-weight: 600; color: #2b2720; }
+.room .flyer .where { font-size: 15px; color: #36322c; }
+.room .flyer .src { grid-column: 1 / -1; justify-self: start; margin-top: 10px; padding: 2px 8px; font-size: 13px; font-weight: 700; color: #fff; background: #2e5c96; border-radius: 2px; }
+.room .fl { display: block; margin-bottom: 8px; font-size: 13px; font-weight: 700; color: #36322c; }
+.room .fl input, .room .fl textarea { display: block; width: 100%; margin-top: 2px; padding: 4px 2px; border: 0; border-bottom: 1.5px solid #1b1914; background: transparent; font: 600 16px 'Barlow Semi Condensed', sans-serif; color: #1b1914; resize: none; outline: none; }
 :root[data-theme="dark"] .room .lamp2 .bulb { background: #fff6dc; box-shadow: 0 0 8px 3px color-mix(in srgb, var(--lc) 80%, #fff), 0 6px 22px 10px color-mix(in srgb, var(--lc) 45%, transparent); }
 :root[data-theme="dark"] .room .rec.out::after, :root[data-theme="dark"] .room .lean2.open .cover::after, :root[data-theme="dark"] .room .lean2:hover .cover::after { box-shadow: inset 0 3px 0 color-mix(in srgb, var(--lc) 70%, transparent); }
 :root[data-theme="dark"] .room .ticks { background: repeating-conic-gradient(from -135deg, color-mix(in srgb, var(--lc) 80%, #fff) 0 1.5deg, rgba(0,0,0,0) 1.5deg 15deg); filter: drop-shadow(0 0 2px var(--lc)); }
@@ -414,12 +439,10 @@
   :root:not([data-theme="light"]) .room .lean2 .cover .nm { text-shadow: 0 1px 3px rgba(0,0,0,.8); }
 }
 
-/* ---------- the stage: the 1600 px room, zoomed to the window; phones and small windows get the pages without the room ---------- */
+/* ---------- the stage: the 1600 px room, zoomed to the window. Below 1200 px the room is one column (column.css). ---------- */
 .room-stage { container-type: inline-size; width: 100%; overflow: hidden; background: #1c120b; }
 .room-stage > .room-zoom { width: 1600px; margin: 0 auto; zoom: var(--rz, clamp(.72, tan(atan2(100cqw, 1600px)), 1.35)); }
 @media (max-width: 1199.98px) { .room-stage { display: none !important; } }
-@media (min-width: 1200px) {
-  .room-fallback { display: none !important; }
-  body:has(.room-stage) > header.hw-bar, body:has(.room-stage) footer.hw-foot { display: none !important; }
-  main.hw-main:has(.room-stage) { padding-top: 0; padding-bottom: 0; }
-}
+/* room pages bring their own top bar and footer */
+body:has(.room-page) > header.hw-bar, body:has(.room-page) footer.sitefoot { display: none !important; }
+main.hw-main:has(.room-page) { padding-top: 0; padding-bottom: 0; }

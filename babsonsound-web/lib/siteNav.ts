@@ -2,18 +2,19 @@
 
 export interface NavLink { href: string; label: string }
 
-/** The bar everyone sees: Live, Schedule, Library, Members, About. */
+/** The bar everyone sees: Live, Schedule, Events, Library, Members, About. */
 export const NAV_LINKS: NavLink[] = [
   { href: '/', label: 'Live' },
   { href: '/schedule', label: 'Schedule' },
+  { href: '/events', label: 'Events' },
   { href: '/library', label: 'Library' },
   { href: '/members', label: 'Members' },
   { href: '/about', label: 'About' },
 ]
 
-/** Guests (not a Babson, Olin or Wellesley email) only have Live and Members (events and info). */
+/** Guests (not a Babson, Olin or Wellesley email) only have Live, Events and Members (info). */
 export function linksFor(o: { isGuest: boolean; hosting: boolean; arts?: boolean }): NavLink[] {
-  if (o.isGuest) return NAV_LINKS.filter(l => l.href === '/' || l.href === '/members')
+  if (o.isGuest) return NAV_LINKS.filter(l => l.href === '/' || l.href === '/events' || l.href === '/members')
   // BabsonARTS staff (signed in) also get a Settings tab: strikes and bans, adding staff, the studio form link.
   const base = o.hosting ? [...NAV_LINKS, { href: '/host', label: 'Host' }] : NAV_LINKS
   return o.arts ? [...base, { href: '/arts', label: 'Settings' }] : base

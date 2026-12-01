@@ -17,6 +17,7 @@ import { UNITY, labelOf } from '@/lib/volume'
 import { useLedSpectrum } from '@/lib/spectrum'
 import type { NowPlaying } from '@/lib/nowplaying'
 import RoomShell, { type RoomShow } from './RoomShell'
+import ColumnShell, { Bay, Scaled } from './ColumnShell'
 import Sleeves, { featuredItems } from './Sleeves'
 import { homeSpots, roomLayout } from './geometry'
 import { click, scratch } from './sound'
@@ -30,18 +31,31 @@ const LABELS: Record<string, string> = { '🔥': 'Fire', '❤️': 'Love', '❤'
 export interface SchedItem { id: string; source: 'weekly' | 'slot' | 'auto' | 'event'; title: string; hosts: string[]; startAt: number; endAt: number; showSlug: string; reminderKey: string; description?: string; category?: string; format?: string; imageUrl?: string }
 
 /** The home page in the listening room. The live parts (the player, the poster, the clipboard) only run on wide windows. */
+/**
+ * Home in the listening room. Wide windows get the bookshelf, phones and tablets the column. The live parts (the player, the poster,
+ * the clipboard) run on one of them only.
+ */
 export default function RoomHome({ shows }: { shows: RoomShow[] }) {
   const wide = useRoomWide()
-  if (!wide) return <RoomShell page="home" shows={shows} wall={<Sleeves items={featuredItems(shows, 6)} firstRow={2} />} />
-  return <LiveShell><HomeLive shows={shows} /></LiveShell>
+  return (
+    <div className="room-page">
+      {wide ? <LiveShell><HomeLive shows={shows} /></LiveShell> : <RoomShell page="home" shows={shows} wall={<Sleeves items={featuredItems(shows, 6)} firstRow={2} />} />}
+      {!wide && <LiveShell><HomeColumn shows={shows} /></LiveShell>}
+    </div>
+  )
 }
 
-function HomeLive({ shows }: { shows: RoomShow[] }) {
+/** What both layouts need: the stream, the needle cue and the schedule. */
+function useHome() {
   const a = useLiveAudio()
-  const L = useMemo(() => roomLayout('home'), [])
-  const P = useMemo(() => homeSpots(L), [L])
-  const np = a.np
-  const art = np?.art || COVER
+  // The needle swings over as soon as Play is pressed, so it is on the record by the time the stream starts. It goes back if the stream never starts.
+  const [cue, setCue] = useState(false)
+  useEffect(() => {
+    if (!cue) return
+    if (a.isPlaying) { queueMicrotask(() => setCue(false)); return }
+    const t = setTimeout(() => setCue(false), 12_000)
+    return () => clearTimeout(t)
+  }, [cue, a.isPlaying])
   const [items, setItems] = useState<SchedItem[] | null>(null)
   useEffect(() => {
     const load = () => apiGet<{ items: SchedItem[] }>('/api/schedule?days=30&back=14').then(r => setItems(r.items)).catch(() => setItems([]))
@@ -49,6 +63,14 @@ function HomeLive({ shows }: { shows: RoomShow[] }) {
     const t = setInterval(() => { if (!document.hidden) load() }, 10 * 60_000)
     return () => clearInterval(t)
   }, [])
+  return { a, cue, setCue, items, art: a.np?.art || COVER }
+}
+
+function HomeLive({ shows }: { shows: RoomShow[] }) {
+  const { a, cue, setCue, items, art } = useHome()
+  const L = useMemo(() => roomLayout('home'), [])
+  const P = useMemo(() => homeSpots(L), [L])
+  const np = a.np
 
   return (
     <>
@@ -68,10 +90,71 @@ function HomeLive({ shows }: { shows: RoomShow[] }) {
           <img className="plant" src="/room/pothos-trail.webp" alt="" style={{ left: P.pothos.x, top: P.pothos.y, width: 290 }} />
           <div className="night-only"><span className="spec" style={{ left: P.spec.x, top: P.spec.y, width: 300, height: 8, background: 'radial-gradient(ellipse, color-mix(in srgb, var(--lc) 45%, transparent), transparent 70%)' }} /></div>
         </>}>
-        <Receiver a={a} x={P.rcv.x} y={P.rcv.y} />
-        <Turntable a={a} art={art} x={P.tt.x} y={P.tt.y} h={P.tt.h} />
+        <div className="rlid" style={{ left: P.lid.x, top: P.lid.y, height: P.lid.h }} />
+        <Receiver a={a} x={P.rcv.x} y={P.rcv.y} cue={cue} onCue={setCue} />
+        <Turntable a={a} art={art} x={P.tt.x} y={P.tt.y} h={P.tt.h} armOn={a.isPlaying || a.isBuffering || cue} />
         <div className="pot" style={{ left: P.pot1.x, top: P.pot1.y, width: 124, height: 96, borderRadius: '4px 4px 36% 36% / 4px 4px 26% 26%' }}><span className="rim" /></div>
       </RoomShell>
+      <PlayerDialogs a={a} />
+    </>
+  )
+}
+
+/** Home on phones and tablets: the record player on the receiver, the poster and clipboard, the calendar, the featured shows. */
+function HomeColumn({ shows }: { shows: RoomShow[] }) {
+  const { a, cue, setCue, items, art } = useHome()
+  const feat = featuredItems(shows, 6)
+  return (
+    <>
+      <ColumnShell>
+        <Bay style={{ paddingTop: 22 }}>
+          <div className="rigrow">
+            <div className="lean2 flow sleevebox" style={{ transform: 'perspective(1400px) rotateX(5deg) rotate(-0.6deg)' }}>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <div className="cover" role="img" aria-label={a.np?.title ? `Cover for ${a.np.title}` : 'Babson Radio'}><img src={art} alt="" /></div>
+            </div>
+            <div className="rigbox">
+              <Scaled w={580} h={264}>
+                <Turntable a={a} art={art} x={70} y={0} h={133} armOn={a.isPlaying || a.isBuffering || cue} />
+                <div className="rlid" style={{ left: 0, top: 134, height: 12 }} />
+                <Receiver a={a} x={0} y={146} cue={cue} onCue={setCue} />
+              </Scaled>
+            </div>
+          </div>
+        </Bay>
+        <Bay>
+          <div className="grid2 two">
+            <Poster np={a.np} a={a} flow />
+            <Clipboard items={items} flow />
+          </div>
+        </Bay>
+        <Bay><WallCalendar items={items} flow /></Bay>
+        <Bay label="Featured shows">
+          <div className="sleeves">
+            {feat.map((f, i) => (
+              <Link key={f.key} href={f.show ? `/shows/${f.show.slug}` : '/members'} className="lean2" style={{ transform: `perspective(900px) rotateX(${[6, 4, 7, 5, 4, 6][i % 6]}deg) rotate(${[-0.8, 0.9, -0.4, 0.6, -1.1, 0.5][i % 6]}deg)` }}
+                    aria-label={f.show ? f.show.name : 'Your show here: how to host a show'}>
+                <span className="cover" style={{ background: f.bg }}>
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  {f.show?.artworkURL && <img src={f.show.artworkURL} alt="" />}
+                  {!f.show && !f.blank && <span className="wlabel"><span className="hand">Your show here</span><span className="hole" /><span className="hand2">Ask about hosting</span></span>}
+                  {f.show && <span className="nm">{f.show.name}</span>}
+                </span>
+              </Link>
+            ))}
+          </div>
+        </Bay>
+        <Bay style={{ height: 230, display: 'flex', alignItems: 'flex-end', gap: 18 }}>
+          <div style={{ position: 'relative', width: 120, height: '100%' }}>
+            <div className="pot" style={{ left: 12, bottom: 0, top: 'auto', width: 96, height: 74, borderRadius: '4px 4px 36% 36% / 4px 4px 26% 26%' }}><span className="rim" /></div>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img className="plant" src="/room/pothos-small.webp" alt="" style={{ left: -40, top: 'calc(100% - 118px)', width: 200, zIndex: 3 }} />
+          </div>
+          <div className="rec2" aria-hidden style={{ height: 180, marginLeft: 'auto', transform: 'rotate(-7deg)', transformOrigin: '100% 100%' }}>
+            {['#1d6b4a', '#ece6d6', '#2e5c96', '#c46a2b', '#1b1a17', '#aa3030'].map((c, i) => <i key={c + i} style={{ height: 176 + (i % 3) * 2, background: c }} />)}
+          </div>
+        </Bay>
+      </ColumnShell>
       <PlayerDialogs a={a} />
     </>
   )
@@ -91,7 +174,7 @@ function nowLines(np: NowPlaying | null) {
   return { hasSong, onAir, title: hasSong ? np!.title : 'Babson Radio', artist, album: hasSong && np?.album && !np.showOnly ? `From ${np.album}` : '', showLine }
 }
 
-function Poster({ np, a, x, y }: { np: NowPlaying | null; a: LiveAudio; x: number; y: number }) {
+function Poster({ np, a, x = 0, y = 0, flow = false }: { np: NowPlaying | null; a: LiveAudio; x?: number; y?: number; flow?: boolean }) {
   const ex = useLiveExtras()
   const t = nowLines(np)
   const [now, setNow] = useState(0)
@@ -105,7 +188,7 @@ function Poster({ np, a, x, y }: { np: NowPlaying | null; a: LiveAudio; x: numbe
   const links = t.hasSong && !np?.showOnly && !np?.isLive
   const emojis = ex.invisible ? [] : ex.emojis.slice(0, 4)
   return (
-    <div className="poster" style={{ left: x, top: y, width: 296, transform: 'rotate(0.5deg)' }} aria-live="polite">
+    <div className={`poster${flow ? ' flow' : ''}`} style={flow ? { width: '100%', transform: 'rotate(0.4deg)' } : { left: x, top: y, width: 296, transform: 'rotate(0.5deg)' }} aria-live="polite">
       <span className="tack" style={{ left: 8, top: 8 }} /><span className="tack" style={{ right: 8, top: 8 }} />
       <div className="head">
         <div style={{ position: 'relative', display: 'flex', justifyContent: 'space-between', fontSize: 14, fontWeight: 700, padding: '0 10px' }}><span>{t.onAir ? 'On air' : 'Now playing'}</span><span>Babson Radio</span></div>
@@ -145,7 +228,7 @@ function Poster({ np, a, x, y }: { np: NowPlaying | null; a: LiveAudio; x: numbe
 }
 
 /** The clipboard: what is on next, and the vote for the next hour of music. */
-function Clipboard({ items, x, y }: { items: SchedItem[] | null; x: number; y: number }) {
+function Clipboard({ items, x = 0, y = 0, flow = false }: { items: SchedItem[] | null; x?: number; y?: number; flow?: boolean }) {
   const { user, loading } = useAuth()
   const live = useLiveBundle({ sections: ['vote'] })
   const [v, setV] = useOverlay<VoteView | null>(voteView(live.shared, live.me), live.version)
@@ -162,7 +245,7 @@ function Clipboard({ items, x, y }: { items: SchedItem[] | null; x: number; y: n
     setBusy(false)
   }
   return (
-    <div className="clipb" style={{ left: x, top: y, width: 270 }}>
+    <div className={`clipb${flow ? ' flow' : ''}`} style={flow ? { width: '100%', marginTop: 14 } : { left: x, top: y, width: 270 }}>
       <span className="nail" style={{ left: '50%', top: -14, marginLeft: -4 }} />
       <span className="clipm clipm2" />
       <div className="sheet">
@@ -204,11 +287,12 @@ function Clipboard({ items, x, y }: { items: SchedItem[] | null; x: number; y: n
 }
 
 /** The small wall calendar: this month, live shows circled in red. Click a day to see what is on. */
-function WallCalendar({ items, x, y }: { items: SchedItem[] | null; x: number; y: number }) {
+function WallCalendar({ items, x = 0, y = 0, flow = false }: { items: SchedItem[] | null; x?: number; y?: number; flow?: boolean }) {
   const [now, setNow] = useState(0)
   useEffect(() => { queueMicrotask(() => setNow(Date.now())) }, [])
   const [day, setDay] = useState<number | null>(null)
-  if (!now) return <div className="cal" style={{ left: x, top: y, width: 370, height: 250, transform: 'rotate(-0.5deg)' }} />
+  const spot = flow ? { width: '100%', maxWidth: 420, margin: '18px auto 0' } : { left: x, top: y, width: 370 }
+  if (!now) return <div className={`cal${flow ? ' flow' : ''}`} style={{ ...spot, height: 250, transform: 'rotate(-0.5deg)' }} />
   const d = new Date(now), yr = d.getFullYear(), mo = d.getMonth(), today = d.getDate()
   const first = new Date(yr, mo, 1).getDay(), days = new Date(yr, mo + 1, 0).getDate()
   const live = new Map<number, SchedItem[]>()
@@ -228,7 +312,7 @@ function WallCalendar({ items, x, y }: { items: SchedItem[] | null; x: number; y
   const note = `${selDate.toLocaleDateString([], { month: 'short', day: 'numeric' })} (${DOWS[selDate.getDay()]}): ` +
     (list.length ? list.map(it => `${it.title}, ${clock(it.startAt)}`).join('; ') + '. Music the rest of the day.' : 'No live shows. Music all day.')
   return (
-    <div className="cal" style={{ left: x, top: y, width: 370, transform: 'rotate(-0.5deg)' }}>
+    <div className={`cal${flow ? ' flow' : ''}`} style={{ ...spot, transform: 'rotate(-0.5deg)' }}>
       <span className="nail" style={{ left: '50%', top: -22, marginLeft: -4 }} />
       <span className="rings" />
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: 6 }}>
@@ -251,12 +335,13 @@ function WallCalendar({ items, x, y }: { items: SchedItem[] | null; x: number; y
 }
 
 /** The black receiver: volume knob in dB, the green screen with the equalizer, Play and Skip. */
-function Receiver({ a, x, y }: { a: LiveAudio; x: number; y: number }) {
+function Receiver({ a, x, y, cue, onCue }: { a: LiveAudio; x: number; y: number; cue: boolean; onCue: (v: boolean) => void }) {
   const sk = useSkip(a.np)
   const live = useLiveBundle({ sections: ['presence'] })
   const tuned = live.shared?.presence.count ?? 0
   const eqRef = useRef<HTMLDivElement | null>(null)
   useLedSpectrum(eqRef, a.isPlaying && a.showEq)
+  useSimEq(eqRef, a.isPlaying)
   const max = a.canBoost && a.fxOn ? 1 : UNITY
   const pos = a.level
   const drag = useRef<{ y: number; p: number } | null>(null)
@@ -272,7 +357,7 @@ function Receiver({ a, x, y }: { a: LiveAudio; x: number; y: number }) {
   const left = np?.isLive && (np.showTitle || np.streamer) ? `Live · ${np.showTitle || np.streamer}` : 'Babson Radio · live'
   const playLabel = a.isBuffering ? 'Loading' : a.isPlaying ? 'Pause' : 'Play'
   const skipLabel = sk.mode === 'on' && sk.skip ? (sk.skip.votes >= sk.skip.needed ? 'Skipping' : `Skip ${sk.skip.votes}/${sk.skip.needed}`) : 'Skip'
-  const bars = useMemo(() => Array.from({ length: 16 }, (_, i) => ({ d: -((i * 37) % 11) / 10, t: (0.9 + ((i * 53) % 9) / 10).toFixed(2) })), [])
+  const bars = useMemo(() => Array.from({ length: 16 }, (_, i) => i), [])
   return (
     <div className="rcv" style={{ left: x, top: y }}>
       <div className="facep alu-d">
@@ -295,14 +380,14 @@ function Receiver({ a, x, y }: { a: LiveAudio; x: number; y: number }) {
         </div>
         <div className="dial">
           <div className="read"><span>{left}{tuned > 0 && <span className="tn"> · {tuned} tuned in</span>}</span><span>{labelOf(pos)}</span></div>
-          <div ref={eqRef} className={`eqm${a.isPlaying ? '' : ' paused'}`}>
-            {bars.map((b, i) => <span key={i} className="c"><i style={{ animationDelay: `${b.d}s`, animationDuration: `${b.t}s` }} /></span>)}
+          <div ref={eqRef} className="eqm sim">
+            {bars.map(i => <span key={i} className="c"><i /><b /></span>)}
           </div>
         </div>
         <div style={{ display: 'grid', gridTemplateColumns: 'auto auto', gap: '8px 10px', justifyItems: 'center' }}>
           <span className={`led g${a.isPlaying ? ' on' : ''}`} /><span className={`led${sk.skip?.mine ? ' on' : ''}`} />
           <button type="button" className={`pkey${a.isPlaying ? ' on' : ''}`} aria-label={a.isPlaying ? 'Pause' : 'Play'} aria-pressed={a.isPlaying} disabled={!a.canListenLive}
-                  onClick={() => { click('clunk'); void a.togglePlay() }} style={!a.canListenLive ? { opacity: 0.5 } : undefined}>
+                  onClick={() => { click('clunk'); onCue(!a.isPlaying && !cue); void a.togglePlay() }} style={!a.canListenLive ? { opacity: 0.5 } : undefined}>
             {a.isPlaying
               ? <svg viewBox="0 0 24 24" aria-hidden><rect x="6" y="5" width="4" height="14" rx="1" fill="currentColor" /><rect x="14" y="5" width="4" height="14" rx="1" fill="currentColor" /></svg>
               : <svg viewBox="0 0 24 24" aria-hidden><path d="M8 5.5v13l11-6.5z" fill="currentColor" /></svg>}
@@ -323,7 +408,7 @@ function Receiver({ a, x, y }: { a: LiveAudio; x: number; y: number }) {
 }
 
 /** The turntable: the record spins while you listen. Hold it to stop it, drag it to scratch (the stream keeps going; it is only the record). */
-function Turntable({ a, art, x, y, h }: { a: LiveAudio; art: string; x: number; y: number; h: number }) {
+function Turntable({ a, art, x, y, h, armOn }: { a: LiveAudio; art: string; x: number; y: number; h: number; armOn: boolean }) {
   const rec = useRef<HTMLDivElement | null>(null)
   const angle = useRef(0)
   const held = useRef(false)
@@ -379,11 +464,11 @@ function Turntable({ a, art, x, y, h }: { a: LiveAudio; art: string; x: number; 
           <circle cx="404" cy="318" r="9" fill="url(#rbase)" /><rect x="400" y="312" width="8" height="5" rx="1" fill="#2a2a2b" />
           <circle cx="392" cy="56" r="24" fill="url(#rbase)" /><circle cx="392" cy="56" r="14" fill="#222324" stroke="#9a9da1" strokeWidth="2" />
         </svg>
-        <span className="armshadow" style={{ transform: `translate(9px, 12px) rotate(${playing ? 31.8 : -2}deg)` }}><i /></span>
+        <span className="armshadow" style={{ transform: `translate(9px, 12px) rotate(${armOn ? 31.8 : -2}deg)` }}><i /></span>
         <span className="stand3 metal3" style={{ left: 380, top: 36, width: 24, height: 20, borderRadius: '3px 3px 0 0' }} />
         <span className="stand3 metal3" style={{ left: 398, top: 296, width: 8, height: 22, borderRadius: '3px 3px 0 0' }} />
         <span className="stand3" style={{ left: 352, top: 92, width: 6, height: 26, borderRadius: 3, background: 'linear-gradient(90deg, #2a2b2d, #8a8d91, #2a2b2d)' }} />
-        <div className="rig" style={{ transform: `translateZ(22px) rotate(${playing ? 31.8 : -2}deg)` }}>
+        <div className="rig" style={{ transform: `translateZ(22px) rotate(${armOn ? 31.8 : -2}deg)` }}>
           <span className="cw" />
           <span className="tube metal3" />
           <span className="hs">
@@ -398,4 +483,43 @@ function Turntable({ a, art, x, y, h }: { a: LiveAudio; art: string; x: number; 
       {hold && <span className="held">Stopped by hand. Let go to play.</span>}
     </div>
   )
+}
+
+/**
+ * When the browser can't read the stream (no real equalizer), the screen still moves like music: a beat in the lows, a snare in the mids,
+ * hi-hats up top, a fast rise and a slow fall, and peaks that hang for a moment. The real spectrum (lib/spectrum.ts) marks the box
+ * data-real="true" and this steps aside.
+ */
+function useSimEq(ref: React.RefObject<HTMLDivElement | null>, playing: boolean) {
+  useEffect(() => {
+    const box = ref.current
+    if (!box) return
+    const n = box.children.length
+    const lv = new Array<number>(n).fill(0), pk = new Array<number>(n).fill(0), hold = new Array<number>(n).fill(0), wob = new Array<number>(n).fill(0)
+    let raf = 0, last = performance.now(), t = 0, idle = 0
+    const tick = (now: number) => {
+      raf = requestAnimationFrame(tick)
+      const dt = Math.min(100, now - last) / 1000; last = now
+      if (document.hidden || box.dataset.real === 'true') return
+      t += dt
+      const beat = (t * 2.05) % 1, kick = Math.exp(-beat * 9)
+      const snare = Math.exp(-(((t * 2.05) + 0.5) % 1) * 12) * (Math.floor(t * 2.05) % 2 ? 1 : 0.35)
+      const hat = Math.exp(-((t * 8.2) % 1) * 18)
+      let any = false
+      for (let i = 0; i < n; i++) {
+        const f = i / Math.max(1, n - 1)
+        wob[i] = (wob[i] + (Math.random() - 0.5) * 0.18) * 0.92
+        let target = (0.62 - 0.32 * f) + 0.35 * kick * Math.max(0, 1 - f * 3) + 0.3 * snare * Math.exp(-Math.pow((f - 0.45) / 0.18, 2)) + 0.44 * hat * Math.max(0, f - 0.55) + wob[i]
+        target = playing ? Math.max(0.03, Math.min(0.97, target)) : 0
+        lv[i] += (target - lv[i]) * (target > lv[i] ? 0.55 : 0.09)
+        if (lv[i] >= pk[i]) { pk[i] = lv[i]; hold[i] = 0.45 } else if ((hold[i] -= dt) < 0) pk[i] = Math.max(lv[i], pk[i] - dt * 0.6)
+        if (lv[i] > 0.005 || pk[i] > 0.005) any = true
+        const c = box.children[i] as HTMLElement
+        c.style.setProperty('--lv', lv[i].toFixed(3)); c.style.setProperty('--pk', pk[i].toFixed(3))
+      }
+      if (!playing && !any && ++idle > 10) cancelAnimationFrame(raf)
+    }
+    raf = requestAnimationFrame(tick)
+    return () => cancelAnimationFrame(raf)
+  }, [ref, playing])
 }

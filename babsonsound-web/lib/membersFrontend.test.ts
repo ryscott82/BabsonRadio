@@ -18,13 +18,13 @@ const MIN = 60_000, HOUR = 3_600_000
 
 // ── navigation ──
 test('the main bar is Live, Schedule, Library, Members, About', () => {
-  assert.deepEqual(NAV_LINKS.map(l => l.label), ['Live', 'Schedule', 'Library', 'Members', 'About'])
+  assert.deepEqual(NAV_LINKS.map(l => l.label), ['Live', 'Schedule', 'Events', 'Library', 'Members', 'About'])
   assert.ok(!NAV_LINKS.some(l => l.href === '/shows'))
 })
-test('guests only get Live and Members (events and info); hosting adds Host', () => {
-  assert.deepEqual(linksFor({ isGuest: true, hosting: false }).map(l => l.label), ['Live', 'Members'])
+test('guests only get Live, Events and Members; hosting adds Host', () => {
+  assert.deepEqual(linksFor({ isGuest: true, hosting: false }).map(l => l.label), ['Live', 'Events', 'Members'])
   assert.equal(linksFor({ isGuest: false, hosting: true }).at(-1)?.label, 'Host')
-  assert.equal(linksFor({ isGuest: false, hosting: false }).length, 5)
+  assert.equal(linksFor({ isGuest: false, hosting: false }).length, 6)
 })
 test('old addresses keep working: /shows goes to the Library, /browse too, show pages are untouched', () => {
   assert.deepEqual(LEGACY_REDIRECTS.find(r => r.source === '/shows'), { source: '/shows', destination: '/library#shows' })
@@ -41,10 +41,10 @@ test('Library is lit on show pages; Members on its sub pages; guests may open Me
   assert.equal(activeHref('/schedule', '/library'), false)
   assert.match(src('components/GuestFence.tsx'), /'\/members'\]/)
 })
-test('the Library page has a Shows and an Episodes section and a Host a show card at the bottom', () => {
-  const p = src('app/library/page.tsx')
-  assert.match(p, /id="shows"/); assert.match(p, /id="episodes"/)
-  assert.ok(p.indexOf('id="episodes"') < p.indexOf('<HostShowCard'))
+test('the Library is the record shelf: shows on the shelves, episode search for students, a column on phones', () => {
+  assert.match(src('app/library/page.tsx'), /<RoomLibrary/)
+  const r = src('components/room/RoomLibrary.tsx')
+  assert.match(r, /\/api\/episodes\?q=/); assert.match(r, /function LibraryColumn/)
 })
 test('Host a show is first in the profile menu for students, and absent for guests', () => {
   assert.deepEqual(profileMenu({ isStudent: true, isGuest: false, staff: false }).map(l => l.label), ['Profile'])
@@ -53,9 +53,11 @@ test('Host a show is first in the profile menu for students, and absent for gues
   assert.doesNotMatch(src('components/Nav.tsx'), /Request a spot/)
 })
 test('Host a show appears on Schedule, Library, Members, after training, My shows and the booking screen', () => {
-  assert.match(src('app/schedule/page.tsx'), /<HostShowCard compact/)
-  assert.match(src('app/schedule/ScheduleList.tsx'), /Host here/)
-  assert.match(src('app/members/page.tsx'), /href="\/slots"/)
+  assert.match(src('components/room/RoomSchedule.tsx'), /Host a show/)
+  assert.match(src('components/room/RoomSchedule.tsx'), /Host here/)
+  assert.match(src('app/members/page.tsx'), /<RoomDesk/)
+  assert.match(src('components/room/RoomDesk.tsx'), /href="\/slots"/)
+  assert.match(src('components/room/RoomDesk.tsx'), /\/slots\?start=/)
   assert.match(src('components/HostMyShows.tsx'), /Same time next week/)
   assert.match(src('components/HostMyShows.tsx'), /Pick another time/)
   assert.match(src('components/StudioBooking.tsx'), /Schedule this to air/)
@@ -71,17 +73,15 @@ test('signed-out people and guests see only events and info, with a sign-in prom
 })
 test('students see four quadrants: Studio access, Host a show, Resources, Info (events are inside Studio access)', () => {
   assert.deepEqual(sectionsFor('student'), ['access', 'host', 'resources', 'info'])
-  const p = src('app/members/page.tsx')
-  const order = ['id="access"', 'show.has(\'host\')', 'show.has(\'resources\')', 'show.has(\'info\')'].map(k => p.indexOf(k.replace('id="access"', "show.has('access')")))
-  assert.deepEqual([...order].sort((a, b) => a - b), order)
-  assert.match(p, /lg:grid-cols-2/) // two by two on a wide screen, one scrolling column on a phone
-  assert.match(p, /<ClubEvents/)
-  assert.doesNotMatch(p, /disabled/)
+  // On the site they are the studio desk: the scheduler on the screen, the pass, Host a show, resources and the rules on the wall.
+  const p = src('components/room/RoomDesk.tsx')
+  for (const k of ['<Pass m={m}', '<HostCard m={m}', '<Resources m={m}', '<Rules />', '<Damage m={m}', '<Screen m={m}']) assert.ok(p.includes(k), k)
+  assert.match(p, /function DeskColumn/) // one scrolling column on a phone
 })
 test('booking needs the Studio badge: without it there is a Get trained button, not an error', () => {
   assert.equal(canBook(false), false)
-  assert.match(src('components/StudioBooking.tsx'), /Get trained/)
-  assert.match(src('components/StudioBooking.tsx'), /href="\/training"/)
+  assert.match(src('components/room/RoomDesk.tsx'), /Get trained/)
+  assert.match(src('components/room/RoomDesk.tsx'), /href="\/training"/)
 })
 test('Next up for me: my next booking, my next show, a training that is due', () => {
   const now = nyToMs(2026, 11, 12, 12, 0)

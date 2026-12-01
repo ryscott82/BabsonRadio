@@ -14,7 +14,7 @@ export function currentTheme(): Theme {
 export function flipTheme(): Theme {
   const next: Theme = currentTheme() === 'dark' ? 'light' : 'dark'
   document.documentElement.setAttribute('data-theme', next)
-  document.querySelectorAll('meta[name="theme-color"]').forEach(m => { m.removeAttribute('media'); m.setAttribute('content', next === 'dark' ? '#0a0a09' : '#FBF8F0') })
+  document.querySelectorAll('meta[name="theme-color"]').forEach(m => { m.removeAttribute('media'); m.setAttribute('content', next === 'dark' ? '#2b1a10' : '#4a2d1b') })
   try { localStorage.setItem('br-theme', next) } catch {}
   window.dispatchEvent(new Event('br:theme'))
   return next

@@ -16,8 +16,8 @@ export interface StudioRules {
   studioNoShow: boolean; semesterEnd: string; lateCancelHours: number
 }
 export const DEFAULT_STUDIO: StudioRules = {
-  capacity: 12, openHour: 7, closeHour: 23, minMinutes: 30, maxMinutes: 90, maxHolds: 2, lookAheadDays: 30, cancelHours: 2, graceMinutes: 15,
-  quiet: 'Mon-Fri 10-16:30; Mon-Fri 23-7; Sat-Sun 2-8', studioNoShow: false, semesterEnd: '2026-12-18', lateCancelHours: 24,
+  capacity: 12, openHour: 7, closeHour: 23, minMinutes: 30, maxMinutes: 90, maxHolds: 2, lookAheadDays: 30, cancelHours: 12, graceMinutes: 15,
+  quiet: 'Mon-Fri 9-16; Sun-Sat 22-8', studioNoShow: false, semesterEnd: '2026-12-18', lateCancelHours: 24,
 }
 export type StudioNumKey = 'capacity' | 'openHour' | 'closeHour' | 'minMinutes' | 'maxMinutes' | 'maxHolds' | 'lookAheadDays' | 'cancelHours' | 'graceMinutes' | 'lateCancelHours'
 export const STUDIO_RANGE: Record<StudioNumKey, [number, number]> = {
@@ -25,6 +25,16 @@ export const STUDIO_RANGE: Record<StudioNumKey, [number, number]> = {
   lookAheadDays: [1, 120], cancelHours: [0, 72], graceMinutes: [0, 120], lateCancelHours: [0, 168],
 }
 export const STUDIO_NUM_KEYS = Object.keys(STUDIO_RANGE) as StudioNumKey[]
+
+// ── what a booking is for ──────────────────────────────────
+/** Live show: hosting a live show during the booking. Record: recording a show for later. Studio: just using the studio, no radio show. */
+export const BOOKING_KINDS = ['live', 'record', 'studio'] as const
+export type BookingKind = (typeof BOOKING_KINDS)[number]
+export const bookingKind = (v: unknown): BookingKind => ((BOOKING_KINDS as readonly string[]).includes(v as string) ? (v as BookingKind) : 'studio')
+export const BOOKING_KIND_LABEL: Record<BookingKind, string> = { live: 'Live show', record: 'Record a show', studio: 'Studio booking' }
+/** The two ticks on the booking form. The second one is only for a live show. */
+export const GUESTS_ACK_TEXT = 'I have entered all people that will be attending with me'
+export const STRIKE_ACK_TEXT = 'I understand missed shows can cause a strike or being sent to community standards'
 
 // ── quiet hours ─────────────────────────────────────────────
 // "Mon-Fri 10-16:30; Mon-Fri 23-7; Sat-Sun 2-8": day or day range, then an hour range (hours can have minutes, like 16:30). Each rule applies on the calendar days it lists (hours 0 to 24; a range that ends

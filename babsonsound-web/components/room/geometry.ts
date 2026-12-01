@@ -3,7 +3,7 @@
 // The lighting maps in public/room/lm were baked from this same layout, so the numbers here must not drift from them.
 // No React, so it can be tested.
 
-export type RoomPage = 'home' | 'schedule' | 'library' | 'members' | 'about'
+export type RoomPage = 'home' | 'schedule' | 'events' | 'library' | 'about'
 export const ROOM_W = 1600
 
 export interface Bay { x: number; y: number; w: number; h: number; bx: number; by: number; ceil: string; floor: string; left: string; right: string }
@@ -23,9 +23,15 @@ export function roomLayout(page: RoomPage) {
 
   const cx0 = 258, cw = W - 516
   const lx = 24, rxs = W - 234, sw = 210
-  const libRows: [number, number][] = [0, 1, 2, 3, 4, 5].map(i => [92 + i * 376, 350])
-  const rowsC: [number, number][] = isLib ? libRows : niche ? [[92, 1272], [1390, 350]] : [[92, 540], [658, 330], [1014, 350], [1390, 350]]
-  const rowsS: [number, number][] = isLib ? libRows : [[92, 250], [368, 264], [658, 330], [1014, 350], [1390, 350]]
+  const T = 72 // the header: the top of the unit
+  const nh = page === 'events' ? 990 : page === 'schedule' ? 900 : 1272 // the tall middle of the shorter pages
+  const four = page === 'events' || page === 'schedule' // the shorter pages have four side shelves
+  const libRows: [number, number][] = [0, 1, 2, 3, 4, 5].map(i => [T + i * 376, 350])
+  const rowsC: [number, number][] = isLib ? libRows : niche ? [[T, nh], [T + nh + 26, 350]] : [[T, 470], [T + 496, 330], [T + 852, 350], [T + 1228, 350]]
+  const rowsS: [number, number][] = isLib ? libRows
+    : four ? [[T, 250], [T + 276, 264], [T + 566, nh - 566], [T + nh + 26, 350]]
+    : niche ? [[T, 250], [T + 276, 264], [T + 566, 330], [T + 922, 350], [T + 1298, 350]]
+    : [[T, 220], [T + 246, 224], [T + 496, 330], [T + 852, 350], [T + 1228, 350]]
   const last = rowsC[rowsC.length - 1], baseTop = last[0] + last[1] + 26, H = baseTop + 190 + 14 + 60
 
   const bays: Bay[] = [], planks: Plank[] = []
@@ -40,13 +46,13 @@ export function roomLayout(page: RoomPage) {
   rowsC.forEach(r => mkBay(cx0, r[0], cw, r[1]))
   rowsS.forEach(r => mkBay(lx, r[0], sw, r[1]))
   rowsS.forEach(r => mkBay(rxs, r[0], sw, r[1]))
-  const uprights: Upright[] = [0, 234, W - 258, W - 24].map((x, i) => ({ x, h: baseTop - 92, px: -i * 310 }))
+  const uprights: Upright[] = [0, 234, W - 258, W - 24].map((x, i) => ({ x, h: baseTop - T, px: -i * 310 }))
 
   const fy = (i: number) => rowsC[i][0] + rowsC[i][1]
   const sideFy = (i: number) => rowsS[i][0] + rowsS[i][1]
   const frame: Pt = { x: pX(lx + 14, 8), y: baseY(sideFy(1), 8) - 142 }
   const lamp: Pt = { x: pX(lx + 110, 170), y: baseY(sideFy(1), 170) - 156 }
-  const pot3: Pt = { x: pX(lx + 50, 290), y: baseY(sideFy(3), 290) - 86 }
+  const pot3: Pt = { x: pX(lx + 50, 290), y: baseY(sideFy(four ? 2 : 3), 290) - 86 }
   const pot4: Pt = { x: pX(rxs + 62, 290), y: baseY(sideFy(1), 290) - 74 }
   const shell = {
     frame, lamp, pot3, pot4,
@@ -59,7 +65,7 @@ export function roomLayout(page: RoomPage) {
   // the LED strips under the shelves above eye height
   const leds = bays.filter(b => b.y < ey).map(b => ({ x: b.x + 10, y: b.y + 1, w: b.w - 20 }))
   const mapKey = isHome ? '1600' : page
-  return { W, H, page, isHome, isLib, niche, ex, ey, cx0, cw, lx, rxs, sw, rowsC, rowsS, bays, planks, uprights, fy, sideFy, baseY, pX, shell, leds, mapKey }
+  return { W, H, T, four, page, isHome, isLib, niche, ex, ey, cx0, cw, lx, rxs, sw, rowsC, rowsS, bays, planks, uprights, fy, sideFy, baseY, pX, shell, leds, mapKey }
 }
 export type RoomLayout = ReturnType<typeof roomLayout>
 
@@ -67,14 +73,17 @@ export type RoomLayout = ReturnType<typeof roomLayout>
 export function homeSpots(L: RoomLayout) {
   const { cx0, cw, rowsC, fy, pX, baseY } = L
   const sleeveS = 314
-  const rx = cx0 + 196, rb = baseY(fy(0), 250)
-  const rcv = { x: pX(rx - 10, 250), y: rb - 118 }
+  const rb = baseY(fy(0), 250)
+  const sleeve = { x: pX(cx0 + 16, 12), y: baseY(fy(0), 12) - sleeveS, s: sleeveS }
+  const poster = { x: pX(cx0 + cw - 16 - 296, 2), y: rowsC[0][0] + 16 }
+  // centred between the sleeve and the poster, a touch left: the sleeve can hide behind the receiver, the poster's tear-offs can't
+  const mid = (sleeve.x + sleeveS + poster.x) / 2 - 24
+  const rcv = { x: Math.round(mid - 290), y: rb - 118 }
+  const lid = { x: rcv.x, y: rb - 118 - 12, h: 12 }
   const ttH = 70 + 63
   const pot1 = { x: pX(cx0 + 70, 300), y: baseY(fy(1), 300) - 96 }
   return {
-    sleeve: { x: pX(cx0 + 16, 12), y: baseY(fy(0), 12) - sleeveS, s: sleeveS },
-    rcv, tt: { x: rcv.x + 70, y: rb - 118 - ttH, h: ttH },
-    poster: { x: pX(cx0 + cw - 16 - 296, 2), y: rowsC[0][0] + 74 },
+    sleeve, rcv, lid, tt: { x: rcv.x + 70, y: lid.y - ttH - 1, h: ttH }, poster,
     clip: { x: pX(cx0 + cw - 40 - 270, 4), y: rowsC[1][0] + 16 },
     cal: { x: pX(cx0 + cw / 2 - 185, 3), y: rowsC[1][0] + 28 },
     pot1, pothos: { x: pot1.x + 62 - 145, y: pot1.y - 64 },
@@ -107,7 +116,9 @@ export function sideRecords(L: RoomLayout, showNames: string[]): Rec[][] {
     const by = baseY(row[0] + row[1], 300), deg = 8 + Math.floor(rnd() * 8), th = deg * Math.PI / 180, out: Rec[] = []
     // they lean on each other with the first one's top against the side wall, so none pass through the wood
     const first = singles ? 180 : 314
-    let x = dir === 'L' ? bx + 3 + first * Math.sin(th) : bx + sw - 3 - first * Math.sin(th)
+    const hidden = (dir === 'R') === (bx < ex) // leaning toward the wall hidden behind an upright: keep a gap so the top never goes behind it
+    const gap = hidden ? 14 : 4
+    let x = dir === 'L' ? bx + gap + first * Math.sin(th) : bx + sw - gap - first * Math.sin(th)
     for (let i = 0; i < n; i++) {
       const w = singles ? 4 + Math.floor(rnd() * 3) : 5 + Math.floor(rnd() * 5)
       const sv = sleeves[Math.floor(rnd() * sleeves.length)], h = (singles ? 180 : 314) - Math.floor(rnd() * 3)
@@ -122,6 +133,7 @@ export function sideRecords(L: RoomLayout, showNames: string[]): Rec[][] {
   }
   if (L.isLib) return [fill('sl0', lx, rowsS[0], false, 'L', 1, 6), fill('sl2', lx, rowsS[2], false, 'R', 2, 5), fill('sl5', lx, rowsS[5], false, 'L', 3, 6),
     fill('sr0', rxs, rowsS[0], false, 'R', 5, 6), fill('sr2', rxs, rowsS[2], false, 'L', 6, 6), fill('sr3', rxs, rowsS[3], false, 'R', 7, 5), fill('sr4', rxs, rowsS[4], false, 'L', 8, 6)]
+  if (L.four) return [fill('sl0', lx, rowsS[0], true, 'L', 1, 6), fill('sr0', rxs, rowsS[0], true, 'R', 5, 6), fill('sr2', rxs, rowsS[2], false, 'L', 6, 6)]
   return [fill('sl0', lx, rowsS[0], true, 'L', 1, 6), fill('sl2', lx, rowsS[2], false, 'R', 2, 5),
     fill('sr0', rxs, rowsS[0], true, 'R', 5, 6), fill('sr2', rxs, rowsS[2], false, 'L', 6, 6), fill('sr3', rxs, rowsS[3], false, 'R', 7, 5)]
 }

@@ -85,14 +85,15 @@ test('capacity counts the booker: 12 people means 11 guests', () => {
 })
 
 // ── quiet hours ─────────────────────────────────────────────
-test('quiet hours: Mon-Fri 10-16:30 and 23-7, Sat-Sun 2-8', () => {
+test('quiet hours: weekdays 9 AM to 4 PM, and every night 10 PM to 8 AM', () => {
   const q = R.quiet
-  assert.equal(quietAt(q, at(12, 1, 10)), true); assert.equal(quietAt(q, at(12, 1, 9, 59)), false); assert.equal(quietAt(q, at(12, 1, 16, 29)), true); assert.equal(quietAt(q, at(12, 1, 16, 30)), false)
-  assert.equal(quietAt(q, at(12, 1, 23)), true); assert.equal(quietAt(q, at(12, 1, 22, 59)), false); assert.equal(quietAt(q, at(12, 1, 6, 59)), true); assert.equal(quietAt(q, at(12, 1, 7)), false)
-  assert.equal(quietAt(q, at(12, 5, 10)), false); assert.equal(quietAt(q, at(12, 5, 23)), false) // Saturday daytime and late evening are open
-  assert.equal(quietAt(q, at(12, 5, 2)), true); assert.equal(quietAt(q, at(12, 5, 7, 59)), true); assert.equal(quietAt(q, at(12, 5, 8)), false) // Saturday 2-8
-  assert.equal(quietAt(q, at(12, 6, 3)), true); assert.equal(quietAt(q, at(12, 6, 1)), false) // Sunday 2-8
+  assert.equal(quietAt(q, at(12, 1, 9)), true); assert.equal(quietAt(q, at(12, 1, 8, 59)), false); assert.equal(quietAt(q, at(12, 1, 15, 59)), true); assert.equal(quietAt(q, at(12, 1, 16)), false)
+  assert.equal(quietAt(q, at(12, 1, 22)), true); assert.equal(quietAt(q, at(12, 1, 21, 59)), false); assert.equal(quietAt(q, at(12, 1, 7, 59)), true); assert.equal(quietAt(q, at(12, 1, 8)), false)
+  assert.equal(quietAt(q, at(12, 5, 10)), false); assert.equal(quietAt(q, at(12, 5, 23)), true) // Saturday daytime is open, Saturday night is quiet
+  assert.equal(quietAt(q, at(12, 5, 7, 59)), true); assert.equal(quietAt(q, at(12, 5, 8)), false) // until 8 on the weekend too
+  assert.equal(quietAt(q, at(12, 6, 3)), true); assert.equal(quietAt(q, at(12, 6, 12)), false) // Sunday
   assert.equal(quietAt(q, at(12, 4, 23)), true) // Friday night
+  assert.equal(R.cancelHours, 12)
 })
 test('quiet hours never block: they only add { quiet, warning }', () => {
   assert.equal(ok(at(12, 1, 10), 60), null) // inside quiet hours, still allowed
@@ -105,7 +106,7 @@ test('quiet hours never block: they only add { quiet, warning }', () => {
 })
 test('quiet helpers: spec parsing, quietUntil, ranges', () => {
   assert.equal(parseQuiet('x'), null); assert.deepEqual(parseQuiet(''), []); assert.equal(parseQuiet('Mon-Fri 9-9'), null); assert.ok(parseQuiet('Mon-Fri 10-16:30')); assert.equal(parseQuiet('Mon-Fri 10-16:75'), null); assert.equal(parseQuiet('Mon-Fri 9-25'), null)
-  assert.equal(quietUntil(R.quiet, at(12, 1, 10)), at(12, 1, 16, 30)); assert.equal(quietUntil(R.quiet, at(12, 5, 10)), null)
+  assert.equal(quietUntil(R.quiet, at(12, 1, 10)), at(12, 1, 16)); assert.equal(quietUntil(R.quiet, at(12, 5, 10)), null)
   const rs = quietRanges(R.quiet, at(12, 1, 0), at(12, 2, 0)); assert.equal(rs.length >= 2, true)
   assert.equal(rs.every(r => r.endAt > r.startAt), true)
 })
@@ -299,8 +300,8 @@ test('studio PC recordings: the PC may act for the person only with their signed
   const c = src('app/api/booth/recordings/complete/route.ts'); assert.match(c, /r\.forRequestId && r\.clean/); assert.match(c, /attachRecording\(db, who\.uid, id, r\.forRequestId, true\)/)
 })
 test('booth status: next quiet start and bookings with ids; check-in reports a booking that is already checked in', () => {
-  assert.equal(quietNextStart(R.quiet, at(12, 1, 8, 50)), at(12, 1, 10)); assert.equal(quietNextStart(R.quiet, at(12, 1, 10)), null)
-  assert.equal(quietNextStart(R.quiet, at(12, 1, 17)), at(12, 1, 23)); assert.equal(quietNextStart(R.quiet, at(12, 5, 12)), at(12, 6, 2)) // Saturday noon -> Sunday 2 am
+  assert.equal(quietNextStart(R.quiet, at(12, 1, 8, 50)), at(12, 1, 9)); assert.equal(quietNextStart(R.quiet, at(12, 1, 10)), null)
+  assert.equal(quietNextStart(R.quiet, at(12, 1, 17)), at(12, 1, 22)); assert.equal(quietNextStart(R.quiet, at(12, 5, 12)), at(12, 5, 22)) // Saturday noon -> Saturday 10 pm
   assert.equal(quietNextStart('', at(12, 1, 10)), null)
   const s = src('lib/server/studioBook.ts')
   assert.match(s, /quietStartsAt: quietNextStart\(rules\.quiet, now\)/); assert.match(s, /\{ id: r\.id, startAt: r\.startAt, endAt: r\.endAt, name: r\.name\.split/)

@@ -7,7 +7,7 @@ const src = (p: string) => readFileSync(new URL(`../${p}`, import.meta.url), 'ut
 
 test('the live page parts read the bundle and no longer poll the separate routes', () => {
   const old = [/\/api\/skip/, /\/api\/vote['`?]/, /\/api\/live\/setlist'\)/, /\/api\/live\/rating\?/, /\/api\/host\/access/, /fetchPresence\(/]
-  for (const f of ['components/SkipButton.tsx', 'components/VoteCard.tsx', 'components/LiveExtras.tsx', 'components/LivePlayer.tsx', 'components/Nav.tsx']) {
+  for (const f of ['components/SkipButton.tsx', 'components/VoteCard.tsx', 'components/LiveExtras.tsx', 'components/LivePlayer.tsx', 'components/room/TopBar.tsx']) {
     const s = src(f)
     assert.match(s, /useLiveBundle/, `${f} should use the bundle`)
     for (const re of old) {

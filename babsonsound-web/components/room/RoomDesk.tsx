@@ -1,0 +1,571 @@
+'use client'
+
+import './room.css'
+import './desk.css'
+import { useCallback, useEffect, useMemo, useState, type CSSProperties, type FormEvent, type ReactNode } from 'react'
+import Link from 'next/link'
+import { useRouter } from 'next/navigation'
+import { useAuth } from '@/contexts/AuthContext'
+import { api, apiGet } from '@/lib/auth'
+import { useNowPlaying } from '@/lib/nowplaying'
+import GuestPicker from '@/components/GuestPicker'
+import { guestsProblem, toPayload, untrained as untrainedGuests, type GuestChip } from '@/lib/guestPicker'
+import { blockState, blocksOfDay, cancelInfo, days as buildDays, holdState, longestFrom, quietWarning, timeLabel, touchesQuiet, type Range } from '@/lib/studioGrid'
+import { badgeLine, badgeRows, bannedNotice, fmtWhen, INFO, needsTraining, signInPrompt, standingView, viewerOf, type Standing } from '@/lib/membersPage'
+import { BOOKING_KIND_LABEL, GUESTS_ACK_TEXT, STRIKE_ACK_TEXT, bookingKind, type BookingKind } from '@/lib/studioBookCore'
+import { GUIDES, TOOLS } from '@/lib/memberResources'
+import { nyParts, nyToMs } from '@/lib/slotAuto'
+import { avatarHex } from '@/lib/profile'
+import { useRoomWide } from '@/lib/useRoomWide'
+import { flipTheme } from '@/components/ThemeToggle'
+import { FooterPlate, RoomHeader, Stage, useEvening } from './RoomShell'
+import ColumnShell, { Bay } from './ColumnShell'
+import { click } from './sound'
+
+interface MeTraining { studioExpiresAt?: number | null; radioExpiresAt?: number | null; studioExpired?: boolean; radioExpired?: boolean }
+interface MineShow { title: string; startAt: number; status: string }
+interface GridRules { openHour: number; closeHour: number; stepMinutes: number; minMinutes: number; maxMinutes: number; maxHolds: number; lookAheadDays: number; cancelHours: number; capacity: number }
+interface Grid { from: number; to: number; ranges: Range[]; quietRanges: Range[]; warning: string; rules: GridRules }
+interface Booking { id: string; startAt: number; endAt: number; durationMin: number; status: string; guests: { name: string }[]; justMe: boolean; quiet: boolean; kind?: string }
+interface Mine { upcoming: Booking[]; past: Booking[]; held: number; maxHolds: number }
+interface Booked { id: string; startAt: number; endAt: number; durationMin: number; quiet: boolean; warning: string; kind?: string }
+
+const BEAVER = '/beaver.png'
+const STEP = 30 * 60_000
+const TIP = [
+  ['Live show:', 'For hosting a live show during this time'],
+  ['Record a Show:', 'Record a show for future playback'],
+  ['Studio Booking:', 'Just reserving a time to use a studio. No radio show.'],
+] as const
+const TIP_RULES = 'All people in the studio must be trained. Studio bookings can be cancelled 12 hours in advance without incurring a strike. No food or drink in the studio except for water. Report all equipment damage immediately.'
+const DAMAGE_ITEMS = ['Microphone', 'Headphones', 'Mixer or controller', 'Turntable', 'Speakers', 'Computer or screen', 'Cables', 'Furniture or room', 'Something else']
+
+// the desk room: 1600 wide, the monitor in the middle of the wall, the desk under it
+const H = 1460, DESK_Y = 1020
+const M = { x: 360, y: 128, w: 880, h: 760 }
+const G = {
+  wallH: DESK_Y - 72, neckY: M.y + M.h - 4, neckH: DESK_Y + 20 - M.y - M.h, footY: DESK_Y + 8, edgeY: DESK_Y + 44, pedY: DESK_Y + 74, pedH: H - 60 - DESK_Y - 74,
+  plateY: DESK_Y + 150, kbY: DESK_Y + 6, mouseY: DESK_Y + 10, frameY: DESK_Y - 120, lampY: DESK_Y - 236, potY: DESK_Y - 66, plantY: DESK_Y - 110,
+}
+
+/** What the desk needs about the person at it. */
+function useMember() {
+  const auth = useAuth()
+  const { user, userDoc, isBabson, isGuest, isDirector, isArts, studioTrained, radioTrained } = auth
+  const viewer = viewerOf({ signedIn: !!user, isGuest, isBabson })
+  const student = viewer === 'student'
+  const [now, setNow] = useState(0)
+  useEffect(() => { const t = () => setNow(Date.now()); t(); const i = setInterval(t, 30_000); return () => clearInterval(i) }, [])
+  const [standing, setStanding] = useState<Standing | null>(null)
+  const [training, setTraining] = useState<MeTraining | null>(null)
+  const [shows, setShows] = useState<MineShow[]>([])
+  const [mine, setMine] = useState<Mine | null>(null)
+  useEffect(() => {
+    if (!student) return
+    apiGet<Standing>('/api/me/standing').then(setStanding).catch(() => {})
+    apiGet<{ training?: MeTraining }>('/api/me').then(m => setTraining(m.training ?? null)).catch(() => {})
+    apiGet<{ requests: MineShow[] }>('/api/slots/mine').then(r => setShows(r.requests)).catch(() => {})
+  }, [student])
+  const loadMine = useCallback(async () => {
+    try { setMine(await apiGet<Mine>('/api/studio/mine')) } catch { /* the screen says when the times do not load */ }
+  }, [])
+  useEffect(() => { if (student && studioTrained) queueMicrotask(() => { void loadMine() }) }, [student, studioTrained, loadMine])
+
+  const badges = badgeRows(training, { studio: studioTrained, radio: radioTrained })
+  const name = [userDoc?.firstName, userDoc?.lastName].filter(Boolean).join(' ') || userDoc?.displayName || user?.displayName || user?.email || ''
+  return {
+    ...auth, viewer, student, now, standing, shows, mine, loadMine, badges,
+    untrained: !isDirector && needsTraining(badges),
+    sv: standing ? standingView(standing) : null,
+    banned: bannedNotice(standing),
+    next: shows.filter(s => s.startAt > now && (s.status === 'approved' || s.status === 'pending')).sort((a, b) => a.startAt - b.startAt)[0],
+    name,
+    initials: name.split(/\s+/).map((p: string) => p[0] ?? '').join('').slice(0, 2).toUpperCase() || 'BR',
+    role: isDirector ? 'E-board' : isArts ? 'BabsonARTS' : 'Member',
+    color: avatarHex(typeof userDoc?.avatarColor === 'string' ? userDoc.avatarColor : undefined),
+  }
+}
+type Member = ReturnType<typeof useMember>
+
+/** Members: a walnut desk with the studio computer on it (the booth computer's look). The scheduler is on the screen; the pass, rules and the damage report are pinned to the wall. */
+export default function RoomDesk() {
+  const wide = useRoomWide()
+  const m = useMember()
+  return (
+    <div className="room-page">
+      {wide ? <DeskRoom m={m} /> : <DeskColumn m={m} />}
+    </div>
+  )
+}
+
+function DeskRoom({ m }: { m: Member }) {
+  const dark = useEvening()
+  const label = dark ? 'Turn the lights up' : 'Dim the lights'
+  return (
+    <Stage>
+      <div className={`room dk${dark ? ' k-night' : ''}`} style={{ width: 1600, height: H }}>
+        <div className="k-wall" style={{ height: G.wallH }} />
+
+        {/* on the wall, left: the studio pass on a nail, host a show, resources */}
+        <span className="nail" style={{ left: 150, top: 120 }} />
+        <span className="k-lanyard" style={{ left: 120, top: 124, height: 60, transform: 'rotate(-18deg)', transformOrigin: '50% 0' }} />
+        <span className="k-lanyard" style={{ left: 182, top: 124, height: 60, transform: 'rotate(18deg)', transformOrigin: '50% 0' }} />
+        <div className="k-badge" style={{ left: 50, top: 176, transform: 'rotate(-2deg)' }}><Pass m={m} /></div>
+        <div className="note-card" style={{ left: 46, top: 420, width: 240, padding: '16px 18px', transform: 'rotate(1.2deg)' }}>
+          <span className="tack" style={{ left: 114, top: -4 }} />
+          <HostCard m={m} />
+        </div>
+        <div className="k-sheet2" style={{ left: 40, top: 640, width: 256, transform: 'rotate(-0.8deg)' }}>
+          <span className="tack" style={{ left: 120, top: 6 }} />
+          <Resources m={m} />
+        </div>
+
+        {/* on the wall, right: the studio rules and the damage report */}
+        <div className="k-sheet2" style={{ left: 1310, top: 110, width: 260, transform: 'rotate(0.8deg)', maxHeight: 400, overflowY: 'auto', scrollbarWidth: 'thin' }}>
+          <span className="tack" style={{ left: 122, top: 6 }} />
+          <Rules />
+        </div>
+        <div className="clipb" style={{ left: 1306, top: 530, width: 268 }}>
+          <span className="nail" style={{ left: '50%', top: -14, marginLeft: -4 }} />
+          <span className="clipm clipm2" />
+          <div className="sheet k-dmg"><Damage m={m} /></div>
+        </div>
+
+        {/* the monitor */}
+        <div className="k-neck" style={{ left: 755, top: G.neckY, height: G.neckH }} />
+        <div className="k-foot" style={{ left: 690, top: G.footY, width: 220 }} />
+        <div className="k-mon" style={{ left: M.x, top: M.y, width: M.w, height: M.h }}>
+          <div className="k-scr"><Screen m={m} /></div>
+          <span className="k-logo">Babson Sound</span><span className="k-led" />
+        </div>
+
+        {/* the desk */}
+        <div className="k-dtop" style={{ left: 0, right: 0, top: DESK_Y, height: 44, clipPath: 'polygon(30px 0, calc(100% - 30px) 0, 100% 100%, 0 100%)' }} />
+        <div className="k-dedge" style={{ left: 0, right: 0, top: G.edgeY, height: 30 }} />
+        <div className="k-modesty" style={{ left: 330, right: 330, top: G.pedY, height: G.pedH }} />
+        <div className="k-ped" style={{ left: 30, width: 300, top: G.pedY, height: G.pedH }}><div className="k-drw" /><div className="k-drw" /><div className="k-drw" /></div>
+        <div className="k-ped" style={{ right: 30, width: 300, top: G.pedY, height: G.pedH }}><div className="k-drw" /><div className="k-drw" /><div className="k-drw" /></div>
+        <div className="k-floor" style={{ height: 60 }} />
+        <FooterPlate x={800} y={G.plateY} />
+
+        {/* on the desk: keyboard, mouse, the beaver frame, the lamp (the light switch), a plant */}
+        <div style={{ position: 'absolute', left: 610, top: G.kbY, width: 380, height: 26, borderRadius: 6, background: 'linear-gradient(#d9dbde,#9a9da1)', boxShadow: '0 4px 6px rgba(0,0,0,.4)', clipPath: 'polygon(14px 0, calc(100% - 14px) 0, 100% 100%, 0 100%)' }} />
+        <div style={{ position: 'absolute', left: 1030, top: G.mouseY, width: 60, height: 22, borderRadius: '50%', background: 'linear-gradient(#e9ebee,#9a9da1)', boxShadow: '0 4px 6px rgba(0,0,0,.4)' }} />
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <div className="frame wh" style={{ left: 1150, top: G.frameY, width: 96, height: 124, transform: 'rotate(-3deg)' }}><div className="mat"><img src={BEAVER} alt="The Babson Radio beaver" /></div></div>
+        <button type="button" className="k-lamp3" aria-label={label} title={label} onClick={() => { click('switch'); flipTheme() }} style={{ left: 360, top: G.lampY }}>
+          <span className="k-arm1" /><span className="k-arm2" /><span className="k-head" /><span className="k-base" />
+        </button>
+        <div className="pot" style={{ left: 170, top: G.potY, width: 96, height: 74, borderRadius: '4px 4px 36% 36% / 4px 4px 26% 26%' }}><span className="rim" /></div>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src="/room/pothos-small.webp" alt="" style={{ position: 'absolute', left: 118, top: G.plantY, width: 200, pointerEvents: 'none' }} />
+
+        {/* light: day comes in from the window at the upper left; in the evening it is the desk lamp and the screen */}
+        <div className="k-light k-day" />
+        <div className="k-light k-eve" />
+        <div className="k-glow" style={{ left: M.x - 80, top: M.y - 60, width: M.w + 160, height: M.h + 120, background: 'radial-gradient(ellipse, rgba(120,240,170,.16), rgba(120,240,170,0) 70%)' }} />
+
+        <RoomHeader />
+        <div className="k-rail" style={{ top: 72 }} />
+      </div>
+    </Stage>
+  )
+}
+
+/** Phones and tablets: the screen first, then what is pinned to the wall. */
+function DeskColumn({ m }: { m: Member }) {
+  return (
+    <ColumnShell>
+      <Bay>
+        <div className="room dk dkcol">
+          <div className="k-mon"><div className="k-scr"><Screen m={m} compact /></div><span className="k-logo">Babson Sound</span><span className="k-led" /></div>
+        </div>
+      </Bay>
+      <Bay>
+        <div className="room dk dkcol dkwall">
+          <div className="k-badge"><Pass m={m} /></div>
+          <div className="note-card"><HostCard m={m} /></div>
+        </div>
+      </Bay>
+      <Bay>
+        <div className="room dk dkcol dkwall">
+          <div className="clipb"><span className="clipm clipm2" /><div className="sheet k-dmg"><Damage m={m} /></div></div>
+          <div className="k-sheet2"><Rules /></div>
+        </div>
+      </Bay>
+      <Bay>
+        <div className="room dk dkcol dkwall"><div className="k-sheet2"><Resources m={m} /></div></div>
+      </Bay>
+    </ColumnShell>
+  )
+}
+
+function Pass({ m }: { m: Member }) {
+  const year = (() => { const d = new Date(m.now || 0), y = d.getFullYear(); return d.getMonth() >= 6 ? `${y}–${String(y + 1).slice(2)}` : `${y - 1}–${String(y).slice(2)}` })()
+  if (!m.student) return (
+    <>
+      <div style={{ fontSize: 13, fontWeight: 700, marginBottom: 8 }}>Studio pass</div>
+      <div className="lcd2" style={{ padding: '8px 10px', fontSize: 20 }}>{m.loading ? 'Checking…' : signInPrompt(m.viewer)}</div>
+      {m.viewer === 'signed-out' && <div style={{ marginTop: 8 }}><Link href="/auth" className="holder alu" style={{ display: 'inline-grid' }}><span>Sign in</span></Link></div>}
+    </>
+  )
+  const trained = m.isDirector ? 'No training needed' : m.badges[0]?.expired ? 'Training ended' : m.untrained ? 'Not trained yet' : badgeLine(m.badges[0]).replace('Training: ', 'Trained, ')
+  return (
+    <>
+      <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13, fontWeight: 700, marginBottom: 8 }}><span>Studio pass</span><span>{m.now ? year : ''}</span></div>
+      <div className="lcd2" style={{ display: 'flex', gap: 12, alignItems: 'center', padding: '8px 10px' }}>
+        <span className="big" style={{ fontSize: 38, color: m.color }}>{m.initials}</span>
+        <span style={{ fontSize: 19, lineHeight: 1.05 }}>{m.name}<br /><span className="dim">{m.role}</span><br />{trained}<br />{m.sv ? m.sv.headline : 'Checking'}</span>
+      </div>
+      {m.sv && m.sv.tone !== 'good' && <div style={{ marginTop: 8, fontSize: 13, fontWeight: 600 }}>{m.sv.detail}</div>}
+      {m.untrained
+        ? <div style={{ marginTop: 8 }}><Link href="/training" className="holder alu" style={{ display: 'inline-grid' }}><span>{m.badges.some(b => b.expired) ? 'Retake the training' : 'Take the training'}</span></Link></div>
+        : <div style={{ marginTop: 8, fontSize: 13, fontWeight: 600 }}>Show it at the studio door.</div>}
+    </>
+  )
+}
+
+function HostCard({ m }: { m: Member }) {
+  return (
+    <>
+      <div style={{ fontSize: 20, fontWeight: 700, marginBottom: 4 }}>Host a show</div>
+      {m.banned ? <div style={{ fontSize: 15, fontWeight: 600, lineHeight: 1.35 }}>{m.banned}</div> : (
+        <>
+          <div style={{ fontSize: 15, fontWeight: 600, lineHeight: 1.35 }}>
+            Your next show: {m.next ? `${m.next.title}, ${fmtWhen(m.next.startAt)}${m.next.status === 'pending' ? ' (pending)' : ''}` : 'none yet'}.<br />
+            Book the studio as a Live show or Record a show and the show form opens next.
+          </div>
+          <div style={{ display: 'flex', gap: 8, marginTop: 10, flexWrap: 'wrap' }}>
+            <Link href="/slots" className="holder alu" style={{ display: 'inline-grid' }}><span>Host a show</span></Link>
+            {m.student && <Link href="/slots#mine" className="holder alu" style={{ display: 'inline-grid' }}><span>My shows</span></Link>}
+          </div>
+        </>
+      )}
+    </>
+  )
+}
+
+function Resources({ m }: { m: Member }) {
+  const trained = m.studioTrained || m.radioTrained
+  return (
+    <>
+      <h3>Resources</h3>
+      <ul style={{ listStyle: 'none', padding: 0, margin: 0, fontWeight: 600 }}>
+        {TOOLS.map(t => (
+          <li key={t.href}>{t.trained && !trained
+            ? <span title="Opens once you finish the training" style={{ color: '#5c574e' }}>{t.title} (after the training)</span>
+            : <Link href={t.href}>{t.title}</Link>}</li>
+        ))}
+        {GUIDES.map(g => <li key={g.slug}><Link href={`/members/guides/${g.slug}`}>{g.title}</Link></li>)}
+        <li><Link href="/events">Events</Link></li>
+      </ul>
+    </>
+  )
+}
+
+function Rules() {
+  return (
+    <>
+      <h3>Studio rules</h3>
+      <ul style={{ fontSize: 14, fontWeight: 600 }}>
+        {INFO.rules.map(r => <li key={r}>{r}</li>)}
+        <li>{INFO.cleanHours}</li>
+        <li>{INFO.quietHours}</li>
+      </ul>
+    </>
+  )
+}
+
+/** Report damage: goes to the E-board as a report (Admin > Feedback, and a push to staff). */
+function Damage({ m }: { m: Member }) {
+  const [item, setItem] = useState(DAMAGE_ITEMS[0])
+  const [what, setWhat] = useState('')
+  const [when, setWhen] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null)
+  async function send(e: FormEvent) {
+    e.preventDefault(); setMsg(null)
+    if (what.trim().length < 5) { setMsg({ ok: false, text: 'Say what happened in a few words.' }); return }
+    setBusy(true)
+    try {
+      await api('/api/feedback', { type: 'report', message: `${what.trim()}${when.trim() ? `\nWhen: ${when.trim()}` : ''}`, page: '/members', platform: 'web', target: { kind: 'other', label: `Studio damage: ${item}` } })
+      click('clunk'); setWhat(''); setWhen(''); setMsg({ ok: true, text: 'Sent. Thank you, the E-board has it.' })
+    } catch (error) { setMsg({ ok: false, text: error instanceof Error ? error.message : 'Could not send the report.' }) }
+    setBusy(false)
+  }
+  return (
+    <form onSubmit={send}>
+      <h3 style={{ margin: '0 0 6px', fontSize: 20, fontWeight: 700 }}>Report damage</h3>
+      <p style={{ margin: '0 0 8px', fontSize: 13, color: '#36322c' }}>Broken, missing or not working? Tell the E-board now.</p>
+      {!m.user ? <p style={{ margin: 0, fontSize: 14, fontWeight: 600 }}><Link href="/auth" className="k-ink">Sign in</Link> to send a report.</p> : (
+        <>
+          <label>What<select value={item} onChange={e => setItem(e.target.value)}>{DAMAGE_ITEMS.map(i => <option key={i}>{i}</option>)}</select></label>
+          <label>What happened<textarea rows={3} value={what} maxLength={1500} onChange={e => setWhat(e.target.value)} placeholder="The left side of the mic 2 headphones cuts out." /></label>
+          <label>When<input value={when} maxLength={80} onChange={e => setWhen(e.target.value)} placeholder="Today, 3:40 PM" /></label>
+          {msg && <p className={msg.ok ? 'k-ok2' : 'k-err'} role={msg.ok ? 'status' : 'alert'}>{msg.text}</p>}
+          <button type="submit" className="holder alu" disabled={busy} style={{ border: 0, cursor: 'pointer', marginTop: 4 }}><span>{busy ? 'Sending…' : 'Send report'}</span></button>
+        </>
+      )}
+    </form>
+  )
+}
+
+/** The screen: the booth computer's look. Title rail like the studio PC, then the week of half-hour pads and the booking form. */
+function Screen({ m, compact = false }: { m: Member; compact?: boolean }) {
+  const np = useNowPlaying()
+  const onAir = !!(np?.isLive || np?.isShow || np?.onAirManual)
+  const clock = m.now ? new Date(m.now).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', timeZone: 'America/New_York' }) : ''
+  const [week, setWeek] = useState(0)
+  const ready = m.student && m.studioTrained && !m.banned
+  const base = m.now
+  const weekDays = useMemo(() => (base ? buildDays(base, 7 * (week + 1)).slice(week * 7) : []), [base, week])
+  const [lookAhead, setLookAhead] = useState(30)
+  const lastWeek = Math.max(0, Math.ceil(lookAhead / 7) - 1)
+
+  return (
+    <div className="k-app">
+      <div className="k-bar">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img className="k-icon" src={BEAVER} alt="" />
+        <span className="k-ttl">Book the studio</span>
+        {!compact && <span className={`k-onair${onAir ? ' on' : ''}`}>On air</span>}
+        {!compact && <span className="lcd2" style={{ padding: '2px 10px', fontSize: 20 }}>{clock}</span>}
+        {ready && weekDays.length > 0 && (
+          <span style={{ marginLeft: 'auto', display: 'flex', gap: 8, alignItems: 'center' }}>
+            <button type="button" className="ekey" style={{ height: 30, padding: '0 12px' }} aria-label="Last week" disabled={week === 0} onClick={() => { click('tick'); setWeek(w => w - 1) }}>‹</button>
+            <span className="lcd2" style={{ padding: '2px 10px', fontSize: compact ? 18 : 20, whiteSpace: 'nowrap' }}>{weekDays[0].short} – {weekDays[6].short}</span>
+            <button type="button" className="ekey" style={{ height: 30, padding: '0 12px' }} aria-label="Next week" disabled={week >= lastWeek} onClick={() => { click('tick'); setWeek(w => w + 1) }}>›</button>
+          </span>
+        )}
+      </div>
+      {m.loading ? <div className="k-body" /> : !m.student ? (
+        <Message title="Book the studio">{signInPrompt(m.viewer)}{m.viewer === 'signed-out' && <div style={{ marginTop: 12 }}><Link href="/auth" className="ekey go" style={{ display: 'inline-grid', placeItems: 'center', textDecoration: 'none' }}>Sign in</Link></div>}</Message>
+      ) : !m.studioTrained ? (
+        <Message title="Get trained first">Booking the studio needs the training. It takes one session: a short video, a quiz and the agreement.
+          <div style={{ marginTop: 12 }}><Link href="/training" className="ekey go" style={{ display: 'inline-grid', placeItems: 'center', textDecoration: 'none' }}>Get trained</Link></div></Message>
+      ) : m.banned ? (
+        <Message title="Studio paused">{m.banned}</Message>
+      ) : (
+        <Scheduler m={m} week={week} weekDays={weekDays} compact={compact} onLookAhead={setLookAhead} />
+      )}
+    </div>
+  )
+}
+
+function Message({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <div className="k-body" style={{ gridTemplateColumns: '1fr' }}>
+      <div className="k-well" style={{ alignSelf: 'start', maxWidth: 560 }}>
+        <h4>{title}</h4>
+        <div style={{ fontSize: 16, fontWeight: 600, lineHeight: 1.4 }}>{children}</div>
+      </div>
+    </div>
+  )
+}
+
+function Scheduler({ m, week, weekDays, compact, onLookAhead }: { m: Member; week: number; weekDays: ReturnType<typeof buildDays>; compact: boolean; onLookAhead: (d: number) => void }) {
+  const router = useRouter()
+  const base = m.now
+  const [grids, setGrids] = useState<Record<number, Grid>>({})
+  const [kind, setKind] = useState<BookingKind>('live')
+  const [tip, setTip] = useState(false)
+  const [a, setA] = useState<number | null>(null)
+  const [b, setB] = useState<number | null>(null) // the last half hour picked (the booking ends half an hour after it)
+  const [chips, setChips] = useState<GuestChip[]>([])
+  const [justMe, setJustMe] = useState(false)
+  const [ack, setAck] = useState(false)
+  const [strike, setStrike] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const [err, setErr] = useState('')
+  const [done, setDone] = useState<Booked | null>(null)
+  const [askCancel, setAskCancel] = useState('')
+
+  const loadGrid = useCallback(async (wk: number, force = false) => {
+    if (!base || !weekDays.length) return
+    if (!force && grids[wk]) return
+    try {
+      const g = await apiGet<Grid>(`/api/studio/open?from=${Math.max(base, weekDays[0].startMs)}&to=${weekDays[6].startMs + 86_400_000}`)
+      setGrids(prev => ({ ...prev, [wk]: g }))
+      onLookAhead(g.rules.lookAheadDays)
+    } catch (e) { setErr(e instanceof Error ? e.message : 'Could not load the studio times.') }
+  }, [base, weekDays, grids, onLookAhead])
+  useEffect(() => { queueMicrotask(() => { void loadGrid(week) }) }, [week, loadGrid])
+  useEffect(() => { queueMicrotask(() => { setA(null); setB(null) }) }, [week])
+
+  const grid = grids[week], rules = grid?.rules
+  const hold = holdState(m.mine?.held ?? 0, rules?.maxHolds ?? m.mine?.maxHolds ?? 2)
+  const mineRanges: Range[] = (m.mine?.upcoming ?? []).map(x => ({ startAt: x.startAt, endAt: x.endAt }))
+  const rows = rules ? (rules.closeHour - rules.openHour) * 2 : 0
+  const dayOf = (ms: number) => weekDays.find(d => ms >= d.startMs && ms < d.startMs + 86_400_000)
+  const closeOf = (ms: number) => {
+    const d = dayOf(ms)
+    if (!d || !rules) return 0
+    const p = nyParts(d.startMs + 3_600_000)
+    return nyToMs(p.y, p.m, p.d, rules.closeHour, 0)
+  }
+  const end = a !== null ? (b ?? a) + STEP : null
+  const length = a !== null && end !== null ? Math.round((end - a) / 60_000) : 0
+  const tooShort = !!rules && length > 0 && length < rules.minMinutes
+  const warn = grid && a !== null && end !== null ? quietWarning(grid.quietRanges, a, end) : ''
+  const others = untrainedGuests(chips)
+
+  function pickPad(ms: number) {
+    if (!grid || !rules) return
+    click('tick'); setErr(''); setDone(null)
+    // A second click later the same day sets the end, if every half hour between is free and it is not too long.
+    if (a !== null && b === null && ms >= a && dayOf(ms)?.key === dayOf(a)?.key) {
+      const want = Math.round((ms + STEP - a) / 60_000)
+      const longest = longestFrom(a, { ranges: grid.ranges, closeMs: closeOf(a), maxMinutes: rules.maxMinutes })
+      if (want <= longest) { setB(ms); return }
+      if (want > rules.maxMinutes) setErr(`Bookings are up to ${rules.maxMinutes} minutes.`)
+    }
+    setA(ms); setB(null)
+  }
+  function clear() { setA(null); setB(null); setErr('') }
+
+  async function book(e: FormEvent) {
+    e.preventDefault(); setErr('')
+    if (a === null || !rules) return
+    if (tooShort) { setErr(`Pick at least ${rules.minMinutes} minutes: click a start, then an end.`); return }
+    const p = guestsProblem(chips, justMe)
+    if (p) { setErr(p); return }
+    if (others.length) return // the note under the guests already says who is not trained
+    if (!ack) { setErr('Tick the box to say you entered everyone coming with you.'); return }
+    if (kind === 'live' && !strike) { setErr('Tick the box about missed shows to book a live show.'); return }
+    setBusy(true)
+    try {
+      const r = await api<Booked>('/api/studio/book', { startAt: a, durationMin: length, guests: toPayload(chips), justMe, policyAck: true, kind, strikeAck: kind === 'live' ? true : undefined })
+      click('clunk')
+      if (kind !== 'studio') {
+        router.push(`/slots?start=${r.startAt}&len=${Math.min(r.durationMin, 90)}&type=${kind === 'live' ? 'live' : 'prerecorded'}`)
+        return
+      }
+      setDone(r); setA(null); setB(null); setChips([]); setJustMe(false); setAck(false); setStrike(false)
+      await Promise.all([loadGrid(week, true), m.loadMine()])
+    } catch (error) { setErr(error instanceof Error ? error.message : 'Could not book the studio.') }
+    setBusy(false)
+  }
+  async function cancel(id: string) {
+    setErr(''); setBusy(true)
+    try { await api('/api/studio/cancel', { id }); setAskCancel(''); await Promise.all([loadGrid(week, true), m.loadMine()]) }
+    catch (error) { setErr(error instanceof Error ? error.message : 'Could not cancel.') }
+    setBusy(false)
+  }
+
+  const label = (ms: number) => timeLabel(ms).replace(':00', '')
+  const firstDay = weekDays[0]
+  const rowStarts = firstDay && rules ? blocksOfDay(firstDay.startMs, rules.openHour, rules.closeHour) : []
+
+  return (
+    <div className="k-body">
+      <div className="k-well" style={{ display: 'flex', flexDirection: 'column', minHeight: 0 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 10, position: 'relative', flexWrap: compact ? 'wrap' : 'nowrap' }}>
+          <div className="k-seg" role="radiogroup" aria-label="What is this booking for">
+            {(['live', 'record', 'studio'] as const).map(k => (
+              <button key={k} type="button" role="radio" aria-checked={kind === k} className={kind === k ? 'k-on' : ''} onClick={() => { click('tick'); setKind(k); setErr('') }}>{BOOKING_KIND_LABEL[k]}</button>
+            ))}
+          </div>
+          <button type="button" className="k-ibtn" aria-label="What these mean" aria-expanded={tip} onClick={() => setTip(t => !t)}>i</button>
+          {tip && (
+            <div className="k-tip" role="note" style={{ left: compact ? 0 : 300, top: compact ? 84 : 34 }} onClick={() => setTip(false)}>
+              {TIP.map(([t, d], i) => <div key={t} style={i === 2 ? { marginBottom: 8 } : undefined}><b>{t}</b> {d}</div>)}
+              <div>{TIP_RULES}</div>
+            </div>
+          )}
+          <span style={{ marginLeft: 'auto', fontSize: 13, fontWeight: 700 }}>{a === null ? 'Click a start, then an end' : b === null ? 'Now click the end' : 'Click again to start over'}</span>
+        </div>
+        {!grid ? <p style={{ fontSize: 14, fontWeight: 600 }}>{err || 'Loading the studio times…'}</p> : (
+          <div className="k-grid30" role="grid" aria-label="Studio times this week">
+            <span />
+            {weekDays.map(d => <span key={d.key} className="k-d">{d.short}</span>)}
+            {Array.from({ length: rows }, (_, r) => (
+              <Row key={r} label={r % 2 || !rowStarts[r] ? '' : label(rowStarts[r])}>
+                {weekDays.map(d => {
+                  const s = blocksOfDay(d.startMs, rules!.openHour, rules!.closeHour)[r]
+                  if (s === undefined) return <span key={d.key} />
+                  const st = blockState(s, { ranges: grid.ranges, now: base, lookAheadDays: rules!.lookAheadDays })
+                  const mine = touchesQuiet(mineRanges, s, s + STEP)
+                  const quiet = touchesQuiet(grid.quietRanges, s, s + STEP)
+                  const sel = a !== null && end !== null && s >= a && s < end
+                  const free = st === 'free'
+                  const cls = 'k-p30' + (r % 2 ? ' k-half' : '') + (sel ? ' k-sel' : mine ? ' k-mine' : st === 'taken' ? ' k-booked' : st === 'past' || st === 'far' ? ' k-past' : quiet ? ' k-quiet' : '')
+                  const what = sel ? 'picked' : mine ? 'yours' : st === 'taken' ? 'booked' : st === 'past' ? 'past' : st === 'far' ? 'not open yet' : quiet ? 'free, quiet hours' : 'free'
+                  return <button key={d.key} type="button" className={cls} aria-label={`${d.label} ${timeLabel(s)}: ${what}`} disabled={!free || (hold.full && !sel)} onClick={() => pickPad(s)} />
+                })}
+              </Row>
+            ))}
+          </div>
+        )}
+        <div style={{ display: 'flex', gap: 14, marginTop: 8, fontSize: 12, fontWeight: 700, alignItems: 'center', flexWrap: 'wrap' }}>
+          <span><Key cls="k-mine" /> Yours</span><span><Key cls="k-sel" /> Picking</span><span><Key cls="k-booked" /> Booked</span><span><Key cls="k-quiet" /> Quiet hours</span><span>Dark: free</span>
+        </div>
+      </div>
+
+      <div className="k-side" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+        <form className="k-well" onSubmit={book}>
+          <h4>{BOOKING_KIND_LABEL[kind]}</h4>
+          {err && <p className="k-err" role="alert">{err}</p>}
+          {done && (
+            <p className="k-ok2" role="status">Booked: {fmtWhen(done.startAt)} to {timeLabel(done.endAt)}.{done.warning ? ` ${done.warning}` : ''}</p>
+          )}
+          {a === null || end === null ? (
+            <div className="k-lcd">Pick a time<br /><span className="dim">{hold.full ? hold.line : 'click a start, then an end'}</span></div>
+          ) : (
+            <>
+              <div className="k-lcd">{fmtWhen(a)} – {timeLabel(end)}<br /><span className="dim">{length} min{kind === 'live' ? ' · on air' : kind === 'record' ? ' · for later' : ''}</span></div>
+              {tooShort && <p className="k-err" style={{ marginTop: 6 }}>At least {rules!.minMinutes} minutes. Click an end.</p>}
+              {warn && <p style={{ margin: '6px 0 0', fontSize: 12, fontWeight: 600 }}>{warn}</p>}
+              <div className="k-guests" style={{ marginTop: 10 }}>
+                <GuestPicker chips={chips} onChips={setChips} justMe={justMe} onJustMe={setJustMe} capacity={rules?.capacity ?? 12} />
+              </div>
+              {others.length > 0 && (
+                <p className="k-err" style={{ marginTop: 6 }}>{others.map(c => c.name).join(' and ')} {others.length === 1 ? 'has' : 'have'} not done the training. Everyone in the studio must be trained.</p>
+              )}
+              <Tick checked={ack} onChange={setAck} text={GUESTS_ACK_TEXT} />
+              {kind === 'live' && <Tick checked={strike} onChange={setStrike} text={STRIKE_ACK_TEXT} />}
+              <div style={{ display: 'flex', gap: 8, marginTop: 12, flexWrap: 'wrap' }}>
+                <button type="submit" className="ekey go" disabled={busy}>{busy ? 'Booking…' : kind === 'studio' ? 'Book the studio' : 'Book, then add the show'}</button>
+                <button type="button" className="ekey" onClick={clear}>Clear</button>
+              </div>
+            </>
+          )}
+        </form>
+        <div className="k-well" style={{ flex: 1 }}>
+          <h4>My bookings</h4>
+          <p style={{ margin: '0 0 6px', fontSize: 12, fontWeight: 600 }}>{hold.line}</p>
+          {m.mine && m.mine.upcoming.length === 0 && <p style={{ margin: 0, fontSize: 14, fontWeight: 600 }}>Nothing booked. Walk in anytime the studio is free.</p>}
+          {m.mine?.upcoming.map(x => {
+            const c = cancelInfo(x.startAt, base, rules?.cancelHours ?? 12)
+            return (
+              <div key={x.id} style={{ padding: '6px 0', borderTop: '1px solid rgba(0,0,0,.12)' }}>
+                <div style={{ fontSize: 14, fontWeight: 600, lineHeight: 1.35 }}>{fmtWhen(x.startAt)} – {timeLabel(x.endAt)}<br />
+                  <span style={{ fontWeight: 500 }}>{BOOKING_KIND_LABEL[bookingKind(x.kind)]} · {x.justMe ? 'just you' : `${x.guests.length} ${x.guests.length === 1 ? 'guest' : 'guests'}`}{x.quiet ? ' · quiet hours' : ''}</span></div>
+                {c.canCancel && (askCancel === x.id
+                  ? <div style={{ marginTop: 6 }}><p style={{ margin: '0 0 6px', fontSize: 12, fontWeight: 600 }}>{c.line}</p>
+                      <div style={{ display: 'flex', gap: 8 }}><button type="button" className="ekey go" style={{ height: 30, fontSize: 14 }} disabled={busy} onClick={() => cancel(x.id)}>Cancel booking</button><button type="button" className="ekey" style={{ height: 30, fontSize: 14 }} onClick={() => setAskCancel('')}>Keep it</button></div></div>
+                  : <div style={{ display: 'flex', gap: 8, marginTop: 6 }}><button type="button" className="ekey" style={{ height: 30, fontSize: 14 }} onClick={() => setAskCancel(x.id)}>Cancel</button><span style={{ fontSize: 12, fontWeight: 600, alignSelf: 'center' }}>{c.line}</span></div>)}
+              </div>
+            )
+          })}
+        </div>
+      </div>
+    </div>
+  )
+}
+
+function Row({ label, children }: { label: string; children: ReactNode }) {
+  return <><span className="k-h">{label}</span>{children}</>
+}
+
+function Key({ cls }: { cls: string }) {
+  return <span className={`k-p30 ${cls}`} style={{ display: 'inline-block', width: 22, verticalAlign: 'middle', cursor: 'default' } as CSSProperties} />
+}
+
+function Tick({ checked, onChange, text }: { checked: boolean; onChange: (v: boolean) => void; text: string }) {
+  return (
+    <label className="k-chk" style={{ marginTop: 8, position: 'relative' }}>
+      <input type="checkbox" checked={checked} onChange={e => { click('tick'); onChange(e.target.checked) }} />
+      <i aria-hidden="true">{checked ? '✓' : ''}</i>{text}
+    </label>
+  )
+}

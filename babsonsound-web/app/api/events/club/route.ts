@@ -2,6 +2,7 @@ import { Timestamp } from 'firebase-admin/firestore'
 import { adminDb } from '@/lib/server/admin'
 import { HttpError, handle, readJson, requireDirector, str } from '@/lib/server/http'
 import { assertClean } from '@/lib/server/wordFilter'
+import { forgetEvents } from '@/lib/server/soundEvents'
 
 export const runtime = 'nodejs'
 
@@ -45,7 +46,7 @@ export async function POST(req: Request) {
     } else {
       ref = await db.collection('clubEvents').add({ ...data, createdBy: t.uid, createdAt: Timestamp.now() })
     }
-    cache = null
+    cache = null; forgetEvents()
     return { id: ref.id }
   })
 }
@@ -56,7 +57,7 @@ export async function DELETE(req: Request) {
     const id = str(new URL(req.url).searchParams.get('id'), 100)
     if (!id) throw new HttpError(400, 'Pick an event to delete.')
     await adminDb().collection('clubEvents').doc(id).delete()
-    cache = null
+    cache = null; forgetEvents()
     return { ok: true }
   })
 }

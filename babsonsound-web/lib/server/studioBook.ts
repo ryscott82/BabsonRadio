@@ -13,7 +13,7 @@ import { whenText } from './slotApproval'
 import { isBanned } from '../strikesCore'
 import {
   POLICY_VERSION, QUIET_WARNING, checkBookingTime, freeCancel, holdsRoom, holdsStudio, isReleasable, maskEmail, nameLower, overlaps, purgeAtMs, quietInfo, quietRanges, quietAt, quietUntil, quietNextStart,
-  upcomingHeld, withinCapacity, type Guest, type GuestInput,
+  upcomingHeld, withinCapacity, bookingKind, type BookingKind, type Guest, type GuestInput,
 } from '../studioBookCore'
 
 // Studio bookings (collection `studioBookings`, admin SDK only). Instant confirm, no approval. Conflict checks run inside a transaction.
@@ -21,13 +21,14 @@ import {
 
 export interface BookingRow {
   id: string; uid: string; name: string; startAt: number; endAt: number; durationMin: number; status: string
-  guests: Guest[]; justMe: boolean; quiet: boolean; checkedInAt: number | null
+  guests: Guest[]; justMe: boolean; quiet: boolean; checkedInAt: number | null; kind: BookingKind
 }
 const ms = (v: unknown) => (v as Timestamp | undefined)?.toMillis?.() ?? 0
 export const rowOf = (d: FirebaseFirestore.DocumentSnapshot): BookingRow => ({
   id: d.id, uid: String(d.get('uid') ?? ''), name: String(d.get('name') ?? ''), startAt: ms(d.get('startAt')), endAt: ms(d.get('endAt')),
   durationMin: Number(d.get('durationMin') ?? 0), status: String(d.get('status') ?? ''), guests: (d.get('guests') as Guest[] | undefined) ?? [],
   justMe: d.get('justMe') === true, quiet: d.get('quiet') === true, checkedInAt: ms(d.get('checkedInAt')) || null,
+  kind: bookingKind(d.get('kind')),
 })
 
 /** The person must hold an active Studio badge (E-board and Admin always do). */
@@ -102,7 +103,7 @@ export async function rememberGuests(db: Firestore, uid: string, guests: Guest[]
 export { ghash, maskEmail, nameLower }
 
 // ── booking ────────────────────────────────────────────────
-export async function bookStudio(db: Firestore, t: DecodedIdToken, i: { startMs: number; durationMin: number; guests: Guest[]; justMe: boolean; now?: number }) {
+export async function bookStudio(db: Firestore, t: DecodedIdToken, i: { startMs: number; durationMin: number; guests: Guest[]; justMe: boolean; kind?: BookingKind; now?: number }) {
   const now = i.now ?? Date.now()
   const rules = await loadStudioRules(db)
   const bad = checkBookingTime({ startMs: i.startMs, durationMin: i.durationMin, now, rules })
@@ -132,12 +133,13 @@ export async function bookStudio(db: Firestore, t: DecodedIdToken, i: { startMs:
     tx.set(ref, {
       uid: t.uid, name: [user.get('firstName'), user.get('lastName')].filter(Boolean).join(' ') || String(user.get('displayName') ?? 'Member'), email: t.email ?? '',
       startAt: Timestamp.fromMillis(start), endAt: Timestamp.fromMillis(end), durationMin: i.durationMin, guests: i.guests, justMe: i.justMe,
-      status: 'booked', policyAck: true, policyVersion: POLICY_VERSION, quiet: info.quiet, createdAt: Timestamp.fromMillis(now),
+      status: 'booked', policyAck: true, policyVersion: POLICY_VERSION, quiet: info.quiet, createdAt: Timestamp.fromMillis(now), kind: i.kind ?? 'studio',
+      ...(i.kind === 'live' ? { strikeAck: true } : {}),
       ...(i.guests.length ? { purgeAt: Timestamp.fromMillis(purgeAtMs(start)) } : {}),
     })
   })
   after(() => rememberGuests(db, t.uid, i.guests, now).catch(() => {}))
-  return { id: ref.id, startAt: start, endAt: end, durationMin: i.durationMin, status: 'booked', quiet: info.quiet, warning: info.warning }
+  return { id: ref.id, startAt: start, endAt: end, durationMin: i.durationMin, status: 'booked', quiet: info.quiet, warning: info.warning, kind: i.kind ?? 'studio' }
 }
 
 export async function cancelBooking(db: Firestore, t: DecodedIdToken, id: string, now = Date.now()) {

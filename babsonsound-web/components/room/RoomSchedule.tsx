@@ -7,6 +7,8 @@ import { api, apiGet } from '@/lib/auth'
 import { openSignIn } from '@/lib/signInPrompt'
 import { CALENDAR_URL } from '@/lib/links'
 import RoomShell, { useRoom, type RoomShow } from './RoomShell'
+import ColumnShell, { Bay } from './ColumnShell'
+import { useRoomWide } from '@/lib/useRoomWide'
 import Sleeves, { featuredItems } from './Sleeves'
 import type { SchedItem } from './RoomHome'
 import { click } from './sound'
@@ -20,34 +22,31 @@ const FORMAT: Record<string, string> = { show: 'Show', live: 'Live', prerecorded
 
 /** Schedule in the listening room: the wall calendar, big. Click a day and its program is on the clipboard beside it. */
 export default function RoomSchedule({ shows }: { shows: RoomShow[] }) {
+  const wide = useRoomWide()
   return (
-    <RoomShell page="schedule" shows={shows}>
-      <Board />
-      <Sleeves items={featuredItems(shows, 3)} firstRow={1} />
-    </RoomShell>
+    <div className="room-page">
+      <RoomShell page="schedule" shows={shows}>
+        {wide && <Board />}
+        <Sleeves items={featuredItems(shows, 3)} firstRow={1} />
+      </RoomShell>
+      {!wide && <ScheduleColumn />}
+    </div>
   )
 }
 
-function Board() {
-  const { L } = useRoom()
+/** The schedule, the reminder bells and the "Show music" switch, for both layouts. */
+function useSchedule() {
   const { user, isBabson } = useAuth()
   const [items, setItems] = useState<SchedItem[] | null>(null)
   const [err, setErr] = useState('')
   const [now, setNow] = useState(0)
-  const [month, setMonth] = useState<{ y: number; m: number } | null>(null)
-  const [sel, setSel] = useState(0)
   const [music, setMusic] = useState(false)
-  const [open, setOpen] = useState<SchedItem | null>(null)
   const [bells, setBells] = useState<Set<string>>(new Set())
   const [note, setNote] = useState('')
-
   useEffect(() => {
     const load = () => apiGet<{ items: SchedItem[] }>('/api/schedule?days=30&back=14')
       .then(r => { setItems(r.items); setErr('') }).catch(e => { setErr(e instanceof Error ? e.message : 'Could not load the schedule.'); setItems(p => p ?? []) })
-    queueMicrotask(() => {
-      const t = Date.now(), d = new Date(t)
-      setNow(t); setSel(startOfDay(t)); setMonth({ y: d.getFullYear(), m: d.getMonth() })
-    })
+    queueMicrotask(() => setNow(Date.now()))
     load()
     const i = setInterval(() => { if (!document.hidden) { setNow(Date.now()); load() } }, 5 * 60_000)
     return () => clearInterval(i)
@@ -71,6 +70,20 @@ function Board() {
       setErr(e instanceof Error ? e.message : 'Could not save the reminder.')
     }
   }
+  return { user, isBabson, items, err, now, music, setMusic, bells, note, toggleBell }
+}
+
+function Board() {
+  const { L } = useRoom()
+  const { user, isBabson, items, err, now, music, setMusic, bells, note, toggleBell } = useSchedule()
+  const [month, setMonth] = useState<{ y: number; m: number } | null>(null)
+  const [sel, setSel] = useState(0)
+  const [open, setOpen] = useState<SchedItem | null>(null)
+  useEffect(() => {
+    if (!now || month) return
+    const d = new Date(now)
+    queueMicrotask(() => { setSel(startOfDay(now)); setMonth({ y: d.getFullYear(), m: d.getMonth() }) })
+  }, [now, month])
 
   const calX = L.cx0 + 40, calW = L.cw - 40 - 300 - 30 - 40, clipX = L.cx0 + L.cw - 40 - 300
   const today = now ? startOfDay(now) : 0
@@ -152,7 +165,7 @@ function Board() {
           })}
           </div>
           <label style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '10px 0 2px', fontSize: 15, cursor: 'pointer' }}>
-            <button type="button" className={`cbx2${music ? ' on' : ''}`} role="checkbox" aria-checked={music} aria-label="Show music" onClick={e => { e.preventDefault(); click('switch'); setMusic(m => !m) }}>
+            <button type="button" className={`cbx2${music ? ' on' : ''}`} role="checkbox" aria-checked={music} aria-label="Show music" onClick={e => { e.preventDefault(); click('switch'); setMusic(!music) }}>
               <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden><path d="M4 13 l5 5 L21 4" fill="none" stroke="#1d6b4a" strokeWidth="3.4" strokeLinecap="round" strokeLinejoin="round" /></svg>
             </button>
             <span>Show music</span>
@@ -193,3 +206,77 @@ function Board() {
   )
 }
 
+
+/** Schedule on phones and tablets: the next two weeks day by day on a sheet, with the bells and the "Show music" switch. */
+function ScheduleColumn() {
+  const { user, isBabson, items, err, now, music, setMusic, bells, note, toggleBell } = useSchedule()
+  const [open, setOpen] = useState<string | null>(null)
+  const today = now ? startOfDay(now) : 0
+  const days = today ? Array.from({ length: 14 }, (_, i) => startOfDay(today + i * DAY + 3_600_000)) : []
+  const list = items ?? []
+  return (
+    <ColumnShell>
+      <Bay>
+        <div className="paper">
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 10 }}>
+            <h1 style={{ margin: 0, fontSize: 30, fontWeight: 700, color: '#0b5236' }}>Schedule</h1>
+            <a href={CALENDAR_URL.replace(/^https?:/, 'webcal:')} className="ink2">Subscribe</a>
+          </div>
+          <label style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '10px 0 4px', fontSize: 16, cursor: 'pointer' }}>
+            <button type="button" className={`cbx2${music ? ' on' : ''}`} role="checkbox" aria-checked={music} aria-label="Show music" onClick={e => { e.preventDefault(); click('switch'); setMusic(!music) }}>
+              <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden><path d="M4 13 l5 5 L21 4" fill="none" stroke="#1d6b4a" strokeWidth="3.4" strokeLinecap="round" strokeLinejoin="round" /></svg>
+            </button>
+            <span>Show music <span style={{ fontSize: 13, color: '#45403a' }}>(a plan, not a promise: votes can change it)</span></span>
+          </label>
+          {note && <p role="status" style={{ margin: '4px 0', fontSize: 14, fontWeight: 600, color: '#0b5236' }}>{note}</p>}
+          {err && <p role="alert" style={{ margin: '4px 0', fontSize: 14, fontWeight: 700, color: '#8a1d14' }}>{err}</p>}
+          {items === null && <p>Loading…</p>}
+          {days.map(d => {
+            const prog = list.filter(it => (music || it.source !== 'auto') && it.startAt < d + DAY && it.endAt > d && it.endAt > now).sort((p, q) => p.startAt - q.startAt)
+            if (!prog.length && d !== today) return null
+            return (
+              <div key={d} style={{ marginTop: 14 }}>
+                <h2 style={{ margin: '0 0 4px', fontSize: 18, color: '#0b5236' }}>{d === today ? 'Today' : new Date(d).toLocaleDateString([], { weekday: 'long', month: 'short', day: 'numeric' })}</h2>
+                {prog.length === 0 && <div className="ur" style={{ gridTemplateColumns: '78px 1fr', borderBottom: 0 }}><b style={{ color: '#45403a' }}>All day</b><span>Music around the clock.</span></div>}
+                {prog.map(it => {
+                  const isLive = it.startAt <= now && it.endAt > now
+                  return (
+                    <div key={it.id}>
+                      <div className="ur click" style={{ gridTemplateColumns: '72px 1fr 30px', alignItems: 'center' }}>
+                        <b style={{ color: it.source === 'auto' ? '#45403a' : '#a3241a' }}>{clock(Math.max(it.startAt, d))}</b>
+                        <span role="button" tabIndex={0} onClick={() => setOpen(open === it.id ? null : it.id)} onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') setOpen(it.id) }}>
+                          {it.title}{it.source !== 'auto' && it.hosts.length ? ` with ${it.hosts.join(' and ')}` : ''}{isLive && <span className="live"> · Live</span>}
+                        </span>
+                        <button type="button" className={`bell${bells.has(it.reminderKey) ? ' on' : ''}`} aria-pressed={bells.has(it.reminderKey)} aria-label={`Remind me before ${it.title}`} onClick={() => void toggleBell(it)}>
+                          <svg width="16" height="16" viewBox="0 0 24 24" fill={bells.has(it.reminderKey) ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M18 8a6 6 0 10-12 0c0 7-3 9-3 9h18s-3-2-3-9" /><path d="M13.7 21a2 2 0 01-3.4 0" /></svg>
+                        </button>
+                      </div>
+                      {open === it.id && (
+                        <div style={{ padding: '6px 0 10px', fontSize: 15 }}>
+                          <div>{clock(it.startAt)} to {clock(it.endAt)}{it.category ? ` · ${it.category}` : ''}</div>
+                          {it.description && <p style={{ margin: '4px 0', whiteSpace: 'pre-wrap' }}>{it.description}</p>}
+                          <div style={{ display: 'flex', gap: 14, marginTop: 4 }}>
+                            {it.showSlug && <Link href={`/shows/${it.showSlug}`} className="ink2">See the show</Link>}
+                            {it.source === 'auto' && !!user && isBabson && <Link className="ink2" href={`/slots?start=${Math.max(it.startAt, Math.ceil((now + 36 * 3_600_000) / 1_800_000) * 1_800_000)}&len=${Math.min(90, Math.max(30, Math.round((it.endAt - it.startAt) / 60_000)))}`}>Host here</Link>}
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  )
+                })}
+              </div>
+            )
+          })}
+        </div>
+      </Bay>
+      <Bay>
+        <div className="note-card flow" style={{ padding: '18px 20px', transform: 'rotate(0.6deg)' }}>
+          <span className="tack" style={{ left: '50%', top: -4 }} />
+          <div style={{ fontSize: 22, fontWeight: 700, marginBottom: 6 }}>This could be your show</div>
+          <div style={{ fontSize: 16, fontWeight: 600, lineHeight: 1.4 }}>1. Do the studio training<br />2. Pick an hour in the planner<br />3. Go on air</div>
+          <Link href={user && isBabson ? '/slots' : '/members'} className="holder alu" style={{ display: 'inline-grid', marginTop: 12 }}><span>Host a show</span></Link>
+        </div>
+      </Bay>
+    </ColumnShell>
+  )
+}

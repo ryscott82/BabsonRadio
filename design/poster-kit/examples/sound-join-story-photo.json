@@ -1,0 +1,18 @@
+{
+ "name": "sound-join-story-photo",
+ "look": "sound",
+ "format": "story",
+ "layout": "bottom",
+ "title": "join\nthe club",
+ "subtitle": "Live music, DJs and Babson Radio.",
+ "background": {
+  "type": "image",
+  "path": "examples/photo.jpg",
+  "tint": "green",
+  "strength": 0.9
+ },
+ "cta": {
+  "text": "Join us on Belong",
+  "sub": "belong.babson.edu/bcr"
+ }
+}

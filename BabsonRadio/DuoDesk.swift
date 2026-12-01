@@ -40,7 +40,7 @@ struct EtchedText: View {
     var text: String
     var size: CGFloat
     var body: some View {
-        let t = Text(text).font(BRFont.display(size)).tracking(2.5)
+        let t = Text(text).font(BRFont.display(size))
         ZStack {
             t.foregroundStyle(Color(hex: "FFE9C4").opacity(0.5)).offset(y: 1.4)
             t.foregroundStyle(Color(hex: "2A1505").opacity(0.85)).offset(y: -0.9)
@@ -102,7 +102,7 @@ struct DuoSchedulePanel: View {
                     Text(hourFmt.string(from: e.startAt)).font(BRFont.body(14, .bold)).frame(width: 50, alignment: .leading)
                     Text(e.title).font(BRFont.body(14, .semibold)).lineLimit(1)
                     Spacer(minLength: 0)
-                    if live { Text("LIVE").font(BRFont.body(11, .bold)).foregroundColor(Color(hex: "D9402A")) }
+                    if live { Text("Live").font(BRFont.body(11, .bold)).foregroundColor(Color(hex: "D9402A")) }
                 }
             }
             if model.items.isEmpty {
@@ -311,7 +311,7 @@ struct DuoLeftPage: View {
 
     private func knobLabel(_ text: String) -> some View {
         Text(text)
-            .font(BRFont.body(12, .semibold)).tracking(0.2)
+            .font(BRFont.body(12, .semibold))
             .foregroundStyle(hwm.onPanelSub)
             .frame(width: 64)
     }
@@ -406,7 +406,7 @@ struct DuoNowAmp: View {
 
     private func knobLabel(_ text: String) -> some View {
         Text(text)
-            .font(BRFont.body(12, .semibold)).tracking(0.2)
+            .font(BRFont.body(12, .semibold))
             .foregroundStyle(hwm.onPanelSub)
             .frame(width: 64)
     }

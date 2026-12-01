@@ -25,7 +25,7 @@ export function EpisodeRow({ ep, saved, onSave, onPlay }: { ep: Ep; saved: boole
         {/* No picture: the Babson Radio logo */}
         {!ep.thumbnailURL && <img src="/beaver.png" alt="" aria-hidden className="absolute inset-2 w-[calc(100%-1rem)] h-[calc(100%-1rem)] object-contain opacity-90" />}
         <span className="absolute inset-0 flex items-center justify-center">
-          <span className="w-8 h-8 rounded-full flex items-center justify-center text-[#1a1710] text-[13px] pl-0.5 bg-[url(/hw/steel.jpg)] bg-[length:90px_auto] shadow-[0_2px_0_#6f6d65,0_4px_6px_rgba(0,0,0,.5),inset_0_1px_0_rgba(255,255,255,.55)]">▶</span>
+          <span className="w-8 h-8 rounded-full flex items-center justify-center text-[#1a1710] text-sm pl-0.5 bg-[url(/hw/steel.jpg)] bg-[length:90px_auto] shadow-[0_2px_0_#6f6d65,0_4px_6px_rgba(0,0,0,.5),inset_0_1px_0_rgba(255,255,255,.55)]">▶</span>
         </span>
       </button>
       <div className="min-w-0 flex-1">
@@ -70,8 +70,8 @@ export function PlayerDialog({ ep, onClose }: { ep: Ep | null; onClose: () => vo
             {ep.description && <p className="text-sm text-br-dk-sub mt-2">{ep.description}</p>}
           </div>
           <div className="flex flex-col gap-2 shrink-0">
-            <button onClick={onClose} className="sk-key rounded-lg px-3 h-9 text-sm font-display tracking-widest text-br-dk-text">Close</button>
-            <Link href={`/episode/${encodeURIComponent(ep.id)}`} className="sk-key rounded-lg px-3 h-9 inline-flex items-center justify-center text-sm font-display tracking-widest text-br-gold">Open page</Link>
+            <button onClick={onClose} className="sk-key rounded-lg px-3 h-9 text-sm font-display text-br-dk-text">Close</button>
+            <Link href={`/episode/${encodeURIComponent(ep.id)}`} className="sk-key rounded-lg px-3 h-9 inline-flex items-center justify-center text-sm font-display text-br-gold">Open page</Link>
           </div>
         </div>
       </div>

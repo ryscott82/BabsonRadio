@@ -30,7 +30,7 @@ struct StrikesView: View {
 
     private var text: Color { scheme == .dark ? .brDkText : .brLtText }
     private var sub: Color { scheme == .dark ? .brDkSub : .brLtSub }
-    private var accent: Color { scheme == .dark ? .brGold : .brGreen }
+    private var accent: Color { scheme == .dark ? .brAccent : .brGreen }
     private var pending: [StrikeRow] { rows.filter { $0.status == "pending" } }
     private var decided: [StrikeRow] { rows.filter { $0.status != "pending" } }
 
@@ -176,7 +176,7 @@ struct StudioListView: View {
 
     private var text: Color { scheme == .dark ? .brDkText : .brLtText }
     private var sub: Color { scheme == .dark ? .brDkSub : .brLtSub }
-    private var accent: Color { scheme == .dark ? .brGold : .brGreen }
+    private var accent: Color { scheme == .dark ? .brAccent : .brGreen }
 
     private func kindWord(_ k: String) -> String { k == "studio" ? "Studio booking" : (k == "live" ? "Live show" : "Pre-recorded show") }
 

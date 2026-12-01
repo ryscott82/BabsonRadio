@@ -26,7 +26,7 @@ export default function BigClock({ color = '#fff', accent, className = '', sizeC
         {time}
         {suffix && <span className="ml-[0.08em] align-baseline text-[0.26em] tracking-[0.1em]" style={{ color: accent || color }}>{suffix}</span>}
       </div>
-      <div className="mt-[0.5vh] text-[clamp(0.9rem,1.8vw,1.75rem)] tracking-[0.3em] uppercase opacity-70">{date}</div>
+      <div className="mt-[0.5vh] text-[clamp(0.9rem,1.8vw,1.75rem)] opacity-70">{date}</div>
     </div>
   )
 }

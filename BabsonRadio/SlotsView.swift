@@ -43,7 +43,7 @@ struct SlotRequestRow: View {
     private var statusColor: Color {
         switch request.status {
         case "approved": return .brGreen
-        case "pending":  return scheme == .dark ? .brGold : .brGreenMid
+        case "pending":  return scheme == .dark ? .brAccent : .brGreenMid
         case "declined": return .brRed
         default:         return subColor
         }
@@ -58,7 +58,7 @@ struct SlotRequestRow: View {
                 Spacer()
                 Text(statusLabel)
                     .font(BRFont.display(11))
-                    .kerning(1.5)
+                    
                     .foregroundColor(statusColor)
             }
 
@@ -74,9 +74,9 @@ struct SlotRequestRow: View {
 
             if request.status == "approved" && !request.connectionInfo.isEmpty {
                 VStack(alignment: .leading, spacing: 6) {
-                    Text(request.type == "live" ? "HOW TO GO LIVE" : "DETAILS")
+                    Text(request.type == "live" ? "How to go live" : "Details")
                         .font(BRFont.display(10))
-                        .kerning(2)
+                        
                         .foregroundColor(scheme == .dark ? .brDkMuted : .brLtMuted)
                     Text(request.connectionInfo)
                         .font(BRFont.body(13, .regular))
@@ -343,11 +343,11 @@ struct ScheduleView: View {
                     Button { showAuto = true } label: {
                         HStack(spacing: 10) {
                             Image(systemName: "music.note.list")
-                            Text("Music schedule").font(BRFont.display(14)).kerning(2)
+                            Text("Music plan").font(BRFont.display(14))
                             Spacer()
                             Image(systemName: "chevron.right").font(.system(size: 12, weight: .semibold))
                         }
-                        .foregroundColor(scheme == .dark ? .brGold : .brGreen)
+                        .foregroundColor(scheme == .dark ? .brAccent : .brGreen)
                         .padding(14)
                         .frame(maxWidth: .infinity)
                         .brCard()
@@ -400,7 +400,7 @@ struct ScheduleView: View {
                 }
             }
             .hwPage()
-            .navigationTitle("Music schedule")
+            .navigationTitle("Music plan")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { showAuto = false } } }
         }
@@ -424,11 +424,11 @@ struct ScheduleView: View {
                 .font(BRFont.body(13, .semibold))
                 .disabled(first == today)
             Spacer()
-            Text(rangeText).font(BRFont.display(13)).kerning(2)
-                .foregroundColor(scheme == .dark ? .brGold : .brGreen)
+            Text(rangeText).font(BRFont.display(13))
+                .foregroundColor(scheme == .dark ? .brAccent : .brGreen)
         }
         .font(BRFont.body(15, .semibold))
-        .foregroundColor(scheme == .dark ? .brGold : .brGreen)
+        .foregroundColor(scheme == .dark ? .brAccent : .brGreen)
         .padding(.horizontal, 16)
         .padding(.vertical, 8)
     }
@@ -440,8 +440,8 @@ struct ScheduleView: View {
                 let isToday = cal.isDate(day, inSameDayAs: Date())
                 VStack(spacing: 1) {
                     Text(isToday ? "TODAY" : day.formatted(.dateTime.weekday(.abbreviated)).uppercased())
-                        .font(BRFont.display(11)).kerning(1.5)
-                        .foregroundColor(isToday ? (scheme == .dark ? .brGold : .brGreen) : subColor)
+                        .font(BRFont.display(11))
+                        .foregroundColor(isToday ? (scheme == .dark ? .brAccent : .brGreen) : subColor)
                     Text(day.formatted(.dateTime.month(.abbreviated).day()))
                         .font(BRFont.body(13, .medium)).foregroundColor(textColor)
                 }
@@ -509,7 +509,7 @@ private struct CalendarBlock: View {
 
     private var onNow: Bool { entry.startAt <= Date() && entry.endAt > Date() }
     private var isAuto: Bool { entry.source == "auto" }
-    private var accent: Color { entry.tint ?? (scheme == .dark ? Color.brGold : Color.brGreen) }
+    private var accent: Color { entry.tint ?? (scheme == .dark ? Color.brAccent : Color.brGreen) }
 
     var body: some View {
         ZStack(alignment: .topTrailing) {
@@ -573,7 +573,7 @@ private struct ScheduleEntryRow: View {
             Spacer(minLength: 8)
             VStack(alignment: .trailing, spacing: 3) {
                 if onNow {
-                    Text("ON now").font(BRFont.display(10)).kerning(1.5).foregroundColor(.brRed)
+                    Text("ON now").font(BRFont.display(10)).foregroundColor(.brRed)
                 }
                 Text("\(entry.startAt.formatted(date: .omitted, time: .shortened)) – \(entry.endAt.formatted(date: .omitted, time: .shortened))")
                     .font(BRFont.body(12, .regular))
@@ -606,8 +606,8 @@ struct ScheduleDetailView: View {
                         .clipped()
                     VStack(alignment: .leading, spacing: 12) {
                         Text(entry.formatLabel + (entry.category.isEmpty ? "" : " · \(entry.category.uppercased())"))
-                            .font(BRFont.display(12)).kerning(2)
-                            .foregroundColor(scheme == .dark ? .brGold : .brGreen)
+                            .font(BRFont.display(12))
+                            .foregroundColor(scheme == .dark ? .brAccent : .brGreen)
                         Text(entry.title)
                             .font(BRFont.display(32))
                             .foregroundColor(scheme == .dark ? .brDkText : .brLtText)
@@ -656,7 +656,7 @@ private struct DetailBellRow: View {
                 Text(on ? "Reminder on" : "Remind me 5 minutes before")
                     .font(BRFont.body(14, .semibold))
             }
-            .foregroundColor(on ? .brGold : (scheme == .dark ? .brDkText : .brLtText))
+            .foregroundColor(on ? .brAccent : (scheme == .dark ? .brDkText : .brLtText))
             .padding(.vertical, 10).padding(.horizontal, 16)
             .brCard()
         }

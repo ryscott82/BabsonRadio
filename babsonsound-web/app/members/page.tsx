@@ -18,7 +18,7 @@ interface MineShow { title: string; startAt: number; status: string }
 function Quadrant({ id, title, children }: { id: SectionId; title: string; children: ReactNode }) {
   return (
     <section id={id} aria-labelledby={`h-${id}`} className="sk-raised rounded-2xl p-5 space-y-4 scroll-mt-24 lg:max-h-[36rem] lg:overflow-y-auto">
-      <h2 id={`h-${id}`} className="font-display text-br-dk-text text-xl tracking-widest">{title}</h2>
+      <h2 id={`h-${id}`} className="font-display text-br-dk-text text-2xl font-bold">{title}</h2>
       {children}
     </section>
   )
@@ -56,7 +56,7 @@ export default function MembersPage() {
 
   return (
     <div className="max-w-6xl w-full mx-auto px-4 py-6 space-y-6">
-      <h1 className="font-display text-br-dk-text text-3xl tracking-[0.1em]">Members</h1>
+      <h1 className="font-display text-br-dk-text text-3xl">Members</h1>
 
       {prompt && (
         <div className="sk-raised rounded-2xl p-5 space-y-3">
@@ -71,11 +71,11 @@ export default function MembersPage() {
             <AccessStatus badges={badges} staff={isDirector} standing={standing} />
             {dueTraining && !isDirector && badges.every(b => b.has && !b.expired) && <p className="text-base text-br-gold">{dueTraining.text}</p>}
             <div className="space-y-3 border-t border-br-dk-border pt-4">
-              <h3 className="font-display text-br-dk-text text-lg tracking-widest">Book the studio</h3>
+              <h3 className="font-display text-br-dk-text text-lg">Book the studio</h3>
               <StudioBooking standing={standing} onMine={onMine} />
             </div>
             <div className="space-y-3 border-t border-br-dk-border pt-4">
-              <h3 className="font-display text-br-dk-text text-lg tracking-widest">Studio events</h3>
+              <h3 className="font-display text-br-dk-text text-lg">Studio events</h3>
               <ClubEvents />
             </div>
           </Quadrant>
@@ -90,7 +90,7 @@ export default function MembersPage() {
                   <Link href="/slots" style={{ '--hw-key-tint': 'linear-gradient(rgba(14,143,97,.38), rgba(14,143,97,.38))' } as React.CSSProperties}
                         className="sk-key hw-pill inline-flex items-center justify-center h-11 px-5 rounded-full text-base font-semibold">Host a show</Link>
                   <div className="space-y-2 border-t border-br-dk-border pt-4">
-                    <h3 className="font-display text-br-dk-text text-lg tracking-widest">My upcoming shows</h3>
+                    <h3 className="font-display text-br-dk-text text-lg">My upcoming shows</h3>
                     {myShows.length === 0
                       ? <p className="text-base text-br-dk-sub">No shows yet.</p>
                       : <ul className="space-y-2">{myShows.map(x => (

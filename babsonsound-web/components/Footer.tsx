@@ -14,7 +14,7 @@ export default function Footer() {
     <footer className="hw-foot relative z-[1]">
       <div className="max-w-[1800px] mx-auto px-4 lg:px-8 xl:px-12 py-5 flex flex-wrap items-center justify-between gap-x-6 gap-y-3 text-sm">
         <div className="shrink-0">
-          <p className="tracking-[0.3em] text-sm font-bold text-br-dk-text">
+          <p className=" text-sm font-bold text-br-dk-text">
             <span className="text-br-gold">Babson</span> RADIO
           </p>
           <p className="text-br-dk-sub mt-1">The first all-internet radio station in the United States. Since 1998.</p>

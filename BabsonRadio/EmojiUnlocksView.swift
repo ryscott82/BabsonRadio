@@ -16,7 +16,7 @@ struct EmojiUnlocksView: View {
 
     private var text: Color { scheme == .dark ? .brDkText : .brLtText }
     private var sub: Color { scheme == .dark ? .brDkSub : .brLtSub }
-    private var accent: Color { scheme == .dark ? .brGold : .brGreen }
+    private var accent: Color { scheme == .dark ? .brAccent : .brGreen }
 
     var body: some View {
         ScrollView {

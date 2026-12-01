@@ -82,14 +82,14 @@ function LibraryBody() {
       {searchBox}
       {err && <p className="text-sm text-red-400">{err}</p>}
       <section className="space-y-3">
-        <h3 className="font-display text-br-dk-text text-xl tracking-widest">Saved</h3>
+        <h3 className="font-display text-br-dk-text text-2xl font-bold">Saved</h3>
         {d.saved.length === 0
           ? <p className="text-sm text-br-dk-sub">Nothing saved yet. Search above to find episodes.</p>
           : d.saved.map(e => <EpisodeRow key={e.id} ep={e} saved onSave={toggle} onPlay={setPlaying} />)}
       </section>
       {fresh.length > 0 && (
         <section className="space-y-3">
-          <h3 className="font-display text-br-dk-text text-xl tracking-widest">{d.forYou.basedOnInterests ? 'Based on your interests' : 'New episodes'}</h3>
+          <h3 className="font-display text-br-dk-text text-2xl font-bold">{d.forYou.basedOnInterests ? 'Based on your interests' : 'New episodes'}</h3>
           {fresh.map(e => <EpisodeRow key={e.id} ep={e} saved={ids.has(e.id)} onSave={toggle} onPlay={setPlaying} />)}
         </section>
       )}

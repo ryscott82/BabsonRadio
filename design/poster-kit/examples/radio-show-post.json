@@ -1,0 +1,21 @@
+{
+ "name": "radio-show-post",
+ "look": "radio",
+ "format": "post",
+ "kicker": "Tonight on Babson Radio",
+ "title": "The Late Shift",
+ "subtitle": "Indie and lo-fi with [Host name]",
+ "block": {
+  "type": "info",
+  "items": [
+   {
+    "label": "When",
+    "value": "[Thu 9 PM]"
+   },
+   {
+    "label": "Listen",
+    "value": "babsonradio.com"
+   }
+  ]
+ }
+}

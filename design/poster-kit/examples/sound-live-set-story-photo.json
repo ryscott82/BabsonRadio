@@ -1,0 +1,29 @@
+{
+ "name": "sound-live-set-story-photo",
+ "look": "sound",
+ "format": "story",
+ "layout": "centered",
+ "kicker": "Fall Fest",
+ "title": "live\nset",
+ "subtitle": "[DJ name] at [Venue]",
+ "background": {
+  "type": "image",
+  "path": "examples/photo.jpg",
+  "tint": "black",
+  "strength": 0.9
+ },
+ "block": {
+  "type": "info",
+  "items": [
+   {
+    "label": "When",
+    "value": "[Sat, Month 00]"
+   },
+   {
+    "label": "Time",
+    "value": "[9 PM]"
+   }
+  ]
+ },
+ "training_line": true
+}

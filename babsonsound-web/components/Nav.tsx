@@ -53,7 +53,7 @@ export default function Nav() {
               key={link.href}
               href={link.href}
               aria-current={active(link.href) ? 'page' : undefined}
-              className={`${active(link.href) ? 'sk-key hw-pill text-br-gold' : 'text-br-dk-text hover:text-br-gold'} text-[17px] font-semibold px-4 h-10 inline-flex items-center justify-center leading-none rounded-xl transition-colors`}
+              className={`${active(link.href) ? 'sk-key hw-pill text-br-gold' : 'text-br-dk-text hover:text-br-gold'} text-base font-semibold px-4 h-10 inline-flex items-center justify-center leading-none rounded-xl transition-colors`}
             >
               {link.label}
             </Link>
@@ -120,18 +120,19 @@ export default function Nav() {
         </div>
       </div>
 
-      {/* Mobile nav dropdown: just the four links; the rest is under the profile circle */}
+      {/* Mobile nav dropdown: the page links, Host a show and Join Babson Sound; Profile, Settings and Sign out are under the profile circle */}
       {mobileOpen && (
         <div className="md:hidden bg-br-dk-surface border-t border-br-dk-border px-4 py-3 flex flex-col gap-1">
           {links.map(link => (
             <Link key={link.href} href={link.href} onClick={close}
-              className="font-display tracking-widest text-sm text-br-dk-sub hover:text-br-dk-text py-2">
+              className="font-display text-sm text-br-dk-sub hover:text-br-dk-text py-2">
               {link.label}
             </Link>
           ))}
           {canRequest && !isGuest && (
-            <Link href="/slots" onClick={close} className="font-display tracking-widest text-sm text-br-dk-sub hover:text-br-dk-text py-2">Host a show</Link>
+            <Link href="/slots" onClick={close} className="font-display text-sm text-br-dk-sub hover:text-br-dk-text py-2">Host a show</Link>
           )}
+          <a href={LINKS.join} target="_blank" rel="noopener noreferrer" onClick={close} className="font-display text-sm text-br-dk-sub hover:text-br-dk-text py-2">Join Babson Sound</a>
         </div>
       )}
     </header>

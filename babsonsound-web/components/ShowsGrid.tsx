@@ -20,11 +20,11 @@ export default function ShowsGrid({ shows }: { shows: ShowCard[] }) {
               <img src={show.artworkURL} alt={show.name} className="w-full h-full object-cover" />
             ) : (
               <div className="absolute inset-0 flex items-center justify-center">
-                <span className="font-display text-br-dk-sub text-6xl tracking-wider">{show.name[0]}</span>
+                <span className="font-display text-br-dk-sub text-6xl">{show.name[0]}</span>
               </div>
             )}
             {show.isFeatured && (
-              <div className="absolute top-3 left-3 font-display text-base tracking-widest bg-br-red text-white px-2 py-0.5 rounded">Featured</div>
+              <div className="absolute top-3 left-3 font-display text-base bg-br-red text-white px-2 py-0.5 rounded">Featured</div>
             )}
           </div>
           <div className="p-4">

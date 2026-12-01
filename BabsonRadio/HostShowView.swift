@@ -177,7 +177,7 @@ struct HostShowView: View {
     private static let categories = ["podcast", "music", "talk", "interview", "news", "other"]
     private var text: Color { scheme == .dark ? .brDkText : .brLtText }
     private var sub: Color { scheme == .dark ? .brDkSub : .brLtSub }
-    private var accent: Color { scheme == .dark ? .brGold : .brGreen }
+    private var accent: Color { scheme == .dark ? .brAccent : .brGreen }
     private var live: Bool { type == "live" }
     private var usesStudio: Bool { live && !noStudio }
     private var lead: Int { opts?.lead ?? 24 }
@@ -345,7 +345,7 @@ struct HostShowView: View {
                 if !line.isEmpty { Text(line).font(BRFont.body(14, .regular)).foregroundColor(sub) }
             }
             HStack(spacing: 14) {
-                Label("Quiet hours", systemImage: "square.fill").foregroundColor(Color.brGold.opacity(0.6))
+                Label("Quiet hours", systemImage: "square.fill").foregroundColor(Color.brAccent.opacity(0.6))
                 Label("Popular", systemImage: "square.fill").foregroundColor(accent.opacity(0.5))
                 Label("Taken", systemImage: "xmark.square").foregroundColor(sub)
             }
@@ -357,7 +357,7 @@ struct HostShowView: View {
                 Text("\(StationTime.range(p, e))").font(BRFont.body(18, .semibold)).foregroundColor(text)
                 if tooSoon { Text("That is less than \(lead) hours away. Pick a later time.").font(BRFont.body(16, .regular)).foregroundColor(.brRed) }
                 else if conflict { Text("\(length) minutes runs into another booking. Pick a shorter length or another time.").font(BRFont.body(16, .regular)).foregroundColor(.brRed) }
-                if quietHit { Text(o.quietLine).font(BRFont.body(16, .regular)).foregroundColor(.brGold) }
+                if quietHit { Text(o.quietLine).font(BRFont.body(16, .regular)).foregroundColor(.brAccent) }
             }
         }
         primary("Next: your show", enabled: pickOK) { step = 2; error = nil }
@@ -385,7 +385,7 @@ struct HostShowView: View {
                     Text(isTaken ? "Taken" : StationTime.clock(b)).font(BRFont.body(16, chosen ? .semibold : .regular))
                         .foregroundColor(chosen ? .white : (free ? text : sub))
                         .frame(maxWidth: .infinity, minHeight: 44)
-                        .background(chosen ? accent : (free ? (quiet ? Color.brGold.opacity(0.18) : accent.opacity(0.08 * Double(level))) : Color.clear))
+                        .background(chosen ? accent : (free ? (quiet ? Color.brAccent.opacity(0.18) : accent.opacity(0.08 * Double(level))) : Color.clear))
                         .overlay(RoundedRectangle(cornerRadius: 8).stroke(free ? accent.opacity(0.5) : sub.opacity(0.25), lineWidth: 1))
                         .clipShape(RoundedRectangle(cornerRadius: 8))
                 }
@@ -462,7 +462,7 @@ struct HostShowView: View {
                 Text(title).font(BRFont.body(18, .semibold)).foregroundColor(text)
                 Text("\(StationTime.range(p, e)) · \(length) min · \(live ? "Live" : "Pre-recorded") · \(category.capitalized)").font(BRFont.body(16, .regular)).foregroundColor(sub)
                 if live { Text(HostLogic.studioLine(live: true, noStudio: noStudio)).font(BRFont.body(16, .regular)).foregroundColor(sub) }
-                if quietHit { Text(o.quietLine).font(BRFont.body(16, .regular)).foregroundColor(.brGold) }
+                if quietHit { Text(o.quietLine).font(BRFont.body(16, .regular)).foregroundColor(.brAccent) }
                 Text(HostLogic.notice(start: p, opts: o).line).font(BRFont.body(16, .regular)).foregroundColor(text)
             }
             .padding(14).frame(maxWidth: .infinity, alignment: .leading).background(HWFieldFill()).clipShape(RoundedRectangle(cornerRadius: 12))
@@ -499,7 +499,7 @@ struct HostShowView: View {
             Text(s.count > 1 ? "Requests sent" : "Request sent").font(BRFont.display(24)).foregroundColor(accent)
             Text("\(s.title), \(StationTime.range(s.start, s.end))").font(BRFont.body(18, .semibold)).foregroundColor(text)
             Text(s.line).font(BRFont.body(16, .regular)).foregroundColor(text)
-            if !s.warning.isEmpty { Text(s.warning).font(BRFont.body(16, .regular)).foregroundColor(.brGold) }
+            if !s.warning.isEmpty { Text(s.warning).font(BRFont.body(16, .regular)).foregroundColor(.brAccent) }
             if let url = icsFile(s) {
                 ShareLink(item: url) { Label("Add to Calendar", systemImage: "calendar.badge.plus").font(BRFont.body(16, .semibold)).frame(minHeight: 44) }
             }
@@ -557,7 +557,7 @@ struct HostShowView: View {
 
     private func primary(_ label: String, enabled: Bool, action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            HStack { Spacer(); Text(label).font(BRFont.display(16)).kerning(1.5); Spacer() }.padding(.vertical, 14)
+            HStack { Spacer(); Text(label).font(BRFont.display(16)); Spacer() }.padding(.vertical, 14)
         }
         .buttonStyle(HWKeyStyle(corner: 12, lit: false, height: nil))
         .disabled(!enabled)
@@ -713,7 +713,7 @@ struct HostTrainingSheet: View {
                     VStack(alignment: .leading, spacing: 12) {
                         Text("You can now host").font(BRFont.display(28)).foregroundColor(scheme == .dark ? .brDkText : .brLtText)
                         Text("Your training is done. Pick a time and send your first show.").font(BRFont.body(16, .regular)).foregroundColor(scheme == .dark ? .brDkSub : .brLtSub)
-                        Button(action: onDone) { Text("Host a show").font(BRFont.display(16)).kerning(1.5).frame(maxWidth: .infinity).padding(.vertical, 14) }
+                        Button(action: onDone) { Text("Host a show").font(BRFont.display(16)).frame(maxWidth: .infinity).padding(.vertical, 14) }
                             .buttonStyle(HWKeyStyle(corner: 12, lit: false, height: nil))
                     }
                     .padding(20)
@@ -740,7 +740,7 @@ struct HostShowCard: View {
         if auth.currentUser?.isGuest != true {
             NavigationLink { HostShowView() } label: {
                 HStack(spacing: 14) {
-                    Image(systemName: "mic.fill").font(.system(size: 20)).foregroundColor(scheme == .dark ? .brGold : .brGreen).frame(width: 28)
+                    Image(systemName: "mic.fill").font(.system(size: 20)).foregroundColor(scheme == .dark ? .brAccent : .brGreen).frame(width: 28)
                     VStack(alignment: .leading, spacing: 3) {
                         Text("Host a show").font(BRFont.body(18, .semibold)).foregroundColor(scheme == .dark ? .brDkText : .brLtText)
                         if !compact {

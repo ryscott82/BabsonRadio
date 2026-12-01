@@ -40,7 +40,7 @@ export function activeHref(pathname: string, href: string): boolean {
 /** The profile menu: Host a show is the first thing for a student. */
 export function profileMenu(o: { isStudent: boolean; isGuest: boolean; staff: boolean }): { href: string; label: string }[] {
   const out: { href: string; label: string }[] = [{ href: '/profile', label: 'Profile' }]
-  if (o.isStudent && !o.isGuest) { out.unshift({ href: '/slots', label: 'Host a show' }); out.push({ href: '/members', label: 'Members' }) }
+  // Host a show and Members are already in the top bar and the phone menu, so the profile menu doesn't repeat them.
   if (o.staff) out.push({ href: '/admin', label: 'Settings' })
   return out
 }

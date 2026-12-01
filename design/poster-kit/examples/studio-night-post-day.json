@@ -1,0 +1,28 @@
+{
+ "name": "studio-night-post-day",
+ "look": "studio",
+ "format": "post",
+ "background": {
+  "type": "texture",
+  "name": "metal-day"
+ },
+ "title": "Studio night",
+ "subtitle": "Try the mics, the decks and the booth.",
+ "lcd": {
+  "big": "Open",
+  "big_live": false,
+  "top_left": "Radio Room",
+  "top_right": "[Fri]  [8 PM]",
+  "bottom_left": "PMC basement",
+  "bottom_right": "all welcome",
+  "side_value": ""
+ },
+ "block": {
+  "type": "list",
+  "items": [
+   "Mics and mixing",
+   "Learn the booth"
+  ]
+ },
+ "training_line": true
+}

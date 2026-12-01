@@ -112,7 +112,7 @@ struct SearchView: View {
             } else {
                 Text("\(searchResults.count) result\(searchResults.count == 1 ? "" : "s")")
                     .font(BRFont.display(11))
-                    .kerning(2)
+                    
                     .foregroundColor(scheme == .dark ? .brDkSub : .brLtSub)
                     .padding(.horizontal, 20)
                     .padding(.top, 8)
@@ -140,7 +140,7 @@ struct SearchView: View {
             Text("No results for \"\(query)\"")
                 .font(BRFont.display(20))
                 .foregroundColor(scheme == .dark ? .brDkText : .brLtText)
-                .kerning(1)
+                
                 .multilineTextAlignment(.center)
 
             Text("Try a show, episode or category.")

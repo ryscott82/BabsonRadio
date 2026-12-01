@@ -110,7 +110,7 @@ struct GuestPicker: View {
                             HStack(spacing: 10) {
                                 VStack(alignment: .leading, spacing: 2) {
                                     Text(c.name).font(BRFont.body(16, .semibold)).foregroundColor(text)
-                                    Text(c.label).font(BRFont.body(14, .regular)).foregroundColor(c.outside ? .brGold : sub)
+                                    Text(c.label).font(BRFont.body(14, .regular)).foregroundColor(c.outside ? .brAccent : sub)
                                 }
                                 Spacer(minLength: 0)
                                 Button { chips.removeAll { $0.id == c.id } } label: {
@@ -202,7 +202,7 @@ struct PolicyBox: View {
         Button { agreed.toggle() } label: {
             HStack(alignment: .top, spacing: 12) {
                 Image(systemName: agreed ? "checkmark.square.fill" : "square").font(.system(size: 24))
-                    .foregroundColor(agreed ? (scheme == .dark ? .brGold : .brGreen) : (scheme == .dark ? .brDkSub : .brLtSub))
+                    .foregroundColor(agreed ? (scheme == .dark ? .brAccent : .brGreen) : (scheme == .dark ? .brDkSub : .brLtSub))
                 Text(MembersText.policy).font(BRFont.body(16, .regular)).multilineTextAlignment(.leading)
                     .foregroundColor(scheme == .dark ? .brDkText : .brLtText)
             }

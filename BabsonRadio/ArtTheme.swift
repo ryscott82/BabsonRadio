@@ -126,17 +126,17 @@ final class ArtTheme: ObservableObject {
 
     /// Text accents, progress, stars, links: the paired green. Lifted in dark mode so it reads.
     func accent(_ scheme: ColorScheme) -> Color {
-        guard Self.full(scheme) else { return scheme == .dark ? .brGold : .brGreen }
+        guard Self.full(scheme) else { return scheme == .dark ? .brAccent : .brGreen }
         let h = green.hsl; return ArtRGB.hsl(h.h, Self.sat(h.s, 0.45, 0.65), 0.64).color
     }
     /// Play button and filled buttons: second cover color in light mode, the green in dark.
     func button(_ scheme: ColorScheme) -> Color {
-        guard Self.full(scheme) else { return scheme == .dark ? .brGold : .brGreen }
+        guard Self.full(scheme) else { return scheme == .dark ? .brAccent : .brGreen }
         let h = green.hsl; return ArtRGB.hsl(h.h, Self.sat(h.s, 0.45, 0.6), 0.42).color
     }
     /// The visualizer glow: the cover's main color, brightened in dark mode.
     func glow(_ scheme: ColorScheme) -> Color {
-        guard Self.full(scheme) else { return scheme == .dark ? .brGold : .brGreen }
+        guard Self.full(scheme) else { return scheme == .dark ? .brAccent : .brGreen }
         return main.mixed(with: ArtRGB(r: 1, g: 1, b: 1), 0.3).color
     }
     /// A wash behind the page and a tint for glass cards: rich in light mode, deep and muted in dark mode.

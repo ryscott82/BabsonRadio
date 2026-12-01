@@ -53,8 +53,8 @@ function ReportForm() {
       <div className="grid grid-cols-2 gap-2">
         {(['bug', 'feature'] as const).map(k => (
           <button key={k} type="button" aria-pressed={type === k} onClick={() => setType(k)}
-                  className="sk-key rounded-lg py-2 text-sm font-display tracking-widest text-br-dk-text">
-            {k === 'bug' ? 'SOMETHING IS WRONG' : 'IDEA'}
+                  className="sk-key rounded-lg py-2 text-sm font-semibold text-br-dk-text">
+            {k === 'bug' ? 'Something is wrong' : 'Idea'}
           </button>
         ))}
       </div>
@@ -93,12 +93,12 @@ function AboutYou({ onSaved }: { onSaved?: () => void }) {
     setBusy(false)
   }
   const box = 'sk-field w-full rounded-xl px-4 py-3 text-sm text-br-dk-text focus:outline-none'
-  const lab = 'block text-sm text-br-dk-sub mb-1.5 font-display tracking-widest'
+  const lab = 'block text-sm text-br-dk-sub mb-1.5 font-display'
 
   return (
     <form onSubmit={save} className="sk-raised rounded-2xl p-5 space-y-4">
       <div>
-        <p className="text-br-dk-text text-sm font-medium">About you</p>
+        <p className="text-br-dk-text text-sm font-semibold">About you</p>
         <p className="text-br-dk-sub text-sm mt-1">All optional.</p>
       </div>
       <label className="block"><span className={lab}>Graduation year</span>
@@ -108,7 +108,7 @@ function AboutYou({ onSaved }: { onSaved?: () => void }) {
         </select></label>
       {CONCENTRATIONS.length ? (
         Array.from({ length: MAX_CONCENTRATIONS }, (_, i) => (
-          <label key={i} className="block"><span className={lab}>{i ? 'SECOND CONCENTRATION' : 'CONCENTRATION'}</span>
+          <label key={i} className="block"><span className={lab}>{i ? 'Second concentration' : 'Concentration'}</span>
             <select className={box} value={conc[i] ?? ''} onChange={e => setAt(i, e.target.value)}>
               <option value="">Not set</option>
               {CONCENTRATIONS.map(c => <option key={c} value={c}>{c}</option>)}
@@ -223,7 +223,7 @@ function PhoneChange() {
 
   const field = (
     <div>
-      <span className="block text-sm text-br-dk-sub mb-1.5 font-display tracking-widest">{info?.current ? 'New phone number' : 'Phone number'}</span>
+      <span className="block text-sm text-br-dk-sub mb-1.5 font-display">{info?.current ? 'New phone number' : 'Phone number'}</span>
       <div className="sk-field flex items-center rounded-xl pl-4 focus-within:ring-2 focus-within:ring-br-gold/40">
         <span className="text-sm text-br-dk-sub shrink-0" aria-hidden>+1</span>
         <input type="tel" inputMode="tel" autoComplete="tel-national" aria-label="Phone number" placeholder="(617) 555-1234"
@@ -277,7 +277,7 @@ function Row({ title, hint, open, onToggle, children }: { title: string; hint?: 
     <div className="sk-raised rounded-2xl">
       <button type="button" aria-expanded={open} onClick={onToggle} className="w-full flex items-center justify-between gap-4 p-5 text-left">
         <span>
-          <span className="block text-br-dk-text text-sm font-medium">{title}</span>
+          <span className="block text-br-dk-text text-sm font-semibold">{title}</span>
           {hint && <span className="block text-br-dk-sub text-sm mt-1">{hint}</span>}
         </span>
         <span className="text-br-dk-sub text-sm" aria-hidden>{open ? '–' : '+'}</span>
@@ -359,7 +359,7 @@ export default function ProfilePage() {
             </button>
             <div className="min-w-0">
               <p className="text-br-dk-text text-lg leading-tight truncate">{fullName || user.email}</p>
-              {userDoc?.username && <p className="text-br-gold text-sm font-display tracking-widest">@{userDoc.username}</p>}
+              {userDoc?.username && <p className="text-br-gold text-sm font-display">@{userDoc.username}</p>}
               {since && <p className="text-br-dk-sub text-sm">Member since {since}</p>}
             </div>
           </div>
@@ -376,7 +376,7 @@ export default function ProfilePage() {
         {needsSetup && (
           <div className="sk-raised rounded-2xl p-5 space-y-4">
             <div>
-              <p className="text-br-dk-text text-sm font-medium">Set up your avatar</p>
+              <p className="text-br-dk-text text-sm font-semibold">Set up your avatar</p>
               <p className="text-br-dk-sub text-sm mt-1">Add your first name and pick a color.</p>
             </div>
             <Field label="First name" value={setupName} onChange={e => setSetupName(e.target.value)} autoComplete="given-name" placeholder="First name" />
@@ -392,14 +392,14 @@ export default function ProfilePage() {
 
         {member && (
           <Link href="/slots" className={rowLink}>
-            <p className="text-br-dk-text text-sm font-medium">Go on air</p>
+            <p className="text-br-dk-text text-sm font-semibold">Go on air</p>
             <p className="text-br-dk-sub text-sm mt-1">Request airtime.</p>
           </Link>
         )}
 
         {hosting && (
           <Link href="/host" className={rowLink}>
-            <p className="text-br-dk-text text-sm font-medium">Host panel</p>
+            <p className="text-br-dk-text text-sm font-semibold">Host panel</p>
             <p className="text-br-dk-sub text-sm mt-1">You&apos;re on air soon.</p>
           </Link>
         )}
@@ -414,7 +414,7 @@ export default function ProfilePage() {
           <div className="sk-raised rounded-2xl p-5">
             <div className="flex items-center justify-between gap-4">
               <div>
-                <p className="text-br-dk-text text-sm font-medium">Invisible mode</p>
+                <p className="text-br-dk-text text-sm font-semibold">Invisible mode</p>
                 <p className="text-br-dk-sub text-sm mt-1">Friends can&apos;t see you tuned in.</p>
               </div>
               <button role="switch" aria-checked={me.invisible} disabled={saving} onClick={toggleInvisible} className="sk-switch shrink-0"><span className="sk-knob" /></button>
@@ -433,7 +433,7 @@ export default function ProfilePage() {
 
         {(isAdmin || isDirector) && (
           <Link href="/admin" className={rowLink}>
-            <p className="text-br-dk-text text-sm font-medium">Admin</p>
+            <p className="text-br-dk-text text-sm font-semibold">Admin</p>
           </Link>
         )}
 

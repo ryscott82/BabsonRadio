@@ -499,9 +499,9 @@ struct HWOnAirSign: View {
     var beat: Double = 0   // 0...1, brightens on the beat
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: 6, style: .continuous)
-        Text("ON AIR")
+        Text("On Air")
             .font(.custom("BarlowCondensed-Bold", size: 15, relativeTo: .caption))
-            .tracking(2)
+            
             .foregroundStyle(Color.hwLamp.opacity(0.78 + 0.22 * beat))
             .shadow(color: .black.opacity(0.6), radius: 0, x: 0, y: 1)
             .padding(.horizontal, 10)

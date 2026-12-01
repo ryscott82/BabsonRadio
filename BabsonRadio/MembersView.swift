@@ -15,7 +15,7 @@ struct MembersView: View {
 
     private var text: Color { scheme == .dark ? .brDkText : .brLtText }
     private var sub: Color { scheme == .dark ? .brDkSub : .brLtSub }
-    private var accent: Color { scheme == .dark ? .brGold : .brGreen }
+    private var accent: Color { scheme == .dark ? .brAccent : .brGreen }
     private var isGuest: Bool { auth.currentUser?.isGuest == true }
     private var member: Bool { auth.isSignedIn && !isGuest }
 
@@ -70,7 +70,7 @@ struct MembersView: View {
             Text(isGuest ? "The rest of Members is for Babson, Olin and Wellesley students." : "Sign in with your school email to book the studio, host a show and see your standing.")
                 .font(BRFont.body(16, .regular)).foregroundColor(sub)
             if !isGuest {
-                Button { auth.goToSignIn() } label: { Text("Sign in").font(BRFont.display(16)).kerning(1.5).frame(maxWidth: .infinity).padding(.vertical, 14) }
+                Button { auth.goToSignIn() } label: { Text("Sign in").font(BRFont.display(16)).frame(maxWidth: .infinity).padding(.vertical, 14) }
                     .buttonStyle(HWKeyStyle(corner: 12, lit: false, height: nil))
             }
         }
@@ -131,7 +131,7 @@ struct MembersView: View {
             } else {
                 Text("Booking the studio needs the training.").font(BRFont.body(16, .regular)).foregroundColor(sub)
                 Button { withAnimation { proxy.scrollTo("training", anchor: .top) } } label: {
-                    Text("Get trained").font(BRFont.display(16)).kerning(1.5).frame(maxWidth: .infinity).padding(.vertical, 14)
+                    Text("Get trained").font(BRFont.display(16)).frame(maxWidth: .infinity).padding(.vertical, 14)
                 }
                 .buttonStyle(HWKeyStyle(corner: 12, lit: false, height: nil))
             }
@@ -143,7 +143,7 @@ struct MembersView: View {
         return VStack(alignment: .leading, spacing: 6) {
             Text(StationTime.range(b.startAt, b.endAt)).font(BRFont.body(16, .semibold)).foregroundColor(text)
             if !guestLine.isEmpty { Text(guestLine).font(BRFont.body(14, .regular)).foregroundColor(sub) }
-            if b.quiet { Text(MembersText.quiet).font(BRFont.body(14, .regular)).foregroundColor(.brGold) }
+            if b.quiet { Text(MembersText.quiet).font(BRFont.body(14, .regular)).foregroundColor(.brAccent) }
             Text(StudioBlocks.canCancelFree(b.startAt, now: Date(), cancelHours: 2) ? "You can cancel until 2 hours before." : "Less than 2 hours away. You can still cancel, and the E-board may be told.")
                 .font(BRFont.body(14, .regular)).foregroundColor(sub)
             Button("Cancel booking", role: .destructive) { confirmCancel = b }.font(BRFont.body(16, .regular)).frame(minHeight: 44)
@@ -220,7 +220,7 @@ struct MembersView: View {
             if !has || expired {
                 Text("One training covers the studio, the radio and going live: a 6-minute video, a short quiz and the agreement.").font(BRFont.body(16, .regular)).foregroundColor(sub)
                 Link(destination: BabsonLinks.training) {
-                    Text(expired ? "Retake the training" : "Take the training").font(BRFont.display(16)).kerning(1.5).frame(maxWidth: .infinity).padding(.vertical, 14)
+                    Text(expired ? "Retake the training" : "Take the training").font(BRFont.display(16)).frame(maxWidth: .infinity).padding(.vertical, 14)
                 }
                 .buttonStyle(HWKeyStyle(corner: 12, lit: false, height: nil))
                 Button { Task { await reload() } } label: { Text("I finished it, check again").font(BRFont.body(16, .semibold)).foregroundColor(accent).frame(minHeight: 44) }

@@ -73,7 +73,7 @@ nonisolated struct ScheduleEntry: Identifiable, Decodable {
         switch format {
         case "live": return "LIVE"
         case "prerecorded": return "PRE-RECORDED"
-        case "playlist": return "PLAYLIST"
+        case "playlist": return "PLANNED MUSIC"
         default: return "SHOW"
         }
     }

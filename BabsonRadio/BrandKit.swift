@@ -1,14 +1,9 @@
 import Combine
 import SwiftUI
 
-// MARK: - Bebas Neue Font
-// ─────────────────────────────────────────────────────────────
-// TO SET UP THE FONT:
-// 1. Download BebasNeue-Regular.ttf from fonts.google.com/specimen/Bebas+Neue
-// 2. Drag it into the BabsonRadio folder in Xcode — check "Add to target: BabsonRadio"
-// 3. In Info.plist add key "Fonts provided by application" with value "BebasNeue-Regular.ttf"
-// The app will fall back to a system heavy font until the file is added.
-// ─────────────────────────────────────────────────────────────
+// MARK: - Fonts
+// The app uses Barlow (body) and Barlow Condensed (titles), bundled in Fonts/ and listed in Info.plist. No capitals-only text and no letter spacing:
+// titles are sentence case, the same as the website.
 
 struct BRFont {
     /// Test switch: true sets titles and headings in Apple's own SF Pro, Black weight, Expanded width (the Apple Music look) instead of
@@ -53,7 +48,7 @@ extension Color {
     static let brErrorText = Color(UIColor { $0.userInterfaceStyle == .dark ? UIColor(red: 1.0, green: 0.541, blue: 0.502, alpha: 1) : UIColor(red: 0.702, green: 0.149, blue: 0.122, alpha: 1) })
     static let brGreen      = Color(hex: "006644")
     static let brGreenMid   = Color(hex: "007A50")
-    static let brGold       = Color(hex: "2FB67C") // bright green accent (replaces the old yellow)
+    static let brAccent     = Color(hex: "2FB67C") // bright green accent
     static let brRed        = Color(hex: "C8302A")
 
     // Dark Mode. At night (7pm to 6am) it's near black so the cover colors pop; in the daytime it's a
@@ -182,7 +177,7 @@ struct BRSectionHeader: View {
                 Button(action: onTap) {
                     Text(action)
                         .font(BRFont.body(14, .regular))
-                        .foregroundColor(scheme == .dark ? .brGold : .brGreen)
+                        .foregroundColor(scheme == .dark ? .brAccent : .brGreen)
                 }
             }
         }
@@ -208,7 +203,7 @@ struct BRTagChip: View {
     var body: some View {
         Text(text)
             .font(BRFont.display(10))
-            .kerning(1.5)
+            
             .padding(.horizontal, 8)
             .padding(.vertical, 2)
             .background(bg)
@@ -218,7 +213,7 @@ struct BRTagChip: View {
 
     var bg: Color {
         switch style {
-        case .gold:   return ArtTheme.full(scheme) ? theme.button(scheme) : .brGold
+        case .gold:   return ArtTheme.full(scheme) ? theme.button(scheme) : .brAccent
         case .green:  return ArtTheme.full(scheme) ? theme.button(scheme) : .brGreen
         case .subtle: return Color.black.opacity(0.28)
         case .live:   return .brRed
@@ -369,7 +364,7 @@ struct AgreeToggle: View {
                 .foregroundColor(scheme == .dark ? .brDkSub : .brLtSub)
         }
         .toggleStyle(.switch)
-        .tint(scheme == .dark ? .brGold : .brGreen)
+        .tint(scheme == .dark ? .brAccent : .brGreen)
     }
 }
 

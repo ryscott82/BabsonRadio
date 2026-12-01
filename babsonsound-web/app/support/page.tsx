@@ -79,7 +79,7 @@ export default function SupportPage() {
   return (
     <div className="max-w-2xl mx-auto px-4 py-10 space-y-10">
       <div>
-        <h1 className="font-display text-br-dk-text text-4xl tracking-[0.08em]">Support</h1>
+        <h1 className="font-display text-br-dk-text text-4xl">Support</h1>
         <p className="text-sm text-br-dk-sub mt-3 leading-relaxed">
           Babson Radio is a student-run internet radio station run by Babson Sound, a student organization at Babson College.
           We stream live shows and music around the clock on this website and in our iPhone app, with schedules, reminders and more.
@@ -88,7 +88,7 @@ export default function SupportPage() {
       </div>
 
       <section className="space-y-2">
-        <h2 className="font-display text-br-dk-text text-xl tracking-wide">Contact us</h2>
+        <h2 className="font-display text-br-dk-text text-2xl font-bold">Contact us</h2>
         <div className="text-sm text-br-dk-sub space-y-2 leading-relaxed">
           <p>Email <a className={a} href={`mailto:${email}`}>{email}</a>. Tell us what happened, which device you use (website, iPhone) and any error code you saw. Students run the station, so please allow a few days for a reply.</p>
           {INSTAGRAM_URL && <p>You can also message us on <a className={a} href={INSTAGRAM_URL} target="_blank" rel="noopener noreferrer">Instagram</a>.</p>}
@@ -96,11 +96,11 @@ export default function SupportPage() {
       </section>
 
       <section className="space-y-3">
-        <h2 className="font-display text-br-dk-text text-xl tracking-wide">Common questions</h2>
+        <h2 className="font-display text-br-dk-text text-2xl font-bold">Common questions</h2>
         <div className="space-y-2">
           {FAQ.map(f => (
             <details key={f.q} className="sk-raised rounded-xl px-4 py-3 group">
-              <summary className="cursor-pointer text-br-dk-text text-sm font-medium list-none flex items-center justify-between gap-4">
+              <summary className="cursor-pointer text-br-dk-text text-sm font-semibold list-none flex items-center justify-between gap-4">
                 {f.q}
                 <span aria-hidden="true" className="text-br-gold transition-transform group-open:rotate-45">+</span>
               </summary>
@@ -111,7 +111,7 @@ export default function SupportPage() {
       </section>
 
       <section className="space-y-2">
-        <h2 className="font-display text-br-dk-text text-xl tracking-wide">More</h2>
+        <h2 className="font-display text-br-dk-text text-2xl font-bold">More</h2>
         <ul className="text-sm space-y-1">
           <li><Link href="/privacy" className={a}>Privacy Policy</Link></li>
           <li><Link href="/terms" className={a}>Terms of Use</Link></li>

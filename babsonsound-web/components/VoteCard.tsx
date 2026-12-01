@@ -41,7 +41,7 @@ export default function VoteCard() {
       <div>
         <h2 className="hw-title !whitespace-normal text-[1.9rem]">What would you like to hear?</h2>
         <div className="flex items-baseline justify-between gap-4 mt-1 text-sm">
-          <span className="text-br-gold font-medium">{s.upNext?.label ? `${s.upNext.label} won ${clock(s.upNext.blockStart)}.` : ''}</span>
+          <span className="text-br-gold font-semibold">{s.upNext?.label ? `${s.upNext.label} won ${clock(s.upNext.blockStart)}.` : ''}</span>
         </div>
       </div>
       <div className="grid grid-cols-2 gap-3">
@@ -51,7 +51,7 @@ export default function VoteCard() {
             <span className="hw-vote-fill" style={{ width: `${Math.min(100, (o.count / top) * 100)}%` }} />
             <span className="relative flex justify-between gap-3">
               <span>{o.label}</span>
-              <span className="tabular-nums font-medium">{o.count}</span>
+              <span className="tabular-nums font-semibold">{o.count}</span>
             </span>
           </button>
         ))}
@@ -61,7 +61,7 @@ export default function VoteCard() {
         <form onSubmit={sendRequest} className="flex gap-2">
           <input value={text} onChange={e => setText(e.target.value)} maxLength={140} placeholder={`Request a song${s.requestsShow ? ` for ${s.requestsShow}` : ''}`}
                  className="sk-field flex-1 rounded-lg px-3 py-2 text-sm text-br-dk-text" />
-          <button type="submit" disabled={busy || text.trim().length < 2} className="sk-btn font-display tracking-widest text-sm px-4 rounded-lg">Send</button>
+          <button type="submit" disabled={busy || text.trim().length < 2} className="sk-btn font-display text-sm px-4 rounded-lg">Send</button>
         </form>
       )}
       {msg && <p className="text-sm hw-sub">{msg}</p>}

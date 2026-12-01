@@ -6,7 +6,7 @@ export const EVENT_COLORS = ['#e8b84a', '#2fb67c', '#3a8dde', '#8b5cf6', '#e0558
 export default function ColorPicker({ value, onChange }: { value: string; onChange: (hex: string) => void }) {
   return (
     <div>
-      <span className="block text-sm text-br-dk-sub mb-1.5 font-display tracking-widest">Color</span>
+      <span className="block text-sm text-br-dk-sub mb-1.5 font-display">Color</span>
       <div className="flex flex-wrap items-center gap-2">
         <button type="button" onClick={() => onChange('')} aria-pressed={value === ''}
                 className={`h-8 px-3 rounded-full text-sm border ${value === '' ? 'border-br-gold text-br-gold' : 'border-br-dk-border text-br-dk-sub'}`}>

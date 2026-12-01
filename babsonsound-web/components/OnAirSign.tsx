@@ -27,5 +27,5 @@ export default function OnAirSign() {
     raf = requestAnimationFrame(tick)
     return () => { cancelAnimationFrame(raf); el.style.removeProperty('--fl'); delete el.dataset.fl }
   }, [art])
-  return <div className="hw-sign" role="img" aria-label="On air"><span ref={ref}>ON AIR</span></div>
+  return <div className="hw-sign" role="img" aria-label="On air"><span ref={ref}>On Air</span></div>
 }

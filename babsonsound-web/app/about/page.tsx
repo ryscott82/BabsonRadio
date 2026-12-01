@@ -16,7 +16,7 @@ export const revalidate = 60 // admins can change these words (Settings > Page t
 function Section({ title, items }: { title: string; items: string[] }) {
   return (
     <section className="space-y-3">
-      <h2 className="font-display text-br-dk-text text-3xl tracking-wide">{title}</h2>
+      <h2 className="font-display text-br-dk-text text-3xl">{title}</h2>
       <ul className="text-lg text-br-dk-text space-y-2">
         {items.map((l, i) => l.startsWith('~')
           ? <li key={i} className="text-base text-br-dk-sub"><Rich text={l.replace(/^~\s*/, '')} /></li>
@@ -32,7 +32,7 @@ export default async function AboutPage() {
   return (
     <div className="max-w-2xl mx-auto px-4 py-10 space-y-10">
       <div>
-        <h1 className="font-display text-br-dk-text text-5xl sm:text-6xl tracking-[0.06em]">{txt(t, 'about.title')}</h1>
+        <h1 className="font-display text-br-dk-text text-5xl sm:text-6xl">{txt(t, 'about.title')}</h1>
         <p className="text-xl text-br-dk-sub mt-3">{txt(t, 'about.subtitle')}</p>
       </div>
 
@@ -42,7 +42,7 @@ export default async function AboutPage() {
       <Section title={txt(t, 'about.sound.title')} items={lines(t, 'about.sound.items')} />
 
       <section className="space-y-3">
-        <h2 className="font-display text-br-dk-text text-3xl tracking-wide">{txt(t, 'about.contact.title')}</h2>
+        <h2 className="font-display text-br-dk-text text-3xl">{txt(t, 'about.contact.title')}</h2>
         <ul className="text-lg text-br-dk-text space-y-2">
           <li><ContactEmail className={a} /></li>
           {INSTAGRAM_URL && <li><a href={INSTAGRAM_URL} target="_blank" rel="noopener noreferrer" className={a}>Instagram</a></li>}

@@ -396,9 +396,9 @@ struct HWOnAirLamp: View {
         let shape = RoundedRectangle(cornerRadius: 4, style: .continuous)
         let red = Self.hdrRed(opacity: l.lamp, exposure: l.exposure)
         let halo = Self.hdrRed(opacity: l.glow, exposure: l.exposure)
-        return Text("ON AIR")
+        return Text("On Air")
             .font(.custom("BarlowCondensed-Bold", size: 28))
-            .tracking(0.8)
+            
             .foregroundStyle(red)
             .shadow(color: halo, radius: l.radius)
             .frame(width: 94, height: 33)
@@ -706,7 +706,7 @@ struct PhoneLiveDesk<Drawer: View>: View {
     private func knobLabel(_ text: String) -> some View {
         Text(text)
             .font(BRFont.body(12, .semibold))
-            .tracking(0.2)
+            
             .foregroundStyle(subColor)
             .frame(width: 60)
     }

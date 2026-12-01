@@ -26,7 +26,7 @@ private struct PrimaryButton: View {
     let action: () -> Void
     var body: some View {
         Button(action: action) {
-            Text(title).font(BRFont.display(18)).kerning(3)
+            Text(title).font(BRFont.display(18))
                 .frame(maxWidth: .infinity).padding(.vertical, 15)
                 .background(style.accent.opacity(enabled ? 1 : 0.35))
                 .foregroundColor(style.scheme == .dark ? Color(hex: "0B1A12") : .white)
@@ -64,8 +64,8 @@ struct WelcomeView: View {
                 Spacer()
                 Image("LaunchLogo").resizable().scaledToFit().frame(width: 130)
                 VStack(spacing: 0) {
-                    Text("Babson").font(BRFont.display(14)).foregroundColor(style.accent).kerning(5)
-                    Text("Radio").font(BRFont.display(40)).foregroundColor(style.text).kerning(5)
+                    Text("Babson").font(BRFont.display(14)).foregroundColor(style.accent)
+                    Text("Radio").font(BRFont.display(40)).foregroundColor(style.text)
                 }
                 .padding(.top, 8)
                 Text("Student radio for Babson College.")
@@ -76,7 +76,7 @@ struct WelcomeView: View {
                 VStack(spacing: 12) {
                     PrimaryButton(title: "CONTINUE WITH EMAIL", style: style) { showEmail = true }
                     Button(action: onSkip) {
-                        Text("JUST LISTEN FOR NOW").font(BRFont.display(18)).kerning(3)
+                        Text("Just listen for now").font(BRFont.display(18))
                             .frame(maxWidth: .infinity).padding(.vertical, 15)
                             .foregroundColor(style.text)
                             .overlay(RoundedRectangle(cornerRadius: 12).stroke(style.border, lineWidth: 1.5))
@@ -140,7 +140,7 @@ struct OnboardingView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
-                Text("About you").font(BRFont.display(32)).kerning(3).foregroundColor(style.text).padding(.top, 56)
+                Text("About you").font(BRFont.display(32)).foregroundColor(style.text).padding(.top, 56)
                 Text("Almost done.").font(BRFont.body(14, .regular)).foregroundColor(style.sub)
                 if let info = auth.infoMessage {
                     Text(info).font(BRFont.body(13, .regular)).foregroundColor(style.accent)

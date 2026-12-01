@@ -15,11 +15,11 @@ export default function ErrorKey() {
 
   return (
     <div className="max-w-3xl mx-auto px-4 py-10">
-      <h1 className="font-display text-3xl tracking-widest mb-2">Error codes</h1>
+      <h1 className="font-display text-3xl mb-2">Error codes</h1>
       <p className="text-br-dk-sub text-lg mb-8">Find your code below, like <span className="text-br-dk-text">Br-acc-003</span>. Still stuck? Send us the code.</p>
       {groups.map(g => (
         <section key={g.key} className="mb-10">
-          <h2 className="font-display tracking-widest text-br-gold text-sm mb-3">{g.title.toUpperCase()}</h2>
+          <h2 className="font-display text-br-gold text-sm mb-3">{g.title.toUpperCase()}</h2>
           <div className="space-y-3">
             {g.items.map(e => (
               <div key={e.code} id={e.code} className="sk-raised rounded-xl p-4">

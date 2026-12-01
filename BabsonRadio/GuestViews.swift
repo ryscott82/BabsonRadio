@@ -16,7 +16,7 @@ struct GuestAuthView: View {
     @State private var password = ""
 
     private var sub: Color { scheme == .dark ? .brDkSub : .brLtSub }
-    private var accent: Color { scheme == .dark ? .brGold : .brGreen }
+    private var accent: Color { scheme == .dark ? .brAccent : .brGreen }
 
     var body: some View {
         ScrollView(showsIndicators: false) {
@@ -24,7 +24,7 @@ struct GuestAuthView: View {
                 Text("Guest access")
                     .font(BRFont.display(26))
                     .foregroundColor(scheme == .dark ? .brDkText : .brLtText)
-                    .kerning(4)
+                    
                     .padding(.top, 56)
                 Text("Live radio is free. A student can unlock the rest.")
                     .font(BRFont.body(13, .regular))
@@ -63,8 +63,8 @@ struct GuestAuthView: View {
                         if auth.isLoading {
                             ProgressView().progressViewStyle(CircularProgressViewStyle(tint: scheme == .dark ? .brDkBg : .white))
                         } else {
-                            Text(mode == .create ? "CREATE ACCOUNT" : mode == .signIn ? "SIGN IN" : "SEND RESET LINK")
-                                .font(BRFont.display(16)).kerning(3)
+                            Text(mode == .create ? "Create account" : mode == .signIn ? "Sign in" : "Send reset link")
+                                .font(BRFont.display(16))
                                 .foregroundColor(scheme == .dark ? Color.brDkBg : .white)
                         }
                     }
@@ -116,7 +116,7 @@ struct GuestProfileView: View {
 
     private var text: Color { scheme == .dark ? .brDkText : .brLtText }
     private var sub: Color { scheme == .dark ? .brDkSub : .brLtSub }
-    private var accent: Color { scheme == .dark ? .brGold : .brGreen }
+    private var accent: Color { scheme == .dark ? .brAccent : .brGreen }
     private var card: Color { Color.hwField(scheme) }
 
     var body: some View {
@@ -170,8 +170,8 @@ struct GuestProfileView: View {
                             BRTextField(placeholder: "Student's Babson username", text: $sponsorEmail, icon: "person.badge.plus",
                                         keyboardType: .emailAddress, autocapitalization: .never,
                                         suffix: "@babson.edu")
-                            Button("SEND REQUEST") { auth.requestSponsor(email: sponsorEmail.trimmingCharacters(in: .whitespaces) + "@babson.edu"); sponsorEmail = "" }
-                                .font(BRFont.display(14)).kerning(2).foregroundColor(accent)
+                            Button("Send request") { auth.requestSponsor(email: sponsorEmail.trimmingCharacters(in: .whitespaces) + "@babson.edu"); sponsorEmail = "" }
+                                .font(BRFont.display(14)).foregroundColor(accent)
                                 .disabled(sponsorEmail.trimmingCharacters(in: .whitespaces).isEmpty)
                         }
                     }
@@ -248,7 +248,7 @@ struct GuestLockedNote: View {
     @Environment(\.colorScheme) var scheme
     var body: some View {
         VStack(spacing: 8) {
-            Text("Babson students only").font(BRFont.display(18)).kerning(2)
+            Text("Babson students only").font(BRFont.display(18))
                 .foregroundColor(scheme == .dark ? .brDkText : .brLtText)
             Text(text).font(BRFont.body(13, .regular)).multilineTextAlignment(.center)
                 .foregroundColor(scheme == .dark ? .brDkSub : .brLtSub)
@@ -272,7 +272,7 @@ struct AddSchoolEmailView: View {
     @State private var password = ""
 
     private var sub: Color { scheme == .dark ? .brDkSub : .brLtSub }
-    private var accent: Color { scheme == .dark ? .brGold : .brGreen }
+    private var accent: Color { scheme == .dark ? .brAccent : .brGreen }
     private var ready: Bool {
         !username.trimmingCharacters(in: .whitespaces).isEmpty && !firstName.isEmpty && !lastName.isEmpty && !gradYear.isEmpty && !password.isEmpty
     }
@@ -312,7 +312,7 @@ struct AddSchoolEmailView: View {
                             ZStack {
                                 RoundedRectangle(cornerRadius: 12).fill(accent).frame(height: 52)
                                 if auth.isLoading { ProgressView() } else {
-                                    Text("Send confirmation link").font(BRFont.display(15)).kerning(2)
+                                    Text("Send confirmation link").font(BRFont.display(15))
                                         .foregroundColor(scheme == .dark ? Color.brDkBg : .white)
                                 }
                             }

@@ -65,7 +65,7 @@ export default function EpisodePlayer({ ep, startAt = 0, autoPlay = false, timel
   const track = timeline ? trackAt(timeline, cur) : null
   const list = (timeline?.tracks ?? []).filter(k => !k.bed)
   const jump = (t: number) => { seek(t); audio.current?.play().catch(() => {}) }
-  const btn = 'sk-key rounded-lg min-h-11 min-w-11 px-3 text-sm font-display tracking-widest text-br-dk-text disabled:opacity-50'
+  const btn = 'sk-key rounded-lg min-h-11 min-w-11 px-3 text-sm font-display text-br-dk-text disabled:opacity-50'
   return (
     <div className="bg-black/60 p-4 sm:p-6 space-y-4">
       <div className="flex items-center gap-4">
@@ -95,7 +95,7 @@ export default function EpisodePlayer({ ep, startAt = 0, autoPlay = false, timel
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={track.art || '/beaver.png'} alt="" className={`h-10 w-10 shrink-0 rounded bg-[#1B1B18] ${track.art ? 'object-cover' : 'object-contain p-1'}`} />
           <span className="min-w-0 leading-tight">
-            <span className="block text-[0.65rem] tracking-[0.2em] text-br-gold uppercase">{track.bed ? 'Background music' : 'Now playing'}</span>
+            <span className="block text-xs font-semibold text-br-gold">{track.bed ? 'Background music' : 'Now playing'}</span>
             <span className="block truncate text-sm text-br-dk-text">{track.title}{track.artist ? ` · ${track.artist}` : ''}</span>
           </span>
         </div>
@@ -125,7 +125,7 @@ export default function EpisodePlayer({ ep, startAt = 0, autoPlay = false, timel
           </div>
           {list.length > 0 && (
             <section className="space-y-1 pt-2" aria-label="Tracklist">
-              <h2 className="font-display text-br-gold tracking-widest text-sm">{timeline && modeAt(timeline, 0) === 'music' ? 'Tracklist' : 'Music in this show'}</h2>
+              <h2 className="font-display text-br-gold text-sm">{timeline && modeAt(timeline, 0) === 'music' ? 'Tracklist' : 'Music in this show'}</h2>
               <ol className="max-h-72 overflow-y-auto space-y-0.5">
                 {list.map((k, i) => {
                   const on = !!track && track.s === k.s && track.title === k.title

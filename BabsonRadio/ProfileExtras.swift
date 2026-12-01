@@ -125,7 +125,7 @@ struct HostOptionsView: View {
     private static let themes: [(id: String, label: String)] = [("auto", "Automatic"), ("standard", "Standard"), ("art", "Album art colors")]
     private var text: Color { scheme == .dark ? .brDkText : .brLtText }
     private var sub: Color { scheme == .dark ? .brDkSub : .brLtSub }
-    private var accent: Color { scheme == .dark ? .brGold : .brGreen }
+    private var accent: Color { scheme == .dark ? .brAccent : .brGreen }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
@@ -178,7 +178,7 @@ struct HostOptionsView: View {
                         if emojis.count >= 6 { error = "Up to 6 reactions."; return }
                         emojis.append(e); custom = ""; error = nil; save()
                     } label: {
-                        Text("ADD").font(BRFont.display(13)).kerning(1.5).foregroundColor(accent)
+                        Text("Add").font(BRFont.display(13)).foregroundColor(accent)
                     }
                     .buttonStyle(.plain).disabled(custom.isEmpty)
                 }
@@ -226,7 +226,7 @@ struct PhoneChangeSection: View {
 
     private var sub: Color { scheme == .dark ? .brDkSub : .brLtSub }
     private var text: Color { scheme == .dark ? .brDkText : .brLtText }
-    private var accent: Color { scheme == .dark ? .brGold : .brGreen }
+    private var accent: Color { scheme == .dark ? .brAccent : .brGreen }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -333,7 +333,7 @@ struct InstagramSection: View {
     @State private var message = ""
 
     private var sub: Color { scheme == .dark ? .brDkSub : .brLtSub }
-    private var accent: Color { scheme == .dark ? .brGold : .brGreen }
+    private var accent: Color { scheme == .dark ? .brAccent : .brGreen }
     private var cleaned: String? { InstagramHandle.clean(text) }
 
     var body: some View {

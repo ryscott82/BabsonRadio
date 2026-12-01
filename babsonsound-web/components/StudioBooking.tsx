@@ -174,7 +174,7 @@ export default function StudioBooking({ standing, onMine }: { standing: Standing
       )}
 
       <section aria-label="My bookings" className="space-y-3">
-        <h3 className="font-display text-br-dk-text text-lg tracking-widest">My bookings</h3>
+        <h3 className="font-display text-br-dk-text text-lg">My bookings</h3>
         {mine && mine.upcoming.length === 0 && <p className="text-base text-br-dk-sub">Nothing booked. Walk in anytime the studio is free.</p>}
         {mine?.upcoming.map(b => {
           const c = cancelInfo(b.startAt, now, rules?.cancelHours ?? 2)
@@ -202,7 +202,7 @@ export default function StudioBooking({ standing, onMine }: { standing: Standing
       </section>
 
       <section id="recordings" aria-label="My recordings" className="space-y-3">
-        <h3 className="font-display text-br-dk-text text-lg tracking-widest">My recordings</h3>
+        <h3 className="font-display text-br-dk-text text-lg">My recordings</h3>
         {recs && recs.length === 0 && <p className="text-base text-br-dk-sub">Recordings you make on the studio computer show up here.</p>}
         {recs?.map(r => (
           <div key={r.id} className="sk-field rounded-xl p-4 flex flex-wrap items-center gap-3">

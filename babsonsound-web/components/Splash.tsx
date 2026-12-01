@@ -37,7 +37,7 @@ export default function Splash() {
   const tryIt = () => { done(); requestTryIt() }
   const go = (create: boolean) => { done(); openSignIn(create) }
 
-  const btn = 'block w-full rounded-xl py-3.5 text-base font-display tracking-[0.15em] text-center'
+  const btn = 'block w-full rounded-xl py-3.5 text-base font-display text-center'
   return (
     <div className="br-splash fixed inset-0 z-[80] bg-black/75 backdrop-blur-sm overflow-y-auto">
       <div className="min-h-full flex items-center justify-center p-4">

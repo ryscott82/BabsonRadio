@@ -42,7 +42,7 @@ export default function HostMyShows({ items, maxRepeatWeeks, onChanged, onPickAn
 
   return (
     <section id="mine" className="space-y-3 scroll-mt-24" aria-label="My shows">
-      <h2 className="font-display text-br-gold tracking-widest text-lg">My shows</h2>
+      <h2 className="font-display text-br-gold text-lg">My shows</h2>
       {items.length === 0 && <p className="text-base text-br-dk-sub">You have not requested a show yet.</p>}
       <ErrorText>{err}</ErrorText>
       {note && <p role="status" className="text-base text-br-gold">{note}</p>}
@@ -53,7 +53,7 @@ export default function HostMyShows({ items, maxRepeatWeeks, onChanged, onPickAn
           <div key={r.id} className="sk-raised rounded-xl p-4 space-y-2">
             <div className="flex justify-between gap-4">
               <p className="text-lg text-br-dk-text">{r.title}</p>
-              <span className={`font-display text-base tracking-widest ${r.status === 'declined' ? 'text-br-red' : r.status === 'approved' ? 'text-br-green' : 'text-br-dk-sub'}`}>{WORD[r.status]}</span>
+              <span className={`font-display text-base ${r.status === 'declined' ? 'text-br-red' : r.status === 'approved' ? 'text-br-green' : 'text-br-dk-sub'}`}>{WORD[r.status]}</span>
             </div>
             <p className="text-base text-br-dk-sub">{fmt(r.startAt)} · {r.durationMin} min · {SLOT_TYPES[r.type]}</p>
             {r.status === 'pending' && (

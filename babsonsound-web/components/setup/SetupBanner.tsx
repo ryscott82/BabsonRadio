@@ -27,7 +27,7 @@ export default function SetupBanner() {
     <div role="status" className={`fixed top-16 inset-x-0 z-40 ${tone}`}>
       <div className="max-w-6xl lg:max-w-[1800px] mx-auto px-4 lg:px-8 xl:px-12 min-h-9 py-1 flex items-center justify-between gap-3 text-sm">
         <button type="button" onClick={() => openSetup(missing)} className="flex-1 min-w-0 text-left py-1 truncate">
-          <span className="font-medium">{amber ? `Verify your email${days ? ` in ${days} day${days === 1 ? '' : 's'}` : ' now'}` : 'Complete Sign Up'}</span>
+          <span className="font-semibold">{amber ? `Verify your email${days ? ` in ${days} day${days === 1 ? '' : 's'}` : ' now'}` : 'Complete Sign Up'}</span>
           <span className={amber ? 'opacity-80' : 'text-br-dk-sub'}> · {setup.doneCount} of {setup.total} done</span>
         </button>
         {amber && (

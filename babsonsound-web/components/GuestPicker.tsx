@@ -58,7 +58,7 @@ export default function GuestPicker({ chips, onChips, justMe, onJustMe, capacity
   const problem = error || ''
   return (
     <fieldset className="space-y-3">
-      <legend className="block text-base text-br-dk-sub mb-1.5 font-display tracking-widest">Who is coming</legend>
+      <legend className="block text-base text-br-dk-sub mb-1.5 font-display">Who is coming</legend>
       <label className="flex items-center gap-3 text-base text-br-dk-text min-h-11">
         <input type="checkbox" className="w-5 h-5" checked={justMe} onChange={e => { onJustMe(e.target.checked); if (e.target.checked) { onChips([]); setText(''); setSugg([]) } setMsg('') }} />
         Just me

@@ -14,11 +14,11 @@ struct VerifyEmailView: View {
 
             Image(systemName: "envelope.badge")
                 .font(.system(size: 40))
-                .foregroundColor(scheme == .dark ? .brGold : .brGreen)
+                .foregroundColor(scheme == .dark ? .brAccent : .brGreen)
 
             Text("Verify your email")
                 .font(BRFont.display(30))
-                .kerning(3)
+                
                 .foregroundColor(scheme == .dark ? .brDkText : .brLtText)
 
             Text("We sent a link to \(auth.pendingEmail).")
@@ -29,7 +29,7 @@ struct VerifyEmailView: View {
             Button { auth.checkVerification() } label: {
                 Text("I've verified")
                     .font(BRFont.display(16))
-                    .kerning(3)
+                    
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 15)
             }

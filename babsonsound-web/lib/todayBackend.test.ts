@@ -20,7 +20,7 @@ test('E-board can press every control on the Today page; the Admin-only ones sta
   }
   for (const a of ADMIN_ACTIONS) { assert.equal(controlAccess('director', a), 'forbidden', a); assert.equal(controlAccess('admin', a), 'ok', a) }
   assert.deepEqual([...EBOARD_ACTIONS].sort(), ['announce', 'clear-announcement', 'color-mode', 'emergency-stop', 'on-air-sign', 'resume', 'skip'])
-  assert.deepEqual([...ADMIN_ACTIONS].sort(), ['audio-fx', 'maintenance'])
+  assert.deepEqual([...ADMIN_ACTIONS].sort(), ['audio-fx', 'maintenance', 'switch-playlist'])
   assert.equal(controlAccess('admin', 'format-disk'), 'unknown')
   assert.equal(CONTROL_FIELDS.director.includes('audioFx' as never), false)
   assert.equal(CONTROL_FIELDS.director.includes('maintenance' as never), false)
@@ -292,4 +292,15 @@ test('site messages are written to the audit log with who, what and when', () =>
   const n = src('app/api/live/note/route.ts')
   assert.ok(n.includes("logNote('show-message'") && n.includes("logNote('show-message-clear'"))
   assert.ok(n.includes('uid: c.t.uid'))
+})
+
+import { FORCE_MINUTES, cleanForceMinutes } from './stationControls.ts'
+test('switching the playlist now is Admin only, with a fixed list of lengths', () => {
+  assert.equal(controlAccess('director', 'switch-playlist'), 'forbidden')
+  assert.equal(controlAccess('admin', 'switch-playlist'), 'ok')
+  assert.equal(cleanForceMinutes(120), 120); assert.equal(cleanForceMinutes('240'), 240)
+  for (const bad of [0, 7, -5, 'x', null, undefined, 100000]) assert.equal(cleanForceMinutes(bad), 60)
+  assert.ok(FORCE_MINUTES.every(m => m >= 30 && m <= 720))
+  assert.equal(CONTROL_FIELDS.director.includes('playlists' as never), false)
+  assert.equal(CONTROL_FIELDS.director.includes('override' as never), false)
 })

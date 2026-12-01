@@ -3,7 +3,7 @@
 import { useRef } from 'react'
 
 /** Volume knob: drag up/down (or use the arrow keys) to turn it. A ring of dots shows the level. */
-export default function VolumeKnob({ value: rawValue, onChange: rawChange, max: rawMax = 1, unity: rawUnity = 1, boostDb = 0, boost = true }: { value: number; onChange: (v: number) => void; max?: number; unity?: number; boostDb?: number; boost?: boolean }) {
+export default function VolumeKnob({ value: rawValue, onChange: rawChange, max: rawMax = 1, unity: rawUnity = 1, boostDb = 0, boost = true, valueText }: { value: number; onChange: (v: number) => void; max?: number; unity?: number; boostDb?: number; valueText?: string; boost?: boolean }) {
   // Without the boost range (browsers that cannot do it), the dial is stretched so that 0 dB sits at the very end of its travel, fully turned up.
   const sc = !boost && rawUnity < 1 ? 1 / rawUnity : 1
   const value = rawValue * sc, unity = rawUnity * sc, max = rawMax * sc
@@ -39,7 +39,7 @@ export default function VolumeKnob({ value: rawValue, onChange: rawChange, max: 
                     style={{ left: `calc(50% + ${Math.sin(a) * 42}px - 2px)`, top: `calc(50% - ${Math.cos(a) * 42}px - 2px)` }} />
         })}
         <div
-          role="slider" tabIndex={0} aria-label="Volume" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(value * 100)} aria-valuetext={boostDb > 0 ? `Boosted ${Math.round(boostDb)} decibels` : undefined}
+          role="slider" tabIndex={0} aria-label="Volume" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(value * 100)} aria-valuetext={valueText}
           className={`hw-knob-sm w-[58px] h-[58px] rounded-full touch-none cursor-ns-resize select-none ${value > 0 ? 'hw-lit' : ''}`}
           style={{ ['--turn' as string]: `${angle}deg`, ['--glow' as string]: glow }}
           onPointerDown={e => { e.currentTarget.setPointerCapture(e.pointerId); start.current = { y: e.clientY, v: value }; motion.current = { y: e.clientY, t: e.timeStamp, speed: 0 } }}

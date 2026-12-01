@@ -15,7 +15,7 @@ interface Item {
   startAt: number; endAt: number; showSlug: string; reminderKey: string; color?: string
 }
 
-const FORMAT: Record<Item['format'], string> = { show: 'SHOW', live: 'LIVE', prerecorded: 'PRE-RECORDED', playlist: 'PLAYLIST' }
+const FORMAT: Record<Item['format'], string> = { show: 'Show', live: 'Live', prerecorded: 'Pre-recorded', playlist: 'Planned music' }
 const DAY = 86_400_000
 const HOUR_PX = 56            // height of one hour on the calendar
 const DAYS_SHOWN = 3
@@ -152,7 +152,7 @@ export default function ScheduleList() {
         )}
         {lineupDays.map(([d, list]) => (
           <div key={d} className="space-y-2">
-            <p className="font-display text-sm tracking-widest text-br-gold">
+            <p className="font-display text-sm text-br-gold">
               {d === today ? 'Today' : new Date(d).toLocaleDateString([], { weekday: 'long', month: 'short', day: 'numeric' })}
             </p>
             <div className="sk-raised rounded-xl divide-y divide-br-dk-border">
@@ -164,7 +164,7 @@ export default function ScheduleList() {
                     <p className="text-sm text-br-dk-text truncate">{it.title}</p>
                     <p className="text-sm text-br-dk-sub truncate">{time(it.startAt)} – {time(it.endAt)}{it.hosts.length ? ` · ${it.hosts[0]}` : ''}</p>
                   </div>
-                  {it.startAt <= now && it.endAt > now && <span className="text-sm font-display tracking-widest text-br-red">Live</span>}
+                  {it.startAt <= now && it.endAt > now && <span className="text-sm font-display text-br-red">Live</span>}
                   {it.endAt > now && (
                     <Bell on={bells.has(it.reminderKey)} label={`Remind me before ${it.title}`}
                           onClick={e => { e.stopPropagation(); toggleBell(it) }} />
@@ -176,11 +176,12 @@ export default function ScheduleList() {
         ))}
       </section>
       <button onClick={() => setShowAuto(v => !v)} aria-expanded={showAuto}
-              className="sk-key rounded-xl w-full py-3 text-sm font-display tracking-[0.2em] text-br-dk-text">
-        {showAuto ? 'HIDE MUSIC SCHEDULE' : 'MUSIC SCHEDULE'}
+              className="sk-key rounded-xl w-full py-3 text-sm font-display text-br-dk-text">
+        {showAuto ? 'Hide music plan' : 'Music plan'}
       </button>
       {showAuto && (
       <>
+      <p className="text-sm text-br-dk-sub">This is the plan, not a promise. Listeners vote on each hour of music, so what actually plays can change.</p>
 
       <div className="flex items-center justify-between gap-3">
         <div className="flex items-center gap-2">
@@ -189,13 +190,13 @@ export default function ScheduleList() {
           <button onClick={() => setFirst(f => f + DAY)} disabled={!canFwd} aria-label="Next day"
                   className="sk-key rounded-lg w-9 h-9 text-br-dk-text disabled:opacity-40">›</button>
           <button onClick={() => setFirst(f => Math.max(minDay, f - 7 * DAY))} disabled={!canBack} aria-label="Previous week"
-                  className="sk-key rounded-lg px-3 h-9 text-sm font-display tracking-widest text-br-dk-text disabled:opacity-40">‹ Week</button>
+                  className="sk-key rounded-lg px-3 h-9 text-sm font-display text-br-dk-text disabled:opacity-40">‹ Week</button>
           <button onClick={() => setFirst(f => Math.min(today + (DAYS_LOADED - DAYS_SHOWN) * DAY, f + 7 * DAY))} disabled={!canFwd} aria-label="Next week"
-                  className="sk-key rounded-lg px-3 h-9 text-sm font-display tracking-widest text-br-dk-text disabled:opacity-40">Week ›</button>
+                  className="sk-key rounded-lg px-3 h-9 text-sm font-display text-br-dk-text disabled:opacity-40">Week ›</button>
           <button onClick={() => setFirst(today)} disabled={first === today}
-                  className="sk-key rounded-lg px-3 h-9 text-sm font-display tracking-widest text-br-dk-text disabled:opacity-40">Today</button>
+                  className="sk-key rounded-lg px-3 h-9 text-sm font-display text-br-dk-text disabled:opacity-40">Today</button>
         </div>
-        <p className="font-display text-br-gold text-sm tracking-widest">{range}</p>
+        <p className="font-display text-br-gold text-sm">{range}</p>
       </div>
 
       <div className="sk-raised rounded-xl overflow-hidden">
@@ -203,7 +204,7 @@ export default function ScheduleList() {
           <div />
           {shown.map(d => (
             <div key={d} className="py-2 text-center border-l border-br-dk-border">
-              <p className={`font-display text-sm tracking-widest ${d === today ? 'text-br-gold' : 'text-br-dk-sub'}`}>
+              <p className={`font-display text-sm ${d === today ? 'text-br-gold' : 'text-br-dk-sub'}`}>
                 {d === today ? 'Today' : new Date(d).toLocaleDateString([], { weekday: 'short' })}
               </p>
               <p className="text-sm text-br-dk-text">{new Date(d).toLocaleDateString([], { month: 'short', day: 'numeric' })}</p>
@@ -270,27 +271,28 @@ export default function ScheduleList() {
                className="sk-raised rounded-2xl w-full max-w-md overflow-hidden max-h-[90vh] overflow-y-auto">
             <Art item={open} className="w-full h-56" />
             <div className="p-5 space-y-3">
-              <p className="font-display text-br-gold text-sm tracking-widest">
+              <p className="font-display text-br-gold text-sm">
                 {FORMAT[open.format]}{open.category ? ` · ${open.category.toUpperCase()}` : ''}
               </p>
-              <h3 className="font-display text-br-dk-text text-3xl tracking-wide">{open.title}</h3>
+              <h3 className="font-display text-br-dk-text text-3xl">{open.title}</h3>
               {open.hosts.length > 0 && <p className="text-sm text-br-dk-sub">with {open.hosts.join(', ')}</p>}
               <p className="text-sm text-br-dk-sub">
                 {new Date(open.startAt).toLocaleDateString([], { weekday: 'long', month: 'long', day: 'numeric' })}<br />
                 {time(open.startAt)} – {time(open.endAt)}
               </p>
               {open.description && <p className="text-sm text-br-dk-text whitespace-pre-wrap">{open.description}</p>}
+              {open.source === 'auto' && <p className="text-sm text-br-dk-sub">Planned music. Listeners vote on each hour, so this can change.</p>}
               {open.showSlug && <Link href={`/shows/${open.showSlug}`} className="inline-block text-sm text-br-gold">See the show</Link>}
               {open.source === 'auto' && !!user && isBabson && open.endAt > now && (
                 <Link href={`/slots?start=${Math.max(open.startAt, Math.ceil((now + 36 * 3_600_000) / 1_800_000) * 1_800_000)}&len=${Math.min(90, Math.max(30, Math.round((open.endAt - open.startAt) / 60_000)))}`}
                       className="sk-key rounded-xl w-full py-3 text-base font-semibold text-br-gold text-center block">Host here</Link>
               )}
               <button onClick={() => toggleBell(open)} aria-pressed={bells.has(open.reminderKey)}
-                      className="sk-key rounded-xl w-full py-3 text-sm font-display tracking-[0.2em] text-br-dk-text">
-                {bells.has(open.reminderKey) ? 'REMINDER ON' : 'REMIND ME 5 MINUTES BEFORE'}
+                      className="sk-key rounded-xl w-full py-3 text-sm font-display text-br-dk-text">
+                {bells.has(open.reminderKey) ? 'Reminder on' : 'Remind me 5 minutes before'}
               </button>
               <p className="text-sm text-br-dk-muted text-center -mt-2">Opens in the iPhone app.</p>
-              <button onClick={() => setOpen(null)} className="sk-key rounded-xl w-full py-3 text-sm font-display tracking-[0.2em] text-br-dk-text">Close</button>
+              <button onClick={() => setOpen(null)} className="sk-key rounded-xl w-full py-3 text-sm font-display text-br-dk-text">Close</button>
             </div>
           </div>
         </div>

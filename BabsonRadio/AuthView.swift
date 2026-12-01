@@ -38,12 +38,12 @@ struct AuthView: View {
                 VStack(spacing: 4) {
                     Text("Babson")
                         .font(BRFont.display(16))
-                        .foregroundColor(scheme == .dark ? .brGold : .brGreen)
-                        .kerning(6)
+                        .foregroundColor(scheme == .dark ? .brAccent : .brGreen)
+                        
                     Text("Radio")
                         .font(BRFont.display(52))
                         .foregroundColor(scheme == .dark ? .brDkText : .brLtText)
-                        .kerning(8)
+                        
                     Text("Student Radio — Babson College")
                         .font(BRFont.body(13, .regular))
                         .foregroundColor(scheme == .dark ? .brDkSub : .brLtSub)
@@ -158,7 +158,7 @@ struct AuthView: View {
                 Button(action: submit) {
                     ZStack {
                         RoundedRectangle(cornerRadius: 12)
-                            .fill(scheme == .dark ? Color.brGold : Color.brGreen)
+                            .fill(scheme == .dark ? Color.brAccent : Color.brGreen)
                             .frame(height: 52)
 
                         if auth.isLoading {
@@ -167,9 +167,9 @@ struct AuthView: View {
                                     tint: scheme == .dark ? .brDkBg : .white
                                 ))
                         } else {
-                            Text(mode == .signIn ? "SIGN IN" : "CREATE ACCOUNT")
+                            Text(mode == .signIn ? "Sign in" : "Create account")
                                 .font(BRFont.display(16))
-                                .kerning(3)
+                                
                                 .foregroundColor(scheme == .dark ? Color.brDkBg : .white)
                         }
                     }
@@ -200,7 +200,7 @@ struct AuthView: View {
                 Button(action: { showGuest = true }) {
                     Text("No Babson email? Continue as a guest")
                         .font(BRFont.body(13, .medium))
-                        .foregroundColor(scheme == .dark ? .brGold : .brGreen)
+                        .foregroundColor(scheme == .dark ? .brAccent : .brGreen)
                 }
                 .padding(.horizontal, 32)
                 .padding(.top, 20)
@@ -312,7 +312,7 @@ struct AuthView: View {
                     Button(action: tryDevBypass) {
                         Text("Enter")
                             .font(BRFont.display(12))
-                            .kerning(2)
+                            
                             .padding(.horizontal, 24)
                             .padding(.vertical, 8)
                             .background(Color.brDkBorder)
@@ -358,12 +358,12 @@ struct AuthView: View {
         Button(action: action) {
             Text(title)
                 .font(BRFont.display(13))
-                .kerning(1)
+                
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 10)
                 .background(
                     active
-                        ? (scheme == .dark ? Color.brGold : Color.brGreen)
+                        ? (scheme == .dark ? Color.brAccent : Color.brGreen)
                         : Color.clear
                 )
                 .foregroundColor(

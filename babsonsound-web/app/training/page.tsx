@@ -16,7 +16,7 @@ type Info =
 type Wrong = { id: string; q: string; why: string }
 type Step = 'video' | 'sign' | 'quiz' | 'form'
 
-const title = 'font-display text-3xl tracking-[0.15em]'
+const title = 'font-display text-3xl'
 const mmss = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`
 
 function Form({ url, embed }: { url: string; embed: boolean }) {
@@ -112,13 +112,13 @@ export default function StudioTrainingPage() {
           {info.signed && <p className="text-center"><button type="button" className="text-br-gold underline" onClick={() => setStep('sign')}>Read the agreement again</button></p>}
           {wrong.length > 0 && (
             <div className="sk-field rounded-xl p-4 space-y-2">
-              <p className="font-display tracking-widest text-br-gold text-sm">Not quite. Check these:</p>
+              <p className="font-display text-br-gold text-sm">Not quite. Check these:</p>
               {wrong.map(w => <p key={w.id} className="text-sm"><b>{w.q}</b> {w.why}</p>)}
             </div>
           )}
           {info.questions.map((q, n) => (
             <fieldset key={q.id} className="sk-field rounded-xl p-4 space-y-2">
-              <legend className="px-1 text-sm font-display tracking-widest text-br-gold">{n + 1}</legend>
+              <legend className="px-1 text-sm font-display text-br-gold">{n + 1}</legend>
               <p>{q.q}</p>
               {q.options.map((o, i) => (
                 <label key={i} className="flex items-start gap-2 text-sm">

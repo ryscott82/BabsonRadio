@@ -52,7 +52,7 @@ export default function EpisodeCard({ episode, layout = 'card' }: EpisodeCardPro
       <img src="/beaver.png" alt="" aria-hidden className="absolute inset-3 w-[calc(100%-1.5rem)] h-[calc(100%-1.5rem)] object-contain opacity-80" />
       {episode.episodeNumber && (
         <div className="relative text-center">
-          <p className="font-display text-br-dk-muted text-sm tracking-[0.2em]">Ep</p>
+          <p className="font-display text-br-dk-muted text-sm">Ep</p>
           <p className="font-display text-br-dk-text text-3xl drop-shadow">{episode.episodeNumber}</p>
         </div>
       )}
@@ -75,7 +75,7 @@ export default function EpisodeCard({ episode, layout = 'card' }: EpisodeCardPro
           <span className="absolute bottom-3 right-3 text-sm px-2 py-0.5 rounded-md bg-black/55 text-white tabular-nums">{formatDuration(episode.duration)}</span>
         </div>
         <p className="mt-3 text-sm font-semibold text-br-dk-text truncate group-hover:text-br-gold transition-colors">
-          {episode.isNew && <span className="font-display text-sm tracking-widest bg-br-red text-white px-1.5 py-0.5 rounded mr-2 align-middle">New</span>}
+          {episode.isNew && <span className="font-display text-sm bg-br-red text-white px-1.5 py-0.5 rounded mr-2 align-middle">New</span>}
           {episode.title}
         </p>
         <p className="text-sm hw-sub truncate">{episode.category ? `${episode.category} · ` : ''}{episode.showName}</p>
@@ -95,13 +95,13 @@ export default function EpisodeCard({ episode, layout = 'card' }: EpisodeCardPro
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2 mb-1">
             {episode.isNew && (
-              <span className="font-display text-sm tracking-widest bg-br-red text-white px-2 py-0.5 rounded">New</span>
+              <span className="font-display text-sm bg-br-red text-white px-2 py-0.5 rounded">New</span>
             )}
             {episode.category && (
               <span className="text-sm text-br-dk-muted">{episode.category}</span>
             )}
           </div>
-          <p className="text-br-dk-text text-sm font-medium truncate group-hover:text-br-gold transition-colors">
+          <p className="text-br-dk-text text-sm font-semibold truncate group-hover:text-br-gold transition-colors">
             {episode.title}
           </p>
           <p className="text-br-dk-sub text-sm">{episode.showName}</p>
@@ -124,9 +124,9 @@ export default function EpisodeCard({ episode, layout = 'card' }: EpisodeCardPro
       </div>
       <div>
         {episode.isNew && (
-          <span className="font-display text-sm tracking-widest bg-br-red text-white px-2 py-0.5 rounded mr-2">New</span>
+          <span className="font-display text-sm bg-br-red text-white px-2 py-0.5 rounded mr-2">New</span>
         )}
-        <p className="text-br-dk-text text-sm font-medium mt-2 line-clamp-2 group-hover:text-br-gold transition-colors">
+        <p className="text-br-dk-text text-sm font-semibold mt-2 line-clamp-2 group-hover:text-br-gold transition-colors">
           {episode.title}
         </p>
         <p className="text-br-dk-sub text-sm mt-0.5">{episode.showName}</p>

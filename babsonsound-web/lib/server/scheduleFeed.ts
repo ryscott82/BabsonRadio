@@ -2,6 +2,7 @@ import 'server-only'
 import { Timestamp, type Firestore, type QueryDocumentSnapshot } from 'firebase-admin/firestore'
 import { clipInterval, endAfter, localParts, occursOn, parseClock, type Repeat } from '../autoschedule'
 import { loadConfig } from './autoschedule'
+import { mergeAutoRuns } from '../scheduleMerge'
 import { isInterstitial } from './actualPlaylist'
 import { localDate, localToUtc } from './tz'
 
@@ -180,9 +181,13 @@ async function buildFeedUncached(db: Firestore, opts: FeedOpts): Promise<Schedul
 
   // Anything scheduled on top of an auto block takes its place: the auto block is shortened, split or dropped.
   const real = items.map(i => ({ startMs: i.startAt, endMs: i.endAt }))
+  const clipped: ScheduleItem[] = []
   for (const a of autoPieces) {
     clipInterval({ startMs: a.startAt, endMs: a.endAt }, real).forEach((c, n) =>
-      items.push({ ...a, id: n === 0 ? a.id : `${a.id}-${n}`, startAt: c.startMs, endAt: c.endMs }))
+      clipped.push({ ...a, id: n === 0 ? a.id : `${a.id}-${n}`, startAt: c.startMs, endAt: c.endMs }))
   }
+  items.push(...mergeAutoRuns(clipped))
   return items.sort((a, b) => a.startAt - b.startAt)
 }
+
+

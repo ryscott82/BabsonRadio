@@ -32,11 +32,11 @@ export default function EpisodeView({ id, t = '' }: { id: string; t?: string }) 
     const needSignIn = /sign in|BR-PERM-001|students/i.test(err) && !/not found/i.test(err)
     return (
       <div className="max-w-xl mx-auto px-5 py-12 space-y-4 text-center">
-        <h1 className="font-display text-br-dk-text text-2xl tracking-[0.08em]">{needSignIn ? 'This episode is for Babson students' : 'Episode not found'}</h1>
+        <h1 className="font-display text-br-dk-text text-2xl">{needSignIn ? 'This episode is for Babson students' : 'Episode not found'}</h1>
         <p className="text-br-dk-sub">{needSignIn ? (user ? 'Your account does not have library access.' : 'Sign in with your Babson account to listen.') : 'The link may be wrong, or the episode was removed.'}</p>
         <div className="flex justify-center gap-3">
-          {needSignIn && !user && <button type="button" onClick={() => openSignIn()} className="sk-btn font-display tracking-widest text-sm px-5 min-h-11 rounded-lg">Sign in</button>}
-          <Link href="/library" className="sk-key rounded-lg px-5 min-h-11 inline-flex items-center text-sm font-display tracking-widest text-br-dk-text">Library</Link>
+          {needSignIn && !user && <button type="button" onClick={() => openSignIn()} className="sk-btn font-display text-sm px-5 min-h-11 rounded-lg">Sign in</button>}
+          <Link href="/library" className="sk-key rounded-lg px-5 min-h-11 inline-flex items-center text-sm font-display text-br-dk-text">Library</Link>
         </div>
       </div>
     )
@@ -53,14 +53,14 @@ export default function EpisodeView({ id, t = '' }: { id: string; t?: string }) 
         )}
       </div>
       <div className="space-y-2">
-        <h1 className="font-display text-br-dk-text text-2xl tracking-[0.06em]">{e.title}</h1>
+        <h1 className="font-display text-br-dk-text text-2xl">{e.title}</h1>
         <p className="text-sm text-br-dk-sub">{e.showName && e.showName !== e.title ? `${e.showName} · ` : ''}{e.category ? `${e.category} · ` : ''}{e.publishedAt ? ago(e.publishedAt) : ''}</p>
         {!!e.contributors?.length && <p className="text-sm text-br-dk-sub">With {e.contributors.join(', ')}</p>}
         {e.description && <p className="text-br-dk-text whitespace-pre-line">{e.description}</p>}
       </div>
       {d.setlist.length > 0 && (
         <section className="sk-raised rounded-2xl p-4 space-y-2">
-          <h2 className="font-display text-br-gold tracking-widest text-sm">Set list</h2>
+          <h2 className="font-display text-br-gold text-sm">Set list</h2>
           <ol className="text-sm text-br-dk-text space-y-1 list-decimal pl-5">{d.setlist.map((s, i) => <li key={i}>{s}</li>)}</ol>
         </section>
       )}

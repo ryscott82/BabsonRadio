@@ -37,12 +37,12 @@ struct SplashView: View {
                     VStack(spacing: 0) {
                         Text("Babson")
                             .font(BRFont.display(14))
-                            .foregroundColor(night ? .brGold : .brGreen)
-                            .kerning(5)
+                            .foregroundColor(night ? .brAccent : .brGreen)
+                            
                         Text("Radio")
                             .font(BRFont.display(30))
                             .foregroundColor(night ? .white : .brLtText)
-                            .kerning(5)
+                            
                     }
                     .offset(y: 190)
                     .opacity(appeared ? 1 : 0)

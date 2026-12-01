@@ -47,8 +47,8 @@ test('the Library page has a Shows and an Episodes section and a Host a show car
   assert.ok(p.indexOf('id="episodes"') < p.indexOf('<HostShowCard'))
 })
 test('Host a show is first in the profile menu for students, and absent for guests', () => {
-  assert.equal(profileMenu({ isStudent: true, isGuest: false, staff: false })[0].label, 'Host a show')
-  assert.ok(!profileMenu({ isStudent: false, isGuest: true, staff: false }).some(l => l.label === 'Host a show'))
+  assert.deepEqual(profileMenu({ isStudent: true, isGuest: false, staff: false }).map(l => l.label), ['Profile'])
+  assert.ok(!profileMenu({ isStudent: true, isGuest: false, staff: false }).some(l => l.label === 'Host a show' || l.label === 'Members'))
   assert.ok(profileMenu({ isStudent: true, isGuest: false, staff: true }).some(l => l.label === 'Settings'))
   assert.doesNotMatch(src('components/Nav.tsx'), /Request a spot/)
 })

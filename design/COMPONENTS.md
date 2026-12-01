@@ -6,10 +6,10 @@ Light source is top-left; shadows are warm brown (`--sk-rgb`) in light mode.
 |---|---|---|
 | `.sk-raised` | Raised card/plate: soft gradient face, highlight edge, drop shadow | Static. Use for cards, menus, list groups |
 | `.sk-hero` | Large recessed-glow hero panel (uses `--br-hero-a/b`) | Static; add `grain` for paper texture |
-| `.sk-btn` | Primary hardware button: gradient face (green light / gold dark), 3px solid edge below | Hover brightens; `:active` or `aria-pressed="true"` moves down 3px, edge collapses, inset shadow |
+| `.sk-btn` | Primary hardware button: gradient face (green), 3px solid edge below | Hover brightens; `:active` or `aria-pressed="true"` moves down 3px, edge collapses, inset shadow |
 | `.sk-key` | Secondary key: cream face, thin edge | Same press behavior; use `aria-pressed` for toggled-on look |
 | `.sk-field` | Recessed text input | Inner shadow; accent focus ring |
-| `.sk-switch` + `.sk-knob` | Slide switch, recessed track + raised knob | Track fills with accent when `aria-checked="true"` |
+| `.sk-switch` + `.sk-knob` | Slide switch (to be replaced by a toggle switch after the mockup), recessed track + raised knob | Track fills with accent when `aria-checked="true"` |
 | `.sk-led` | Indicator lamp | `data-on="true"` glows green |
 
 Guidelines
@@ -25,8 +25,8 @@ Used on the home/live page. Mockups: the Babson Radio design canvas (Web*, Duo*,
 |---|---|
 | `.hw-stage` | Page wrapper: oak desk behind the page (`body:has(.hw-stage)`), light and dark oak |
 | `.hw-panel` (+ `.hw-tight` / `.hw-snug`) | Leather card. Light: green leather rim, stitching, ivory ceramic face, black glass corner caps. Dark: black leather, stitching, steel screws. `.sk-key`, `.sk-field` inside it become steel keys / recessed slots |
-| `.hw-cover` `.hw-cover-art` `.hw-vinyl` `.hw-sign` | Cover on the desk (tilted), record peeking out, ON AIR sign on the corner (live shows only) |
-| `.hw-title` `.hw-sub` | Barlow Condensed title (one line, ellipsis), Barlow secondary text |
+| `.hw-cover` `.hw-cover-art` `.hw-vinyl` `.hw-sign` | Cover on the desk (tilted), record peeking out, On Air sign on the corner (live shows only) |
+| `.hw-title` `.hw-sub` | Barlow Semi Condensed title (one line, ellipsis), Barlow secondary text |
 | `.hw-prog` `.hw-well` `.hw-eq` | Progress slot, recessed equalizer well, animated bars (static when paused) |
 | `.sk-btn.hw-knob` | Steel play knob, pushed in while playing |
 | `.hw-key`, `.hw-keys` | Steel key; `aria-pressed="true"` = pushed in |
@@ -38,5 +38,5 @@ Listeners cannot send feedback to hosts: the end-of-show comment box was removed
 See `IOS_MAPPING.md` for the full table. Rules that apply to every screen:
 - Backgrounds are `HWDesk()`; cards are `.brCard()` (black leather in dark, ceramic in light); inputs use `HWFieldFill()`.
 - Buttons use `HWKeyStyle`. One lit (pushed in) key per view at most.
-- No glows or pulsing dots. ON AIR only for live shows.
+- No glows or pulsing dots. On Air only for live shows. No all caps, no letter spacing.
 - Album-art mode: `HWMode.album(color)` tints desk and leather from the cover hue. Neutral covers go graphite.

@@ -14,14 +14,14 @@ export default function HomeTabs({ tabs }: { tabs: { id: string; label: string; 
       <div className="flex items-center gap-1 border-b border-br-dk-border mb-4 shrink-0" role="tablist">
         {tabs.map(t => (
           <button key={t.id} role="tab" aria-selected={t.id === cur.id} onClick={() => setId(t.id)}
-                  className={`font-display tracking-widest text-sm px-4 py-2 -mb-px border-b-2 transition-colors ${
+                  className={`font-display text-sm px-4 py-2 -mb-px border-b-2 transition-colors ${
                     t.id === cur.id ? 'border-br-gold text-br-gold' : 'border-transparent text-br-dk-sub hover:text-br-dk-text'}`}>
             {t.label}
           </button>
         ))}
         <div className="ml-auto flex items-center gap-4">
-          {cur.href && <Link href={cur.href} className="font-display text-br-dk-sub hover:text-br-gold text-sm tracking-widest">See all</Link>}
-          <Link href="/slots" className="sk-btn font-display text-sm tracking-[0.2em] px-3 py-1.5 rounded-lg mb-1">Request a spot</Link>
+          {cur.href && <Link href={cur.href} className="font-display text-br-dk-sub hover:text-br-gold text-sm">See all</Link>}
+          <Link href="/slots" className="sk-btn font-display text-sm px-3 py-1.5 rounded-lg mb-1">Request a spot</Link>
         </div>
       </div>
       <div className="lg:flex-1 lg:min-h-0 lg:overflow-y-auto pr-1" role="tabpanel">{cur.node}</div>

@@ -6,7 +6,7 @@ import type { InputHTMLAttributes, ReactNode } from 'react'
 export function Field({ label, ...props }: { label: string } & InputHTMLAttributes<HTMLInputElement>) {
   return (
     <label className="block">
-      <span className="block text-sm text-br-dk-sub mb-1.5 font-display tracking-widest">{label}</span>
+      <span className="block text-sm text-br-dk-sub mb-1.5 font-display">{label}</span>
       <input
         {...props}
         className="sk-field w-full rounded-xl px-4 py-3 text-sm text-br-dk-text placeholder:text-br-dk-muted focus:outline-none"
@@ -21,7 +21,7 @@ export function BabsonEmailField({ label, value, onChange, placeholder = 'userna
 }) {
   return (
     <label className="block">
-      <span className="block text-sm text-br-dk-sub mb-1.5 font-display tracking-widest">{label}</span>
+      <span className="block text-sm text-br-dk-sub mb-1.5 font-display">{label}</span>
       <div className="sk-field flex items-center rounded-xl pr-4 focus-within:ring-2 focus-within:ring-br-gold/40">
         <input
           type="text" inputMode="email" autoComplete="off" autoCapitalize="none" autoCorrect="off" spellCheck={false}
@@ -40,9 +40,9 @@ export function PrimaryButton({ busy, children, ...p }: { busy?: boolean; childr
     <button
       {...p}
       disabled={busy || p.disabled}
-      className="sk-btn w-full font-display tracking-[0.2em] text-sm py-3.5 rounded-xl disabled:opacity-50"
+      className="sk-btn w-full font-display text-sm py-3.5 rounded-xl disabled:opacity-50"
     >
-      {busy ? 'ONE MOMENT…' : children}
+      {busy ? 'One moment…' : children}
     </button>
   )
 }
@@ -51,7 +51,7 @@ export function GhostButton(p: React.ButtonHTMLAttributes<HTMLButtonElement>) {
   return (
     <button
       {...p}
-      className={`font-display tracking-widest text-sm text-br-dk-sub hover:text-br-dk-text transition-colors ${p.className ?? ''}`}
+      className={`font-display text-sm text-br-dk-sub hover:text-br-dk-text transition-colors ${p.className ?? ''}`}
     />
   )
 }
@@ -64,7 +64,7 @@ export function Card({ title, subtitle, children }: { title: string; subtitle?: 
   return (
     <div className="max-w-md mx-auto px-4 py-12">
       <div className="text-center mb-8">
-        <h1 className="font-display text-br-dk-text text-4xl tracking-[0.15em]">{title}</h1>
+        <h1 className="font-display text-br-dk-text text-4xl">{title}</h1>
         {subtitle && <p className="text-br-dk-sub text-sm mt-2">{subtitle}</p>}
       </div>
       {children}

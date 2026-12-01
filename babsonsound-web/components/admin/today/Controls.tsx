@@ -5,10 +5,11 @@ import { api, apiGet } from '@/lib/auth'
 import ConfirmDialog from '../ConfirmDialog'
 import IconButton from '../IconButton'
 import { MORE_SWITCHES, buttonsFor, type ControlId } from '@/lib/controlButtons'
+import { FORCE_MINUTES } from '@/lib/stationControls'
 
-interface State { configured: boolean; announcement: { text: string; until: number } | null; onAirSign?: boolean; colorMode?: boolean; audioFx?: boolean; maintenance?: boolean }
+interface State { configured: boolean; announcement: { text: string; until: number } | null; onAirSign?: boolean; colorMode?: boolean; audioFx?: boolean; maintenance?: boolean; playlists?: string[]; override?: { label: string; until: number } | null }
 type Panel = 'announce' | 'next' | 'more' | null
-type Ask = 'emergency-stop' | 'resume' | null
+type Ask = 'emergency-stop' | 'resume' | 'switch' | null
 
 const until = (ms: number) => new Date(ms).toLocaleString([], { weekday: 'short', hour: 'numeric', minute: '2-digit' })
 
@@ -26,6 +27,8 @@ export default function Controls({ role }: { role: 'director' | 'admin' }) {
   const [err, setErr] = useState('')
   const [text, setText] = useState('')
   const [minutes, setMinutes] = useState(60)
+  const [pl, setPl] = useState('')
+  const [forceMin, setForceMin] = useState(60)
   const [q, setQ] = useState('')
   const [found, setFound] = useState<{ requestId: string; title: string; artist: string }[]>([])
 
@@ -111,6 +114,23 @@ export default function Controls({ role }: { role: 'director' | 'admin' }) {
         </div>
       )}
       {role === 'admin' && panel === 'more' && (
+        <div className="ops-card p-4 space-y-3" aria-label="Switch playlist">
+          <h3 className="text-xl font-light">Switch playlist now</h3>
+          <p className="text-base opacity-90">Puts one playlist on air right away and skips the song that is playing. When the time is up, the Auto DJ goes back to its own schedule. It does not play over a booked show.</p>
+          {d?.override && <p className="text-base font-semibold">Forced now: {d.override.label} <span className="font-normal opacity-80">(until {until(d.override.until)})</span></p>}
+          <div className="flex flex-wrap gap-2 items-center">
+            <select value={pl || d?.playlists?.[0] || ''} onChange={e => setPl(e.target.value)} className="ops-field min-h-11" aria-label="Playlist">
+              {(d?.playlists ?? []).map(n => <option key={n} value={n}>{n}</option>)}
+            </select>
+            <select value={forceMin} onChange={e => setForceMin(Number(e.target.value))} className="ops-field min-h-11" aria-label="For how long">
+              {FORCE_MINUTES.map(m => <option key={m} value={m}>{m < 60 ? `${m} minutes` : `${m / 60} hour${m === 60 ? '' : 's'}`}</option>)}
+            </select>
+            <button type="button" className={btn} disabled={!!busy || !(pl || d?.playlists?.[0])} onClick={() => setAsk('switch')}>Switch now</button>
+            {d?.override && <button type="button" className={btn} disabled={!!busy} onClick={() => run('switch-clear', { action: 'switch-playlist', playlist: '' }, 'Back to the Auto DJ schedule.')}>Back to automatic</button>}
+          </div>
+        </div>
+      )}
+      {role === 'admin' && panel === 'more' && (
         <div className="ops-card p-4 grid grid-cols-1 min-[420px]:grid-cols-2 gap-3" aria-label="More controls">
           {MORE_SWITCHES.map(m => {
             const isOn = m.id === 'audio-fx' ? d?.audioFx !== false : d?.maintenance === true
@@ -122,7 +142,13 @@ export default function Controls({ role }: { role: 'director' | 'admin' }) {
         </div>
       )}
 
-      {ask && (
+      {ask === 'switch' && (
+        <ConfirmDialog title={`Switch to ${pl || d?.playlists?.[0]} now?`}
+          body="The song that is playing is skipped and every listener hears the new playlist right away."
+          action="Switch now" busy={!!busy} onNo={() => setAsk(null)}
+          onYes={() => run('switch', { action: 'switch-playlist', playlist: pl || d?.playlists?.[0] || '', minutes: forceMin }, `Switched to ${pl || d?.playlists?.[0]}.`)} />
+      )}
+      {ask && ask !== 'switch' && (
         <ConfirmDialog
           title={ask === 'emergency-stop' ? 'Take the station off air?' : 'Bring the station back?'}
           body={ask === 'emergency-stop'

@@ -25,7 +25,7 @@ export default function DmcaReminder({ showKey }: { showKey: string | null }) {
           <li><strong>No more than 3 songs by the same artist</strong> in one show.</li>
           <li><strong>Never 2 songs by the same artist back to back.</strong> Play something else in between.</li>
         </ul>
-        <button type="button" onClick={close} className="sk-btn font-display tracking-[0.06em] text-sm px-8 py-3 rounded-xl w-full">I understand</button>
+        <button type="button" onClick={close} className="sk-btn font-display text-sm px-8 py-3 rounded-xl w-full">I understand</button>
       </div>
     </div>
   )

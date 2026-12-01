@@ -124,7 +124,7 @@ struct ContentView: View {
 
     private var tintColor: Color {
         if ArtTheme.full(scheme) { return theme.accent(scheme) }
-        return scheme == .dark ? Color.brGold : Color.brGreen
+        return scheme == .dark ? Color.brAccent : Color.brGreen
     }
     private var pageBackground: some View { HWDesk(album: theme.albumOn ? theme.main.color : nil) }
     private var noticeShown: Binding<Bool> {
@@ -335,12 +335,12 @@ struct HostWelcomeView: View {
             HWDesk()
             VStack(spacing: 16) {
                 Spacer()
-                Image(systemName: "mic.fill").font(.system(size: 44)).foregroundColor(scheme == .dark ? .brGold : .brGreen)
+                Image(systemName: "mic.fill").font(.system(size: 44)).foregroundColor(scheme == .dark ? .brAccent : .brGreen)
                 Text("Welcome, Host").font(BRFont.display(34)).foregroundColor(scheme == .dark ? .brDkText : .brLtText)
                 Text("Your Host panel is in Members.").font(BRFont.body(15, .regular)).foregroundColor(scheme == .dark ? .brDkSub : .brLtSub)
                 Spacer()
                 Button(action: onContinue) {
-                    Text("Continue").font(BRFont.display(15)).kerning(2)
+                    Text("Continue").font(BRFont.display(15))
                         .frame(maxWidth: .infinity).padding(.vertical, 16)
                 }
                 .buttonStyle(HWKeyStyle(corner: 14, lit: false, height: nil))

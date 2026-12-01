@@ -1,4 +1,5 @@
 import 'server-only'
+import { noteListenerToday } from './displays'
 import { FieldValue, Timestamp, type Firestore } from 'firebase-admin/firestore'
 import type { DecodedIdToken } from 'firebase-admin/auth'
 import { MAX_REACTIONS, award, emojisFor } from './earnedEmojis'
@@ -120,6 +121,7 @@ export async function recordPresence(db: Firestore, uid: string, listening: bool
       const np = await getNowPlaying().catch(() => null)
       const doc = sessions.doc()
       sessionId = doc.id
+      await noteListenerToday(db, uid, now).catch(() => {}) // counts this person once in today's listeners
       await doc.set({
         uid, platform, start: Timestamp.fromMillis(now), end: Timestamp.fromMillis(now), seconds: 0,
         label: np?.blockTitle ?? '', occId: np?.occId ?? '', exp: Timestamp.fromMillis(now + YEAR_MS),

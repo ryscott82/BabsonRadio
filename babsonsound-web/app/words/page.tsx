@@ -8,7 +8,7 @@ import PhraseReference from '@/components/PhraseReference'
 // Signed-in members who have done the training (E-board and Admins count). The studio booth has the same checker once someone signs in.
 export default function WordsPage() {
   const { user, loading, studioTrained, radioTrained } = useAuth()
-  const title = <h1 className="font-display text-br-dk-text text-3xl tracking-[0.1em]">Explicit phrase reference</h1>
+  const title = <h1 className="font-display text-br-dk-text text-3xl">Explicit phrase reference</h1>
   if (loading) return null
   if (!user) return (
     <div className="max-w-2xl mx-auto px-4 py-10 space-y-4">

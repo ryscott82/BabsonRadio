@@ -37,7 +37,7 @@ struct StudioBookView: View {
 
     private var text: Color { scheme == .dark ? .brDkText : .brLtText }
     private var sub: Color { scheme == .dark ? .brDkSub : .brLtSub }
-    private var accent: Color { scheme == .dark ? .brGold : .brGreen }
+    private var accent: Color { scheme == .dark ? .brAccent : .brGreen }
 
     private var windowStart: Date { StationTime.startOfDay(now).addingTimeInterval(TimeInterval(weekOffset * 7) * 86_400) }
     private var days: [Date] { (0..<7).compactMap { StationTime.calendar.date(byAdding: .day, value: $0, to: windowStart) } }
@@ -128,7 +128,7 @@ struct StudioBookView: View {
                 .font(BRFont.body(16, chosen ? .semibold : .regular))
                 .foregroundColor(chosen ? .white : (state == .free ? text : sub))
                 .frame(maxWidth: .infinity, minHeight: 44)
-                .background(chosen ? accent : (quiet && state == .free ? Color.brGold.opacity(0.18) : Color.clear))
+                .background(chosen ? accent : (quiet && state == .free ? Color.brAccent.opacity(0.18) : Color.clear))
                 .overlay(RoundedRectangle(cornerRadius: 8).stroke(state == .free ? accent.opacity(0.5) : sub.opacity(0.25), lineWidth: 1))
                 .clipShape(RoundedRectangle(cornerRadius: 8))
         }
@@ -139,7 +139,7 @@ struct StudioBookView: View {
 
     private var legend: some View {
         HStack(spacing: 14) {
-            Label("Quiet hours", systemImage: "square.fill").foregroundColor(Color.brGold.opacity(0.6))
+            Label("Quiet hours", systemImage: "square.fill").foregroundColor(Color.brAccent.opacity(0.6))
             Label("Booked", systemImage: "xmark.square").foregroundColor(sub)
         }
         .font(BRFont.body(14, .regular))
@@ -168,7 +168,7 @@ struct StudioBookView: View {
                     }
                 }
                 if StudioBlocks.touchesQuiet(g, s, end) {
-                    Text(g.warning ?? MembersText.quiet).font(BRFont.body(16, .regular)).foregroundColor(.brGold)
+                    Text(g.warning ?? MembersText.quiet).font(BRFont.body(16, .regular)).foregroundColor(.brAccent)
                 }
                 GuestPicker(chips: $chips, justMe: $justMe, capacity: g.rules.capacity)
                 PolicyBox(agreed: $agreed)
@@ -176,7 +176,7 @@ struct StudioBookView: View {
                 let problem = GuestLogic.problem(chips, justMe: justMe)
                 if !problem.isEmpty { Text(problem).font(BRFont.body(14, .regular)).foregroundColor(sub) }
                 Button { Task { await book(s, g) } } label: {
-                    HStack { Spacer(); if busy { ProgressView() } else { Text("Book it").font(BRFont.display(16)).kerning(2) }; Spacer() }
+                    HStack { Spacer(); if busy { ProgressView() } else { Text("Book it").font(BRFont.display(16)) }; Spacer() }
                         .padding(.vertical, 14)
                 }
                 .buttonStyle(HWKeyStyle(corner: 12, lit: false, height: nil))

@@ -25,7 +25,7 @@ export const CONTROL_BUTTONS: ControlButton[] = [
   { id: 'color', label: 'Color mode', tip: 'Album colors at night', icon: 'color', toggle: true },
   { id: 'announce', label: 'Announcement', tip: 'A message on every page', icon: 'announce', toggle: true },
   { id: 'next', label: 'Play a song next', tip: 'Pick the next song', icon: 'next' },
-  { id: 'more', label: 'More', tip: 'Audio processing and maintenance', icon: 'more', admin: true },
+  { id: 'more', label: 'More', tip: 'Switch playlist, audio processing, maintenance', icon: 'more', admin: true },
 ]
 
 /** The buttons one role sees. "More" (audio processing and maintenance) is Admin only and is not in the E-board list at all. */

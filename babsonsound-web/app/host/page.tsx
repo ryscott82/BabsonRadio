@@ -2,6 +2,7 @@
 
 import { openSignIn } from '@/lib/signInPrompt'
 import { useCallback, useEffect, useState } from 'react'
+import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useAuth } from '@/contexts/AuthContext'
 import { api, apiGet } from '@/lib/auth'
@@ -56,8 +57,9 @@ export default function HostPage() {
   return (
     <div className="max-w-3xl mx-auto px-4 py-8 space-y-8">
       <div className="flex items-center gap-4">
-        <h1 className="font-display text-br-dk-text text-3xl tracking-[0.1em] shrink-0">Host</h1>
+        <h1 className="font-display text-br-dk-text text-3xl shrink-0">Host</h1>
         <div className="flex-1 h-px bg-br-dk-border" />
+        <Link href="/host/trivia" className="text-sm text-br-dk-sub underline underline-offset-4 shrink-0">Trivia</Link>
       </div>
       <DmcaReminder showKey={st?.shows.find(x => x.open)?.key ?? null} />
       <ErrorText>{error}</ErrorText>
@@ -72,7 +74,7 @@ export default function HostPage() {
           <div className="flex gap-1 border-b border-br-dk-border" role="tablist">
             {([['live', 'Live'], ['stats', 'Stats'], ['setlist', 'Set list'], ['shows', 'My shows']] as const).map(([k, l]) => (
               <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => setTab(k)}
-                      className={`font-display tracking-widest text-sm px-4 py-2 -mb-px border-b-2 ${tab === k ? 'border-br-gold text-br-gold' : 'border-transparent text-br-dk-sub hover:text-br-dk-text'}`}>{l}</button>
+                      className={`font-display text-sm px-4 py-2 -mb-px border-b-2 ${tab === k ? 'border-br-gold text-br-gold' : 'border-transparent text-br-dk-sub hover:text-br-dk-text'}`}>{l}</button>
             ))}
           </div>
           {tab === 'live' && (<><Controls st={st} /><LiveNote st={st} reload={load} /><SongRequests st={st} reload={load} /><Insights st={st} /></>)}
@@ -109,20 +111,20 @@ function Controls({ st }: { st: Status }) {
 
   return (
     <section className="sk-raised rounded-2xl p-5 space-y-4">
-      <h2 className="font-display text-br-gold tracking-widest text-sm">On air</h2>
+      <h2 className="font-display text-br-gold text-sm">On air</h2>
       {st.controlsOpen ? (
         <>
           {upcoming && (onNow || soon) && (
             <div className="text-center py-2" role="timer" aria-live="off">
               <p className="text-sm text-br-dk-sub">{upcoming.title} · {onNow ? 'time left' : 'starts in'}</p>
-              <p className={`font-display text-6xl tabular-nums tracking-wider ${urgent ? 'text-br-red' : 'text-br-dk-text'}`}>{mmss(remaining)}</p>
+              <p className={`font-display text-6xl tabular-nums ${urgent ? 'text-br-red' : 'text-br-dk-text'}`}>{mmss(remaining)}</p>
               <p className="text-sm text-br-dk-sub mt-1">
                 {onNow ? (remaining < 5 * 60_000 ? 'Time to wrap up.' : `Ends at ${clock(upcoming.endAt)}`) : `On at ${clock(upcoming.startAt)}`}
               </p>
             </div>
           )}
           <div className="space-y-2">
-            <p className="text-sm text-br-dk-sub">{np?.isLive ? `LIVE${np.streamer ? ` · ${np.streamer}` : ''}` : 'NOW PLAYING'}{np ? ` · ${np.listeners} listening` : ''}</p>
+            <p className="text-sm text-br-dk-sub">{np?.isLive ? `Live${np.streamer ? ` · ${np.streamer}` : ''}` : 'Now playing'}{np ? ` · ${np.listeners} listening` : ''}</p>
             <p className="text-lg text-br-dk-text">{np?.song || 'Nothing reported right now'}</p>
             {np && np.duration > 0 && <div className="h-1.5 rounded-full bg-br-dk-border overflow-hidden"><div className="h-full bg-br-gold" style={{ width: `${pct}%` }} /></div>}
           </div>
@@ -175,7 +177,7 @@ function LiveNote({ st, reload }: { st: Status; reload: () => void }) {
 
   return (
     <section className="sk-raised rounded-2xl p-5 space-y-3">
-      <h2 className="font-display text-br-gold tracking-widest text-sm">Message to listeners</h2>
+      <h2 className="font-display text-br-gold text-sm">Message to listeners</h2>
       {choices.length > 1 && (
         <select value={sel.id} onChange={e => setPick(e.target.value)} className="sk-field rounded-lg px-3 py-2 text-sm text-br-dk-text w-full">
           {choices.map(s => <option key={s.id} value={s.id}>{s.title} · {when(s.startAt)}</option>)}
@@ -183,7 +185,7 @@ function LiveNote({ st, reload }: { st: Status; reload: () => void }) {
       )}
       <Field label="Headline" value={headline} onChange={e => setHeadline(e.target.value)} maxLength={80} placeholder="Guest in studio: Prof. Lee" />
       <label className="block">
-        <span className="block text-sm text-br-dk-sub mb-1.5 font-display tracking-widest">Details</span>
+        <span className="block text-sm text-br-dk-sub mb-1.5 font-display">Details</span>
         <textarea value={message} onChange={e => setMessage(e.target.value)} rows={3} maxLength={400}
                   className="sk-field w-full rounded-xl px-4 py-3 text-sm text-br-dk-text focus:outline-none" />
       </label>
@@ -218,10 +220,10 @@ function SongRequests({ st, reload }: { st: Status; reload: () => void }) {
   }
   return (
     <section className="sk-raised rounded-2xl p-5 space-y-3">
-      <h2 className="font-display text-br-gold tracking-widest text-sm">SONG REQUESTS · {sel.title.toUpperCase()}</h2>
+      <h2 className="font-display text-br-gold text-sm">SONG REQUESTS · {sel.title.toUpperCase()}</h2>
       <p className="text-sm text-br-dk-sub">Let listeners type in a song or artist.</p>
       <ErrorText>{err}</ErrorText>
-      <PrimaryButton type="button" busy={busy} onClick={toggle}>{open ? 'STOP TAKING REQUESTS' : 'TAKE REQUESTS'}</PrimaryButton>
+      <PrimaryButton type="button" busy={busy} onClick={toggle}>{open ? 'Stop taking requests' : 'Take requests'}</PrimaryButton>
       {open && (i.requests?.length
         ? <ul className="text-sm text-br-dk-text divide-y divide-br-dk-border">{i.requests.map(r => <li key={r.id} className="py-1.5">{r.text} <span className="text-sm text-br-dk-sub">· {r.name}</span></li>)}</ul>
         : <p className="text-sm text-br-dk-sub">No requests yet.</p>)}
@@ -238,7 +240,7 @@ function Insights({ st }: { st: Status }) {
   const top = i.songs.filter(x => x.votes > 0).slice(0, 5)
   return (
     <section className="sk-raised rounded-2xl p-5 space-y-3">
-      <h2 className="font-display text-br-gold tracking-widest text-sm">LISTENERS · {sel.title.toUpperCase()}</h2>
+      <h2 className="font-display text-br-gold text-sm">LISTENERS · {sel.title.toUpperCase()}</h2>
       <div className="flex flex-wrap gap-4 text-sm text-br-dk-text">
         {Object.entries(i.reactions).map(([e, n]) => (
           <span key={e}>{e} <span className="tabular-nums">{n}</span>{i.recentReactions[e] ? <span className="text-br-gold"> +{i.recentReactions[e]}</span> : null}</span>
@@ -254,7 +256,7 @@ function Insights({ st }: { st: Status }) {
       )}
       {!!i.comments?.length && (
         <div className="space-y-1">
-          <p className="text-sm text-br-dk-sub font-display tracking-widest">Feedback</p>
+          <p className="text-sm text-br-dk-sub font-display">Feedback</p>
           <ul className="text-sm space-y-1">
             {i.comments.map((c, n) => <li key={n} className="text-br-dk-text">{c.stars} ★ · {c.text}</li>)}
           </ul>
@@ -297,7 +299,7 @@ function SetList({ st }: { st: Status }) {
 
   return (
     <section className="sk-raised rounded-2xl p-5 space-y-3">
-      <h2 className="font-display text-br-gold tracking-widest text-sm">Set list</h2>
+      <h2 className="font-display text-br-gold text-sm">Set list</h2>
       {!sel ? (
         <p className="text-sm text-br-dk-sub">The set list opens {st.windowHours} hours before your show.</p>
       ) : (
@@ -327,14 +329,14 @@ function Shows({ st }: { st: Status }) {
   if (!st.shows.length) return null
   return (
     <section className="space-y-3">
-      <h2 className="font-display text-br-gold tracking-widest text-sm">Your shows</h2>
+      <h2 className="font-display text-br-gold text-sm">Your shows</h2>
       {st.shows.map(s => (
         <div key={s.id} className="sk-field rounded-xl px-4 py-3 flex items-center justify-between gap-3">
           <div className="min-w-0">
             <p className="text-sm text-br-dk-text truncate">{s.title}</p>
             <p className="text-sm text-br-dk-sub">{when(s.startAt)} – {clock(s.endAt)}</p>
           </div>
-          <span className={`text-sm font-display tracking-widest shrink-0 ${s.open ? 'text-br-gold' : 'text-br-dk-sub'}`}>{s.open ? 'Panel open' : 'Upcoming'}</span>
+          <span className={`text-sm font-display shrink-0 ${s.open ? 'text-br-gold' : 'text-br-dk-sub'}`}>{s.open ? 'Panel open' : 'Upcoming'}</span>
         </div>
       ))}
     </section>
@@ -364,7 +366,7 @@ function ChangeRequest({ st, reload }: { st: Status; reload: () => void }) {
 
   return (
     <form onSubmit={submit} className="sk-raised rounded-2xl p-5 space-y-4">
-      <h2 className="font-display text-br-gold tracking-widest text-sm">Request a change to your show</h2>
+      <h2 className="font-display text-br-gold text-sm">Request a change to your show</h2>
       {weekly.length > 1 && (
         <select value={sid} onChange={e => setScheduleId(e.target.value)} className="sk-field rounded-lg px-3 py-2 text-sm text-br-dk-text w-full">
           {weekly.map(s => <option key={s.refId} value={s.refId}>{s.title}</option>)}
@@ -372,7 +374,7 @@ function ChangeRequest({ st, reload }: { st: Status; reload: () => void }) {
       )}
       <Field label="New name (optional)" value={name} onChange={e => setName(e.target.value)} maxLength={80} />
       <label className="block">
-        <span className="block text-sm text-br-dk-sub mb-1.5 font-display tracking-widest">New description (optional)</span>
+        <span className="block text-sm text-br-dk-sub mb-1.5 font-display">New description (optional)</span>
         <textarea value={description} onChange={e => setDescription(e.target.value)} rows={3} maxLength={600}
                   className="sk-field w-full rounded-xl px-4 py-3 text-sm text-br-dk-text focus:outline-none" />
       </label>
@@ -449,9 +451,9 @@ function Stats() {
       )}
       {s.bestSongs.length > 0 && (
         <div className="grid sm:grid-cols-2 gap-5">
-          <div className="sk-raised rounded-2xl p-4"><p className="font-display text-br-gold tracking-widest text-sm mb-2">Top rated songs</p>
+          <div className="sk-raised rounded-2xl p-4"><p className="font-display text-br-gold text-sm mb-2">Top rated songs</p>
             <ul className="text-sm space-y-1">{s.bestSongs.map((x, i) => <li key={i} className="flex justify-between gap-3"><span className="truncate">{x.artist ? `${x.artist} – ` : ''}{x.title}</span><span className="text-br-gold shrink-0">{x.avg} ★ ({x.count})</span></li>)}</ul></div>
-          {s.lowSongs.length > 0 && <div className="sk-raised rounded-2xl p-4"><p className="font-display text-br-dk-sub tracking-widest text-sm mb-2">Lowest rated</p>
+          {s.lowSongs.length > 0 && <div className="sk-raised rounded-2xl p-4"><p className="font-display text-br-dk-sub text-sm mb-2">Lowest rated</p>
             <ul className="text-sm space-y-1">{s.lowSongs.map((x, i) => <li key={i} className="flex justify-between gap-3"><span className="truncate">{x.artist ? `${x.artist} – ` : ''}{x.title}</span><span className="text-br-dk-sub shrink-0">{x.avg} ★ ({x.count})</span></li>)}</ul></div>}
         </div>
       )}

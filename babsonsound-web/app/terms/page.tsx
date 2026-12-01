@@ -10,7 +10,7 @@ const UPDATED = 'October 28, 2026'
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <section className="space-y-2">
-      <h2 className="font-display text-br-dk-text text-xl tracking-wide">{title}</h2>
+      <h2 className="font-display text-br-dk-text text-2xl font-bold">{title}</h2>
       <div className="text-sm text-br-dk-sub space-y-2 leading-relaxed">{children}</div>
     </section>
   )
@@ -27,7 +27,7 @@ export default function TermsPage() {
   return (
     <div className="max-w-2xl mx-auto px-4 py-10 space-y-8">
       <div>
-        <h1 className="font-display text-br-dk-text text-4xl tracking-[0.08em]">Terms of use</h1>
+        <h1 className="font-display text-br-dk-text text-4xl">Terms of use</h1>
         <p className="text-sm text-br-dk-muted mt-1">Last updated {UPDATED}</p>
       </div>
 

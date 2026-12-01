@@ -19,7 +19,7 @@ export default function MyRatings() {
   return (
     <div className="sk-raised rounded-2xl p-5 space-y-3">
       <div className="flex items-center justify-between">
-        <p className="text-br-dk-text text-sm font-medium">Your ratings</p>
+        <p className="text-br-dk-text text-sm font-semibold">Your ratings</p>
         <div className="flex gap-2 text-sm">
           {(['shows', 'songs'] as const).map(t => (
             <button key={t} type="button" onClick={() => setTab(t)} aria-pressed={tab === t}

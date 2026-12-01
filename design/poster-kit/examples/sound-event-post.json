@@ -1,0 +1,26 @@
+{
+ "name": "sound-event-post",
+ "look": "sound",
+ "format": "post",
+ "kicker": "Babson Sound presents",
+ "title": "learn\nto dj",
+ "subtitle": "Bring headphones. We bring the decks.",
+ "block": {
+  "type": "info",
+  "items": [
+   {
+    "label": "When",
+    "value": "[Thu, Month 00]"
+   },
+   {
+    "label": "Time",
+    "value": "[7 PM]"
+   },
+   {
+    "label": "Where",
+    "value": "[Park Manor Central, basement]"
+   }
+  ]
+ },
+ "training_line": true
+}

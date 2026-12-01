@@ -212,14 +212,14 @@ export default function HostShow() {
   if (!member) {
     return (
       <div className="max-w-md mx-auto px-4 py-16 text-center space-y-3">
-        <h1 className="font-display text-br-dk-text text-3xl tracking-[0.1em]">Host a show</h1>
+        <h1 className="font-display text-br-dk-text text-3xl">Host a show</h1>
         <p className="text-lg text-br-dk-sub"><Link href="/auth" className="text-br-gold underline underline-offset-4">Sign in</Link> with your school email.</p>
       </div>
     )
   }
 
   const box = 'sk-field w-full rounded-xl px-4 py-3 text-base text-br-dk-text focus:outline-none'
-  const label = 'block text-base text-br-dk-sub mb-1.5 font-display tracking-widest'
+  const label = 'block text-base text-br-dk-sub mb-1.5 font-display'
   const chip = (on: boolean) => `rounded-full px-5 min-h-11 text-base ${on ? 'sk-key text-br-gold ring-1 ring-br-gold' : 'sk-field text-br-dk-text'}`
   const weekLabel = weekDays.length ? `${weekDays[0].label} to ${weekDays[6].label}` : ''
   const step2Ok = title.trim().length > 0 && description.trim().length >= 10
@@ -227,13 +227,13 @@ export default function HostShow() {
   return (
     <div className="max-w-3xl mx-auto px-4 py-8 space-y-10">
       <div>
-        <h1 className="font-display text-br-dk-text text-3xl tracking-[0.1em]">Host a show</h1>
+        <h1 className="font-display text-br-dk-text text-3xl">Host a show</h1>
         <p className="text-lg text-br-dk-sub mt-2">Pick a time, tell us about it, send. At least {lead} hours ahead.</p>
       </div>
 
       {sent && (
         <section role="status" className="sk-raised rounded-2xl p-5 space-y-3">
-          <h2 className="font-display text-br-green text-xl tracking-widest">Request sent</h2>
+          <h2 className="font-display text-br-green text-2xl font-bold">Request sent</h2>
           <p className="text-lg text-br-dk-text">{sent.title}, {fmtWhen(sent.startAt)} to {timeLabel(sent.endAt)}</p>
           <p className="text-base text-br-dk-text">{sent.line}</p>
           {sent.count > 1 && <p className="text-base text-br-dk-sub">{sent.count} weeks requested{sent.skipped ? `, ${sent.skipped} skipped` : ''}.</p>}

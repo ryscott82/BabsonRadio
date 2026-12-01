@@ -23,7 +23,7 @@ export default function HostShowCard({ title = 'Host a show', note = 'Pick a tim
   return (
     <section className="sk-raised rounded-2xl p-5 flex flex-wrap items-center gap-4" aria-label={title}>
       <div className="flex-1 min-w-[14rem]">
-        <h2 className="font-display text-br-dk-text text-xl tracking-widest">{title}</h2>
+        <h2 className="font-display text-br-dk-text text-2xl font-bold">{title}</h2>
         <p className="text-base text-br-dk-sub mt-1">{student ? note : 'Sign in with your school email to host a show.'}</p>
       </div>
       {student

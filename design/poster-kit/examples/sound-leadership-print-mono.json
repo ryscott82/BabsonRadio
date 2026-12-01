@@ -1,0 +1,30 @@
+{
+ "name": "sound-leadership-print-mono",
+ "look": "sound",
+ "format": "print",
+ "colorway": "mono",
+ "kicker": "Applications open",
+ "title": "help run\nthe club",
+ "subtitle": "Pick a role on the [Spring 2027] e-board.",
+ "block": {
+  "type": "roles",
+  "items": [
+   {
+    "name": "[Role 1]",
+    "text": "[What they do]"
+   },
+   {
+    "name": "[Role 2]",
+    "text": "[What they do]"
+   },
+   {
+    "name": "[Role 3]",
+    "text": "[What they do]"
+   }
+  ]
+ },
+ "cta": {
+  "text": "Apply by [Mon, Month 00]",
+  "sub": "Apply on Belong: belong.babson.edu/bcr"
+ }
+}

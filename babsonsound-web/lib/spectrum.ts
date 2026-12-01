@@ -147,7 +147,7 @@ export function applyVolume(el: HTMLAudioElement, v: number) {
   if (t) { el.volume = 1; t.master.gain.setTargetAtTime(masterLevel, t.ctx.currentTime, 0.02) }
   else el.volume = masterLevel
 }
-const MAX_BOOST_DB = 6
+const MAX_BOOST_DB = 5 // the top of the volume knob (lib/volume.ts MAX_DB)
 function tubeCurve(): Float32Array<ArrayBuffer> {
   const n = 4096, c = new Float32Array(new ArrayBuffer(n * 4)), bias = 0.18, k = 1.3
   const norm = Math.tanh(k + bias) - Math.tanh(bias)

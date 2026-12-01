@@ -2,7 +2,9 @@ import { Timestamp } from 'firebase-admin/firestore'
 import { adminDb } from '@/lib/server/admin'
 import { HttpError, handle, readJson, requireDirector } from '@/lib/server/http'
 import { accessOf } from '@/lib/server/access'
-import { controlAccess } from '@/lib/stationControls'
+import { cleanForceMinutes, controlAccess } from '@/lib/stationControls'
+import { activePlaylists } from '@/lib/autoschedule'
+import { clearForce, currentForce, forcePlaylist } from '@/lib/server/forcePlaylist'
 import { loadConfig, setColorMode } from '@/lib/server/autoschedule'
 import { logSettingChanges } from '@/lib/server/adminSettings'
 import { azControl, azSkipVerified, azuraConfigured, azNowPlaying } from '@/lib/server/azuracast'
@@ -20,7 +22,7 @@ export const runtime = 'nodejs'
 let answer: { at: number; v: unknown } | null = null // shared for a few seconds; cleared by any button below
 
 // E-board does not get the Admin-only states (audio processing, maintenance mode).
-const pick = (v: Record<string, unknown>, admin: boolean) => { if (admin) return v; const { audioFx, maintenance, ...rest } = v; void audioFx; void maintenance; return rest }
+const pick = (v: Record<string, unknown>, admin: boolean) => { if (admin) return v; const { audioFx, maintenance, playlists, override, ...rest } = v; void audioFx; void maintenance; void playlists; void override; return rest }
 
 // Station controls for E-board and Admins: what is on, the shows we can pin a message to, and the big buttons.
 // E-board: skip, emergency-stop, resume, on-air-sign, announce, clear-announcement, color-mode. Admins only: audio-fx and maintenance (lib/stationControls.ts).
@@ -36,7 +38,8 @@ export async function GET(req: Request) {
       occId: occIdOf(i), title: i.title, startAt: i.startAt, endAt: i.endAt, onAir: i.startAt <= now && i.endAt > now,
       note: await getNote(db, occIdOf(i), now),
     })))
-    const out = { configured: azuraConfigured(), nowPlaying: await azNowPlaying().catch(() => null), shows, announcement: await getAnnouncement(db, now), audioFx: await getAudioFx(db, now), onAirSign: await getOnAirSign(db, now), maintenance: await getMaintenance(db, now), colorMode: (await loadConfig(db)).colorChanging }
+    const cfg = await loadConfig(db)
+    const out = { playlists: activePlaylists(cfg), override: await currentForce(db, now).catch(() => null), configured: azuraConfigured(), nowPlaying: await azNowPlaying().catch(() => null), shows, announcement: await getAnnouncement(db, now), audioFx: await getAudioFx(db, now), onAirSign: await getOnAirSign(db, now), maintenance: await getMaintenance(db, now), colorMode: cfg.colorChanging }
     answer = { at: Date.now(), v: out }
     return pick(out, admin)
   })
@@ -85,6 +88,21 @@ export async function POST(req: Request) {
       return { ok: true }
     }
     if (!azuraConfigured()) throw new HttpError(503, 'The radio controls are not connected yet.', 'BR-HST-003')
+    if (action === 'switch-playlist') {
+      // Admins only (controlAccess above). { playlist, minutes } puts it on air now; { playlist: '' } goes back to the Auto DJ's own schedule.
+      const playlist = String(body.playlist ?? '').trim()
+      let note = ''
+      try {
+        if (!playlist) note = (await clearForce(adminDb())).note
+        else note = (await forcePlaylist(adminDb(), playlist, cleanForceMinutes(body.minutes))).note
+      } catch (e) {
+        console.error('[switch-playlist]', e)
+        throw new HttpError(400, e instanceof Error ? e.message : 'Could not switch the playlist.')
+      }
+      const minutes = cleanForceMinutes(body.minutes)
+      await adminDb().collection('hostActions').add({ uid: t.uid, action: playlist ? 'switch-playlist' : 'switch-playlist-clear', show: '(admin)', detail: playlist ? `${playlist.slice(0, 60)} (${minutes} min)` : '', at: Timestamp.now() })
+      return { ok: true, ...(note ? { note } : {}) }
+    }
     let note = ''
     try {
       if (action === 'skip') { if (!(await azSkipVerified())) note = 'AzuraCast skipped the song, but the now-playing info has not changed yet. The stream runs behind, so it can take a few seconds to hear.' }

@@ -4,7 +4,6 @@
 <dict>
 	<key>UIAppFonts</key>
 	<array>
-		<string>BebasNeue-Regular.ttf</string>
 		<string>Barlow-Regular.ttf</string>
 		<string>Barlow-Medium.ttf</string>
 		<string>Barlow-SemiBold.ttf</string>

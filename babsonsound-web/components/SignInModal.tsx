@@ -34,7 +34,7 @@ export default function SignInModal() {
       <div className="min-h-full flex items-center justify-center p-4">
         <div ref={box} role="dialog" aria-modal="true" aria-labelledby="signin-title" className="hw-panel hw-big w-full max-w-md relative">
           <button type="button" aria-label="Close" onClick={() => setOpen(null)} className="absolute right-4 top-4 text-br-dk-sub hover:text-br-dk-text text-2xl leading-none">×</button>
-          <h2 id="signin-title" className="font-display text-br-dk-text text-2xl sm:text-3xl tracking-wide text-center mb-6 px-6">Sign In to Access all Features</h2>
+          <h2 id="signin-title" className="font-display text-br-dk-text text-2xl sm:text-3xl text-center mb-6 px-6">Sign In to Access all Features</h2>
           <SignInForm key={String(open.create)} initialCreate={open.create} />
         </div>
       </div>

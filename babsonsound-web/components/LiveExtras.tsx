@@ -279,14 +279,14 @@ export function ExtrasStack({ compact = false }: { compact?: boolean }) {
       <EmojiRain />
       {note && (
         <div className={card}>
-          {note.headline && <p className="text-br-dk-text font-medium">{note.headline}</p>}
+          {note.headline && <p className="text-br-dk-text font-semibold">{note.headline}</p>}
           {note.message && <p className="text-sm text-br-dk-sub whitespace-pre-wrap">{note.message}</p>}
           {note.by && <p className="text-sm text-br-dk-muted mt-1">from {note.by}</p>}
         </div>
       )}
       {setList && (
         <div className={`${card} space-y-2`}>
-          <p className="font-display text-br-gold tracking-widest text-sm">SET LIST{x.listTitle ? ` · ${x.listTitle.toUpperCase()}` : ''}</p>
+          <p className="font-display text-br-gold text-sm">SET LIST{x.listTitle ? ` · ${x.listTitle.toUpperCase()}` : ''}</p>
           <ul className="space-y-1">
             {setList.map(s => (
               <li key={s.id} className="flex items-center gap-3 text-sm">

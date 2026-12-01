@@ -1,0 +1,26 @@
+{
+ "name": "studio-get-on-radio-print-white",
+ "look": "studio",
+ "format": "print",
+ "colorway": "white",
+ "title": "Get on the radio",
+ "subtitle": "The first all-internet radio station in the United States. On air since 1998.",
+ "block": {
+  "type": "steps",
+  "items": [
+   {
+    "title": "Get trained",
+    "text": "Book a studio and radio training."
+   },
+   {
+    "title": "Host a show",
+    "text": "Pick a slot in the Radio app."
+   },
+   {
+    "title": "Go live",
+    "text": "Sign in at the booth, press Go live."
+   }
+  ]
+ },
+ "training_line": true
+}

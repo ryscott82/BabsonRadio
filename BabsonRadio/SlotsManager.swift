@@ -203,7 +203,7 @@ struct BellButton: View {
         Button { Task { await reminders.toggle(entry) } } label: {
             Image(systemName: on ? "bell.fill" : "bell")
                 .font(.system(size: compact ? 11 : 16, weight: .semibold))
-                .foregroundColor(on ? .brGold : (scheme == .dark ? .brDkSub : .brLtSub))
+                .foregroundColor(on ? .brAccent : (scheme == .dark ? .brDkSub : .brLtSub))
                 .frame(width: compact ? 24 : 40, height: compact ? 24 : 40)
                 .contentShape(Rectangle())
         }

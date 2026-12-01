@@ -54,7 +54,7 @@ export default function SignInForm({ initialCreate = false }: { initialCreate?: 
                placeholder={create ? 'At least 8 characters' : 'Password'} />
         {create && needCheck && <Turnstile onToken={setCheckToken} />}
         <ErrorText>{error}</ErrorText>
-        <PrimaryButton type="submit" busy={busy}>{create ? 'CREATE ACCOUNT' : 'SIGN IN'}</PrimaryButton>
+        <PrimaryButton type="submit" busy={busy}>{create ? 'Create account' : 'Sign in'}</PrimaryButton>
         <p className="text-center text-sm text-br-dk-sub">
           By continuing you agree to the{' '}
           <Link href="/terms" target="_blank" className="underline underline-offset-4">Terms of Use</Link> and{' '}

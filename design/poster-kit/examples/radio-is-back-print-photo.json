@@ -1,0 +1,13 @@
+{
+ "name": "radio-is-back-print-photo",
+ "look": "radio",
+ "format": "print",
+ "layout": "centered",
+ "title": "Radio Is Back",
+ "subtitle": "Tune in at babsonradio.com",
+ "image": {
+  "path": "examples/photo.jpg",
+  "tint": "dark-green",
+  "strength": 0.6
+ }
+}

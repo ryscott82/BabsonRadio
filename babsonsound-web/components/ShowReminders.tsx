@@ -32,7 +32,7 @@ export default function ShowReminders() {
   return (
     <div className="sk-raised rounded-2xl p-5 space-y-4">
       <div>
-        <p className="text-br-dk-text text-sm font-medium">Show reminders</p>
+        <p className="text-br-dk-text text-sm font-semibold">Show reminders</p>
         <p className="text-br-dk-sub text-sm mt-1">For your shows and studio bookings.</p>
       </div>
       <ul className="space-y-3">

@@ -140,7 +140,7 @@ private struct SignedInProfileView: View {
                         Link(destination: ig) {
                             Label { Text("Follow Babson Sound on Instagram") } icon: { InstagramGlyph(size: 18) }
                                 .font(BRFont.body(14, .medium))
-                                .foregroundColor(scheme == .dark ? .brGold : .brGreen)
+                                .foregroundColor(scheme == .dark ? .brAccent : .brGreen)
                         }
                         .frame(maxWidth: .infinity)
                         .padding(.bottom, 24)
@@ -162,12 +162,12 @@ private struct SignedInProfileView: View {
                     HStack(spacing: 0) {
                         Text("Babson ")
                             .font(BRFont.display(18))
-                            .foregroundColor(scheme == .dark ? .brGold : .brGreen)
-                            .kerning(3)
+                            .foregroundColor(scheme == .dark ? .brAccent : .brGreen)
+                            
                         Text("Radio")
                             .font(BRFont.display(18))
                             .foregroundColor(scheme == .dark ? .brDkText : .brLtText)
-                            .kerning(3)
+                            
                     }
                 }
                 ToolbarItem(placement: .topBarLeading) {
@@ -239,10 +239,10 @@ private struct SignedInProfileView: View {
                         .lineLimit(1)
                     if !user.isDeveloper, AuthManager.isBabsonEmail(user.email) {
                         Text("@" + String(user.email.prefix(while: { $0 != "@" })))
-                            .font(BRFont.display(14)).kerning(1.5)
-                            .foregroundColor(scheme == .dark ? .brGold : .brGreen)
+                            .font(BRFont.display(14))
+                            .foregroundColor(scheme == .dark ? .brAccent : .brGreen)
                     }
-                    if user.isDeveloper { BRTagChip(text: "DEVELOPER", style: .gold) }
+                    if user.isDeveloper { BRTagChip(text: "Developer", style: .gold) }
                     if let by = auth.verifyDeadline {
                         Text("Verify your email by \(by.formatted(.dateTime.weekday(.wide).month(.abbreviated).day())).")
                             .font(BRFont.body(12, .medium))
@@ -260,7 +260,7 @@ private struct SignedInProfileView: View {
                     ForEach(AvatarPalette.all, id: \.id) { c in
                         Button { Task { await store.setColor(c.id) } } label: {
                             HWAvatar(text: "", color: Color(hex: c.hex), size: 30)
-                                .overlay(Circle().stroke(scheme == .dark ? Color.brGold : Color.brGreen, lineWidth: store.avatarColor == c.id || (store.avatarColor == nil && c.id == "babson-green") ? 3 : 0).padding(-4))
+                                .overlay(Circle().stroke(scheme == .dark ? Color.brAccent : Color.brGreen, lineWidth: store.avatarColor == c.id || (store.avatarColor == nil && c.id == "babson-green") ? 3 : 0).padding(-4))
                         }
                         .buttonStyle(.plain)
                         .accessibilityLabel(c.id)
@@ -282,7 +282,7 @@ private struct SignedInProfileView: View {
             HStack(spacing: 14) {
                 Image(systemName: "ladybug")
                     .font(.system(size: 18))
-                    .foregroundColor(scheme == .dark ? .brGold : .brGreen)
+                    .foregroundColor(scheme == .dark ? .brAccent : .brGreen)
                     .frame(width: 28)
                 VStack(alignment: .leading, spacing: 3) {
                     Text("Report a bug or suggest a feature")
@@ -312,7 +312,7 @@ private struct SignedInProfileView: View {
             HStack(spacing: 14) {
                 Image(systemName: "gauge.with.dots.needle.67percent")
                     .font(.system(size: 18))
-                    .foregroundColor(scheme == .dark ? .brGold : .brGreen)
+                    .foregroundColor(scheme == .dark ? .brAccent : .brGreen)
                     .frame(width: 28)
                 VStack(alignment: .leading, spacing: 3) {
                     Text("Admin Panel")
@@ -343,7 +343,7 @@ private struct SignedInProfileView: View {
             HStack(spacing: 14) {
                 Image(systemName: "dot.radiowaves.left.and.right")
                     .font(.system(size: 18))
-                    .foregroundColor(scheme == .dark ? .brGold : .brGreen)
+                    .foregroundColor(scheme == .dark ? .brAccent : .brGreen)
                     .frame(width: 28)
                 VStack(alignment: .leading, spacing: 3) {
                     Text("Host panel")
@@ -399,7 +399,7 @@ private struct SignedInProfileView: View {
             HStack(spacing: 14) {
                 Image(systemName: "mic.fill")
                     .font(.system(size: 18))
-                    .foregroundColor(scheme == .dark ? .brGold : .brGreen)
+                    .foregroundColor(scheme == .dark ? .brAccent : .brGreen)
                     .frame(width: 28)
                 VStack(alignment: .leading, spacing: 3) {
                     Text("Host a show")
@@ -435,7 +435,7 @@ private struct SignedInProfileView: View {
                     .foregroundColor(scheme == .dark ? .brDkSub : .brLtSub)
             }
         }
-        .tint(scheme == .dark ? .brGold : .brGreen)
+        .tint(scheme == .dark ? .brAccent : .brGreen)
         .padding(18)
         .brCard()
         .padding(.horizontal, 20)
@@ -487,7 +487,7 @@ private struct SignedInProfileView: View {
                             Spacer()
                             Image(systemName: "chevron.right").font(.system(size: 12))
                         }
-                        .foregroundColor(scheme == .dark ? .brGold : .brGreen)
+                        .foregroundColor(scheme == .dark ? .brAccent : .brGreen)
                         .padding(.horizontal, 18).padding(.vertical, 14)
                     }
                     .buttonStyle(.plain)
@@ -496,10 +496,10 @@ private struct SignedInProfileView: View {
                         HStack(spacing: 12) {
                             Image(systemName: "person.crop.circle.badge.plus")
                                 .font(.system(size: 18))
-                                .foregroundColor(scheme == .dark ? .brGold : .brGreen)
+                                .foregroundColor(scheme == .dark ? .brAccent : .brGreen)
                             Text("Allow access to contacts")
                                 .font(BRFont.body(14, .medium))
-                                .foregroundColor(scheme == .dark ? .brGold : .brGreen)
+                                .foregroundColor(scheme == .dark ? .brAccent : .brGreen)
                             Spacer()
                             Image(systemName: "chevron.right")
                                 .font(.system(size: 12))
@@ -522,7 +522,7 @@ private struct SignedInProfileView: View {
                             Button { selectedPhone = nil } label: { Image(systemName: "xmark.circle.fill").font(.system(size: 16)) }
                                 .buttonStyle(.plain)
                         }
-                        .foregroundColor(scheme == .dark ? .brGold : .brGreen)
+                        .foregroundColor(scheme == .dark ? .brAccent : .brGreen)
                     }
 
                     HStack(spacing: 10) {
@@ -546,7 +546,7 @@ private struct SignedInProfileView: View {
 
                     VStack(alignment: .leading, spacing: 8) {
                         Text("Access duration")
-                            .font(BRFont.display(10)).kerning(2)
+                            .font(BRFont.display(10))
                             .foregroundColor(scheme == .dark ? .brDkMuted : .brLtMuted)
                         HStack(spacing: 8) {
                             ForEach(InviteDuration.allCases) { duration in
@@ -561,17 +561,17 @@ private struct SignedInProfileView: View {
                         HStack {
                             Spacer()
                             Image(systemName: "paperplane").font(.system(size: 14, weight: .medium))
-                            Text(inviteSent ? "INVITE SENT" : "SEND INVITE")
-                                .font(BRFont.display(14)).kerning(2)
+                            Text(inviteSent ? "Invite sent" : "Send invite")
+                                .font(BRFont.display(14))
                             Spacer()
                         }
                         .padding(.vertical, 13)
                         .foregroundColor(scheme == .dark && !inviteSent ? Color.brDkBg : .white)
                         .brGlass(
                             in: RoundedRectangle(cornerRadius: 12),
-                            tint: inviteSent ? Color.brGreen.opacity(0.7) : (scheme == .dark ? Color.brGold : Color.brGreen),
+                            tint: inviteSent ? Color.brGreen.opacity(0.7) : (scheme == .dark ? Color.brAccent : Color.brGreen),
                             interactive: true,
-                            fallback: inviteSent ? Color.brGreen.opacity(0.7) : (scheme == .dark ? Color.brGold : Color.brGreen))
+                            fallback: inviteSent ? Color.brGreen.opacity(0.7) : (scheme == .dark ? Color.brAccent : Color.brGreen))
                     }
                     .buttonStyle(.plain)
                     .disabled(!canSendInvite)
@@ -648,7 +648,7 @@ private struct ContactInviteRow: View {
                 if let caption {
                     Text(caption)
                         .font(BRFont.body(12, .semibold))
-                        .foregroundColor(scheme == .dark ? .brGold : .brGreen)
+                        .foregroundColor(scheme == .dark ? .brAccent : .brGreen)
                 } else if let phone = contact.primaryPhone {
                     Text(phone)
                         .font(BRFont.body(12, .regular))
@@ -661,10 +661,10 @@ private struct ContactInviteRow: View {
             Button(action: onInvite) {
                 Text(selected ? "Selected" : "Select")
                     .font(BRFont.display(12))
-                    .kerning(1)
+                    
                     .padding(.horizontal, 14)
                     .padding(.vertical, 6)
-                    .background((scheme == .dark ? Color.brGold : Color.brGreen).opacity(selected ? 1 : 0.85))
+                    .background((scheme == .dark ? Color.brAccent : Color.brGreen).opacity(selected ? 1 : 0.85))
                     .foregroundColor(scheme == .dark ? Color.brDkBg : .white)
                     .clipShape(RoundedRectangle(cornerRadius: 6))
             }
@@ -722,14 +722,14 @@ struct ContactPickerView: View {
                 VStack(alignment: .leading) {
                     Text(contact.name).font(BRFont.body(15, .medium))
                     if contact.savedBy >= 1 {
-                        Text("\(contact.savedBy)+ mutuals").font(BRFont.body(12, .semibold)).foregroundColor(scheme == .dark ? .brGold : .brGreen)
+                        Text("\(contact.savedBy)+ mutuals").font(BRFont.body(12, .semibold)).foregroundColor(scheme == .dark ? .brAccent : .brGreen)
                     } else if let p = contact.primaryPhone {
                         Text(p).font(BRFont.body(12, .regular)).foregroundColor(.brSecondary)
                     }
                 }
                 Spacer()
                 if contact.primaryPhone != nil {
-                    Text("Invite").font(BRFont.display(11)).foregroundColor(scheme == .dark ? .brGold : .brGreen)
+                    Text("Invite").font(BRFont.display(11)).foregroundColor(scheme == .dark ? .brAccent : .brGreen)
                 }
             }
         }
@@ -757,7 +757,7 @@ struct ContactPickerView: View {
                                 ForEach(keys, id: \.self) { k in
                                     Text(k == "★" ? "★" : k)
                                         .font(BRFont.body(10, .bold))
-                                        .foregroundColor(scheme == .dark ? .brGold : .brGreen)
+                                        .foregroundColor(scheme == .dark ? .brAccent : .brGreen)
                                         .frame(maxHeight: .infinity)
                                 }
                             }
@@ -801,14 +801,14 @@ private struct DurationPill: View {
         Button(action: action) {
             Text(duration.rawValue)
                 .font(BRFont.display(10))
-                .kerning(0.5)
+                
                 .lineLimit(1)
                 .minimumScaleFactor(0.8)
                 .padding(.horizontal, 10)
                 .padding(.vertical, 6)
                 .background(
                     isSelected
-                        ? (scheme == .dark ? Color.brGold : Color.brGreen)
+                        ? (scheme == .dark ? Color.brAccent : Color.brGreen)
                         : (scheme == .dark ? Color.brDkBg : Color.brLtBg)
                 )
                 .foregroundColor(
@@ -1236,7 +1236,7 @@ struct FeedbackView: View {
                 }
                 .listRowBackground(HWFieldFill())
                 if let errorText { Section { Text(errorText).foregroundStyle(Color.brErrorText) }.listRowBackground(HWFieldFill()) }
-                if sent { Section { Text("Sent. Thank you, we read every one.").foregroundStyle(scheme == .dark ? Color.brGold : Color.brGreen) }.listRowBackground(HWFieldFill()) }
+                if sent { Section { Text("Sent. Thank you, we read every one.").foregroundStyle(scheme == .dark ? Color.brAccent : Color.brGreen) }.listRowBackground(HWFieldFill()) }
             }
             .hwPage()
             .navigationTitle("Report or suggest")
@@ -1335,7 +1335,7 @@ struct HostPanelView: View {
 
     private var text: Color { scheme == .dark ? .brDkText : .brLtText }
     private var sub: Color { scheme == .dark ? .brDkSub : .brLtSub }
-    private var accent: Color { scheme == .dark ? .brGold : .brGreen }
+    private var accent: Color { scheme == .dark ? .brAccent : .brGreen }
 
     private var openShows: [HostShowItem] { host.status?.shows.filter { $0.open } ?? [] }
     private var selected: HostShowItem? {
@@ -1404,7 +1404,7 @@ struct HostPanelView: View {
                     }
                 } label: {
                     HStack(spacing: 8) {
-                        if skipping { ProgressView().tint(.white) } else { Image(systemName: "forward.fill"); Text("Skip track").font(BRFont.display(14)).kerning(2) }
+                        if skipping { ProgressView().tint(.white) } else { Image(systemName: "forward.fill"); Text("Skip track").font(BRFont.display(14)) }
                     }
                     .frame(maxWidth: .infinity).padding(.vertical, 14)
                 }
@@ -1452,14 +1452,14 @@ struct HostPanelView: View {
             }
             HStack(spacing: 10) {
                 Button { Task { await sendMessage() } } label: {
-                    Text(sending ? "SENDING…" : (target == 0 ? "PIN TO LISTENERS" : "SEND TO STAFF")).font(BRFont.display(13)).kerning(1.5)
+                    Text(sending ? "Sending…" : (target == 0 ? "Pin to listeners" : "Send to staff")).font(BRFont.display(13))
                         .frame(maxWidth: .infinity).padding(.vertical, 13)
                 }
                 .buttonStyle(HWKeyStyle(corner: 12, lit: false, height: nil))
                 .disabled(sending || (target == 0 ? noteHeadline.trimmingCharacters(in: .whitespaces).isEmpty && noteBody.trimmingCharacters(in: .whitespaces).isEmpty : staffText.trimmingCharacters(in: .whitespaces).count < 2))
                 if target == 0 {
                     Button { Task { noteHeadline = ""; noteBody = ""; await sendMessage(clear: true) } } label: {
-                        Text("Clear").font(BRFont.display(13)).kerning(1.5).padding(.vertical, 13).padding(.horizontal, 16)
+                        Text("Clear").font(BRFont.display(13)).padding(.vertical, 13).padding(.horizontal, 16)
                             .foregroundColor(accent)
                             .overlay(RoundedRectangle(cornerRadius: 12).stroke(accent, lineWidth: 1.5))
                     }
@@ -1572,7 +1572,7 @@ struct HostPanelView: View {
                         saving = false
                     }
                 } label: {
-                    HStack { if saving { ProgressView().tint(.white) } else { Text("Save set list").font(BRFont.display(14)).kerning(2) } }
+                    HStack { if saving { ProgressView().tint(.white) } else { Text("Save set list").font(BRFont.display(14)) } }
                         .frame(maxWidth: .infinity).padding(.vertical, 14)
                 }
                 .buttonStyle(HWKeyStyle(corner: 12, lit: false, height: nil))
@@ -1599,7 +1599,7 @@ struct HostPanelView: View {
                                 .font(BRFont.body(12, .regular)).foregroundColor(sub)
                         }
                         Spacer()
-                        Text(show.open ? "PANEL OPEN" : "UPCOMING").font(BRFont.display(10)).kerning(1.5)
+                        Text(show.open ? "Panel open" : "Upcoming").font(BRFont.display(10))
                             .foregroundColor(show.open ? accent : sub)
                     }
                     .padding(12).frame(maxWidth: .infinity, alignment: .leading).brCard()
@@ -1631,7 +1631,7 @@ struct HostPanelView: View {
                         } catch { changeMessage = (error as? BackendError)?.message ?? error.localizedDescription }
                     }
                 } label: {
-                    Text("Send request").font(BRFont.display(14)).kerning(2)
+                    Text("Send request").font(BRFont.display(14))
                         .frame(maxWidth: .infinity).padding(.vertical, 14)
                 }
                 .buttonStyle(HWKeyStyle(corner: 12, lit: false, height: nil))
@@ -1702,7 +1702,7 @@ struct AboutYouSection: View {
                     ForEach(Terms.gradYearOptions(), id: \.value) { Text($0.label).tag($0.value) }
                 }
                 .pickerStyle(.menu)
-                .tint(scheme == .dark ? .brGold : .brGreen)
+                .tint(scheme == .dark ? .brAccent : .brGreen)
             }
             if Terms.concentrations.isEmpty {
                 field("Concentration", "Entrepreneurship", $concentration)
@@ -1715,7 +1715,7 @@ struct AboutYouSection: View {
                         ForEach(Terms.concentrations, id: \.self) { Text($0).tag($0) }
                     }
                     .pickerStyle(.menu)
-                    .tint(scheme == .dark ? .brGold : .brGreen)
+                    .tint(scheme == .dark ? .brAccent : .brGreen)
                 }
             }
 
@@ -1733,11 +1733,11 @@ struct AboutYouSection: View {
                     }
                 }
                 .pickerStyle(.menu)
-                .tint(scheme == .dark ? .brGold : .brGreen)
+                .tint(scheme == .dark ? .brAccent : .brGreen)
             }
 
             if let message {
-                Text(message).font(BRFont.body(12, .regular)).foregroundColor(scheme == .dark ? .brGold : .brGreen)
+                Text(message).font(BRFont.body(12, .regular)).foregroundColor(scheme == .dark ? .brAccent : .brGreen)
             }
             if dirty || saving {
             Button {
@@ -1760,7 +1760,7 @@ struct AboutYouSection: View {
                 }
             } label: {
                 Text(saving ? "SAVING…" : "SAVE DETAILS")
-                    .font(BRFont.display(14)).kerning(2)
+                    .font(BRFont.display(14))
                     .frame(maxWidth: .infinity).padding(.vertical, 12)
             }
             .buttonStyle(HWKeyStyle(corner: 10, lit: false, height: nil))
@@ -1811,7 +1811,7 @@ struct NotificationChoicesSection: View {
             }
         }
         .font(BRFont.body(14, .regular))
-        .tint(scheme == .dark ? .brGold : .brGreen)
+        .tint(scheme == .dark ? .brAccent : .brGreen)
         .padding(bare ? 12 : 18)
         .modifier(CardIf(on: !bare))
         .disabled(push.busy || !PushManager.available)
@@ -1841,7 +1841,7 @@ private struct BeatDelayRow: View {
                     .foregroundColor(scheme == .dark ? .brDkSub : .brLtSub)
             }
             Slider(value: $audio.beatDelay, in: 0...12, step: 0.25)
-                .tint(scheme == .dark ? .brGold : .brGreen)
+                .tint(scheme == .dark ? .brAccent : .brGreen)
             Text("Lower if the pulse lands late, raise if early.")
                 .font(BRFont.body(12, .regular))
                 .foregroundColor(scheme == .dark ? .brDkSub : .brLtSub)
@@ -1898,7 +1898,7 @@ struct ContactsExplainerView: View {
     private func point(_ icon: String, _ title: String, _ detail: String) -> some View {
         HStack(alignment: .top, spacing: 14) {
             Image(systemName: icon).font(.system(size: 20))
-                .foregroundColor(scheme == .dark ? .brGold : .brGreen).frame(width: 28)
+                .foregroundColor(scheme == .dark ? .brAccent : .brGreen).frame(width: 28)
             VStack(alignment: .leading, spacing: 3) {
                 Text(title).font(BRFont.body(15, .semibold)).foregroundColor(text)
                 Text(detail).font(BRFont.body(13, .regular)).foregroundColor(sub)
@@ -1920,10 +1920,10 @@ struct ContactsExplainerView: View {
                   "Babson Radio works the same if you skip this. Turn it off any time in iPhone Settings > Babson Radio > Contacts, or turn on Invisible mode in Profile. Delete your account to remove saved data.")
             Spacer()
             Button(action: onContinue) {
-                Text("CONTINUE").font(BRFont.body(15, .semibold))
+                Text("Continue").font(BRFont.body(15, .semibold))
                     .frame(maxWidth: .infinity).padding(.vertical, 14)
                     .foregroundColor(scheme == .dark ? Color.brDkBg : .white)
-                    .background(scheme == .dark ? Color.brGold : Color.brGreen)
+                    .background(scheme == .dark ? Color.brAccent : Color.brGreen)
                     .clipShape(RoundedRectangle(cornerRadius: 10))
             }
             Button("Not now", action: onNotNow)
@@ -1951,7 +1951,7 @@ struct HelpLinksSection: View {
                 Spacer()
                 Image(systemName: "arrow.up.right").font(.system(size: 12))
             }
-            .foregroundColor(scheme == .dark ? .brGold : .brGreen)
+            .foregroundColor(scheme == .dark ? .brAccent : .brGreen)
             .padding(.vertical, 10)
         }
     }
@@ -1968,7 +1968,7 @@ struct HelpLinksSection: View {
                     Text("Contact the station").font(BRFont.body(15, .medium))
                     Spacer()
                 }
-                .foregroundColor(scheme == .dark ? .brGold : .brGreen)
+                .foregroundColor(scheme == .dark ? .brAccent : .brGreen)
                 .padding(.vertical, 10)
             }
             Text("Messages go to the Babson Radio staff, who read every one. To report something another listener or host posted, use Report next to it.")

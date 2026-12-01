@@ -10,8 +10,10 @@ import { useNowPlaying } from '@/lib/nowplaying'
 import FitTitle from '@/components/FitTitle'
 import OnAirSign from '@/components/OnAirSign'
 import FullBoard from '@/components/FullBoard'
+import AtDisplayChip from '@/components/AtDisplayChip'
 import SkipButton from '@/components/SkipButton'
 import VolumeKnob from '@/components/VolumeKnob'
+import { UNITY, DEFAULT_POS, boostOf, gainOf, labelOf, savedPos, isSafariEngine } from '@/lib/volume'
 import { ExtrasStack, ReactionKeys } from '@/components/LiveExtras'
 import { useArtColor, useArtPalette } from '@/lib/artColor'
 import { useArtMain } from '@/components/ArtTheme'
@@ -86,18 +88,20 @@ export default function LivePlayer({ pane = false }: { pane?: boolean }) {
     : onAir && np?.showTitle && !np.showOnly
       ? `${np.showTitle}${np.streamer ? ` with ${np.streamer}` : ''}`
       : (np?.artist || 'Babson Radio')
-  // Knob travel: 0..75% is the element volume (0 to 100%); past 75% adds up to +6 dB of boost with a soft clipper (needs a stream that allows Web Audio).
-  const UNITY = 0.75, MAX_DB = 6
-  const [volume, setVolume] = useState(0.64)
+  // Knob travel is in dB (lib/volume.ts): -12 dB to 0 dB is the stream's own level, 0 dB to +5 dB is the boost with a soft clipper
+  // (needs a stream that allows Web Audio, and not Safari, where the knob stops at 0 dB). The far left stop is off.
+  const [volume, setVolume] = useState(DEFAULT_POS)
   const [canBoost, setCanBoost] = useState(false)
+  const safariRef = useRef(false)
   // Whether this browser lets the page read the stream's audio: null until known (the equalizer shows meanwhile), false hides the equalizer and the boost range.
   const [eqOk, setEqOk] = useState<boolean | null>(null)
   useEffect(() => {
-    probeCors(STREAM_URL).then(v => { setCanBoost(v); setEqOk(v) }).catch(() => setEqOk(false))
+    const safari = isSafariEngine(navigator.userAgent, navigator.maxTouchPoints > 1 && /Macintosh/.test(navigator.userAgent))
+    safariRef.current = safari
+    probeCors(STREAM_URL).then(v => { setCanBoost(v && !safari); setEqOk(v) }).catch(() => setEqOk(false))
     try {
-      const v = Number(localStorage.getItem('br-vol2')), old = Number(localStorage.getItem('br-vol'))
-      const start = v > 0 && v <= 1 ? v : old > 0 && old <= 1 ? old * UNITY : 0
-      if (start > 0) queueMicrotask(() => setVolume(start))
+      const start = savedPos(Number(localStorage.getItem('br-vol3') ?? NaN), Number(localStorage.getItem('br-vol2') ?? NaN))
+      if (start !== null) queueMicrotask(() => setVolume(start))
     } catch { /* ignore */ }
   }, [])
   // Staff can switch the browser audio processing off for everyone (admin dashboard): no analyser, no boost.
@@ -105,11 +109,11 @@ export default function LivePlayer({ pane = false }: { pane?: boolean }) {
   const fxRef = useRef(true)
   useEffect(() => { fxRef.current = fxOn }, [fxOn])
   const level = canBoost && fxOn ? volume : Math.min(volume, UNITY)
-  const boostDb = level > UNITY ? ((level - UNITY) / (1 - UNITY)) * MAX_DB : 0
+  const boostDb = boostOf(level)
   useEffect(() => {
-    if (audioRef.current) applyVolume(audioRef.current, level / UNITY)
+    if (audioRef.current) applyVolume(audioRef.current, gainOf(level))
     setBoostDb(boostDb)
-    try { localStorage.setItem('br-vol2', String(volume)) } catch { /* ignore */ }
+    try { localStorage.setItem('br-vol3', String(volume)) } catch { /* ignore */ }
   }, [volume, level, boostDb])
   // Color of the record's center label: always the album picture's dominant color (the station green until a cover loads).
   const artColor = useArtColor(np?.art || undefined)
@@ -216,17 +220,17 @@ export default function LivePlayer({ pane = false }: { pane?: boolean }) {
       if ((fxRef.current || !elementVolumeWorks()) && (corsOk || tryAnyway)) { el.crossOrigin = 'anonymous'; attached = attachSpectrum(el); if (!attached) el.removeAttribute('crossorigin') }
       audioRef.current = el
       registerAudio(el)
-      applyVolume(audioRef.current, level / UNITY); setBoostDb(boostDb)
+      applyVolume(audioRef.current, gainOf(level)); setBoostDb(boostDb)
       wireAudio(el)
       if (attached && tryAnyway) {
-        verifyAnalyser(el, () => { setCanBoost(true); setEqOk(true) }, () => {
+        verifyAnalyser(el, () => { setCanBoost(!safariRef.current); setEqOk(true) }, () => {
           // No sound could be read: drop the analyser and carry on with a plain player (a new element, since this one is routed through it).
           blockEq(); setCanBoost(false); setEqOk(false)
           const was = !el.paused
           el.pause(); el.src = ''
           const plain = new Audio()
           audioRef.current = plain; registerAudio(plain)
-          applyVolume(plain, level / UNITY); setBoostDb(0)
+          applyVolume(plain, gainOf(level)); setBoostDb(0)
           wireAudio(plain)
           if (was) startAudio()
         })
@@ -299,14 +303,14 @@ export default function LivePlayer({ pane = false }: { pane?: boolean }) {
     <div className={`relative ${pane ? '' : ''}`}>
       {musicShow && showName && (
         <div className="mb-6 text-center" aria-live="polite">
-          <p className="hw-sub text-xs tracking-[0.3em]">ON AIR</p>
-          <p className="font-display text-br-dk-text text-2xl sm:text-3xl tracking-[0.08em] line-clamp-2">{showName}</p>
+          <p className="hw-sub text-xs font-semibold">On air</p>
+          <p className="font-display text-br-dk-text text-2xl sm:text-3xl line-clamp-2">{showName}</p>
         </div>
       )}
-      <div className={`flex flex-col gap-8 ${pane ? 'lg:grid lg:grid-cols-[1.1fr_1fr] lg:gap-14 lg:items-center' : 'md:flex-row md:items-center md:gap-12'}`}>
+      <div className={`flex flex-col gap-5 sm:gap-8 ${pane ? 'lg:grid lg:grid-cols-[1.1fr_1fr] lg:gap-14 lg:items-center' : 'md:flex-row md:items-center md:gap-12'}`}>
 
         {/* Cover on the desk, record peeking out, ON AIR sign on its corner (live shows only) */}
-        <div className={`relative w-full max-w-[24rem] mx-auto pr-[28%] shrink-0 ${pane ? 'lg:max-w-[37rem] lg:mx-0' : ''}`}>
+        <div className={`relative w-full max-w-[16rem] sm:max-w-[24rem] mx-auto pr-[28%] shrink-0 ${pane ? 'lg:max-w-[37rem] lg:mx-0' : ''}`}>
           <div className="hw-cover" style={glow ? ({ ['--hw-label' as string]: glow }) : undefined}>
             <div className="hw-vinyl" aria-hidden />
             <div className="hw-cover-art flex items-center justify-center"
@@ -324,7 +328,7 @@ export default function LivePlayer({ pane = false }: { pane?: boolean }) {
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img src={mini.art || '/beaver.png'} alt="" className={`h-9 w-9 shrink-0 rounded object-cover ${mini.art ? '' : 'bg-[#1B1B18] p-1 object-contain'}`} />
                   <span className="min-w-0 leading-tight">
-                    <span className="block text-[0.65rem] tracking-[0.2em] text-br-gold uppercase">{mini.bed ? 'Background music' : 'Now playing'}</span>
+                    <span className="block text-xs font-semibold text-br-gold">{mini.bed ? 'Background music' : 'Now playing'}</span>
                     <span className="block truncate text-sm text-white">{mini.title}{mini.artist ? ` · ${mini.artist}` : ''}</span>
                   </span>
                 </div>
@@ -337,7 +341,7 @@ export default function LivePlayer({ pane = false }: { pane?: boolean }) {
         {/* The amp */}
         <div ref={panelRef} className="hw-panel hw-big min-w-0 max-sm:-mx-4 flex flex-col justify-between">
           <FitTitle marquee={narrow} lines={narrow ? 1 : 2} text={hasSong ? np!.title : 'Live Stream'} className="hw-title hw-title-fit text-[2.75rem] lg:text-[3.1rem]" />
-          <p className="hw-sub !text-br-dk-text text-lg font-medium line-clamp-2 mt-0.5">
+          <p className="hw-sub !text-br-dk-text text-lg font-semibold line-clamp-2 mt-0.5">
             {hasSong ? subline : 'Babson College — Internet Radio'}
           </p>
           {showLineHeld && <p className="hw-sub text-sm mt-1">{`On air: ${showLineHeld}`}</p>}
@@ -372,7 +376,7 @@ export default function LivePlayer({ pane = false }: { pane?: boolean }) {
 
           {/* Volume knob, play knob, skip knob */}
           <div className="grid grid-cols-3 items-start gap-4 mt-5">
-            <div className="justify-self-center"><VolumeKnob value={level} onChange={setVolume} max={canBoost && fxOn ? 1 : UNITY} unity={UNITY} boostDb={boostDb} boost={canBoost && fxOn} /></div>
+            <div className="justify-self-center"><VolumeKnob value={level} onChange={setVolume} max={canBoost && fxOn ? 1 : UNITY} unity={UNITY} boostDb={boostDb} boost={canBoost && fxOn} valueText={labelOf(level)} /></div>
             <div className="justify-self-center pt-1">
               <button
                 onClick={togglePlay}
@@ -409,16 +413,16 @@ export default function LivePlayer({ pane = false }: { pane?: boolean }) {
           {/* Song links and full screen on one row of keys */}
           <div className="flex items-center gap-3 mt-6">
             {hasSong && !np!.showOnly && !np!.isLive && <SongLinks keys title={np!.title} artist={np!.artist} />}
-            <button onClick={openBoard} className="hidden lg:inline-flex sk-key hw-pill items-center gap-2 h-8 px-4 rounded-lg text-sm font-bold tracking-[0.12em] ml-auto shrink-0">
+            <button onClick={openBoard} className="hidden lg:inline-flex sk-key hw-pill items-center gap-2 h-8 px-4 rounded-lg text-sm font-semibold ml-auto shrink-0">
               <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" strokeWidth={2.2} viewBox="0 0 24 24" aria-hidden><path strokeLinecap="round" strokeLinejoin="round" d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>
-              FULL SCREEN
+              Full screen
             </button>
           </div>
 
           {/* Tuned in: count and a stack of initials, on its own line */}
           {listenerCount > 0 && (
             <div className="flex items-center gap-3 mt-4">
-              <span className="text-sm font-medium text-br-dk-text shrink-0">{listenerCount} tuned in</span>
+              <span className="text-sm font-semibold text-br-dk-text shrink-0">{listenerCount} tuned in</span>
               <span className="flex -space-x-2 min-w-0" aria-label={friends.length > 0 ? friendsLine(friends) : undefined}>
                 {friends.slice(0, 12).map((f, i) => (
                   <span key={`${f.firstName}-${i}`} className="hw-chip" style={{ background: CHIP[i % CHIP.length], zIndex: 20 - i }} title={f.firstName}>{f.firstName[0]?.toUpperCase()}</span>
@@ -439,9 +443,9 @@ export default function LivePlayer({ pane = false }: { pane?: boolean }) {
       {guard.elsewhere && (
         <div className="fixed inset-0 z-[70] bg-black/60 flex items-end sm:items-center justify-center p-4">
           <div role="alertdialog" aria-modal="true" aria-label="Already listening on another device" className="sk-raised rounded-2xl p-6 w-full max-w-sm space-y-4 text-center">
-            <h3 className="font-display text-br-dk-text text-2xl tracking-wide">Already listening</h3>
+            <h3 className="font-display text-br-dk-text text-2xl">Already listening</h3>
             <p className="text-sm text-br-dk-sub">{guard.notice || 'You are listening on another device.'}</p>
-            <button onClick={playHere} className="sk-btn block w-full rounded-xl py-3 text-sm font-display tracking-[0.2em]">Play here</button>
+            <button onClick={playHere} className="sk-btn block w-full rounded-xl py-3 text-sm font-display">Play here</button>
             <button onClick={guard.dismissElsewhere} className="text-sm text-br-dk-sub">Keep listening there</button>
           </div>
         </div>
@@ -449,9 +453,9 @@ export default function LivePlayer({ pane = false }: { pane?: boolean }) {
       {guard.asking && (
         <div className="fixed inset-0 z-[70] bg-black/60 flex items-end sm:items-center justify-center p-4">
           <div role="alertdialog" aria-modal="true" aria-label="Still listening?" className="sk-raised rounded-2xl p-6 w-full max-w-sm space-y-4 text-center">
-            <h3 className="font-display text-br-dk-text text-2xl tracking-wide">Still listening?</h3>
+            <h3 className="font-display text-br-dk-text text-2xl">Still listening?</h3>
             <p className="text-sm text-br-dk-sub">Tap below to keep listening.</p>
-            <button onClick={guard.stillHere} className="sk-btn block w-full rounded-xl py-3 text-sm font-display tracking-[0.2em]">Keep listening</button>
+            <button onClick={guard.stillHere} className="sk-btn block w-full rounded-xl py-3 text-sm font-display">Keep listening</button>
           </div>
         </div>
       )}
@@ -459,16 +463,17 @@ export default function LivePlayer({ pane = false }: { pane?: boolean }) {
         <div className="fixed inset-0 z-[60] bg-black/60 flex items-end sm:items-center justify-center p-4" onClick={() => setPrompt(false)}>
           <div role="dialog" aria-modal="true" aria-label="Create an account" onClick={e => e.stopPropagation()}
                className="sk-raised rounded-2xl p-6 w-full max-w-sm space-y-4 text-center">
-            <h3 className="font-display text-br-dk-text text-2xl tracking-wide">Enjoying Babson Radio?</h3>
+            <h3 className="font-display text-br-dk-text text-2xl">Enjoying Babson Radio?</h3>
             <p className="text-sm text-br-dk-sub">Create a free account for show reminders.</p>
-            <Link href="/auth" className="sk-btn block rounded-xl py-3 text-sm font-display tracking-[0.2em]">Create account or sign in</Link>
+            <Link href="/auth" className="sk-btn block rounded-xl py-3 text-sm font-display">Create account or sign in</Link>
             <button onClick={() => setPrompt(false)} className="text-sm text-br-dk-sub">Keep listening</button>
           </div>
         </div>
       )}
     </div>
+    <AtDisplayChip />
     <div className="mt-8 empty:hidden"><ExtrasStack compact={pane} /></div>
-    {board && <FullBoard boardRef={boardRef} eqRef={boardEqRef} showEq={showEq} np={np} hasSong={hasSong} onAir={onAir} glow={glow} awake={awake} setAwake={setAwake}
+    {board && <FullBoard boardRef={boardRef} eqRef={boardEqRef} showEq={showEq} np={np} hasSong={hasSong} onAir={onAir} glow={glow} awake={awake} setAwake={setAwake} listenersNow={listenerCount}
                          isPlaying={isPlaying} canPlay={canListenLive} togglePlay={togglePlay} close={closeBoard} />}
     </>
   )

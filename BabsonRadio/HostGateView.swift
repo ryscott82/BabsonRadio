@@ -75,7 +75,7 @@ struct HostGateView<Content: View>: View {
 
     private var text: Color { scheme == .dark ? .brDkText : .brLtText }
     private var sub: Color { scheme == .dark ? .brDkSub : .brLtSub }
-    private var accent: Color { scheme == .dark ? .brGold : .brGreen }
+    private var accent: Color { scheme == .dark ? .brAccent : .brGreen }
 
     var body: some View {
         Group {
@@ -100,7 +100,7 @@ struct HostGateView<Content: View>: View {
     private func training(_ info: TrainingInfo) -> some View {
         VStack(alignment: .leading, spacing: 14) {
             Text("Training")
-                .font(BRFont.display(28)).kerning(2).foregroundColor(text)
+                .font(BRFont.display(28)).foregroundColor(text)
             Text("One training covers the studio, the radio and going live: a 6-minute video, a short quiz and the agreement. It takes about 15 minutes on babsonradio.com.")
                 .font(BRFont.body(16, .regular)).foregroundColor(text)
             Link(destination: BabsonLinks.training) {
@@ -127,8 +127,8 @@ struct HostGateView<Content: View>: View {
                 failed(r, qs)
             } else if step < qs.count {
                 let q = qs[step]
-                Text("QUESTION \(step + 1) OF \(qs.count)")
-                    .font(BRFont.display(16)).kerning(2).foregroundColor(accent)
+                Text("Question \(step + 1) of \(qs.count)")
+                    .font(BRFont.display(16)).foregroundColor(accent)
                 Text(q.q).font(BRFont.body(17, .semibold)).foregroundColor(text)
                 VStack(spacing: 10) {
                     ForEach(Array(q.options.enumerated()), id: \.offset) { i, option in
@@ -174,7 +174,7 @@ struct HostGateView<Content: View>: View {
 
     private func failed(_ r: QuizResult, _ qs: [TrainingQuestion]) -> some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("YOU GOT \(r.percent)%").font(BRFont.display(26)).kerning(2).foregroundColor(.brRed)
+            Text("You got \(r.percent)%").font(BRFont.display(26)).foregroundColor(.brRed)
             Text("You need \(r.passPercent)%. Here is what to review, then try again.")
                 .font(BRFont.body(14, .regular)).foregroundColor(text)
             ForEach(r.wrong) { w in
@@ -209,7 +209,7 @@ struct AgreementsForm: View {
 
     private var text: Color { scheme == .dark ? .brDkText : .brLtText }
     private var sub: Color { scheme == .dark ? .brDkSub : .brLtSub }
-    private var accent: Color { scheme == .dark ? .brGold : .brGreen }
+    private var accent: Color { scheme == .dark ? .brAccent : .brGreen }
 
     private var allTicked: Bool {
         info.agreements.allSatisfy { a in a.clauses.indices.allSatisfy { ticks.contains("\(a.id)#\($0)") } }
@@ -219,12 +219,12 @@ struct AgreementsForm: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 18) {
-            Text("One last step").font(BRFont.display(28)).kerning(2).foregroundColor(text)
+            Text("One last step").font(BRFont.display(28)).foregroundColor(text)
             Text("Read and sign the host agreements.").font(BRFont.body(14, .regular)).foregroundColor(sub)
 
             ForEach(info.agreements) { a in
                 VStack(alignment: .leading, spacing: 10) {
-                    Text(a.title).font(BRFont.display(16)).kerning(2).foregroundColor(accent)
+                    Text(a.title).font(BRFont.display(16)).foregroundColor(accent)
                     if let intro = a.intro { Text(intro).font(BRFont.body(12, .regular)).foregroundColor(sub) }
                     ForEach(Array(a.clauses.enumerated()), id: \.offset) { i, clause in
                         let key = "\(a.id)#\(i)"

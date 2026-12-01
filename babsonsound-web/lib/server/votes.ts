@@ -169,10 +169,11 @@ export async function finalizeDue(db: Firestore, now = Date.now()): Promise<void
 /**
  * Put `label` on the air for [blockMs, blockMs + 1h), replacing whatever the auto-scheduler had there.
  * Booked shows and events stay untouched. The rest of a longer auto block is kept on either side.
- * Blocks with ruleId "vote" are never dropped by the scheduler's rebuild.
+ * Blocks with ruleId "vote" (or "override", an admin's forced switch) are never dropped by the scheduler's rebuild.
  */
-async function applyOverride(db: Firestore, blockMs: number, label: string, now: number) {
-  const end = blockMs + HOUR
+export async function applyOverride(db: Firestore, blockMs: number, label: string, now: number, opts: { endMs?: number; ruleId?: string; noSync?: boolean } = {}) {
+  const end = opts.endMs ?? blockMs + HOUR
+  const ruleId = opts.ruleId ?? 'vote'
   const cfg = await loadConfig(db)
   const real = (await buildScheduleFeed(db, { days: 2, showStudentHosts: false, now, includeAuto: false }))
     .map(i => ({ startMs: i.startAt, endMs: i.endAt }))
@@ -190,7 +191,7 @@ async function applyOverride(db: Firestore, blockMs: number, label: string, now:
     if (s < blockMs) put(s, blockMs, d.get('label'), d.get('ruleId') ?? '')
     if (e > end) put(end, e, d.get('label'), d.get('ruleId') ?? '')
   }
-  for (const p of clipInterval({ startMs: blockMs, endMs: end }, real, 5 * 60_000)) put(p.startMs, p.endMs, label, 'vote')
+  for (const p of clipInterval({ startMs: blockMs, endMs: end }, real, 5 * 60_000)) put(p.startMs, p.endMs, label, ruleId)
   await batch.commit()
-  if (cfg.syncToAzuraCast) await syncToAzuraCast(db, cfg, now).catch(e => console.error('[vote sync failed]', e))
+  if (cfg.syncToAzuraCast && !opts.noSync) await syncToAzuraCast(db, cfg, now).catch(e => console.error('[vote sync failed]', e))
 }

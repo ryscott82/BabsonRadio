@@ -24,7 +24,7 @@ export default function ImagePicker({ scope, value, onChange }: {
 
   return (
     <div>
-      <span className="block text-sm text-br-dk-sub mb-1.5 font-display tracking-widest">Picture (optional)</span>
+      <span className="block text-sm text-br-dk-sub mb-1.5 font-display">Picture (optional)</span>
       <div className="flex items-center gap-4">
         {value
           // eslint-disable-next-line @next/next/no-img-element
@@ -33,8 +33,8 @@ export default function ImagePicker({ scope, value, onChange }: {
         <div className="space-y-2">
           <input ref={input} type="file" accept="image/*" className="hidden" onChange={e => pick(e.target.files?.[0])} />
           <button type="button" disabled={busy} onClick={() => input.current?.click()}
-                  className="sk-key rounded-lg px-4 py-2 text-sm font-display tracking-widest text-br-dk-text disabled:opacity-50">
-            {busy ? 'UPLOADING…' : value ? 'CHANGE' : 'ADD PICTURE'}
+                  className="sk-key rounded-lg px-4 py-2 text-sm font-semibold text-br-dk-text disabled:opacity-50">
+            {busy ? 'Uploading…' : value ? 'Change' : 'Add picture'}
           </button>
           {value && !busy && (
             <button type="button" onClick={() => onChange(null)} className="block text-sm text-br-dk-sub hover:text-br-red">Remove</button>

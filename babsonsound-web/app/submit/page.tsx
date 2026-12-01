@@ -31,7 +31,7 @@ export default function SubmitPage() {
   return (
     <div className="max-w-3xl lg:max-w-4xl w-full mx-auto px-4 py-6 space-y-6">
       <div className="flex items-center gap-4">
-        <h1 className="font-display text-br-dk-text text-3xl lg:text-4xl tracking-[0.1em] shrink-0">Suggest</h1>
+        <h1 className="font-display text-br-dk-text text-3xl lg:text-4xl shrink-0">Suggest</h1>
         <div className="flex-1 h-px bg-br-dk-border" />
       </div>
       {!user || !hasMemberAccess ? (
@@ -41,7 +41,7 @@ export default function SubmitPage() {
           <div className="grid grid-cols-2 gap-2" role="group" aria-label="What are you sending?">
             {(['song', 'playlist'] as const).map(k => (
               <button key={k} type="button" aria-pressed={kind === k} onClick={() => { setKind(k); setError(''); setDone('') }}
-                      className="sk-key rounded-xl py-3 text-sm lg:text-base font-display tracking-widest text-br-dk-text">{k === 'song' ? 'A song' : 'A playlist'}</button>
+                      className="sk-key rounded-xl py-3 text-sm lg:text-base font-display text-br-dk-text">{k === 'song' ? 'A song' : 'A playlist'}</button>
             ))}
           </div>
           {kind === 'song' ? (
@@ -58,8 +58,8 @@ export default function SubmitPage() {
           <input className={box} value={note} onChange={e => setNote(e.target.value)} maxLength={300} placeholder="Anything we should know? (optional)" aria-label="Note" />
           <ErrorText>{error}</ErrorText>
           {done && <p role="status" className="text-sm text-br-gold">{done}</p>}
-          <button type="submit" disabled={busy} className="sk-key font-display tracking-widest text-sm lg:text-base px-5 py-3.5 rounded-xl w-full text-br-gold">
-            {busy ? 'SENDING…' : 'SEND'}
+          <button type="submit" disabled={busy} className="sk-key font-semibold text-sm lg:text-base px-5 py-3.5 rounded-xl w-full text-br-gold">
+            {busy ? 'Sending…' : 'Send'}
           </button>
         </form>
       )}

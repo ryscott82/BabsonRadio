@@ -13,6 +13,7 @@ import { useLiveBundle } from '@/lib/liveStore'
 import { flipTheme } from '@/components/ThemeToggle'
 import { roomLayout, sideRecords, type RoomLayout, type RoomPage } from './geometry'
 import { click } from './sound'
+import { useClub } from './club'
 import PulledCard from './PulledCard'
 
 export interface RoomShow { id: string; slug: string; name: string; category?: string; artworkURL?: string; hostNames?: string[]; totalEpisodes?: number; description?: string }
@@ -53,11 +54,12 @@ export default function RoomShell({ page, shows, wall, children, front }: { page
   const names = shows.map(s => s.name).join('\n')
   const recs = useMemo(() => sideRecords(L, names ? names.split('\n') : []), [L, names])
   const S = L.shell
+  const club = useClub()
 
   return (
     <Ctx.Provider value={ctx}>
       <Stage>
-          <div className={`room m${L.mapKey}`} style={{ width: L.W, height: L.H }}>
+          <div className={`room m${L.mapKey}${club.on ? ' club' : ''}`} style={{ width: L.W, height: L.H, ...club.style }}>
 
             {/* the wall unit: bays in perspective (the green is the room's painted wall) */}
             {L.bays.map((b, i) => (
@@ -119,6 +121,7 @@ export default function RoomShell({ page, shows, wall, children, front }: { page
             <div className="floorb" style={{ height: 60 }} />
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img className="plant" src="/room/snake-stand.webp" alt="" style={{ left: S.snake.x, top: S.snake.y, width: 236 }} />
+            <span className="upfix" style={{ left: S.snake.x - 26, top: L.H - 50 }}><i /></span>
 
             {/* light: the day map multiplies the window light in; the evening map is the lamps (the strip, the lamp, the picture lights, the screens) */}
             <div className="lmap lm-day" style={{ top: 0 }}>
@@ -135,6 +138,7 @@ export default function RoomShell({ page, shows, wall, children, front }: { page
             <div className="night-only">
               {L.leds.map((l, i) => <span key={i} className="emis strip-led" style={{ left: l.x, top: l.y, width: l.w }} />)}
             </div>
+            <Uplight x={S.snake.x} y={S.snake.y} H={L.H} />
 
             <RoomHeader />
 
@@ -270,5 +274,22 @@ export function RoomHeader() {
         )}
       </div>
     </header>
+  )
+}
+
+/** The snake plant's floor uplight: always a small black can by the stand; in the evening it lights the leaves from below and throws their shadow up the wall (album colors in club mode). */
+function Uplight({ x, y, H }: { x: number; y: number; H: number }) {
+  return (
+    <>
+      <div className="uplit night-only">
+        <span className="up-cone" style={{ left: x - 120, top: y - 260, width: 520, height: 980 }} />
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img className="up-shadow" src="/room/snake-stand.webp" alt="" style={{ left: x, top: y, width: 236 }} />
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img className="up-plant" src="/room/snake-stand.webp" alt="" style={{ left: x, top: y, width: 236 }} />
+        <span className="up-glow" style={{ left: x, top: y, width: 236, height: 845 }} />
+        <span className="up-lens" style={{ left: x - 16, top: H - 52 }} />
+      </div>
+    </>
   )
 }

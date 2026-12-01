@@ -65,9 +65,9 @@
 .room.dk .k-light{position:absolute;inset:0;pointer-events:none;transition:opacity .7s}
 .room.dk .k-day{mix-blend-mode:multiply;background:radial-gradient(ellipse 120% 90% at 0% 0%,rgba(255,255,255,1),rgba(255,248,236,1) 40%,rgba(205,198,186,1) 100%)}
 .room.dk .k-eve{mix-blend-mode:multiply;opacity:0;background:
-  radial-gradient(ellipse 22% 20% at 15% 70%,rgba(255,206,150,1),rgba(255,180,110,0) 100%),
+  radial-gradient(ellipse 16% 14% at 26% 71%,rgba(255,214,160,1),rgba(255,180,110,0) 100%),
   radial-gradient(ellipse 42% 36% at 50% 38%,rgba(150,230,200,.95),rgba(150,230,200,0) 100%),
-  radial-gradient(ellipse 30% 26% at 12% 58%,rgba(255,190,120,.9),rgba(255,190,120,0) 100%),
+  radial-gradient(ellipse 30% 26% at 22% 62%,rgba(255,190,120,.85),rgba(255,190,120,0) 100%),
   linear-gradient(#2a2e3e,#22263a)}
 .room.dk.k-night .k-day{opacity:0}
 .room.dk.k-night .k-eve{opacity:1}
@@ -125,3 +125,56 @@
 @media (min-width:700px){.room.dk.dkwall{grid-template-columns:1fr 1fr;align-items:start}}
 .room.dk .k-ttl{white-space:nowrap}
 @media (max-width:460px){.room.dk.dkcol .k-ttl{display:none}}
+
+/* round 12: the printed studio pass, the desk lamp by the monitor, the computer dark in the evening */
+/* the studio pass: a printed PVC card on the lanyard */
+.room.dk .k-pass{position:absolute;z-index:6;width:196px;border-radius:10px;overflow:hidden;background:#f7f7f4;box-shadow:3px 7px 12px rgba(0,0,0,.45),inset 0 0 0 1px rgba(0,0,0,.12)}
+.room.dk .k-pass::after{content:'';position:absolute;inset:0;pointer-events:none;background:linear-gradient(125deg,rgba(255,255,255,.55),rgba(255,255,255,0) 28%,rgba(255,255,255,0) 62%,rgba(255,255,255,.22) 74%,rgba(255,255,255,0) 86%)}
+.room.dk .k-clip{position:absolute;left:50%;top:6px;width:30px;height:8px;margin-left:-15px;border-radius:4px;background:#1b1914;box-shadow:inset 0 1px 2px rgba(0,0,0,.8),0 1px 0 rgba(255,255,255,.7)}
+.room.dk .k-band{display:flex;gap:8px;align-items:center;padding:22px 12px 8px;background:#0b5236;color:#fff;font-size:13px;line-height:1.1}
+.room.dk .k-band b{font-size:17px}
+.room.dk .k-band img{width:30px;height:30px;border-radius:6px;background:#fff;padding:2px}
+.room.dk .k-id{display:flex;gap:10px;padding:12px 12px 8px;align-items:center}
+.room.dk .k-photo{flex:none;width:58px;height:70px;border-radius:4px;display:grid;place-items:center;color:#fff;font-size:24px;font-weight:700;box-shadow:inset 0 0 0 1px rgba(0,0,0,.2)}
+.room.dk .k-who{display:flex;flex-direction:column;font-size:13px;font-weight:600;color:#45403a;line-height:1.25}
+.room.dk .k-who b{font-size:18px;color:#1b1914;line-height:1.1;margin-bottom:2px}
+.room.dk .k-foot2{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:2px 12px 12px}
+.room.dk .k-stamp{padding:2px 8px;border:2px solid #0b5236;border-radius:4px;color:#0b5236;font-size:14px;font-weight:700;transform:rotate(-6deg)}
+.room.dk .k-stamp.no{border-color:#a3241a;color:#a3241a}
+.room.dk .k-bars{width:84px;height:26px;background:repeating-linear-gradient(90deg,#1b1914 0 2px,transparent 2px 4px,#1b1914 4px 5px,transparent 5px 8px,#1b1914 8px 11px,transparent 11px 12px)}
+.room.dk.k-night .k-pass{filter:brightness(.8)}
+/* the desk lamp: base, two arms, shade pointing down at the keyboard */
+.room.dk .k-lamp4{position:absolute;z-index:7;width:170px;height:186px;cursor:pointer;border:0;padding:0;background:none}
+.room.dk .k-lamp4 .k-base{position:absolute;left:40px;bottom:0;width:72px;height:14px;border-radius:50%/40%;background:linear-gradient(#e2e4e6,#6d7074);box-shadow:0 4px 6px rgba(0,0,0,.4)}
+.room.dk .k-lamp4 .k-arm1,.room.dk .k-lamp4 .k-arm2{position:absolute;width:6px;border-radius:3px;background:linear-gradient(90deg,#6e7175,#f4f5f6 45%,#85888c);transform-origin:50% 100%}
+.room.dk .k-lamp4 .k-arm1{left:73px;top:88px;height:95px;transform:rotate(-21deg)}
+.room.dk .k-lamp4 .k-arm2{left:38px;top:-2px;height:92px;transform:rotate(49deg)}
+.room.dk .k-lamp4 .k-joint{position:absolute;width:12px;height:12px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff,#9a9da1 60%,#4a4d52)}
+.room.dk .k-lamp4 .k-head{position:absolute;left:100px;top:6px;width:62px;height:40px;transform:rotate(-34deg);transform-origin:10% 60%;border-radius:30px 30px 4px 4px;background:linear-gradient(100deg,rgba(0,0,0,.35),rgba(255,255,255,.35) 32%,rgba(0,0,0,0) 50%,rgba(0,0,0,.45)),#b8bbbe url(/hw/steel.jpg) 0 0/300px auto}
+.room.dk .k-lamp4 .k-head i{position:absolute;left:6px;right:6px;bottom:-3px;height:7px;border-radius:50%;background:#5d5a52}
+.room.dk.k-night .k-lamp4 .k-head i{background:#fff3d6;box-shadow:0 0 10px 4px rgba(255,220,160,.9)}
+.room.dk .k-lamp4 .k-beam{position:absolute;left:0;top:0;width:330px;height:186px;pointer-events:none;opacity:0;transition:opacity .7s;mix-blend-mode:screen;clip-path:polygon(132px 44px,162px 62px,330px 186px,120px 186px);background:linear-gradient(170deg,rgba(255,224,170,.45),rgba(255,224,170,.08) 85%)}
+.room.dk.k-night .k-lamp4 .k-beam{opacity:1}
+/* the computer in the evening: the booth PC's dark look */
+.room.dk.k-night .k-scr{filter:none;background:#24262a url(/hw/steel.jpg) 0 0/640px auto;background-blend-mode:multiply}
+.room.dk.k-night .k-scr::after{background:linear-gradient(115deg,rgba(255,255,255,.05),rgba(255,255,255,0) 30%)}
+.room.dk.k-night .k-app{color:#dfe1e4}
+.room.dk.k-night .k-app .k-bar{color:#dfe1e4;text-shadow:none;background:repeating-linear-gradient(90deg,rgba(255,255,255,.03) 0 1px,rgba(0,0,0,.05) 1px 3px),linear-gradient(#3a3c41,#25272b);box-shadow:inset 0 -1px 0 rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.12)}
+.room.dk.k-night .k-app .k-bar .k-icon{box-shadow:inset 0 1px 2px rgba(0,0,0,.5)}
+.room.dk.k-night .k-app .k-bar .k-onair{box-shadow:inset 0 2px 4px rgba(0,0,0,.6)}
+.room.dk.k-night .k-app .k-well{background:rgba(0,0,0,.22);box-shadow:inset 4px 5px 8px rgba(0,0,0,.6),inset -2px -2px 3px rgba(255,255,255,.07)}
+.room.dk.k-night .k-seg{background:#1a1b1e}
+.room.dk.k-night .k-seg button{color:#eef0f2;background:linear-gradient(#4a4d53,#2c2e33);box-shadow:0 1px 2px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.12)}
+.room.dk.k-night .k-seg button.k-on{color:#0a2a12;background:#70ee86}
+.room.dk.k-night .k-p30{background:#121316;box-shadow:inset 0 1px 2px rgba(0,0,0,.9)}
+.room.dk.k-night .k-p30.k-quiet{background:repeating-linear-gradient(135deg,#3a3e45 0 3px,#121316 3px 7px)}
+.room.dk.k-night .k-p30.k-past{background:#0c0d0f}
+.room.dk.k-night .k-p30.k-booked{background:#6a2a1c}
+.room.dk.k-night .k-p30.k-mine{background:#70ee86}
+.room.dk.k-night .k-p30.k-sel{background:#f2c94c}
+.room.dk.k-night .k-chk i{background:#16171a;color:#70ee86;box-shadow:inset 0 1px 2px rgba(0,0,0,.9),0 1px 0 rgba(255,255,255,.08)}
+.room.dk.k-night .k-gchip{background:#3a3d42;color:#eef0f2}
+.room.dk.k-night .k-app p[style*="8a1d14"]{color:#ff8a73!important}
+
+.room.dk.dkwall .k-pass{position:relative;max-width:240px;justify-self:center}
+.room.dk.dkcol .k-scr{transition:none}

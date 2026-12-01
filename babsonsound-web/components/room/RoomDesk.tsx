@@ -11,7 +11,7 @@ import { useNowPlaying } from '@/lib/nowplaying'
 import GuestPicker from '@/components/GuestPicker'
 import { guestsProblem, toPayload, untrained as untrainedGuests, type GuestChip } from '@/lib/guestPicker'
 import { blockState, blocksOfDay, cancelInfo, days as buildDays, holdState, longestFrom, quietWarning, timeLabel, touchesQuiet, type Range } from '@/lib/studioGrid'
-import { badgeLine, badgeRows, bannedNotice, fmtWhen, INFO, needsTraining, signInPrompt, standingView, viewerOf, type Standing } from '@/lib/membersPage'
+import { badgeRows, bannedNotice, fmtWhen, INFO, needsTraining, signInPrompt, standingView, viewerOf, type Standing } from '@/lib/membersPage'
 import { BOOKING_KIND_LABEL, GUESTS_ACK_TEXT, STRIKE_ACK_TEXT, bookingKind, type BookingKind } from '@/lib/studioBookCore'
 import { GUIDES, TOOLS } from '@/lib/memberResources'
 import { nyParts, nyToMs } from '@/lib/slotAuto'
@@ -45,7 +45,7 @@ const H = 1460, DESK_Y = 1020
 const M = { x: 360, y: 128, w: 880, h: 760 }
 const G = {
   wallH: DESK_Y - 72, neckY: M.y + M.h - 4, neckH: DESK_Y + 20 - M.y - M.h, footY: DESK_Y + 8, edgeY: DESK_Y + 44, pedY: DESK_Y + 74, pedH: H - 60 - DESK_Y - 74,
-  plateY: DESK_Y + 150, kbY: DESK_Y + 6, mouseY: DESK_Y + 10, frameY: DESK_Y - 120, lampY: DESK_Y - 236, potY: DESK_Y - 66, plantY: DESK_Y - 110,
+  plateY: DESK_Y + 150, kbY: DESK_Y + 6, mouseY: DESK_Y + 10, frameY: DESK_Y - 120, lampY: DESK_Y - 186, potY: DESK_Y - 66, plantY: DESK_Y - 110,
 }
 
 /** What the desk needs about the person at it. */
@@ -108,9 +108,9 @@ function DeskRoom({ m }: { m: Member }) {
 
         {/* on the wall, left: the studio pass on a nail, host a show, resources */}
         <span className="nail" style={{ left: 150, top: 120 }} />
-        <span className="k-lanyard" style={{ left: 120, top: 124, height: 60, transform: 'rotate(-18deg)', transformOrigin: '50% 0' }} />
-        <span className="k-lanyard" style={{ left: 182, top: 124, height: 60, transform: 'rotate(18deg)', transformOrigin: '50% 0' }} />
-        <div className="k-badge" style={{ left: 50, top: 176, transform: 'rotate(-2deg)' }}><Pass m={m} /></div>
+        <span className="k-lanyard" style={{ left: 150, top: 124, height: 54, transform: 'rotate(-22deg)', transformOrigin: '50% 0' }} />
+        <span className="k-lanyard" style={{ left: 152, top: 124, height: 54, transform: 'rotate(18deg)', transformOrigin: '50% 0' }} />
+        <div className="k-pass" style={{ left: 64, top: 168, transform: 'rotate(-2.5deg)' }}><Pass m={m} /></div>
         <div className="note-card" style={{ left: 46, top: 420, width: 240, padding: '16px 18px', transform: 'rotate(1.2deg)' }}>
           <span className="tack" style={{ left: 114, top: -4 }} />
           <HostCard m={m} />
@@ -153,12 +153,12 @@ function DeskRoom({ m }: { m: Member }) {
         <div style={{ position: 'absolute', left: 1030, top: G.mouseY, width: 60, height: 22, borderRadius: '50%', background: 'linear-gradient(#e9ebee,#9a9da1)', boxShadow: '0 4px 6px rgba(0,0,0,.4)' }} />
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <div className="frame wh" style={{ left: 1150, top: G.frameY, width: 96, height: 124, transform: 'rotate(-3deg)' }}><div className="mat"><img src={BEAVER} alt="The Babson Radio beaver" /></div></div>
-        <button type="button" className="k-lamp3" aria-label={label} title={label} onClick={() => { click('switch'); flipTheme() }} style={{ left: 360, top: G.lampY }}>
-          <span className="k-arm1" /><span className="k-arm2" /><span className="k-head" /><span className="k-base" />
+        <button type="button" className="k-lamp4" aria-label={label} title={label} onClick={() => { click('switch'); flipTheme() }} style={{ left: 250, top: G.lampY }}>
+          <span className="k-base" /><span className="k-arm1" /><span className="k-arm2" /><span className="k-joint" style={{ left: 35, top: 85 }} /><span className="k-joint" style={{ left: 105, top: 25 }} /><span className="k-beam" /><span className="k-head"><i /></span>
         </button>
-        <div className="pot" style={{ left: 170, top: G.potY, width: 96, height: 74, borderRadius: '4px 4px 36% 36% / 4px 4px 26% 26%' }}><span className="rim" /></div>
+        <div className="pot" style={{ left: 112, top: G.potY, width: 96, height: 74, borderRadius: '4px 4px 36% 36% / 4px 4px 26% 26%' }}><span className="rim" /></div>
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/room/pothos-small.webp" alt="" style={{ position: 'absolute', left: 118, top: G.plantY, width: 200, pointerEvents: 'none' }} />
+        <img src="/room/pothos-small.webp" alt="" style={{ position: 'absolute', left: 60, top: G.plantY, width: 200, pointerEvents: 'none' }} />
 
         {/* light: day comes in from the window at the upper left; in the evening it is the desk lamp and the screen */}
         <div className="k-light k-day" />
@@ -174,53 +174,63 @@ function DeskRoom({ m }: { m: Member }) {
 
 /** Phones and tablets: the screen first, then what is pinned to the wall. */
 function DeskColumn({ m }: { m: Member }) {
+  const dark = useEvening()
+  const n = dark ? ' k-night' : ''
   return (
     <ColumnShell>
       <Bay>
-        <div className="room dk dkcol">
+        <div className={`room dk dkcol${n}`}>
           <div className="k-mon"><div className="k-scr"><Screen m={m} compact /></div><span className="k-logo">Babson Sound</span><span className="k-led" /></div>
         </div>
       </Bay>
       <Bay>
-        <div className="room dk dkcol dkwall">
-          <div className="k-badge"><Pass m={m} /></div>
+        <div className={`room dk dkcol dkwall${n}`}>
+          <div className="k-pass"><Pass m={m} /></div>
           <div className="note-card"><HostCard m={m} /></div>
         </div>
       </Bay>
       <Bay>
-        <div className="room dk dkcol dkwall">
+        <div className={`room dk dkcol dkwall${n}`}>
           <div className="clipb"><span className="clipm clipm2" /><div className="sheet k-dmg"><Damage m={m} /></div></div>
           <div className="k-sheet2"><Rules /></div>
         </div>
       </Bay>
       <Bay>
-        <div className="room dk dkcol dkwall"><div className="k-sheet2"><Resources m={m} /></div></div>
+        <div className={`room dk dkcol dkwall${n}`}><div className="k-sheet2"><Resources m={m} /></div></div>
       </Bay>
     </ColumnShell>
   )
 }
 
+/** The studio pass: a printed card on the lanyard (photo square with your initials, name, role, year, a stamp and a barcode). */
 function Pass({ m }: { m: Member }) {
   const year = (() => { const d = new Date(m.now || 0), y = d.getFullYear(); return d.getMonth() >= 6 ? `${y}–${String(y + 1).slice(2)}` : `${y - 1}–${String(y).slice(2)}` })()
+  const band = (
+    <div className="k-band">
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src={BEAVER} alt="" /><span>Babson Radio<br /><b>Studio pass</b></span>
+    </div>
+  )
   if (!m.student) return (
     <>
-      <div style={{ fontSize: 13, fontWeight: 700, marginBottom: 8 }}>Studio pass</div>
-      <div className="lcd2" style={{ padding: '8px 10px', fontSize: 20 }}>{m.loading ? 'Checking…' : signInPrompt(m.viewer)}</div>
-      {m.viewer === 'signed-out' && <div style={{ marginTop: 8 }}><Link href="/auth" className="holder alu" style={{ display: 'inline-grid' }}><span>Sign in</span></Link></div>}
+      <span className="k-clip" />{band}
+      <div style={{ padding: '12px 12px 14px', fontSize: 14, fontWeight: 600, lineHeight: 1.35, color: '#2b2720' }}>
+        {m.loading ? 'Checking…' : signInPrompt(m.viewer)}
+        {m.viewer === 'signed-out' && <div style={{ marginTop: 10 }}><Link href="/auth" className="holder alu" style={{ display: 'inline-grid' }}><span>Sign in</span></Link></div>}
+      </div>
     </>
   )
-  const trained = m.isDirector ? 'No training needed' : m.badges[0]?.expired ? 'Training ended' : m.untrained ? 'Not trained yet' : badgeLine(m.badges[0]).replace('Training: ', 'Trained, ')
+  const ok = m.isDirector || !m.untrained
+  const stamp = m.isDirector ? 'Staff' : m.badges[0]?.expired ? 'Training ended' : m.untrained ? 'Not trained' : 'Trained'
   return (
     <>
-      <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13, fontWeight: 700, marginBottom: 8 }}><span>Studio pass</span><span>{m.now ? year : ''}</span></div>
-      <div className="lcd2" style={{ display: 'flex', gap: 12, alignItems: 'center', padding: '8px 10px' }}>
-        <span className="big" style={{ fontSize: 38, color: m.color }}>{m.initials}</span>
-        <span style={{ fontSize: 19, lineHeight: 1.05 }}>{m.name}<br /><span className="dim">{m.role}</span><br />{trained}<br />{m.sv ? m.sv.headline : 'Checking'}</span>
+      <span className="k-clip" />{band}
+      <div className="k-id">
+        <span className="k-photo" style={{ background: m.color }}>{m.initials}</span>
+        <span className="k-who"><b>{m.name}</b><span>{m.role}</span><span>{m.now ? year : ''}</span>{m.sv && m.sv.tone !== 'good' && <span style={{ color: '#a3241a' }}>{m.sv.headline}</span>}</span>
       </div>
-      {m.sv && m.sv.tone !== 'good' && <div style={{ marginTop: 8, fontSize: 13, fontWeight: 600 }}>{m.sv.detail}</div>}
-      {m.untrained
-        ? <div style={{ marginTop: 8 }}><Link href="/training" className="holder alu" style={{ display: 'inline-grid' }}><span>{m.badges.some(b => b.expired) ? 'Retake the training' : 'Take the training'}</span></Link></div>
-        : <div style={{ marginTop: 8, fontSize: 13, fontWeight: 600 }}>Show it at the studio door.</div>}
+      <div className="k-foot2"><span className={`k-stamp${ok ? '' : ' no'}`}>{stamp}</span><span className="k-bars" aria-hidden="true" /></div>
+      {m.untrained && <div style={{ padding: '0 12px 12px' }}><Link href="/training" className="holder alu" style={{ display: 'inline-grid' }}><span>{m.badges.some(b => b.expired) ? 'Retake the training' : 'Take the training'}</span></Link></div>}
     </>
   )
 }

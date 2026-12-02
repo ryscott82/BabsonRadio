@@ -298,8 +298,9 @@
 .room.mlibrary .l-pic { -webkit-mask-image: url(/room/lm/library/pic.png); mask-image: url(/room/lm/library/pic.png); }
 .room.mlibrary .l-disp { -webkit-mask-image: url(/room/lm/library/disp.png); mask-image: url(/room/lm/library/disp.png); }
 .room .lm-day { opacity: 1; }
-.room .lm-night { opacity: 0; }
+.room .lm-night, .room .night-only { opacity: 0; }
 .room .label-plate { filter: none; }
+.room .night-only { position: absolute; inset: 0; pointer-events: none; transition: opacity .7s; z-index: 25; }
 .room a { color: inherit; }
 .room button { font: inherit; }
 .room img { max-width: none; }
@@ -401,11 +402,9 @@
 :root[data-theme="dark"] .room .es2 .raised { background: #34373c; box-shadow: 3px 4px 7px rgba(0,0,0,.55), inset 0 1px 0 rgba(255,255,255,.1); }
 :root[data-theme="dark"] .room .ekey { color: #eef0f2; background: linear-gradient(#4a4d53, #2c2e33); box-shadow: 2px 3px 5px rgba(0,0,0,.6), inset 0 1px 0 rgba(255,255,255,.15); }
 :root[data-theme="dark"] .room .ekey.go { color: #2a0d07; background: linear-gradient(#f26a50, #e8462b); }
-:root[data-theme="dark"] .room-only { opacity: 0; }
 :root[data-theme="dark"] .room .lm-day { opacity: 0; }
 :root[data-theme="dark"] .room .lm-night, :root[data-theme="dark"] .room .night-only { opacity: 1; }
 :root[data-theme="dark"] .room .label-plate { filter: brightness(.62); }
-:root[data-theme="dark"] .room-only { position: absolute; inset: 0; pointer-events: none; transition: opacity .7s; z-index: 25; }
 :root[data-theme="dark"] .room .es2 .err { color: #ff8a73; }
 :root[data-theme="dark"] .room .es2 .row { border-top-color: rgba(255,255,255,.1); }
 :root[data-theme="dark"] .room .es2 .chip { color: #eef0f2; background: linear-gradient(#4a4d53, #2c2e33); }
@@ -427,11 +426,9 @@
   :root:not([data-theme="light"]) .room .es2 .raised { background: #34373c; box-shadow: 3px 4px 7px rgba(0,0,0,.55), inset 0 1px 0 rgba(255,255,255,.1); }
   :root:not([data-theme="light"]) .room .ekey { color: #eef0f2; background: linear-gradient(#4a4d53, #2c2e33); box-shadow: 2px 3px 5px rgba(0,0,0,.6), inset 0 1px 0 rgba(255,255,255,.15); }
   :root:not([data-theme="light"]) .room .ekey.go { color: #2a0d07; background: linear-gradient(#f26a50, #e8462b); }
-  :root:not([data-theme="light"]) .room-only { opacity: 0; }
   :root:not([data-theme="light"]) .room .lm-day { opacity: 0; }
   :root:not([data-theme="light"]) .room .lm-night, :root:not([data-theme="light"]) .room .night-only { opacity: 1; }
   :root:not([data-theme="light"]) .room .label-plate { filter: brightness(.62); }
-  :root:not([data-theme="light"]) .room-only { position: absolute; inset: 0; pointer-events: none; transition: opacity .7s; z-index: 25; }
   :root:not([data-theme="light"]) .room .es2 .err { color: #ff8a73; }
   :root:not([data-theme="light"]) .room .es2 .row { border-top-color: rgba(255,255,255,.1); }
   :root:not([data-theme="light"]) .room .es2 .chip { color: #eef0f2; background: linear-gradient(#4a4d53, #2c2e33); }
@@ -455,9 +452,9 @@ main.hw-main:has(.room-page) { padding-top: 0; padding-bottom: 0; }
 .room .uplit{position:absolute;inset:0;pointer-events:none;z-index:24}
 .room .uplit > *{position:absolute}
 .room .up-cone{mix-blend-mode:screen;background:radial-gradient(ellipse 44% 58% at 46% 92%,rgba(255,226,170,.62),rgba(255,214,150,.22) 55%,rgba(255,214,150,0) 100%)}
-.room .up-shadow{mix-blend-mode:multiply;filter:brightness(0) blur(4px);opacity:.75;transform-origin:20% 100%;transform:translate(34px,-46px) scale(1.3)}
-.room .up-plant{filter:brightness(.5) saturate(.95)}
-.room .up-glow{mix-blend-mode:screen;-webkit-mask:url(/room/snake-stand.webp?mask) 0 0/100% 100% no-repeat;mask:url(/room/snake-stand.webp?mask) 0 0/100% 100% no-repeat;background:linear-gradient(to top,rgba(255,228,175,0) 0,rgba(255,228,175,0) 36%,rgba(255,226,170,.5) 39%,rgba(255,226,170,.24) 58%,rgba(255,226,170,0) 92%)}
+.room .up-shadow{mix-blend-mode:multiply;filter:brightness(0) blur(5px);opacity:.8;transform-origin:0 100%;transform:translate(150px,-40px) skewX(-24deg) scale(1.35)}
+.room .up-plant{filter:brightness(.55) contrast(1.35) saturate(1.05)}
+.room .up-glow{mix-blend-mode:screen;-webkit-mask:url(/room/snake-stand.webp?mask) 0 0/100% 100% no-repeat;mask:url(/room/snake-stand.webp?mask) 0 0/100% 100% no-repeat;background:linear-gradient(to top,rgba(255,228,175,0) 0,rgba(255,228,175,0) 36%,rgba(255,226,170,.7) 39%,rgba(255,226,170,.32) 58%,rgba(255,226,170,0) 92%)}
 .room .up-lens{width:22px;height:8px;border-radius:50%;transform:rotate(24deg);background:#fff6dc;box-shadow:0 0 10px 5px rgba(255,226,170,.85)}
 /* ---- club: lights match the album ---- */
 .room.club .lmap .amb{background:#18132a}
@@ -475,3 +472,22 @@ main.hw-main:has(.room-page) { padding-top: 0; padding-bottom: 0; }
 @keyframes club-pulse{from{opacity:.55}to{opacity:1}}
 @keyframes club-glow{0%,100%{box-shadow:0 0 8px 3px var(--c1),0 0 26px 8px color-mix(in srgb,var(--c1) 45%,transparent)}33%{box-shadow:0 0 8px 3px var(--c2),0 0 26px 8px color-mix(in srgb,var(--c2) 45%,transparent)}66%{box-shadow:0 0 8px 3px var(--c3),0 0 26px 8px color-mix(in srgb,var(--c3) 45%,transparent)}}
 
+.room .frame { touch-action: manipulation; }
+
+/* Dec 1 round 13: Events (schedule + Babson Sound events) */
+.room .bigcal .ev.club, .room.colr .ev.club { color: #0b5236; font-weight: 700; }
+.room .bigcal .ev.club::before { content: ''; display: inline-block; width: 7px; height: 7px; margin-right: 4px; border-radius: 50%; background: #0b5236; vertical-align: 1px; }
+.room .subscribe, .room.colr .subscribe { display: inline-flex; align-items: center; gap: 10px; height: 46px; padding: 0 18px; border-radius: 8px; text-decoration: none; font-size: 17px; font-weight: 700; color: #fff;
+  background: linear-gradient(#17734f, #0b5236); box-shadow: 0 2px 0 #063421, 0 4px 8px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.25); }
+.room .subscribe.big, .room.colr .subscribe.big { height: 54px; padding: 0 22px; font-size: 19px; }
+.room .subscribe:hover, .room.colr .subscribe:hover { background: linear-gradient(#1b8159, #0d5c3d); }
+.room .subscribe:active { transform: translateY(1px); box-shadow: 0 1px 0 #063421, 0 2px 4px rgba(0,0,0,.35); }
+
+.room .plant.snake { filter: contrast(1.18) saturate(1.05); }
+/* About, one screen: smaller frames and type */
+.room .aframe.sm { padding: 10px; }
+.room .aframe.sm .mat { padding: 14px 16px; }
+.room .aframe.sm h2 { font-size: 20px; margin: 0 0 8px; }
+.room .aframe.sm ul { font-size: 14px; line-height: 1.4; padding-left: 16px; }
+.room .aframe.sm li.small { font-size: 12px; margin-left: -16px; }
+.room-stage.fit { background: linear-gradient(rgba(0,0,0,.45), rgba(0,0,0,.45)), #3a2216 url(/room/walnut-v.jpg) 0 0 / auto 900px; }

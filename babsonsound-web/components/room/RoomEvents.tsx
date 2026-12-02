@@ -1,21 +1,14 @@
 'use client'
 
-import { useCallback, useEffect, useState, type CSSProperties } from 'react'
-import { useAuth } from '@/contexts/AuthContext'
+// Babson Sound events: the helpers the Events page uses (details card, the add form for the E-board, the calendar to subscribe to).
+
+import { useCallback, useEffect, useState } from 'react'
 import { api, apiDelete, apiGetPublic } from '@/lib/auth'
 import { EVENTS_CALENDAR_URL } from '@/lib/links'
 import type { SoundEvent } from '@/lib/soundEvents'
-import RoomShell, { useRoom, type RoomShow } from './RoomShell'
-import Sleeves, { featuredItems } from './Sleeves'
-import ColumnShell, { Bay } from './ColumnShell'
-import { useRoomWide } from '@/lib/useRoomWide'
 import { click } from './sound'
 
 const TZ = 'America/New_York'
-const PINS = ['#c22f22', '#2e5c96', '#e0b020', '#1d7850', '#c22f22', '#7a3e8c']
-const TILT = [-1.6, 1.2, -0.6, 1.8, -1.1, 0.7]
-const day = (ms: number) => new Date(ms).toLocaleDateString('en-US', { day: 'numeric', timeZone: TZ })
-const mon = (ms: number) => new Date(ms).toLocaleDateString('en-US', { month: 'short', timeZone: TZ })
 const time = (ms: number) => new Date(ms).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', timeZone: TZ })
 const sameDay = (a: number, b: number) => new Date(a).toLocaleDateString('en-CA', { timeZone: TZ }) === new Date(b).toLocaleDateString('en-CA', { timeZone: TZ })
 export const whenShort = (e: SoundEvent) => `${new Date(e.startAt).toLocaleDateString('en-US', { weekday: 'short', timeZone: TZ })} ${time(e.startAt)} – ${sameDay(e.startAt, e.endAt) ? time(e.endAt) : `${new Date(e.endAt).toLocaleDateString('en-US', { weekday: 'short', timeZone: TZ })} ${time(e.endAt)}`}`
@@ -38,158 +31,6 @@ export function useSoundEvents(initial: SoundEvent[] | null) {
   const load = useCallback(() => apiGetPublic<{ events: SoundEvent[] }>('/api/events/all').then(r => setEvents(r.events)).catch(() => setEvents(e => e ?? [])), [])
   useEffect(() => { queueMicrotask(() => { void load() }) }, [load])
   return { events, reload: load }
-}
-
-/** Events in the listening room: flyers on the club's cork board; the clipboard has the details, and for the E-board the form to add one. */
-export default function RoomEvents({ shows, initial }: { shows: RoomShow[]; initial: SoundEvent[] | null }) {
-  const wide = useRoomWide()
-  return (
-    <div className="room-page">
-      <RoomShell page="events" shows={shows}>
-        {wide && <Board initial={initial} />}
-        <Sleeves items={featuredItems(shows, 3)} firstRow={1} />
-      </RoomShell>
-      {!wide && <EventsColumn initial={initial} />}
-    </div>
-  )
-}
-
-/** Events on phones and tablets: the cork board one or two flyers wide, the add form for the E-board, the calendar to subscribe to. */
-function EventsColumn({ initial }: { initial: SoundEvent[] | null }) {
-  const { isDirector } = useAuth()
-  const { events, reload } = useSoundEvents(initial)
-  const [sel, setSel] = useState<SoundEvent | null>(null)
-  const [editing, setEditing] = useState<SoundEvent | null>(null)
-  const list = events ?? []
-  return (
-    <ColumnShell>
-      <Bay className="cork">
-        <div style={{ display: 'flex', alignItems: 'baseline', gap: 12, flexWrap: 'wrap', margin: '0 2px 14px' }}>
-          <h1 className="stencil" style={{ margin: 0, fontSize: 48 }}>Events</h1>
-          <span className="tag" style={{ padding: '4px 10px', fontSize: 14, fontWeight: 700, color: '#2b2720', background: '#f2c94c', transform: 'rotate(-1deg)', boxShadow: '1px 2px 3px rgba(0,0,0,.35)' }}>Babson Sound, Babson Radio and the studio</span>
-        </div>
-        {events === null && <div className="paper">Loading the board…</div>}
-        {events !== null && list.length === 0 && <div className="paper">Nothing pinned up yet. New events show up here and in the calendar below.</div>}
-        <div className="flyers">
-          {list.map((e, i) => (
-            <button key={e.id} type="button" className="flyer" style={{ '--r': `${TILT[i % TILT.length] / 2}deg`, '--pin': PINS[i % PINS.length], minHeight: 0 } as CSSProperties}
-                    aria-label={`${e.title}, ${whenLong(e)}`} onClick={() => { click('switch'); setSel(e) }}>
-              <span className="pin" />
-              <span className="date"><b>{day(e.startAt)}</b><i>{mon(e.startAt)}</i></span>
-              <span className="ttl">{e.title}</span>
-              <span className="when">{whenShort(e)}</span>
-              <span className="where">{e.place}</span>
-              {e.source === 'belong' && <span className="src">On Belong</span>}
-            </button>
-          ))}
-        </div>
-      </Bay>
-      {isDirector && (
-        <Bay>
-          <div className="clipb flow" style={{ width: '100%', maxWidth: 520, margin: '14px auto 0' }}>
-            <span className="nail" style={{ left: '50%', top: -14, marginLeft: -4 }} /><span className="clipm clipm2" />
-            <div className="sheet"><AddEvent key={editing?.id ?? 'new'} edit={editing} onDone={() => { setEditing(null); void reload() }} /></div>
-          </div>
-        </Bay>
-      )}
-      <Bay>
-        <div className="note-card flow" style={{ padding: '18px 20px', transform: 'rotate(-0.6deg)', maxWidth: 520, margin: '0 auto' }}>
-          <span className="tack" style={{ left: '50%', top: -4 }} />
-          <div style={{ fontSize: 22, fontWeight: 700, marginBottom: 6 }}>Never miss one</div>
-          <div style={{ fontSize: 16, fontWeight: 600, lineHeight: 1.4 }}>Add the Babson Sound calendar to your phone. New events show up on their own. No radio shows, just events.</div>
-          <div style={{ display: 'flex', gap: 12, alignItems: 'center', marginTop: 12 }}>
-            <a href={webcal} className="holder alu" style={{ display: 'inline-grid' }}><span>Subscribe</span></a>
-            <CopyLink />
-          </div>
-        </div>
-      </Bay>
-      {sel && (
-        <div className="sheetm" onClick={() => setSel(null)}>
-          <div className="paper" role="dialog" aria-modal="true" aria-label={sel.title} onClick={e => e.stopPropagation()}>
-            <div style={{ display: 'flex', justifyContent: 'flex-end' }}><button type="button" className="ink2" onClick={() => setSel(null)}>Close</button></div>
-            <Details e={sel} canEdit={isDirector && sel.source === 'club'} onEdit={() => { setEditing(sel); setSel(null) }} onGone={() => { setSel(null); void reload() }} />
-          </div>
-        </div>
-      )}
-    </ColumnShell>
-  )
-}
-
-function Board({ initial }: { initial: SoundEvent[] | null }) {
-  const { L } = useRoom()
-  const { isDirector } = useAuth()
-  const { events, reload } = useSoundEvents(initial)
-  const [sel, setSel] = useState<string | null>(null)
-  const [editing, setEditing] = useState<SoundEvent | null>(null)
-  const list = events ?? []
-  const picked = list.find(e => e.id === sel) ?? null
-  const bw = L.cw - 40 - 300 - 30 - 40, bx = L.cx0 + 40, sx = L.cx0 + L.cw - 40 - 300
-  return (
-    <>
-      <span className="piclight alu" style={{ left: bx, top: 98, width: bw }} />
-      <div className="corkb" style={{ left: bx, top: 130, width: bw, height: 890 }}>
-        <div className="cork-in" style={{ overflowY: 'auto' }}>
-          <div style={{ display: 'flex', alignItems: 'baseline', gap: 14, margin: '4px 6px 14px' }}>
-            <h1 className="stencil" style={{ margin: 0 }}>Events</h1>
-            <span className="tag">Babson Sound, Babson Radio and the studio</span>
-          </div>
-          {events === null && <p className="flyer" style={{ minHeight: 0, cursor: 'default', display: 'block', maxWidth: 420 }}>Loading the board…</p>}
-          {events !== null && list.length === 0 && (
-            <div className="flyer" style={{ minHeight: 0, display: 'block', cursor: 'default', maxWidth: 420 }}>
-              <span className="pin" />
-              <span className="ttl" style={{ display: 'block' }}>Nothing pinned up yet</span>
-              <span className="when" style={{ display: 'block', marginTop: 4 }}>New events show up here and in the calendar you can subscribe to.</span>
-            </div>
-          )}
-          <div className="flyers">
-            {list.map((e, i) => (
-              <button key={e.id} type="button" className={`flyer${sel === e.id ? ' on' : ''}`} style={{ '--r': `${TILT[i % TILT.length]}deg`, '--pin': PINS[i % PINS.length] } as CSSProperties}
-                      aria-pressed={sel === e.id} aria-label={`${e.title}, ${whenLong(e)}`} onClick={() => { click('switch'); setSel(sel === e.id ? null : e.id); setEditing(null) }}>
-                <span className="pin" />
-                <span className="date"><b>{day(e.startAt)}</b><i>{mon(e.startAt)}</i></span>
-                <span className="ttl">{e.title}</span>
-                <span className="when">{whenShort(e)}</span>
-                <span className="where">{e.place}</span>
-                {e.source === 'belong' && <span className="src">On Belong</span>}
-              </button>
-            ))}
-          </div>
-        </div>
-      </div>
-
-      <span className="piclight alu" style={{ left: sx, top: 98, width: 300 }} />
-      <div className="clipb" style={{ left: sx, top: 150, width: 300 }}>
-        <span className="nail" style={{ left: '50%', top: -14, marginLeft: -4 }} />
-        <span className="clipm clipm2" />
-        <div className="sheet">
-          {picked && !editing ? (
-            <Details e={picked} canEdit={isDirector && picked.source === 'club'} onEdit={() => setEditing(picked)}
-                     onGone={() => { setSel(null); void reload() }} />
-          ) : isDirector ? (
-            <AddEvent key={editing?.id ?? 'new'} edit={editing} onDone={() => { setEditing(null); setSel(null); void reload() }} />
-          ) : list[0] ? (
-            <>
-              <div style={{ fontSize: 13, fontWeight: 700, color: '#45403a' }}>Next up</div>
-              <Details e={list[0]} canEdit={false} onEdit={() => {}} onGone={() => {}} />
-            </>
-          ) : (
-            <p style={{ margin: 0, fontSize: 15 }}>When the E-board pins up an event, its details show here.</p>
-          )}
-        </div>
-      </div>
-
-      <span className="piclight alu" style={{ left: sx, top: 700, width: 300 }} />
-      <div className="note-card" style={{ left: sx, top: 728, width: 300, padding: '18px 20px', transform: 'rotate(-0.6deg)' }}>
-        <span className="tack" style={{ left: 144, top: -4 }} />
-        <div style={{ fontSize: 22, fontWeight: 700, marginBottom: 6 }}>Never miss one</div>
-        <div style={{ fontSize: 15, fontWeight: 600, lineHeight: 1.4 }}>Add the Babson Sound calendar to your phone. New events show up on their own. No radio shows, just events.</div>
-        <div style={{ display: 'flex', gap: 12, alignItems: 'center', marginTop: 12 }}>
-          <a href={webcal} className="holder alu" style={{ display: 'inline-grid' }}><span>Subscribe</span></a>
-          <CopyLink />
-        </div>
-      </div>
-    </>
-  )
 }
 
 export function CopyLink() {

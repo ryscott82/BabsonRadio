@@ -24,11 +24,13 @@ export function roomLayout(page: RoomPage) {
   const cx0 = 258, cw = W - 516
   const lx = 24, rxs = W - 234, sw = 210
   const T = 72 // the header: the top of the unit
-  const nh = page === 'events' ? 990 : page === 'schedule' ? 900 : 1272 // the tall middle of the shorter pages
+  const compact = page === 'about' // fits one screen: no featured shelf, two side shelves
+  const nh = compact ? 440 : page === 'events' ? 990 : page === 'schedule' ? 900 : 1272 // the tall middle of the shorter pages
   const four = page === 'events' || page === 'schedule' // the shorter pages have four side shelves
   const libRows: [number, number][] = [0, 1, 2, 3, 4, 5].map(i => [T + i * 376, 350])
-  const rowsC: [number, number][] = isLib ? libRows : niche ? [[T, nh], [T + nh + 26, 350]] : [[T, 470], [T + 496, 330], [T + 852, 350], [T + 1228, 350]]
+  const rowsC: [number, number][] = isLib ? libRows : compact ? [[T, nh]] : niche ? [[T, nh], [T + nh + 26, 350]] : [[T, 470], [T + 496, 330], [T + 852, 350], [T + 1228, 350]]
   const rowsS: [number, number][] = isLib ? libRows
+    : compact ? [[T, 220], [T + 246, nh - 246]]
     : four ? [[T, 250], [T + 276, 264], [T + 566, nh - 566], [T + nh + 26, 350]]
     : niche ? [[T, 250], [T + 276, 264], [T + 566, 330], [T + 922, 350], [T + 1298, 350]]
     : [[T, 220], [T + 246, 224], [T + 496, 330], [T + 852, 350], [T + 1228, 350]]
@@ -52,20 +54,21 @@ export function roomLayout(page: RoomPage) {
   const sideFy = (i: number) => rowsS[i][0] + rowsS[i][1]
   const frame: Pt = { x: pX(lx + 14, 8), y: baseY(sideFy(1), 8) - 142 }
   const lamp: Pt = { x: pX(lx + 110, 170), y: baseY(sideFy(1), 170) - 156 }
-  const pot3: Pt = { x: pX(lx + 50, 290), y: baseY(sideFy(four ? 2 : 3), 290) - 86 }
+  const pot3: Pt | null = compact ? null : { x: pX(lx + 50, 290), y: baseY(sideFy(four ? 2 : 3), 290) - 86 }
   const pot4: Pt = { x: pX(rxs + 62, 290), y: baseY(sideFy(1), 290) - 74 }
+  const snakeW = compact ? 170 : 236, snakeH = Math.round(snakeW * 1067 / 298) // the snake plant on its stand (smaller in a short room)
   const shell = {
     frame, lamp, pot3, pot4,
-    pothos2: { x: pot3.x + 56 - 115, y: pot3.y - 60 },
+    pothos2: pot3 ? { x: pot3.x + 56 - 115, y: pot3.y - 60 } : null,
     pothos3: { x: pot4.x + 48 - 100, y: pot4.y - 44 },
-    snake: { x: W - 250, y: H - 6 - 845 },
+    snake: { x: W - 14 - snakeW, y: H - 6 - snakeH, w: snakeW, h: snakeH },
     label: { x: cx0 + cw / 2, y: (isHome ? fy(1) : fy(0)) + 2 },
     baseY: baseTop, picY: baseTop + 20, plateY: baseTop + 44, kickY: baseTop + 190,
   }
   // the LED strips under the shelves above eye height
   const leds = bays.filter(b => b.y < ey).map(b => ({ x: b.x + 10, y: b.y + 1, w: b.w - 20 }))
   const mapKey = isHome ? '1600' : page
-  return { W, H, T, four, page, isHome, isLib, niche, ex, ey, cx0, cw, lx, rxs, sw, rowsC, rowsS, bays, planks, uprights, fy, sideFy, baseY, pX, shell, leds, mapKey }
+  return { W, H, T, four, compact, page, isHome, isLib, niche, ex, ey, cx0, cw, lx, rxs, sw, rowsC, rowsS, bays, planks, uprights, fy, sideFy, baseY, pX, shell, leds, mapKey }
 }
 export type RoomLayout = ReturnType<typeof roomLayout>
 
@@ -83,7 +86,7 @@ export function homeSpots(L: RoomLayout) {
   const ttH = 70 + 63
   const pot1 = { x: pX(cx0 + 70, 300), y: baseY(fy(1), 300) - 96 }
   return {
-    sleeve, rcv, lid, tt: { x: rcv.x + 70, y: lid.y - ttH - 1, h: ttH }, poster,
+    sleeve, rcv, lid, tt: { x: rcv.x + 70, y: lid.y - ttH, h: ttH }, poster,
     clip: { x: pX(cx0 + cw - 40 - 270, 4), y: rowsC[1][0] + 16 },
     cal: { x: pX(cx0 + cw / 2 - 185, 3), y: rowsC[1][0] + 28 },
     pot1, pothos: { x: pot1.x + 62 - 145, y: pot1.y - 64 },
@@ -133,6 +136,7 @@ export function sideRecords(L: RoomLayout, showNames: string[]): Rec[][] {
   }
   if (L.isLib) return [fill('sl0', lx, rowsS[0], false, 'L', 1, 6), fill('sl2', lx, rowsS[2], false, 'R', 2, 5), fill('sl5', lx, rowsS[5], false, 'L', 3, 6),
     fill('sr0', rxs, rowsS[0], false, 'R', 5, 6), fill('sr2', rxs, rowsS[2], false, 'L', 6, 6), fill('sr3', rxs, rowsS[3], false, 'R', 7, 5), fill('sr4', rxs, rowsS[4], false, 'L', 8, 6)]
+  if (L.compact) return [fill('sl0', lx, rowsS[0], true, 'L', 1, 6), fill('sr0', rxs, rowsS[0], true, 'R', 5, 6)]
   if (L.four) return [fill('sl0', lx, rowsS[0], true, 'L', 1, 6), fill('sr0', rxs, rowsS[0], true, 'R', 5, 6), fill('sr2', rxs, rowsS[2], false, 'L', 6, 6)]
   return [fill('sl0', lx, rowsS[0], true, 'L', 1, 6), fill('sl2', lx, rowsS[2], false, 'R', 2, 5),
     fill('sr0', rxs, rowsS[0], true, 'R', 5, 6), fill('sr2', rxs, rowsS[2], false, 'L', 6, 6), fill('sr3', rxs, rowsS[3], false, 'R', 7, 5)]

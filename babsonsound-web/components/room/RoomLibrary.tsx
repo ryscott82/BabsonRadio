@@ -132,7 +132,7 @@ function LibraryColumn({ shows, q, setQ, cat, setCat, match, onPlay }: { shows: 
           ))}
         </div>
       </Bay>
-      {rows.length === 0 && <Bay><div className="paper">No shows match. Try another word or kind.</div></Bay>}
+      {rows.length === 0 && <Bay><div className="paper">No shows match.</div></Bay>}
       {rows.map((r, ri) => (
         <Bay key={ri} label={ri === 0 ? 'All shows' : undefined}>
           <div className="sleeves">

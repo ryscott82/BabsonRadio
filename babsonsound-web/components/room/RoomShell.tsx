@@ -1,7 +1,7 @@
 'use client'
 
 import './room.css'
-import { createContext, useContext, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { useAuth } from '@/contexts/AuthContext'
@@ -13,7 +13,7 @@ import { useLiveBundle } from '@/lib/liveStore'
 import { flipTheme } from '@/components/ThemeToggle'
 import { roomLayout, sideRecords, type RoomLayout, type RoomPage } from './geometry'
 import { click } from './sound'
-import { useClub } from './club'
+import { toggleClub, useClub } from './club'
 import PulledCard from './PulledCard'
 
 export interface RoomShow { id: string; slug: string; name: string; category?: string; artworkURL?: string; hostNames?: string[]; totalEpisodes?: number; description?: string }
@@ -55,10 +55,16 @@ export default function RoomShell({ page, shows, wall, children, front }: { page
   const recs = useMemo(() => sideRecords(L, names ? names.split('\n') : []), [L, names])
   const S = L.shell
   const club = useClub()
+  // Double-tap the beaver: club lights (an easter egg; see club.ts). Counted by hand so it works on phones and tablets too.
+  const lastTap = useRef(0)
+  const beaverTap = useCallback(() => {
+    const t = Date.now()
+    if (t - lastTap.current < 400) { lastTap.current = 0; click('clunk'); toggleClub() } else lastTap.current = t
+  }, [])
 
   return (
     <Ctx.Provider value={ctx}>
-      <Stage>
+      <Stage fit={L.compact ? L.H : undefined}>
           <div className={`room m${L.mapKey}${club.on ? ' club' : ''}`} style={{ width: L.W, height: L.H, ...club.style }}>
 
             {/* the wall unit: bays in perspective (the green is the room's painted wall) */}
@@ -73,7 +79,7 @@ export default function RoomShell({ page, shows, wall, children, front }: { page
             ))}
 
             {wall}
-            <div className="frame wh" style={{ left: S.frame.x, top: S.frame.y, width: 112, height: 142 }}>
+            <div className="frame wh" onClick={beaverTap} style={{ left: S.frame.x, top: S.frame.y, width: 112, height: 142 }}>
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <div className="mat"><img src={BEAVER} alt="The Babson Radio beaver" /></div>
             </div>
@@ -94,7 +100,7 @@ export default function RoomShell({ page, shows, wall, children, front }: { page
                 })}
               </div>
             ))}
-            <div className="pot" style={{ left: S.pot3.x, top: S.pot3.y, width: 112, height: 86, borderRadius: '4px 4px 36% 36% / 4px 4px 26% 26%' }}><span className="rim" /></div>
+            {S.pot3 && <div className="pot" style={{ left: S.pot3.x, top: S.pot3.y, width: 112, height: 86, borderRadius: '4px 4px 36% 36% / 4px 4px 26% 26%' }}><span className="rim" /></div>}
             <div className="pot" style={{ left: S.pot4.x, top: S.pot4.y, width: 96, height: 74, borderRadius: '4px 4px 36% 36% / 4px 4px 26% 26%' }}><span className="rim" /></div>
             <Lamp x={S.lamp.x} y={S.lamp.y} />
 
@@ -103,10 +109,10 @@ export default function RoomShell({ page, shows, wall, children, front }: { page
             {/* shelf fronts */}
             {L.planks.map((p, i) => <div key={i} className="plank" style={{ left: p.x, top: p.y, width: p.w, height: 26, backgroundPosition: `0 0, ${p.px}px 0` }} />)}
             {L.uprights.map((u, i) => <div key={i} className="upright" style={{ left: u.x, top: L.T, width: 24, height: u.h, backgroundPosition: `0 0, ${u.px}px 0` }} />)}
-            <span className="label-plate alu" style={{ zIndex: 21, left: S.label.x, top: S.label.y }}>{L.isLib ? 'All shows' : 'Featured shows'}</span>
+            {!L.compact && <span className="label-plate alu" style={{ zIndex: 21, left: S.label.x, top: S.label.y }}>{L.isLib ? 'All shows' : 'Featured shows'}</span>}
 
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img className="plant" src="/room/pothos-floor.webp" alt="" style={{ left: S.pothos2.x, top: S.pothos2.y, width: 230 }} />
+            {S.pothos2 && <img className="plant" src="/room/pothos-floor.webp" alt="" style={{ left: S.pothos2.x, top: S.pothos2.y, width: 230 }} />}
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img className="plant" src="/room/pothos-small.webp" alt="" style={{ left: S.pothos3.x, top: S.pothos3.y, width: 200 }} />
             {front}
@@ -120,7 +126,7 @@ export default function RoomShell({ page, shows, wall, children, front }: { page
             <div className="kick" style={{ left: 0, right: 0, top: S.kickY }} />
             <div className="floorb" style={{ height: 60 }} />
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img className="plant" src="/room/snake-stand.webp" alt="" style={{ left: S.snake.x, top: S.snake.y, width: 236 }} />
+            <img className="plant snake" src="/room/snake-stand.webp" alt="" style={{ left: S.snake.x, top: S.snake.y, width: S.snake.w }} />
             <span className="upfix" style={{ left: S.snake.x - 26, top: L.H - 50 }}><i /></span>
 
             {/* light: the day map multiplies the window light in; the evening map is the lamps (the strip, the lamp, the picture lights, the screens) */}
@@ -138,7 +144,7 @@ export default function RoomShell({ page, shows, wall, children, front }: { page
             <div className="night-only">
               {L.leds.map((l, i) => <span key={i} className="emis strip-led" style={{ left: l.x, top: l.y, width: l.w }} />)}
             </div>
-            <Uplight x={S.snake.x} y={S.snake.y} H={L.H} />
+            <Uplight x={S.snake.x} y={S.snake.y} w={S.snake.w} h={S.snake.h} />
 
             <RoomHeader />
 
@@ -152,18 +158,27 @@ export default function RoomShell({ page, shows, wall, children, front }: { page
 }
 
 /** The 1600 px room, zoomed to the window (CSS makes a first guess; this is exact and also covers browsers without the math functions). */
-export function Stage({ children }: { children: ReactNode }) {
+export function Stage({ children, fit }: { children: ReactNode; fit?: number }) {
   const stage = useRef<HTMLDivElement>(null)
   useEffect(() => {
     const el = stage.current
     if (!el) return
-    const fit = () => { const w = el.clientWidth; if (w > 0) el.style.setProperty('--rz', String(Math.min(1.35, Math.max(0.72, w / 1600)))) }
-    fit()
-    const ro = new ResizeObserver(fit)
+    // fit: a one-screen page (About, Members) also shrinks to the window's height, so the whole room shows without scrolling
+    const fitIt = () => {
+      const w = el.clientWidth
+      if (w <= 0) return
+      let z = Math.min(1.35, Math.max(0.72, w / 1600))
+      if (fit) z = Math.max(0.55, Math.min(z, window.innerHeight / fit))
+      el.style.setProperty('--rz', String(z))
+      if (fit) el.style.height = `${Math.ceil(fit * z)}px` // the zoomed room's height (some browsers size the box from the unzoomed overflow)
+    }
+    fitIt()
+    const ro = new ResizeObserver(fitIt)
     ro.observe(el)
-    return () => ro.disconnect()
-  }, [])
-  return <div className="room-stage" ref={stage}><div className="room-zoom">{children}</div></div>
+    window.addEventListener('resize', fitIt)
+    return () => { ro.disconnect(); window.removeEventListener('resize', fitIt) }
+  }, [fit])
+  return <div className={`room-stage${fit ? ' fit' : ''}`} ref={stage}><div className="room-zoom">{children}</div></div>
 }
 
 /** Evening is the site's dark look. */
@@ -200,7 +215,7 @@ export function FooterPlate({ x = 0, y = 0, flow = false }: { x?: number; y?: nu
       <span className="screw" style={{ left: 6, bottom: 6, '--sr': '110deg' } as CSSProperties} /><span className="screw" style={{ right: 6, bottom: 6 }} />
       <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'baseline', gap: '4px 12px', flexWrap: 'wrap' }}>
         <b style={{ fontSize: 20 }}>Babson Radio</b>
-        <span style={{ fontSize: 14 }}>The first all-internet radio station in the United States · Made by students at Babson College since 1998</span>
+        <span style={{ fontSize: 14 }}>The first all-internet radio station in the United States, made by Babson students since 1998</span>
       </div>
       <nav aria-label="Footer">
         <Link href="/about">About us</Link>
@@ -278,17 +293,17 @@ export function RoomHeader() {
 }
 
 /** The snake plant's floor uplight: always a small black can by the stand; in the evening it lights the leaves from below and throws their shadow up the wall (album colors in club mode). */
-function Uplight({ x, y, H }: { x: number; y: number; H: number }) {
+function Uplight({ x, y, w, h }: { x: number; y: number; w: number; h: number }) {
   return (
     <>
       <div className="uplit night-only">
-        <span className="up-cone" style={{ left: x - 120, top: y - 260, width: 520, height: 980 }} />
+        <span className="up-cone" style={{ left: x - Math.round(120 * w / 236), top: y - Math.round(260 * h / 845), width: Math.round(520 * w / 236), height: Math.round(980 * h / 845) }} />
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img className="up-shadow" src="/room/snake-stand.webp" alt="" style={{ left: x, top: y, width: 236 }} />
+        <img className="up-shadow" src="/room/snake-stand.webp" alt="" style={{ left: x, top: y, width: w }} />
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img className="up-plant" src="/room/snake-stand.webp" alt="" style={{ left: x, top: y, width: 236 }} />
-        <span className="up-glow" style={{ left: x, top: y, width: 236, height: 845 }} />
-        <span className="up-lens" style={{ left: x - 16, top: H - 52 }} />
+        <img className="up-plant" src="/room/snake-stand.webp" alt="" style={{ left: x, top: y, width: w }} />
+        <span className="up-glow" style={{ left: x, top: y, width: w, height: h }} />
+        <span className="up-lens" style={{ left: x - 16, top: y + h - 46 }} />
       </div>
     </>
   )

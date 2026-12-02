@@ -5,7 +5,7 @@ import { roomLayout, homeSpots, sideRecords, sleeveSpots, catColor } from '../co
 // The lighting maps in public/room/lm were baked from this layout: if these numbers move, the light and shadows no longer line up.
 test('listening room: page heights match the baked lighting maps', () => {
   assert.equal(roomLayout('home').H, 1940)
-  assert.equal(roomLayout('about').H, 2010)
+  assert.equal(roomLayout('about').H, 802) // one screen
   assert.equal(roomLayout('schedule').H, 1638)
   assert.equal(roomLayout('events').H, 1728)
   assert.equal(roomLayout('library').H, 2592)
@@ -19,7 +19,7 @@ test('listening room: the receiver sits on the top shelf and the turntable on th
   assert.ok(Math.abs(P.rcv.y + 118 - L.baseY(L.fy(0), 250)) < 0.001)
   assert.equal(P.tt.x, P.rcv.x + 70)
   assert.equal(P.lid.y, P.rcv.y - 12) // the lid is on the receiver
-  assert.equal(P.tt.y + P.tt.h + 1, P.lid.y) // and the record player stands on the lid
+  assert.equal(P.tt.y + P.tt.h, P.lid.y) // and the record player stands right on the lid, no gap
   assert.ok(P.rcv.x < P.sleeve.x + P.sleeve.s && P.rcv.x + 580 > P.poster.x) // between the sleeve and the poster, overlapping each a little
 })
 

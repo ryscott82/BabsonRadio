@@ -11,7 +11,7 @@ import { useNowPlaying } from '@/lib/nowplaying'
 import GuestPicker from '@/components/GuestPicker'
 import { guestsProblem, toPayload, untrained as untrainedGuests, type GuestChip } from '@/lib/guestPicker'
 import { blockState, blocksOfDay, cancelInfo, days as buildDays, holdState, longestFrom, quietWarning, timeLabel, touchesQuiet, type Range } from '@/lib/studioGrid'
-import { badgeRows, bannedNotice, fmtWhen, INFO, needsTraining, signInPrompt, standingView, viewerOf, type Standing } from '@/lib/membersPage'
+import { badgeRows, bannedNotice, fmtWhen, needsTraining, signInPrompt, standingView, viewerOf, type Standing } from '@/lib/membersPage'
 import { BOOKING_KIND_LABEL, GUESTS_ACK_TEXT, STRIKE_ACK_TEXT, bookingKind, type BookingKind } from '@/lib/studioBookCore'
 import { GUIDES, TOOLS } from '@/lib/memberResources'
 import { nyParts, nyToMs } from '@/lib/slotAuto'
@@ -41,11 +41,12 @@ const TIP_RULES = 'All people in the studio must be trained. Studio bookings can
 const DAMAGE_ITEMS = ['Microphone', 'Headphones', 'Mixer or controller', 'Turntable', 'Speakers', 'Computer or screen', 'Cables', 'Furniture or room', 'Something else']
 
 // the desk room: 1600 wide, the monitor in the middle of the wall, the desk under it
-const H = 1460, DESK_Y = 1020
-const M = { x: 360, y: 128, w: 880, h: 760 }
+// One screen: 900 tall, zoomed to fit the window. The wall, desk and floor run past both sides so a wide window never shows an edge.
+const H = 900, DESK_Y = 700, BLEED = 600
+const M = { x: 380, y: 92, w: 840, h: 588 }
 const G = {
   wallH: DESK_Y - 72, neckY: M.y + M.h - 4, neckH: DESK_Y + 20 - M.y - M.h, footY: DESK_Y + 8, edgeY: DESK_Y + 44, pedY: DESK_Y + 74, pedH: H - 60 - DESK_Y - 74,
-  plateY: DESK_Y + 150, kbY: DESK_Y + 6, mouseY: DESK_Y + 10, frameY: DESK_Y - 120, lampY: DESK_Y - 186, potY: DESK_Y - 66, plantY: DESK_Y - 110,
+  plateY: DESK_Y + 82, kbY: DESK_Y + 6, mouseY: DESK_Y + 10, frameY: DESK_Y - 120, lampY: DESK_Y - 186, potY: DESK_Y - 56, plantY: DESK_Y - 92,
 }
 
 /** What the desk needs about the person at it. */
@@ -101,31 +102,29 @@ export default function RoomDesk() {
 function DeskRoom({ m }: { m: Member }) {
   const dark = useEvening()
   const label = dark ? 'Turn the lights up' : 'Dim the lights'
+  const wide = { left: -BLEED, right: -BLEED }
   return (
-    <Stage>
+    <Stage fit={H}>
       <div className={`room dk${dark ? ' k-night' : ''}`} style={{ width: 1600, height: H }}>
-        <div className="k-wall" style={{ height: G.wallH }} />
+        <div className="cornice" style={{ ...wide, padding: 0 }} aria-hidden="true" />
+        <div className="k-wall" style={{ ...wide, height: G.wallH }} />
 
-        {/* on the wall, left: the studio pass on a nail, host a show, resources */}
-        <span className="nail" style={{ left: 150, top: 120 }} />
-        <span className="k-lanyard" style={{ left: 150, top: 124, height: 54, transform: 'rotate(-22deg)', transformOrigin: '50% 0' }} />
-        <span className="k-lanyard" style={{ left: 152, top: 124, height: 54, transform: 'rotate(18deg)', transformOrigin: '50% 0' }} />
-        <div className="k-pass" style={{ left: 64, top: 168, transform: 'rotate(-2.5deg)' }}><Pass m={m} /></div>
-        <div className="note-card" style={{ left: 46, top: 420, width: 240, padding: '16px 18px', transform: 'rotate(1.2deg)' }}>
-          <span className="tack" style={{ left: 114, top: -4 }} />
-          <HostCard m={m} />
-        </div>
-        <div className="k-sheet2" style={{ left: 40, top: 640, width: 256, transform: 'rotate(-0.8deg)' }}>
-          <span className="tack" style={{ left: 120, top: 6 }} />
+        {/* on the wall, left: the studio pass on its lanyard, resources */}
+        <span className="nail" style={{ left: 150, top: 92 }} />
+        <span className="k-lanyard" style={{ left: 150, top: 96, height: 46, transform: 'rotate(-22deg)', transformOrigin: '50% 0' }} />
+        <span className="k-lanyard" style={{ left: 152, top: 96, height: 46, transform: 'rotate(18deg)', transformOrigin: '50% 0' }} />
+        <div className="k-pass" style={{ left: 64, top: 132, transform: 'rotate(-2.5deg)' }}><Pass m={m} /></div>
+        <div className="k-sheet2" style={{ left: 40, top: 392, width: 244, transform: 'rotate(-0.8deg)' }}>
+          <span className="tack" style={{ left: 114, top: 6 }} />
           <Resources m={m} />
         </div>
 
         {/* on the wall, right: the studio rules and the damage report */}
-        <div className="k-sheet2" style={{ left: 1310, top: 110, width: 260, transform: 'rotate(0.8deg)', maxHeight: 400, overflowY: 'auto', scrollbarWidth: 'thin' }}>
-          <span className="tack" style={{ left: 122, top: 6 }} />
+        <div className="k-sheet2 k-rules" style={{ left: 1296, top: 96, width: 280, transform: 'rotate(0.8deg)' }}>
+          <span className="tack" style={{ left: 132, top: 6 }} />
           <Rules />
         </div>
-        <div className="clipb" style={{ left: 1306, top: 530, width: 268 }}>
+        <div className="clipb" style={{ left: 1300, top: 398, width: 272 }}>
           <span className="nail" style={{ left: '50%', top: -14, marginLeft: -4 }} />
           <span className="clipm clipm2" />
           <div className="sheet k-dmg"><Damage m={m} /></div>
@@ -140,12 +139,12 @@ function DeskRoom({ m }: { m: Member }) {
         </div>
 
         {/* the desk */}
-        <div className="k-dtop" style={{ left: 0, right: 0, top: DESK_Y, height: 44, clipPath: 'polygon(30px 0, calc(100% - 30px) 0, 100% 100%, 0 100%)' }} />
-        <div className="k-dedge" style={{ left: 0, right: 0, top: G.edgeY, height: 30 }} />
+        <div className="k-dtop" style={{ ...wide, top: DESK_Y, height: 44 }} />
+        <div className="k-dedge" style={{ ...wide, top: G.edgeY, height: 30 }} />
         <div className="k-modesty" style={{ left: 330, right: 330, top: G.pedY, height: G.pedH }} />
-        <div className="k-ped" style={{ left: 30, width: 300, top: G.pedY, height: G.pedH }}><div className="k-drw" /><div className="k-drw" /><div className="k-drw" /></div>
-        <div className="k-ped" style={{ right: 30, width: 300, top: G.pedY, height: G.pedH }}><div className="k-drw" /><div className="k-drw" /><div className="k-drw" /></div>
-        <div className="k-floor" style={{ height: 60 }} />
+        <div className="k-ped" style={{ left: 30, width: 300, top: G.pedY, height: G.pedH }}><div className="k-drw" /></div>
+        <div className="k-ped" style={{ right: 30, width: 300, top: G.pedY, height: G.pedH }}><div className="k-drw" /></div>
+        <div className="k-floor" style={{ ...wide, height: 60 }} />
         <FooterPlate x={800} y={G.plateY} />
 
         {/* on the desk: keyboard, mouse, the beaver frame, the lamp (the light switch), a plant */}
@@ -153,20 +152,20 @@ function DeskRoom({ m }: { m: Member }) {
         <div style={{ position: 'absolute', left: 1030, top: G.mouseY, width: 60, height: 22, borderRadius: '50%', background: 'linear-gradient(#e9ebee,#9a9da1)', boxShadow: '0 4px 6px rgba(0,0,0,.4)' }} />
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <div className="frame wh" style={{ left: 1150, top: G.frameY, width: 96, height: 124, transform: 'rotate(-3deg)' }}><div className="mat"><img src={BEAVER} alt="The Babson Radio beaver" /></div></div>
-        <button type="button" className="k-lamp4" aria-label={label} title={label} onClick={() => { click('switch'); flipTheme() }} style={{ left: 250, top: G.lampY }}>
+        <button type="button" className="k-lamp4" aria-label={label} title={label} onClick={() => { click('switch'); flipTheme() }} style={{ left: 262, top: G.lampY }}>
           <span className="k-base" /><span className="k-arm1" /><span className="k-arm2" /><span className="k-joint" style={{ left: 35, top: 85 }} /><span className="k-joint" style={{ left: 105, top: 25 }} /><span className="k-beam" /><span className="k-head"><i /></span>
         </button>
-        <div className="pot" style={{ left: 112, top: G.potY, width: 96, height: 74, borderRadius: '4px 4px 36% 36% / 4px 4px 26% 26%' }}><span className="rim" /></div>
+        <div className="pot" style={{ left: 92, top: G.potY, width: 80, height: 60, borderRadius: '4px 4px 36% 36% / 4px 4px 26% 26%' }}><span className="rim" /></div>
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/room/pothos-small.webp" alt="" style={{ position: 'absolute', left: 60, top: G.plantY, width: 200, pointerEvents: 'none' }} />
+        <img src="/room/pothos-small.webp" alt="" style={{ position: 'absolute', left: 50, top: G.plantY, width: 165, pointerEvents: 'none' }} />
 
         {/* light: day comes in from the window at the upper left; in the evening it is the desk lamp and the screen */}
-        <div className="k-light k-day" />
-        <div className="k-light k-eve" />
-        <div className="k-glow" style={{ left: M.x - 80, top: M.y - 60, width: M.w + 160, height: M.h + 120, background: 'radial-gradient(ellipse, rgba(120,240,170,.16), rgba(120,240,170,0) 70%)' }} />
+        <div className="k-light k-day" style={wide} />
+        <div className="k-light k-eve" style={wide} />
+        <div className="k-glow" style={{ left: M.x - 120, top: M.y - 60, width: M.w + 240, height: M.h + 160, background: 'radial-gradient(ellipse, rgba(120,240,170,.18), rgba(120,240,170,0) 70%)' }} />
 
         <RoomHeader />
-        <div className="k-rail" style={{ top: 72 }} />
+        <div className="k-rail" style={{ ...wide, top: 72 }} />
       </div>
     </Stage>
   )
@@ -242,8 +241,7 @@ function HostCard({ m }: { m: Member }) {
       {m.banned ? <div style={{ fontSize: 15, fontWeight: 600, lineHeight: 1.35 }}>{m.banned}</div> : (
         <>
           <div style={{ fontSize: 15, fontWeight: 600, lineHeight: 1.35 }}>
-            Your next show: {m.next ? `${m.next.title}, ${fmtWhen(m.next.startAt)}${m.next.status === 'pending' ? ' (pending)' : ''}` : 'none yet'}.<br />
-            Book the studio as a Live show or Record a show and the show form opens next.
+            Next show: {m.next ? `${m.next.title}, ${fmtWhen(m.next.startAt)}${m.next.status === 'pending' ? ' (pending)' : ''}` : 'none yet'}.
           </div>
           <div style={{ display: 'flex', gap: 8, marginTop: 10, flexWrap: 'wrap' }}>
             <Link href="/slots" className="holder alu" style={{ display: 'inline-grid' }}><span>Host a show</span></Link>
@@ -273,14 +271,24 @@ function Resources({ m }: { m: Member }) {
   )
 }
 
+/** The short version for the note on the wall (the full rules are in the training and the guides). */
+const DESK_RULES = [
+  'Everyone in the studio must be trained.',
+  'No food or drink, except water.',
+  'Report damage right away.',
+  'Leave it clean: desk clear, mics off.',
+  'Clean hours 6 AM to 8 PM: nothing explicit.',
+  'Quiet hours: weekdays 9 AM to 4 PM, every night 10 PM to 8 AM.',
+  'Cancel at least 12 hours ahead.',
+  'Missed shows and bookings are strikes.',
+]
+
 function Rules() {
   return (
     <>
       <h3>Studio rules</h3>
       <ul style={{ fontSize: 14, fontWeight: 600 }}>
-        {INFO.rules.map(r => <li key={r}>{r}</li>)}
-        <li>{INFO.cleanHours}</li>
-        <li>{INFO.quietHours}</li>
+        {DESK_RULES.map(r => <li key={r}>{r}</li>)}
       </ul>
     </>
   )
@@ -290,7 +298,6 @@ function Rules() {
 function Damage({ m }: { m: Member }) {
   const [item, setItem] = useState(DAMAGE_ITEMS[0])
   const [what, setWhat] = useState('')
-  const [when, setWhen] = useState('')
   const [busy, setBusy] = useState(false)
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null)
   async function send(e: FormEvent) {
@@ -298,20 +305,18 @@ function Damage({ m }: { m: Member }) {
     if (what.trim().length < 5) { setMsg({ ok: false, text: 'Say what happened in a few words.' }); return }
     setBusy(true)
     try {
-      await api('/api/feedback', { type: 'report', message: `${what.trim()}${when.trim() ? `\nWhen: ${when.trim()}` : ''}`, page: '/members', platform: 'web', target: { kind: 'other', label: `Studio damage: ${item}` } })
-      click('clunk'); setWhat(''); setWhen(''); setMsg({ ok: true, text: 'Sent. Thank you, the E-board has it.' })
+      await api('/api/feedback', { type: 'report', message: what.trim(), page: '/members', platform: 'web', target: { kind: 'other', label: `Studio damage: ${item}` } })
+      click('clunk'); setWhat(''); setMsg({ ok: true, text: 'Sent. Thank you, the E-board has it.' })
     } catch (error) { setMsg({ ok: false, text: error instanceof Error ? error.message : 'Could not send the report.' }) }
     setBusy(false)
   }
   return (
     <form onSubmit={send}>
       <h3 style={{ margin: '0 0 6px', fontSize: 20, fontWeight: 700 }}>Report damage</h3>
-      <p style={{ margin: '0 0 8px', fontSize: 13, color: '#36322c' }}>Broken, missing or not working? Tell the E-board now.</p>
       {!m.user ? <p style={{ margin: 0, fontSize: 14, fontWeight: 600 }}><Link href="/auth" className="k-ink">Sign in</Link> to send a report.</p> : (
         <>
           <label>What<select value={item} onChange={e => setItem(e.target.value)}>{DAMAGE_ITEMS.map(i => <option key={i}>{i}</option>)}</select></label>
-          <label>What happened<textarea rows={3} value={what} maxLength={1500} onChange={e => setWhat(e.target.value)} placeholder="The left side of the mic 2 headphones cuts out." /></label>
-          <label>When<input value={when} maxLength={80} onChange={e => setWhen(e.target.value)} placeholder="Today, 3:40 PM" /></label>
+          <label>What happened<textarea rows={2} value={what} maxLength={1500} onChange={e => setWhat(e.target.value)} placeholder="Mic 2 headphones cut out." /></label>
           {msg && <p className={msg.ok ? 'k-ok2' : 'k-err'} role={msg.ok ? 'status' : 'alert'}>{msg.text}</p>}
           <button type="submit" className="holder alu" disabled={busy} style={{ border: 0, cursor: 'pointer', marginTop: 4 }}><span>{busy ? 'Sending…' : 'Send report'}</span></button>
         </>
@@ -351,7 +356,7 @@ function Screen({ m, compact = false }: { m: Member; compact?: boolean }) {
       {m.loading ? <div className="k-body" /> : !m.student ? (
         <Message title="Book the studio">{signInPrompt(m.viewer)}{m.viewer === 'signed-out' && <div style={{ marginTop: 12 }}><Link href="/auth" className="ekey go" style={{ display: 'inline-grid', placeItems: 'center', textDecoration: 'none' }}>Sign in</Link></div>}</Message>
       ) : !m.studioTrained ? (
-        <Message title="Get trained first">Booking the studio needs the training. It takes one session: a short video, a quiz and the agreement.
+        <Message title="Get trained first">Booking needs the training: a short video, a quiz and the agreement.
           <div style={{ marginTop: 12 }}><Link href="/training" className="ekey go" style={{ display: 'inline-grid', placeItems: 'center', textDecoration: 'none' }}>Get trained</Link></div></Message>
       ) : m.banned ? (
         <Message title="Studio paused">{m.banned}</Message>
@@ -542,8 +547,8 @@ function Scheduler({ m, week, weekDays, compact, onLookAhead }: { m: Member; wee
         </form>
         <div className="k-well" style={{ flex: 1 }}>
           <h4>My bookings</h4>
-          <p style={{ margin: '0 0 6px', fontSize: 12, fontWeight: 600 }}>{hold.line}</p>
-          {m.mine && m.mine.upcoming.length === 0 && <p style={{ margin: 0, fontSize: 14, fontWeight: 600 }}>Nothing booked. Walk in anytime the studio is free.</p>}
+          <p style={{ margin: '0 0 6px', fontSize: 12, fontWeight: 600 }}>{hold.line} Next show: {m.next ? `${m.next.title}, ${fmtWhen(m.next.startAt)}${m.next.status === 'pending' ? ' (pending)' : ''}` : 'none'}. <Link href="/slots#mine" className="k-ink">My shows</Link></p>
+          {m.mine && m.mine.upcoming.length === 0 && <p style={{ margin: 0, fontSize: 14, fontWeight: 600 }}>Nothing booked.</p>}
           {m.mine?.upcoming.map(x => {
             const c = cancelInfo(x.startAt, base, rules?.cancelHours ?? 12)
             return (

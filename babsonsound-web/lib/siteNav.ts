@@ -2,10 +2,9 @@
 
 export interface NavLink { href: string; label: string }
 
-/** The bar everyone sees: Live, Schedule, Events, Library, Members, About. */
+/** The bar everyone sees: Live, Events (the calendar of events and live shows), Library, Members, About. */
 export const NAV_LINKS: NavLink[] = [
   { href: '/', label: 'Live' },
-  { href: '/schedule', label: 'Schedule' },
   { href: '/events', label: 'Events' },
   { href: '/library', label: 'Library' },
   { href: '/members', label: 'Members' },
@@ -24,6 +23,8 @@ export function linksFor(o: { isGuest: boolean; hosting: boolean; arts?: boolean
 export const LEGACY_REDIRECTS: { source: string; destination: string }[] = [
   { source: '/shows', destination: '/library#shows' },
   { source: '/browse', destination: '/library' },
+  // Schedule and Events became one page: Events.
+  { source: '/schedule', destination: '/events' },
   // The radio room training moved from /training/studio to /training (the link people are given).
   { source: '/training/studio', destination: '/training' },
   { source: '/training/host', destination: '/training' },

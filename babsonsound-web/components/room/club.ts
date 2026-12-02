@@ -5,9 +5,22 @@ import { useNowPlaying } from '@/lib/nowplaying'
 import { useArtPalette } from '@/lib/artColor'
 import { getArtTest, onPartyChange, setColorChanging, useParty } from '@/lib/party'
 import { ART_PRESETS } from '@/components/ArtTheme'
+import { currentTheme, flipTheme } from '@/components/ThemeToggle'
 
 // "Lights match the album": at night, when the host (or an admin, or the music setting) turned on the color-changing background,
 // the room's LED strips chase through the cover's colors and the snake plant's uplight takes them too. Evening look only.
+
+// Easter egg: double-tap the beaver in the picture frame and the club lights come on (this browser tab, until you double-tap again).
+const FORCE_KEY = 'br-club'
+export function clubForced(): boolean { try { return sessionStorage.getItem(FORCE_KEY) === '1' } catch { return false } }
+/** Toggle the easter egg. Turning it on also switches the room to the evening, since the lights only show then. */
+export function toggleClub(): boolean {
+  const on = !clubForced()
+  try { if (on) sessionStorage.setItem(FORCE_KEY, '1'); else sessionStorage.removeItem(FORCE_KEY) } catch { /* private mode: nothing to remember */ }
+  if (on && currentTheme() !== 'dark') flipTheme()
+  window.dispatchEvent(new Event('br-party-change'))
+  return on
+}
 
 const FALLBACK = ['#ff2e93', '#7b5cff', '#19e3ff']
 
@@ -33,6 +46,7 @@ export function ledPalette(colors: string[]): [string, string, string] {
   return [out[0], out[1], out[2]]
 }
 
+/** Club lights for the room: on in party mode, or when the beaver easter egg forced them. */
 export function useClub(): { on: boolean; style: CSSProperties | undefined } {
   const np = useNowPlaying()
   const allow = np?.colorChanging === true
@@ -40,8 +54,10 @@ export function useClub(): { on: boolean; style: CSSProperties | undefined } {
   useEffect(() => () => setColorChanging(false), [])
   const { party } = useParty()
   const [preset, setPreset] = useState('')
-  useEffect(() => { const sync = () => { const t = getArtTest(); setPreset(t.on ? t.preset : '') }; sync(); return onPartyChange(sync) }, [])
+  const [forced, setForced] = useState(false)
+  useEffect(() => { const sync = () => { const t = getArtTest(); setPreset(t.on ? t.preset : ''); setForced(clubForced()) }; sync(); return onPartyChange(sync) }, [])
   const cover = useArtPalette(np?.art || undefined)
   const [c1, c2, c3] = ledPalette(preset && ART_PRESETS[preset] ? ART_PRESETS[preset].colors : cover)
-  return { on: party, style: party ? ({ '--c1': c1, '--c2': c2, '--c3': c3 } as CSSProperties) : undefined }
+  const on = party || forced
+  return { on, style: on ? ({ '--c1': c1, '--c2': c2, '--c3': c3 } as CSSProperties) : undefined }
 }

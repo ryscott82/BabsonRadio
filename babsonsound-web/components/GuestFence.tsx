@@ -10,7 +10,7 @@ import { signOut } from '@/lib/auth'
 const ALLOWED = ['/', '/auth', '/about', '/privacy', '/terms', '/support', '/unsubscribe', '/delete-account', '/booth', '/members']
 
 // Pages a guest is sent to sign in for (they sign out first, so the sign-in page opens instead of bouncing back).
-const SIGN_IN_PAGES = ['/schedule', '/library', '/browse', '/shows']
+const SIGN_IN_PAGES = ['/library', '/browse', '/shows']
 const under = (path: string, p: string) => path === p || path.startsWith(`${p}/`)
 
 // An account past its 7 days without a verified email sees only the verify screen (the server refuses the rest too).

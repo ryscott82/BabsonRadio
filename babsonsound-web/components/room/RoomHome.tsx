@@ -116,8 +116,8 @@ function HomeColumn({ shows }: { shows: RoomShow[] }) {
             <div className="rigbox">
               <Scaled w={580} h={264}>
                 <Turntable a={a} art={art} x={70} y={0} h={133} armOn={a.isPlaying || a.isBuffering || cue} />
-                <div className="rlid" style={{ left: 0, top: 134, height: 12 }} />
-                <Receiver a={a} x={0} y={146} cue={cue} onCue={setCue} />
+                <div className="rlid" style={{ left: 0, top: 133, height: 12 }} />
+                <Receiver a={a} x={0} y={145} cue={cue} onCue={setCue} />
               </Scaled>
             </div>
           </div>
@@ -207,7 +207,7 @@ function Poster({ np, a, x = 0, y = 0, flow = false }: { np: NowPlaying | null; 
             <a className="ink" href={`https://open.spotify.com/search/${q}`} target="_blank" rel="noopener noreferrer">Spotify</a>
           </div>
         )}
-        {a.previewing && <div className="note">You are previewing the live stream. <Link href="/auth" className="ink2">Sign in</Link> for reminders, friends and more.</div>}
+        {a.previewing && <div className="note"><Link href="/auth" className="ink2">Sign in</Link> for reminders and friends.</div>}
         {!a.loading && !a.canListenLive && <div className="note">{a.user ? (a.isGuest ? 'Listening is unavailable. Try again.' : <>Verify your email to listen. <Link href="/auth" className="ink2">Continue</Link></>) : <>Sign in or <Link href="/auth?mode=create" className="ink2">create an account</Link> to listen.</>}</div>}
         {ex.invisible
           ? <div className="note">Reactions are off in Invisible mode.</div>
@@ -251,7 +251,7 @@ function Clipboard({ items, x = 0, y = 0, flow = false }: { items: SchedItem[] |
       <div className="sheet">
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
           <h3 style={{ margin: 0, fontSize: 24, fontWeight: 700 }}>Up next</h3>
-          <Link href="/schedule" style={{ fontSize: 14, fontWeight: 600, color: '#083d28', textDecoration: 'none' }}>Full schedule</Link>
+          <Link href="/events" style={{ fontSize: 14, fontWeight: 600, color: '#083d28', textDecoration: 'none' }}>Events</Link>
         </div>
         {items === null && <div className="ur" style={{ borderBottom: 0 }}><span /><span>Loading…</span></div>}
         {items !== null && next.length === 0 && <div className="ur" style={{ borderBottom: 0 }}><b style={{ color: '#083d28' }}>All day</b><span>Music around the clock</span></div>}
@@ -434,8 +434,7 @@ function Turntable({ a, art, x, y, h, armOn }: { a: LiveAudio; art: string; x: n
   const D = 300, O = 26
   return (
     <div className="tt3" style={{ left: x, top: y, height: h }}>
-      <span className="foot" style={{ left: 26 }} /><span className="foot" style={{ right: 26 }} />
-      <div className="top" style={{ bottom: 63, transform: 'perspective(6000px) rotateX(78deg)' }}>
+      <div className="top" style={{ bottom: 54, transform: 'perspective(6000px) rotateX(78deg)' }}>
         <span className="platter2" style={{ left: 22, top: 22, width: 308, height: 308 }} />
         <div ref={rec} className="record grab" role="img" aria-label="The record: hold it to stop it, drag to scratch"
              style={{ inset: 'auto', left: O, top: O, width: D, height: D, boxShadow: '0 1px 2px rgba(0,0,0,.5), inset 0 0 0 2px #050505', touchAction: 'none' }}
@@ -477,10 +476,10 @@ function Turntable({ a, art, x, y, h, armOn }: { a: LiveAudio; art: string; x: n
           </span>
         </div>
       </div>
-      <div className="front" style={{ bottom: 9 }}>
+      <div className="front" style={{ bottom: 0 }}>
         <span className="badge alu">Babson Sound</span>
       </div>
-      {hold && <span className="held">Stopped by hand. Let go to play.</span>}
+      {hold && <span className="held">Let go to play</span>}
     </div>
   )
 }

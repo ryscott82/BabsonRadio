@@ -17,14 +17,15 @@ const src = (p: string) => readFileSync(new URL(`../${p}`, import.meta.url), 'ut
 const MIN = 60_000, HOUR = 3_600_000
 
 // ── navigation ──
-test('the main bar is Live, Schedule, Library, Members, About', () => {
-  assert.deepEqual(NAV_LINKS.map(l => l.label), ['Live', 'Schedule', 'Events', 'Library', 'Members', 'About'])
+test('the main bar is Live, Events, Library, Members, About (Schedule became Events)', () => {
+  assert.deepEqual(NAV_LINKS.map(l => l.label), ['Live', 'Events', 'Library', 'Members', 'About'])
+  assert.deepEqual(LEGACY_REDIRECTS.find(r => r.source === '/schedule'), { source: '/schedule', destination: '/events' })
   assert.ok(!NAV_LINKS.some(l => l.href === '/shows'))
 })
 test('guests only get Live, Events and Members; hosting adds Host', () => {
   assert.deepEqual(linksFor({ isGuest: true, hosting: false }).map(l => l.label), ['Live', 'Events', 'Members'])
   assert.equal(linksFor({ isGuest: false, hosting: true }).at(-1)?.label, 'Host')
-  assert.equal(linksFor({ isGuest: false, hosting: false }).length, 6)
+  assert.equal(linksFor({ isGuest: false, hosting: false }).length, 5)
 })
 test('old addresses keep working: /shows goes to the Library, /browse too, show pages are untouched', () => {
   assert.deepEqual(LEGACY_REDIRECTS.find(r => r.source === '/shows'), { source: '/shows', destination: '/library#shows' })
@@ -52,8 +53,8 @@ test('Host a show is first in the profile menu for students, and absent for gues
   assert.ok(profileMenu({ isStudent: true, isGuest: false, staff: true }).some(l => l.label === 'Settings'))
   assert.doesNotMatch(src('components/Nav.tsx'), /Request a spot/)
 })
-test('Host a show appears on Schedule, Library, Members, after training, My shows and the booking screen', () => {
-  assert.match(src('components/room/RoomSchedule.tsx'), /Host a show/)
+test('Host a show appears on Events (Host here), Members, after training, My shows and the booking screen', () => {
+  assert.match(src('components/room/RoomSchedule.tsx'), /Add to my calendar/)
   assert.match(src('components/room/RoomSchedule.tsx'), /Host here/)
   assert.match(src('app/members/page.tsx'), /<RoomDesk/)
   assert.match(src('components/room/RoomDesk.tsx'), /href="\/slots"/)

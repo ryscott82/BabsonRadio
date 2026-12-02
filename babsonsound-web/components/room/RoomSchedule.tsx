@@ -5,13 +5,14 @@ import Link from 'next/link'
 import { useAuth } from '@/contexts/AuthContext'
 import { api, apiGet } from '@/lib/auth'
 import { openSignIn } from '@/lib/signInPrompt'
-import { CALENDAR_URL } from '@/lib/links'
+import type { SoundEvent } from '@/lib/soundEvents'
 import RoomShell, { useRoom, type RoomShow } from './RoomShell'
 import ColumnShell, { Bay } from './ColumnShell'
 import { useRoomWide } from '@/lib/useRoomWide'
 import Sleeves, { featuredItems } from './Sleeves'
 import type { SchedItem } from './RoomHome'
 import { click } from './sound'
+import { AddEvent, CopyLink, Details, useSoundEvents, webcal } from './RoomEvents'
 
 const DAY = 86_400_000
 const DOWS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
@@ -20,16 +21,32 @@ const short = (ms: number) => new Date(ms).toLocaleTimeString([], { hour: 'numer
 const startOfDay = (ms: number) => { const d = new Date(ms); d.setHours(0, 0, 0, 0); return d.getTime() }
 const FORMAT: Record<string, string> = { show: 'Show', live: 'Live', prerecorded: 'Pre-recorded', playlist: 'Planned music' }
 
-/** Schedule in the listening room: the wall calendar, big. Click a day and its program is on the clipboard beside it. */
-export default function RoomSchedule({ shows }: { shows: RoomShow[] }) {
+/** Events in the listening room: the wall calendar, big, with Babson Sound events and live shows. Click a day and it is on the clipboard beside it. */
+export default function RoomSchedule({ shows, initial }: { shows: RoomShow[]; initial: SoundEvent[] | null }) {
   const wide = useRoomWide()
   return (
     <div className="room-page">
       <RoomShell page="schedule" shows={shows}>
-        {wide && <Board />}
+        {wide && <Board initial={initial} />}
         <Sleeves items={featuredItems(shows, 3)} firstRow={1} />
       </RoomShell>
-      {!wide && <ScheduleColumn />}
+      {!wide && <ScheduleColumn initial={initial} />}
+    </div>
+  )
+}
+
+/** Babson Sound events that touch a day (local time), earliest first. */
+const eventsOf = (list: SoundEvent[], d: number) => list.filter(e => e.startAt < d + DAY && e.endAt > d).sort((a, b) => a.startAt - b.startAt)
+
+/** The big green button: the Babson Sound calendar on your phone. */
+function Subscribe({ big = false }: { big?: boolean }) {
+  return (
+    <div style={{ display: 'flex', alignItems: 'center', gap: 14, flexWrap: 'wrap' }}>
+      <a href={webcal} className={`subscribe${big ? ' big' : ''}`} onClick={() => click('switch')}>
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round" aria-hidden><rect x="3" y="5" width="18" height="16" rx="2" /><path d="M16 3v4M8 3v4M3 10h18M12 14v4M10 16h4" /></svg>
+        Add to my calendar
+      </a>
+      <CopyLink />
     </div>
   )
 }
@@ -73,12 +90,17 @@ function useSchedule() {
   return { user, isBabson, items, err, now, music, setMusic, bells, note, toggleBell }
 }
 
-function Board() {
+type Open = { kind: 'show'; it: SchedItem } | { kind: 'event'; e: SoundEvent } | { kind: 'add'; edit: SoundEvent | null }
+
+function Board({ initial }: { initial: SoundEvent[] | null }) {
   const { L } = useRoom()
   const { user, isBabson, items, err, now, music, setMusic, bells, note, toggleBell } = useSchedule()
+  const { isDirector } = useAuth()
+  const { events, reload } = useSoundEvents(initial)
+  const evs = events ?? []
   const [month, setMonth] = useState<{ y: number; m: number } | null>(null)
   const [sel, setSel] = useState(0)
-  const [open, setOpen] = useState<SchedItem | null>(null)
+  const [open, setOpen] = useState<Open | null>(null)
   useEffect(() => {
     if (!now || month) return
     const d = new Date(now)
@@ -103,14 +125,14 @@ function Board() {
   const canNext = !!nextM && nextM.getTime() <= maxDay
   const rows = Math.max(5, Math.ceil(cells.length / 7))
 
-  const dayLive = sel ? liveOf(sel) : [], dayMusic = sel ? musicOf(sel) : []
+  const dayLive = sel ? liveOf(sel) : [], dayMusic = sel ? musicOf(sel) : [], dayEv = sel ? eventsOf(evs, sel) : []
   const prog = [...dayLive, ...(music ? dayMusic : [])].sort((a, b) => a.startAt - b.startAt)
   const selDate = sel ? new Date(sel) : null
 
   return (
     <>
-      <span className="piclight alu" style={{ left: calX, top: 118, width: calW }} />
-      <div className="bigcal" style={{ left: calX, top: 150, width: calW }}>
+      <span className="piclight alu" style={{ left: calX, top: 98, width: calW }} />
+      <div className="bigcal" style={{ left: calX, top: 130, width: calW }}>
         <span className="nail" style={{ left: '50%', top: -26, marginLeft: -4 }} />
         <span className="rings" />
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
@@ -121,15 +143,16 @@ function Board() {
         <div className="grid">
           {DOWS.map(d => <span key={d} className="dow">{d}</span>)}
           {cells.map(c => {
-            const live = liveOf(c.d), mus = music ? musicOf(c.d) : []
+            const live = liveOf(c.d), mus = music ? musicOf(c.d) : [], ev = eventsOf(evs, c.d)
+            const shown = [...ev.map(e => ({ k: e.id, cls: 'ev club', t: `${short(Math.max(e.startAt, c.d))} ${e.title}` })), ...live.map(it => ({ k: it.id, cls: 'ev', t: `${short(Math.max(it.startAt, c.d))} ${it.title}` }))]
             const cls = 'day' + (c.mute ? ' mute' : '') + (c.d === today ? ' today' : '') + (c.d === sel ? ' sel' : '')
             return (
               <button key={c.d} type="button" className={cls} style={{ height: rows === 6 ? 104 : 122 }}
-                      aria-label={`${new Date(c.d).toLocaleDateString([], { weekday: 'long', month: 'long', day: 'numeric' })}${live.length ? `: ${live.length} live ${live.length === 1 ? 'show' : 'shows'}` : ''}`}
+                      aria-label={`${new Date(c.d).toLocaleDateString([], { weekday: 'long', month: 'long', day: 'numeric' })}${ev.length ? `: ${ev.length} ${ev.length === 1 ? 'event' : 'events'}` : ''}${live.length ? `, ${live.length} live ${live.length === 1 ? 'show' : 'shows'}` : ''}`}
                       aria-pressed={c.d === sel} onClick={() => { click('tick'); setSel(c.d); setOpen(null) }}>
                 <b>{new Date(c.d).getDate()}</b>
-                {live.slice(0, 2).map(it => <span key={it.id} className="ev">{short(Math.max(it.startAt, c.d))} {it.title}</span>)}
-                {live.length > 2 && <span className="ev">+{live.length - 2} more</span>}
+                {shown.slice(0, 2).map(x => <span key={x.k} className={x.cls}>{x.t}</span>)}
+                {shown.length > 2 && <span className="ev">+{shown.length - 2} more</span>}
                 {mus.length > 0 && <span className="ev music">{mus.length === 1 ? mus[0].title : `Music: ${mus[0].title} and ${mus.length - 1} more`}</span>}
               </button>
             )
@@ -138,31 +161,38 @@ function Board() {
         {err && <p role="alert" style={{ margin: '10px 0 0', fontSize: 14, fontWeight: 700, color: '#8a1d14' }}>{err}</p>}
       </div>
 
-      <span className="piclight alu" style={{ left: clipX, top: 118, width: 300 }} />
-      <div className="clipb" style={{ left: clipX, top: 170, width: 300 }}>
+      <span className="piclight alu" style={{ left: clipX, top: 98, width: 300 }} />
+      <div className="clipb" style={{ left: clipX, top: 150, width: 300 }}>
         <span className="nail" style={{ left: '50%', top: -14, marginLeft: -4 }} />
         <span className="clipm clipm2" />
         <div className="sheet">
           <h2 style={{ margin: 0, fontSize: 22, fontWeight: 700 }}>{selDate ? (sel === today ? 'Today' : selDate.toLocaleDateString([], { weekday: 'long' })) + ', ' + selDate.toLocaleDateString([], { month: 'long', day: 'numeric' }) : ' '}</h2>
-          <p style={{ margin: '2px 0 8px', fontSize: 14, color: '#45403a' }}>{items === null ? 'Loading…' : dayLive.length ? `${dayLive.length} live ${dayLive.length === 1 ? 'show' : 'shows'}` : 'No live shows'}</p>
-          {items !== null && prog.length === 0 && <div className="ur" style={{ gridTemplateColumns: '78px 1fr' }}><b style={{ color: '#45403a' }}>All day</b><span>Music around the clock.</span></div>}
-          <div style={{ maxHeight: 220, overflowY: 'auto' }}>
-          {prog.map(it => {
-            const isLive = it.startAt <= now && it.endAt > now
-            return (
-              <div key={it.id} className="ur click" style={{ gridTemplateColumns: '70px 1fr 26px', alignItems: 'center' }}>
-                <b style={{ color: it.source === 'auto' ? '#45403a' : '#a3241a' }}>{clock(Math.max(it.startAt, sel))}</b>
-                <span role="button" tabIndex={0} onClick={() => { click('switch'); setOpen(o => (o?.id === it.id ? null : it)) }} onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') setOpen(it) }}>
-                  {it.title}{it.source !== 'auto' && it.hosts.length ? ` with ${it.hosts.join(' and ')}` : ''}{isLive && <span className="live"> · Live</span>}
+          <div style={{ maxHeight: 270, overflowY: 'auto', marginTop: 6 }}>
+            {dayEv.map(e => (
+              <div key={e.id} className="ur click" style={{ gridTemplateColumns: '70px 1fr', alignItems: 'center' }}>
+                <b style={{ color: '#0b5236' }}>{clock(Math.max(e.startAt, sel))}</b>
+                <span role="button" tabIndex={0} onClick={() => { click('switch'); setOpen(o => (o?.kind === 'event' && o.e.id === e.id ? null : { kind: 'event', e })) }} onKeyDown={k => { if (k.key === 'Enter' || k.key === ' ') setOpen({ kind: 'event', e }) }}>
+                  {e.title}{e.place ? <span style={{ color: '#45403a' }}> · {e.place}</span> : null}
                 </span>
-                {it.endAt > now
-                  ? <button type="button" className={`bell${bells.has(it.reminderKey) ? ' on' : ''}`} aria-pressed={bells.has(it.reminderKey)} aria-label={`Remind me before ${it.title}`} onClick={() => void toggleBell(it)}>
-                      <svg width="16" height="16" viewBox="0 0 24 24" fill={bells.has(it.reminderKey) ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M18 8a6 6 0 10-12 0c0 7-3 9-3 9h18s-3-2-3-9" /><path d="M13.7 21a2 2 0 01-3.4 0" /></svg>
-                    </button>
-                  : <span />}
               </div>
-            )
-          })}
+            ))}
+            {prog.map(it => {
+              const isLive = it.startAt <= now && it.endAt > now
+              return (
+                <div key={it.id} className="ur click" style={{ gridTemplateColumns: '70px 1fr 26px', alignItems: 'center' }}>
+                  <b style={{ color: it.source === 'auto' ? '#45403a' : '#a3241a' }}>{clock(Math.max(it.startAt, sel))}</b>
+                  <span role="button" tabIndex={0} onClick={() => { click('switch'); setOpen(o => (o?.kind === 'show' && o.it.id === it.id ? null : { kind: 'show', it })) }} onKeyDown={k => { if (k.key === 'Enter' || k.key === ' ') setOpen({ kind: 'show', it }) }}>
+                    {it.title}{it.source !== 'auto' && it.hosts.length ? ` with ${it.hosts.join(' and ')}` : ''}{isLive && <span className="live"> · Live</span>}
+                  </span>
+                  {it.endAt > now
+                    ? <button type="button" className={`bell${bells.has(it.reminderKey) ? ' on' : ''}`} aria-pressed={bells.has(it.reminderKey)} aria-label={`Remind me before ${it.title}`} onClick={() => void toggleBell(it)}>
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill={bells.has(it.reminderKey) ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M18 8a6 6 0 10-12 0c0 7-3 9-3 9h18s-3-2-3-9" /><path d="M13.7 21a2 2 0 01-3.4 0" /></svg>
+                      </button>
+                    : <span />}
+                </div>
+              )
+            })}
+            {items !== null && events !== null && dayEv.length === 0 && prog.length === 0 && <p style={{ margin: '8px 0', fontSize: 15, color: '#45403a' }}>Nothing planned.</p>}
           </div>
           <label style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '10px 0 2px', fontSize: 15, cursor: 'pointer' }}>
             <button type="button" className={`cbx2${music ? ' on' : ''}`} role="checkbox" aria-checked={music} aria-label="Show music" onClick={e => { e.preventDefault(); click('switch'); setMusic(!music) }}>
@@ -170,47 +200,57 @@ function Board() {
             </button>
             <span>Show music</span>
           </label>
-          <p style={{ margin: '4px 0 0', fontSize: 13, color: '#45403a' }}>Music is a plan, not a promise: votes can change it.</p>
           {note && <p role="status" style={{ margin: '6px 0 0', fontSize: 13, fontWeight: 600, color: '#0b5236' }}>{note}</p>}
-          <p style={{ margin: '8px 0 0', fontSize: 14 }}><a href={CALENDAR_URL.replace(/^https?:/, 'webcal:')} className="ink2">Subscribe to the calendar</a></p>
+          {isDirector && <p style={{ margin: '8px 0 0' }}><button type="button" className="ink2" onClick={() => { click('switch'); setOpen({ kind: 'add', edit: null }) }}>Add an event</button></p>}
         </div>
       </div>
 
-      <span className="piclight alu" style={{ left: clipX, top: 612, width: 300 }} />
-      {open ? (
-        <div className="note-card" style={{ left: clipX, top: 640, width: 300, padding: '18px 20px', transform: 'rotate(0.6deg)', fontWeight: 500 }}>
-          <span className="tack" style={{ left: 144, top: -4 }} />
-          <div style={{ fontSize: 13, fontWeight: 700, color: '#45403a' }}>{FORMAT[open.format ?? ''] ?? 'Show'}{open.category ? ` · ${open.category}` : ''}</div>
-          <div style={{ fontSize: 22, fontWeight: 700, margin: '2px 0 4px' }}>{open.title}</div>
-          {open.hosts.length > 0 && <div style={{ fontSize: 15 }}>with {open.hosts.join(', ')}</div>}
-          <div style={{ fontSize: 15, margin: '4px 0' }}>{new Date(open.startAt).toLocaleDateString([], { weekday: 'long', month: 'long', day: 'numeric' })}, {clock(open.startAt)} to {clock(open.endAt)}</div>
-          {open.description && <p style={{ margin: '6px 0', fontSize: 14, whiteSpace: 'pre-wrap' }}>{open.description}</p>}
-          {open.source === 'auto' && <p style={{ margin: '6px 0', fontSize: 14 }}>Planned music. Listeners vote on each hour, so this can change.</p>}
-          <div style={{ display: 'flex', gap: 12, marginTop: 8, flexWrap: 'wrap' }}>
-            {open.showSlug && <Link href={`/shows/${open.showSlug}`} className="ink2">See the show</Link>}
-            {open.source === 'auto' && !!user && isBabson && open.endAt > now && (
-              <Link className="ink2" href={`/slots?start=${Math.max(open.startAt, Math.ceil((now + 36 * 3_600_000) / 1_800_000) * 1_800_000)}&len=${Math.min(90, Math.max(30, Math.round((open.endAt - open.startAt) / 60_000)))}`}>Host here</Link>
-            )}
-            <button type="button" className="ink2" onClick={() => setOpen(null)}>Close</button>
-          </div>
-        </div>
-      ) : (
-        <div className="note-card" style={{ left: clipX, top: 640, width: 300, padding: '18px 20px', transform: 'rotate(0.6deg)' }}>
-          <span className="tack" style={{ left: 144, top: -4 }} />
-          <div style={{ fontSize: 22, fontWeight: 700, marginBottom: 6 }}>This could be your show</div>
-          <div style={{ fontSize: 15, fontWeight: 600, lineHeight: 1.4 }}>1. Do the studio training<br />2. Pick an hour in the planner<br />3. Go on air</div>
-          <Link href={user && isBabson ? '/slots' : '/members'} className="holder alu" style={{ display: 'inline-grid', marginTop: 12 }}><span>Host a show</span></Link>
-        </div>
-      )}
+      <span className="piclight alu" style={{ left: clipX, top: 592, width: 300 }} />
+      <div className="note-card" style={{ left: clipX, top: 620, width: 300, padding: '18px 20px', transform: 'rotate(0.6deg)', fontWeight: 500, maxHeight: 330, overflowY: 'auto' }}>
+        <span className="tack" style={{ left: 144, top: -4 }} />
+        {open?.kind === 'event' ? (
+          <>
+            <Details e={open.e} canEdit={isDirector && open.e.source === 'club'} onEdit={() => setOpen({ kind: 'add', edit: open.e })} onGone={() => { setOpen(null); void reload() }} />
+            <button type="button" className="ink2" style={{ marginTop: 8 }} onClick={() => setOpen(null)}>Close</button>
+          </>
+        ) : open?.kind === 'add' ? (
+          <AddEvent key={open.edit?.id ?? 'new'} edit={open.edit} onDone={() => { setOpen(null); void reload() }} />
+        ) : open?.kind === 'show' ? (
+          <>
+            <div style={{ fontSize: 13, fontWeight: 700, color: '#45403a' }}>{FORMAT[open.it.format ?? ''] ?? 'Show'}{open.it.category ? ` · ${open.it.category}` : ''}</div>
+            <div style={{ fontSize: 22, fontWeight: 700, margin: '2px 0 4px' }}>{open.it.title}</div>
+            {open.it.hosts.length > 0 && <div style={{ fontSize: 15 }}>with {open.it.hosts.join(', ')}</div>}
+            <div style={{ fontSize: 15, margin: '4px 0' }}>{new Date(open.it.startAt).toLocaleDateString([], { weekday: 'long', month: 'long', day: 'numeric' })}, {clock(open.it.startAt)} to {clock(open.it.endAt)}</div>
+            {open.it.description && <p style={{ margin: '6px 0', fontSize: 14, whiteSpace: 'pre-wrap' }}>{open.it.description}</p>}
+            <div style={{ display: 'flex', gap: 12, marginTop: 8, flexWrap: 'wrap' }}>
+              {open.it.showSlug && <Link href={`/shows/${open.it.showSlug}`} className="ink2">See the show</Link>}
+              {open.it.source === 'auto' && !!user && isBabson && open.it.endAt > now && (
+                <Link className="ink2" href={`/slots?start=${Math.max(open.it.startAt, Math.ceil((now + 36 * 3_600_000) / 1_800_000) * 1_800_000)}&len=${Math.min(90, Math.max(30, Math.round((open.it.endAt - open.it.startAt) / 60_000)))}`}>Host here</Link>
+              )}
+              <button type="button" className="ink2" onClick={() => setOpen(null)}>Close</button>
+            </div>
+          </>
+        ) : (
+          <>
+            <div style={{ fontSize: 24, fontWeight: 700, marginBottom: 4 }}>Never miss an event</div>
+            <div style={{ fontSize: 15, fontWeight: 600, marginBottom: 14 }}>Babson Sound events on your phone, kept up to date.</div>
+            <Subscribe big />
+          </>
+        )}
+      </div>
     </>
   )
 }
 
 
-/** Schedule on phones and tablets: the next two weeks day by day on a sheet, with the bells and the "Show music" switch. */
-function ScheduleColumn() {
+/** Events on phones and tablets: subscribe first, then the next two weeks day by day (events, live shows, and music when switched on). */
+function ScheduleColumn({ initial }: { initial: SoundEvent[] | null }) {
   const { user, isBabson, items, err, now, music, setMusic, bells, note, toggleBell } = useSchedule()
+  const { isDirector } = useAuth()
+  const { events, reload } = useSoundEvents(initial)
+  const evs = events ?? []
   const [open, setOpen] = useState<string | null>(null)
+  const [adding, setAdding] = useState<SoundEvent | null | false>(false)
   const today = now ? startOfDay(now) : 0
   const days = today ? Array.from({ length: 14 }, (_, i) => startOfDay(today + i * DAY + 3_600_000)) : []
   const list = items ?? []
@@ -218,26 +258,40 @@ function ScheduleColumn() {
     <ColumnShell>
       <Bay>
         <div className="paper">
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 10 }}>
-            <h1 style={{ margin: 0, fontSize: 30, fontWeight: 700, color: '#0b5236' }}>Schedule</h1>
-            <a href={CALENDAR_URL.replace(/^https?:/, 'webcal:')} className="ink2">Subscribe</a>
-          </div>
-          <label style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '10px 0 4px', fontSize: 16, cursor: 'pointer' }}>
+          <h1 style={{ margin: '0 0 12px', fontSize: 30, fontWeight: 700, color: '#0b5236' }}>Events</h1>
+          <Subscribe big />
+          {isDirector && adding === false && <p style={{ margin: '12px 0 0' }}><button type="button" className="ink2" onClick={() => setAdding(null)}>Add an event</button></p>}
+          {adding !== false && <div style={{ marginTop: 14 }}><AddEvent key={adding?.id ?? 'new'} edit={adding} onDone={() => { setAdding(false); void reload() }} /></div>}
+        </div>
+      </Bay>
+      <Bay>
+        <div className="paper">
+          <label style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '0 0 4px', fontSize: 16, cursor: 'pointer' }}>
             <button type="button" className={`cbx2${music ? ' on' : ''}`} role="checkbox" aria-checked={music} aria-label="Show music" onClick={e => { e.preventDefault(); click('switch'); setMusic(!music) }}>
               <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden><path d="M4 13 l5 5 L21 4" fill="none" stroke="#1d6b4a" strokeWidth="3.4" strokeLinecap="round" strokeLinejoin="round" /></svg>
             </button>
-            <span>Show music <span style={{ fontSize: 13, color: '#45403a' }}>(a plan, not a promise: votes can change it)</span></span>
+            <span>Show music</span>
           </label>
           {note && <p role="status" style={{ margin: '4px 0', fontSize: 14, fontWeight: 600, color: '#0b5236' }}>{note}</p>}
           {err && <p role="alert" style={{ margin: '4px 0', fontSize: 14, fontWeight: 700, color: '#8a1d14' }}>{err}</p>}
           {items === null && <p>Loading…</p>}
           {days.map(d => {
+            const ev = eventsOf(evs, d).filter(e => e.endAt > now)
             const prog = list.filter(it => (music || it.source !== 'auto') && it.startAt < d + DAY && it.endAt > d && it.endAt > now).sort((p, q) => p.startAt - q.startAt)
-            if (!prog.length && d !== today) return null
+            if (!prog.length && !ev.length && d !== today) return null
             return (
               <div key={d} style={{ marginTop: 14 }}>
                 <h2 style={{ margin: '0 0 4px', fontSize: 18, color: '#0b5236' }}>{d === today ? 'Today' : new Date(d).toLocaleDateString([], { weekday: 'long', month: 'short', day: 'numeric' })}</h2>
-                {prog.length === 0 && <div className="ur" style={{ gridTemplateColumns: '78px 1fr', borderBottom: 0 }}><b style={{ color: '#45403a' }}>All day</b><span>Music around the clock.</span></div>}
+                {prog.length === 0 && ev.length === 0 && <p style={{ margin: 0, fontSize: 15, color: '#45403a' }}>Nothing planned.</p>}
+                {ev.map(e => (
+                  <div key={e.id}>
+                    <div className="ur click" style={{ gridTemplateColumns: '72px 1fr', alignItems: 'center' }}>
+                      <b style={{ color: '#0b5236' }}>{clock(Math.max(e.startAt, d))}</b>
+                      <span role="button" tabIndex={0} onClick={() => setOpen(open === e.id ? null : e.id)} onKeyDown={k => { if (k.key === 'Enter' || k.key === ' ') setOpen(e.id) }}>{e.title}{e.place ? <span style={{ color: '#45403a' }}> · {e.place}</span> : null}</span>
+                    </div>
+                    {open === e.id && <div style={{ padding: '6px 0 10px' }}><Details e={e} canEdit={isDirector && e.source === 'club'} onEdit={() => { setAdding(e); window.scrollTo({ top: 0, behavior: 'smooth' }) }} onGone={() => { setOpen(null); void reload() }} /></div>}
+                  </div>
+                ))}
                 {prog.map(it => {
                   const isLive = it.startAt <= now && it.endAt > now
                   return (
@@ -267,14 +321,6 @@ function ScheduleColumn() {
               </div>
             )
           })}
-        </div>
-      </Bay>
-      <Bay>
-        <div className="note-card flow" style={{ padding: '18px 20px', transform: 'rotate(0.6deg)' }}>
-          <span className="tack" style={{ left: '50%', top: -4 }} />
-          <div style={{ fontSize: 22, fontWeight: 700, marginBottom: 6 }}>This could be your show</div>
-          <div style={{ fontSize: 16, fontWeight: 600, lineHeight: 1.4 }}>1. Do the studio training<br />2. Pick an hour in the planner<br />3. Go on air</div>
-          <Link href={user && isBabson ? '/slots' : '/members'} className="holder alu" style={{ display: 'inline-grid', marginTop: 12 }}><span>Host a show</span></Link>
         </div>
       </Bay>
     </ColumnShell>

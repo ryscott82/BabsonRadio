@@ -491,3 +491,10 @@ main.hw-main:has(.room-page) { padding-top: 0; padding-bottom: 0; }
 .room .aframe.sm ul { font-size: 14px; line-height: 1.4; padding-left: 16px; }
 .room .aframe.sm li.small { font-size: 12px; margin-left: -16px; }
 .room-stage.fit { background: linear-gradient(rgba(0,0,0,.45), rgba(0,0,0,.45)), #3a2216 url(/room/walnut-v.jpg) 0 0 / auto 900px; }
+/* club lights on the beat (useClubBeat sets --b1 bass, --b2 mids, --b3 highs, 0..1): subtle flashes, each light its own part of the music */
+.room.club[data-beat] .lmap .l-strip { opacity: calc(.7 + .3 * var(--b1, 0)); }
+.room.club[data-beat] .lmap .l-lamp { animation: none; opacity: calc(.55 + .45 * var(--b2, 0)); }
+.room.club[data-beat] .lmap .l-pic { animation: none; opacity: calc(.55 + .45 * var(--b3, 0)); }
+.room.club[data-beat] .strip-led { filter: brightness(calc(.85 + .55 * var(--b1, 0))); }
+.room.club[data-beat] .up-cone { opacity: calc(.7 + .3 * var(--b1, 0)); }
+.room.club[data-beat] .up-lens { opacity: calc(.75 + .25 * var(--b1, 0)); }

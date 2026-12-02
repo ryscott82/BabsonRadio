@@ -13,7 +13,7 @@ import { useLiveBundle } from '@/lib/liveStore'
 import { flipTheme } from '@/components/ThemeToggle'
 import { roomLayout, sideRecords, type RoomLayout, type RoomPage } from './geometry'
 import { click } from './sound'
-import { toggleClub, useClub } from './club'
+import { toggleClub, useClub, useClubBeat } from './club'
 import PulledCard from './PulledCard'
 
 export interface RoomShow { id: string; slug: string; name: string; category?: string; artworkURL?: string; hostNames?: string[]; totalEpisodes?: number; description?: string }
@@ -55,6 +55,8 @@ export default function RoomShell({ page, shows, wall, children, front }: { page
   const recs = useMemo(() => sideRecords(L, names ? names.split('\n') : []), [L, names])
   const S = L.shell
   const club = useClub()
+  const roomRef = useRef<HTMLDivElement>(null)
+  useClubBeat(roomRef, club.on)
   // Double-tap the beaver: club lights (an easter egg; see club.ts). Counted by hand so it works on phones and tablets too.
   const lastTap = useRef(0)
   const beaverTap = useCallback(() => {
@@ -65,7 +67,7 @@ export default function RoomShell({ page, shows, wall, children, front }: { page
   return (
     <Ctx.Provider value={ctx}>
       <Stage fit={L.compact ? L.H : undefined}>
-          <div className={`room m${L.mapKey}${club.on ? ' club' : ''}`} style={{ width: L.W, height: L.H, ...club.style }}>
+          <div ref={roomRef} className={`room m${L.mapKey}${club.on ? ' club' : ''}`} style={{ width: L.W, height: L.H, ...club.style }}>
 
             {/* the wall unit: bays in perspective (the green is the room's painted wall) */}
             {L.bays.map((b, i) => (

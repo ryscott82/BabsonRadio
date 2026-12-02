@@ -1,8 +1,9 @@
 'use client'
 
-import { useEffect, useState, type CSSProperties } from 'react'
+import { useEffect, useState, type CSSProperties, type RefObject } from 'react'
 import { useNowPlaying } from '@/lib/nowplaying'
 import { useArtPalette } from '@/lib/artColor'
+import { audioPlaying, readBands } from '@/lib/spectrum'
 import { getArtTest, onPartyChange, setColorChanging, useParty } from '@/lib/party'
 import { ART_PRESETS } from '@/components/ArtTheme'
 import { currentTheme, flipTheme } from '@/components/ThemeToggle'
@@ -60,4 +61,36 @@ export function useClub(): { on: boolean; style: CSSProperties | undefined } {
   const [c1, c2, c3] = ledPalette(preset && ART_PRESETS[preset] ? ART_PRESETS[preset].colors : cover)
   const on = party || forced
   return { on, style: on ? ({ '--c1': c1, '--c2': c2, '--c3': c3 } as CSSProperties) : undefined }
+}
+
+/**
+ * Club lights move to the music: each light follows its own part of the sound, like the old album-color mode did.
+ * Bass flashes the shelf strips and the plant's uplight, the mids the shelf lamp, the highs the picture lights.
+ * It reacts to hits, not loudness (a band rises when it jumps above its recent average and settles within about a third of a second),
+ * so it stays subtle. Sets --b1 --b2 --b3 (0..1) and data-beat on the room; without the stream's analyser it keeps the slow CSS pulse.
+ */
+export function useClubBeat(ref: RefObject<HTMLElement | null>, on: boolean) {
+  useEffect(() => {
+    const el = ref.current
+    if (!on || !el) return
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return
+    const out = [0, 0, 0], avg = [0, 0, 0], env = [0, 0, 0], last = [-1, -1, -1]
+    let raf = 0, frame = 0
+    const clear = () => { delete el.dataset.beat; for (let i = 0; i < 3; i++) { el.style.removeProperty(`--b${i + 1}`); last[i] = -1 } }
+    const tick = () => {
+      raf = requestAnimationFrame(tick)
+      if (document.hidden || (frame++ & 1)) return // about 30 times a second is plenty for light
+      if (!audioPlaying() || !readBands(out)) { if (el.dataset.beat) clear(); return }
+      el.dataset.beat = '1'
+      for (let i = 0; i < 3; i++) {
+        avg[i] += (out[i] - avg[i]) * 0.05
+        const hit = Math.min(1, Math.max(0, out[i] - avg[i]) * 4.5)
+        env[i] = hit > env[i] ? env[i] + (hit - env[i]) * 0.6 : env[i] * 0.86
+        const v = Math.round(env[i] * 50) / 50
+        if (v !== last[i]) { el.style.setProperty(`--b${i + 1}`, String(v)); last[i] = v }
+      }
+    }
+    raf = requestAnimationFrame(tick)
+    return () => { cancelAnimationFrame(raf); clear() }
+  }, [ref, on])
 }

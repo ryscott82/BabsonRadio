@@ -7,10 +7,10 @@ export interface PosterArt { id: string; src: string; title: string; /** height 
 /** What the shop sells: lib/posterCatalog.json (image files live in public/room/posters, in the repo; members cannot upload). ar is height / width. */
 export const SHOP: PosterArt[] = catalog
 
-export interface Poster { id: string; art: string; src: string; ar: number; page: string; x: number; y: number; w: number; /** hangs in front of the shelf edge and everything on it, instead of on the back wall */ front: boolean }
+export interface Poster { id: string; art: string; src: string; ar: number; page: string; x: number; y: number; w: number; /** unused: posters always hang on the back wall, behind everything (kept so older saved layouts still load) */ front: boolean }
 
 const KEY = 'br-posters-v1'
-const read = (): Poster[] => { try { const v = JSON.parse(localStorage.getItem(KEY) || '[]'); return Array.isArray(v) ? v : [] } catch { return [] } }
+const read = (): Poster[] => { try { const v = JSON.parse(localStorage.getItem(KEY) || '[]'); return Array.isArray(v) ? v.map((q: Poster) => ({ ...q, front: false })) : [] } catch { return [] } }
 const write = (p: Poster[]) => { try { localStorage.setItem(KEY, JSON.stringify(p)) } catch { /* private mode: lasts for this visit only */ } }
 
 export const POSTER_MIN = 70, POSTER_MAX = 520

@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, type CSSProperties, type PointerEvent as R
 import { POSTER_MAX, POSTER_MIN, SHOP, type Poster, type PosterStore } from '@/lib/posters'
 import { click } from './sound'
 
-// Poster shop: pick a poster, then hang it on the back wall or on the front edge of a shelf (in front of everything).
+// Poster shop: pick a poster and hang it on the back wall. Posters always stay behind everything in the room (the record player, plants, anything with information).
 // While decorating, drag a poster to move it, drag its corner to resize, and use the small bar above it. The room's lighting is
 // laid over everything afterwards, so a poster is lit (and dimmed in the evening) like the rest of the room.
 
@@ -44,12 +44,10 @@ export function PosterLayer({ store, front, edit, sel, setSel, roomW }: { store:
                onPointerDown={e => down(e, p, 'move')} onPointerMove={move} onPointerUp={up} onPointerCancel={up}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={p.src} alt="" draggable={false} />
-            {front && <><i className="tape l" /><i className="tape r" /></>}
-            {on && (
+                        {on && (
               <>
                 <span className="size" onPointerDown={e => down(e, p, 'size')} onPointerMove={move} onPointerUp={up} aria-label="Resize" />
                 <div className="pbar" onPointerDown={e => e.stopPropagation()}>
-                  <button type="button" onClick={() => { click('switch'); store.patch(p.id, { front: !p.front }) }}>{p.front ? 'Move to the wall' : 'Hang in front'}</button>
                   <button type="button" onClick={() => { click('switch'); store.remove(p.id); setSel(null) }}>Remove</button>
                 </div>
               </>

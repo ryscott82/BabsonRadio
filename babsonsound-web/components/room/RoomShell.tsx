@@ -124,7 +124,6 @@ export default function RoomShell({ page, shows, wall, children, front }: { page
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img className="plant" src="/room/pothos-small.webp" alt="" style={{ left: S.pothos3.x, top: S.pothos3.y, width: 200 }} />
             {front}
-            <PosterLayer store={posters} front edit={decorating} sel={selPoster} setSel={setSelPoster} roomW={L.W} />
 
             {/* base cabinet, the footer plate, the floor */}
             <div className="base wh" style={{ left: 0, right: 0, top: S.baseY, height: 190, backgroundPosition: '-100px -300px' }}>

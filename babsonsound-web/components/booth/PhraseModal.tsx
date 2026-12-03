@@ -12,7 +12,7 @@ export default function PhraseModal({ onClose }: { onClose: () => void }) {
   }, [onClose])
   return (
     <div className="fixed inset-0 z-[96] bg-black/60 flex items-center justify-center p-6" onMouseDown={e => { if (e.target === e.currentTarget) onClose() }}>
-      <div role="dialog" aria-modal="true" aria-labelledby="phrase-title" className="hw-screen w-full max-w-3xl rounded-2xl p-8 space-y-5 text-white">
+      <div role="dialog" aria-modal="true" aria-labelledby="phrase-title" className="hw-screen w-full max-w-3xl rounded-2xl p-8 space-y-5">
         <div className="flex items-start gap-4">
           <h2 id="phrase-title" className="hw-title text-4xl flex-1">Explicit phrase reference</h2>
           <button type="button" className="gbtn h-12 px-5 text-xl" onClick={onClose}>Close</button>

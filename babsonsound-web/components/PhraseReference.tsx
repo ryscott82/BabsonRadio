@@ -25,7 +25,7 @@ export default function PhraseReference({ variant = 'site', autoFocus = false }:
   const booth = variant === 'booth'
   const v = result ? phraseVerdict(result.tier) : null
   const toneClass = !v ? '' : booth
-    ? (v.tone === 'no' ? 'warn' : v.tone === 'caution' ? 'text-[#FFC94D]' : '')
+    ? (v.tone === 'no' ? 'warn' : v.tone === 'caution' ? 'caution' : '')
     : (v.tone === 'no' ? 'text-br-red' : v.tone === 'caution' ? 'text-br-gold' : 'text-br-dk-text')
   return (
     <div className="space-y-4">
@@ -33,7 +33,7 @@ export default function PhraseReference({ variant = 'site', autoFocus = false }:
         <label htmlFor="phrase" className="sr-only">Word or phrase</label>
         <input id="phrase" value={text} maxLength={PHRASE_MAX} autoFocus={autoFocus} autoComplete="off" spellCheck={false}
           onChange={e => { setText(e.target.value); setResult(null) }} placeholder="Type a word or phrase"
-          className={booth ? 'flex-1 min-w-0 rounded-xl px-4 h-14 text-2xl bg-black/40 border border-white/25 text-white focus:outline-none'
+          className={booth ? 'gfield flex-1 min-w-0 px-4 h-14 text-2xl'
                            : 'sk-field flex-1 min-w-0 rounded-xl px-4 py-3 text-base text-br-dk-text focus:outline-none'} />
         <button type="submit" disabled={busy || !text.trim()}
           className={booth ? 'gbtn h-14 px-6 text-2xl disabled:opacity-50' : 'sk-key rounded-xl px-5 min-h-11 text-base font-semibold text-br-dk-text disabled:opacity-50'}>

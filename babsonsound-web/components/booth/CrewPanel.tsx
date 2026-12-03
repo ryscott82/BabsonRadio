@@ -102,11 +102,11 @@ export default function CrewPanel({ crew, driverName, sessionId, onAir, getToken
           </div>
           <form className="space-y-5 flex-1 min-w-0" onSubmit={e => { e.preventDefault(); void addGuest() }}>
             <p className="hw-title text-4xl">Guests (no account)</p>
-            <input className="w-full h-16 px-4 text-2xl text-black rounded" placeholder="Name" value={gName} maxLength={60} autoFocus onChange={e => setGName(e.target.value)} />
-            <input className="w-full h-16 px-4 text-2xl text-black rounded" placeholder="Email" type="email" value={gEmail} maxLength={200} onChange={e => setGEmail(e.target.value)} />
+            <input className="gfield w-full h-16 px-4 text-2xl" placeholder="Name" value={gName} maxLength={60} autoFocus onChange={e => setGName(e.target.value)} />
+            <input className="gfield w-full h-16 px-4 text-2xl" placeholder="Email" type="email" value={gEmail} maxLength={200} onChange={e => setGEmail(e.target.value)} />
             <label className="flex items-center gap-3 text-xl"><input type="checkbox" className="h-6 w-6" checked={gOk} onChange={e => setGOk(e.target.checked)} />Email me a link to the show</label>
-            <p className="text-base opacity-70">Their name is listed as a host. We keep the email with this show.</p>
-            {err && <p className="text-lg text-red-300">{err}</p>}
+            <p className="text-base lbl">Their name is listed as a host. We keep the email with this show.</p>
+            {err && <p className="text-lg warn">{err}</p>}
             <div className="flex gap-4 justify-center">
               <button type="button" className="gbtn h-16 px-10 text-2xl" onClick={() => setAdding(false)} disabled={busy}>Cancel</button>
               <button type="submit" className="gbtn gbtn-go h-16 px-10 text-2xl" disabled={busy || !gName.trim() || !gEmail.trim()}>Add guest</button>
@@ -120,8 +120,8 @@ export default function CrewPanel({ crew, driverName, sessionId, onAir, getToken
         <div className="fixed inset-0 z-[96] grid place-items-center bg-black/85" role="alertdialog" aria-label="Take control">
           <div className="hw-screen p-10 text-center space-y-5 max-w-xl">
             <p className="hw-title text-5xl">Take control as {pick.firstName || pick.name}?</p>
-            <p className="text-xl opacity-80">{driverName} stays in the studio.</p>
-            {err && <p className="text-lg text-red-300">{err}</p>}
+            <p className="text-xl lbl">{driverName} stays in the studio.</p>
+            {err && <p className="text-lg warn">{err}</p>}
             <div className="flex gap-4 justify-center">
               <button type="button" className="gbtn h-16 px-10 text-2xl" onClick={() => setPick(null)} disabled={busy}>Cancel</button>
               <button type="button" className="gbtn gbtn-go h-16 px-10 text-2xl" onClick={() => void takeOver()} disabled={busy}>Take control</button>

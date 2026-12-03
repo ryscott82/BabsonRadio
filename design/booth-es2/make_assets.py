@@ -187,6 +187,17 @@ def metal_base(c, seed=3, ox=0, oy=0, ref=(W, H)):
     if c.a is not None:
         c.a[:] = 1
 
+def metal_tile(w=480, h=270, seed=7):
+    """Seamless brushed aluminium (the noise wraps, no light gradient), for pages outside the panel: shown doubled, pixelated."""
+    c = Canvas(w, h)
+    rng = np.random.default_rng(seed)
+    n = gaussian_filter(rng.normal(size=(h, w)), (0.45, 36), mode="wrap"); n /= n.std()
+    f = gaussian_filter(rng.normal(size=(h, w)), (0.3, 5), mode="wrap"); f /= f.std()
+    g = rng.normal(size=(h, w)) * 0.25
+    v = np.kron((n * 0.75 + f * 0.5 + g) * T["grain"], np.ones((SS, SS))).astype(np.float32)
+    c.rgb[:] = np.asarray(T["metal"], np.float32)[None, None, :] + v[..., None]
+    return c.img()
+
 def inset_panel(c, x, y, w, h, bow=5.0, taper=22.0):
     """A pocket milled into the plate. Top and bottom edges are mirrored arcs with a hard bevel;
     the left and right ends ramp up until they are flush with the surface (no side walls)."""
@@ -690,7 +701,7 @@ def build(root):
         save = lambda im, fn: im.save(os.path.join(out, fn), optimize=True)
         save(face_welcome(), "face-welcome.png")
         save(face_booth(), "face-booth.png"); save(face_booth(True), "face-booth-split.png")
-        save(face_rail(), "face-rail.png")
+        save(face_rail(), "face-rail.png"); save(metal_tile(), "metal-tile.png")
         save(plate(*POP, pop_help), "pop-help.png"); save(plate(*POP, pop_set), "pop-set.png")
         save(plate(*NOTE["size"], note_plate, L=18), "note.png")
         for (k, w, h) in sorted(BTNS):

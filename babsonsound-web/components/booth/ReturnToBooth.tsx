@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { usePathname, useRouter } from 'next/navigation'
 import { useAuth } from '@/contexts/AuthContext'
-import { shouldReturnToBooth } from '@/lib/booth'
+import { shouldReturnToBooth, themeNow } from '@/lib/booth'
 import { helper, loadPref, type Butt } from './helper'
 
 /** Studio PC only: if the kiosk ends up on some other page (the sign-in page, a followed link) and nobody touches it for 90 seconds, go back to /booth.
@@ -18,6 +18,15 @@ export default function ReturnToBooth() {
   const signedIn = !!user
   const [pc, setPc] = useState(false)
   useEffect(() => { queueMicrotask(() => setPc(loadPref('studioPc', '') === '1')) }, [])
+  // The studio PC look (app/booth-kit.css): always on the booth page, and on every page on the studio PC except Admin settings.
+  useEffect(() => {
+    const on = path === '/booth' || (pc && !path.startsWith('/admin'))
+    const html = document.documentElement
+    const set = () => { html.classList.toggle('booth-kit', on); html.classList.toggle('booth-kit-night', on && themeNow(Date.now(), null)) }
+    set()
+    const t = on ? setInterval(set, 60_000) : null
+    return () => { if (t) clearInterval(t); html.classList.remove('booth-kit', 'booth-kit-night') }
+  }, [path, pc])
   useEffect(() => {
     if (path === '/booth' || loadPref('studioPc', '') !== '1') return
     last.current = Date.now()

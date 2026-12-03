@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from 'next'
 import './globals.css'
+import './booth-kit.css'
 import { AuthProvider } from '@/contexts/AuthContext'
 import Nav from '@/components/Nav'
 import Splash from '@/components/Splash'

@@ -26,6 +26,13 @@ after(() => { procs.forEach(p => p.kill()); servers.forEach(s => s.close()) })
 
 async function start() {
   const azSrv = await listen(async (req, res) => {
+    if (/\/api\/station\/[^/]+\/files$/.test(req.url)) {
+      azPaths.push(req.url)
+      const f = (id, title, playlists, path = `music/${title}.mp3`) => ({ unique_id: id, title, artist: 'A', length: 200, path, playlists: playlists.map(name => ({ name })) })
+      res.writeHead(200, { 'content-type': 'application/json' })
+      return res.end(JSON.stringify([f('s1', 'Song One', ['Rotation']), f('b1', 'Bed One', ['Beds']), f('i1', 'ID One', ['Station IDs']),
+        f('r1', 'My Show', [], 'Student recordings/my-show.mp3'), f('r2', 'Old Show', ['Show archive']), f('s2', 'Song Two', [])]))
+    }
     // A song that starts streaming and then breaks off halfway, like a long track over a flaky connection.
     if (/\/file\/broken-song\/play$/.test(req.url)) { res.writeHead(200, { 'content-type': 'audio/mpeg', 'content-length': '100000' }); res.write(Buffer.alloc(1000)); return setTimeout(() => res.destroy(), 50) }
     if (/\/file\/slow-song\/play$/.test(req.url)) { res.writeHead(200, { 'content-type': 'audio/mpeg', 'content-length': '3000' }); res.write(Buffer.alloc(1000)); setTimeout(() => res.write(Buffer.alloc(1000)), 300); return setTimeout(() => res.end(Buffer.alloc(1000)), 600) }
@@ -225,4 +232,15 @@ test('auto level works without loopMIDI: it moves the mic level, and the page is
   r = await h.call('/gain/reset', {})
   assert.deepEqual(r.body, { db: 0 }, 'back to normal on sign-out, no sign-in needed')
   assert.equal((await h.call('/gain')).body.db, 0)
+})
+
+test('All tracks is music only: no beds, station IDs or recorded shows', { skip }, async () => {
+  const h = await start()
+  const tok = token({ u: 'u1', n: 'Sam', l: true, r: true })
+  let r = await h.call('/library', { token: tok, kind: 'all' })
+  assert.deepEqual(r.body.tracks.map(t => t.title), ['Song One', 'Song Two'])
+  r = await h.call('/library', { token: tok, kind: 'all', q: 'show' })
+  assert.deepEqual(r.body.tracks, [], 'searching does not bring shows back either')
+  r = await h.call('/library', { token: tok, kind: 'beds' })
+  assert.deepEqual(r.body.tracks.map(t => t.title), ['Bed One'])
 })

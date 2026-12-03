@@ -52,6 +52,8 @@
 .btn.lv b{font-size:28px;font-weight:700;line-height:1}
 .btn.lv span{font-size:9px}
 .btn.lv.on,.btn.lv:active:not(:disabled){color:#3c1203}
+#golive2 b{font-size:17px}#golive2 span{white-space:normal;text-align:center;line-height:1.1;padding:0 4px}
+#caseplay{z-index:3}#caseplay svg{width:24px;height:24px}
 .led{position:absolute;width:12px;height:12px;background-position:0 0;background-repeat:no-repeat}
 .led[data-c=green]{background-position:0 -12px}.led[data-c=orange]{background-position:0 -24px}
 .sw{position:absolute;width:42px;height:20px}
@@ -120,6 +122,12 @@
 
 /* booth: sides */
 #meter{position:absolute}
+/* Music show decks: the A/B crossfader on the tracks LCD */
+.xfrow{display:flex;align-items:center;gap:6px;height:18px;padding:0 6px}
+.xfbar{position:relative;flex:1;height:6px;background:var(--dim);touch-action:none;cursor:pointer}
+.xfbar.off{opacity:.4;cursor:default}
+.xfbar i{position:absolute;top:-4px;width:8px;height:14px;background:var(--lcd)}
+#metercap{position:absolute;left:26px;top:380px;width:52px;height:10px;display:flex;font-size:8px;line-height:10px}#metercap span{flex:1;text-align:center}
 .zone{position:absolute;display:flex;flex-direction:column;justify-content:center}
 .zone b{font-size:9.5px}.zone small{font-size:8px}
 #fb{padding:4px 6px}

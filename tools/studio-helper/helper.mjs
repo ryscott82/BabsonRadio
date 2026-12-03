@@ -50,6 +50,8 @@ const BED_LISTS = list(process.env.BED_PLAYLISTS || 'Beds,Podcast beds,Backgroun
 const ID_LISTS = list(process.env.ID_PLAYLISTS || 'Station IDs,Sweepers')
 const PAD_LISTS = list(process.env.SOUNDBOARD_PLAYLISTS || 'Soundboard,Jingles,Sound effects')
 const AD_LISTS = list(process.env.AD_PLAYLISTS || 'Ads,Advertisements,PSAs')
+// Pre-recorded shows (and the archive of live ones) are not music: they stay out of All tracks.
+const SHOW_LISTS = list(process.env.SHOW_PLAYLISTS || 'Show archive,Shows,Pre-recorded shows,Podcasts')
 
 // Record a show: takes are kept in RECORDINGS_DIR until the upload is confirmed (then 7 more days). Uploads go straight to AzuraCast with the
 // key above (it needs "Manage station media"), into UPLOAD_FOLDER, then the website is told (SITE_URL). See README "Record a show".
@@ -398,6 +400,7 @@ async function library() {
       length: Number(m.length) || 0, playlists: pls, art: typeof m.art === 'string' ? m.art : '', // the cover picture's address; the site checks it before listeners see it
       bed: low.some(p => BED_LISTS.includes(p)), stationId: low.some(p => ID_LISTS.includes(p)),
       pad: low.some(p => PAD_LISTS.includes(p)), ad: low.some(p => AD_LISTS.includes(p)),
+      show: low.some(p => SHOW_LISTS.includes(p)) || String(m.path || '').toLowerCase().startsWith(`${UPLOAD_FOLDER.toLowerCase()}/`),
     }
   })
   lib = { at: Date.now(), rows }
@@ -405,7 +408,7 @@ async function library() {
 }
 
 function searchLibrary(rows, q, kind) {
-  const pick = { beds: x => x.bed, ids: x => x.stationId, pads: x => x.pad || x.stationId, ads: x => x.ad, all: x => !x.stationId && !x.pad && !x.ad }
+  const pick = { beds: x => x.bed, ids: x => x.stationId, pads: x => x.pad || x.stationId, ads: x => x.ad, all: x => !x.stationId && !x.pad && !x.ad && !x.bed && !x.show } // All tracks: music only
   let r = rows.filter(pick[kind] ?? pick.all)
   const words = String(q || '').toLowerCase().split(/\s+/).filter(Boolean)
   if (words.length) r = r.filter(x => { const t = `${x.title} ${x.artist} ${x.playlists.join(' ')}`.toLowerCase(); return words.every(w => t.includes(w)) })

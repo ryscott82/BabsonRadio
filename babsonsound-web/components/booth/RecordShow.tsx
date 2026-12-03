@@ -81,8 +81,8 @@ export default function RecordShow(p: {
       {going ? (
         <>
           {rec.state === 'recording'
-            ? <Btn id="modelive" disabled={!!busy} onClick={() => act('pause', '/record/pause')}>{busy === 'pause' ? 'Pausing…' : 'Pause'}</Btn>
-            : <Btn id="modelive" disabled={!!busy || !mine} onClick={() => act('resume', '/record/resume')}>{busy === 'resume' ? 'Resuming…' : 'Resume'}</Btn>}
+            ? <Btn id="golive2" kind="lv" disabled={!!busy} onClick={() => act('pause', '/record/pause')}><b>{busy === 'pause' ? '…' : 'Pause'}</b><span>keeps the take</span></Btn>
+            : <Btn id="golive2" kind="lv" on disabled={!!busy || !mine} onClick={() => act('resume', '/record/resume')}><b>{busy === 'resume' ? '…' : 'Resume'}</b><span>{mine ? 'carry on' : 'only who started it'}</span></Btn>}
           <div className="eng s" style={{ left: 12, top: 329 }}>{rec.state === 'paused' ? 'Paused' : 'Recording'}{mine ? '' : `, started by ${rec.name}`}. Not on air.</div>
           <Btn id="golive" kind="lv" on disabled={!!busy}
                onClick={() => act('stop', '/record/stop', r => { if (r.id && r.mine) setSaving({ id: r.id, durationSec: r.durationSec ?? 0, createdAt: Date.now() }) })}>

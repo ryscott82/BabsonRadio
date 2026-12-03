@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { DEFAULT_XFADE, MAX_QUEUE, cleanXfade, enqueue, fadeGains, leadSeconds, moveToFront, nextXfade, queueSeconds, removeAt, tapAction } from './boothQueue.ts'
+import { DEFAULT_XFADE, MAX_QUEUE, cleanXfade, enqueue, fadeGains, faderGains, leadSeconds, moveToFront, nextXfade, queueSeconds, removeAt, tapAction } from './boothQueue.ts'
 
 test('crossfade length cycles through the steps and starts over', () => {
   assert.equal(nextXfade(0), 2)
@@ -51,4 +51,14 @@ test('queue add, remove, move to front, cap and length', () => {
   assert.deepEqual(moveToFront(q, 9), [1, 2, 3])
   assert.equal(enqueue(Array.from({ length: MAX_QUEUE }, (_, i) => i), 99).length, MAX_QUEUE)
   assert.equal(queueSeconds([{ length: 100 }, { length: 20.5 }, { length: NaN }]), 120.5)
+})
+
+test('two-deck crossfader: equal power between the decks, and "across" once it reaches the cued deck', () => {
+  assert.deepEqual(faderGains(0, 0), { gains: [1, 0], across: false })
+  assert.equal(faderGains(1, 0).across, true)
+  assert.equal(faderGains(0, 1).across, true)   // B is playing, fader pulled all the way to A
+  assert.equal(faderGains(1, 1).across, false)
+  const mid = faderGains(0.5, 0).gains
+  assert.ok(Math.abs(mid[0] - mid[1]) < 1e-9 && Math.abs(mid[0] ** 2 + mid[1] ** 2 - 1) < 1e-9)
+  assert.deepEqual(faderGains(0.25, 1).gains.map(g => Math.round(g * 1000)), faderGains(0.75, 0).gains.map(g => Math.round(g * 1000)).reverse())
 })

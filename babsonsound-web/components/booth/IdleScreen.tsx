@@ -110,6 +110,8 @@ export default function IdleScreen({ onBypass }: { onBypass: (pin: string, sessi
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src="/booth-es2/common/jewelcase.png" width={186} height={167} alt="" style={{ left: 0, top: 0 }} />
           </div>
+          {/* A big play key on the case, as well as Play radio. */}
+          <Btn id="caseplay" on={listening} aria-pressed={listening} onClick={toggleRadio} aria-label={listening ? 'Stop the radio' : 'Play the radio'}><Ic n={listening ? 'pause' : 'play'} /></Btn>
           <div id="nowlcd" className="lw">
             <span className="px blk clip">{playing ? playing.title : onNow ? onNow.title : data ? 'Music from Babson Sound' : 'Loading…'}</span>
             <span className="px dim blk clip">{playing ? playing.artist || (onNow ? `${onNow.title} until ${time(onNow.endAt)}` : 'Music from Babson Sound') : onNow ? `${hostLine(onNow)}${hostLine(onNow) ? ', ' : ''}until ${time(onNow.endAt)}` : ''}</span>

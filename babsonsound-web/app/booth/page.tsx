@@ -24,6 +24,7 @@ import { useMicCheck } from '@/components/booth/CheckButton'
 import { useShowInfo } from '@/components/booth/useShowInfo'
 import { BROWSER_ACTIVE_MS, QUICK_LINKS, closeBrowser, openBrowser, setBrowserLayout, type BrowserState } from '@/components/booth/StudioBrowser'
 import NoteBox from '@/components/booth/NoteBox'
+import DamageBox from '@/components/booth/DamageBox'
 import PhraseModal from '@/components/booth/PhraseModal'
 import ShowInfo from '@/components/booth/ShowInfo'
 import RecordShow, { useRecState } from '@/components/booth/RecordShow'
@@ -176,7 +177,7 @@ function Console({ butt, buttRef, buttErr, browserSt, onExitPanel, night, bypass
   const [busy, setBusy] = useState('')
   const [confirmOut, setConfirmOut] = useState(false)
   const [devices, setDevices] = useState<Devices>(() => ({ input: loadPref('input'), music: loadPref('music') }))
-  const [modal, setModal] = useState<'' | 'sound' | 'note' | 'show'>('')
+  const [modal, setModal] = useState<'' | 'sound' | 'note' | 'show' | 'damage'>('')
   const [signInOpen, setSignInOpen] = useState(false)
   const [phrases, setPhrases] = useState(false) // the Explicit phrase reference pop-up
   const [pop, setPop] = useState<'' | 'help' | 'set'>('') // the panel's own pop-ups
@@ -188,6 +189,7 @@ function Console({ butt, buttRef, buttErr, browserSt, onExitPanel, night, bypass
   useEffect(() => { nowTrackRef.current = nowTrack }, [nowTrack])
   const [since] = useState(() => signedInAt(user?.uid ?? 'bypass'))
   const [trackText, setTrackText] = useState<string | null>(null) // typed track title; null follows what is playing
+  const [artistText, setArtistText] = useState<string | null>(null) // typed artist; null follows what is playing
   const [hostsText, setHostsText] = useState<string | null>(null)
   const [pin, setPin] = useState('')
   const [pinBusy, setPinBusy] = useState(false)
@@ -357,7 +359,7 @@ function Console({ butt, buttRef, buttErr, browserSt, onExitPanel, night, bypass
   useEffect(() => { if (live || recording) lastActive.current = Date.now() }, [live, recording])
   // Sound on the input counts as someone being there.
   useEffect(() => { if (meter.stats.on && meter.stats.state !== 'silent') lastActive.current = Date.now() }, [meter.stats])
-  useEffect(() => { queueMicrotask(() => setTrackText(null)) }, [nowTrack])
+  useEffect(() => { queueMicrotask(() => { setTrackText(null); setArtistText(null) }) }, [nowTrack])
   // They pressed Go live before signing in: once signed in and the session is loaded, go live right away (or show why not).
   const autoDone = useRef(false)
   useEffect(() => {
@@ -394,10 +396,14 @@ function Console({ butt, buttRef, buttErr, browserSt, onExitPanel, night, bypass
   const hostsValue = hostsText ?? ((info.show?.hosts.length ? info.show.hosts.join(', ') : '') || (bypass ? '' : s?.name ?? ''))
   const canEditShow = !!s?.canGoLive || !!s?.canRecord || live
   /** A typed track title goes to the site and app while live ("Artist - Title" or just a title). */
-  const sendTrack = () => {
-    const text = (trackText ?? '').trim()
-    if (!text || !live) return
-    const [artist, title] = text.includes(' - ') ? [text.split(' - ')[0].trim(), text.split(' - ').slice(1).join(' - ').trim()] : ['', text]
+  /** Sends the typed track (title and artist) once the cursor leaves both fields. */
+  const sendTrack = (e: React.FocusEvent<HTMLInputElement>) => {
+    const next = e.relatedTarget as HTMLElement | null
+    if (next && (next.id === 'f-track' || next.id === 'f-artist')) return // moving between the two fields
+    if (trackText === null && artistText === null) return // nothing typed
+    const title = (trackText ?? nowTrack?.title ?? '').trim(), artist = (artistText ?? nowTrack?.artist ?? '').trim()
+    if (!title || !live) return
+    const text = artist ? `${artist} - ${title}` : title
     // The site checks the words (Admin > Blocked words) and signs the title; the helper only puts a signed title on the stream.
     void (async () => {
       try {
@@ -465,8 +471,13 @@ function Console({ butt, buttRef, buttErr, browserSt, onExitPanel, night, bypass
           </div>
           <label className="eng s" htmlFor="f-track" style={{ left: 12, top: 204 }}>Track title</label>
           <div id="f_track" className="fld lw">
-            <input id="f-track" value={trackText ?? (nowTrack ? `${nowTrack.title}${nowTrack.artist ? ` · ${nowTrack.artist}` : ''}` : '')} placeholder="Nothing playing. Type a track."
+            <input id="f-track" value={trackText ?? nowTrack?.title ?? ''} placeholder="Nothing playing. Type a track." maxLength={120}
                    onChange={e => setTrackText(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') e.currentTarget.blur() }} onBlur={sendTrack}
+                   title={live ? 'Press Enter to show this on the site and app.' : ''} autoComplete="off" spellCheck={false} />
+          </div>
+          <div id="f_artist" className="fld lw">
+            <input id="f-artist" aria-label="Artist" value={artistText ?? nowTrack?.artist ?? ''} placeholder="Artist" maxLength={80}
+                   onChange={e => setArtistText(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') e.currentTarget.blur() }} onBlur={sendTrack}
                    title={live ? 'Press Enter to show this on the site and app.' : ''} autoComplete="off" spellCheck={false} />
           </div>
           <label className="eng s" htmlFor="f-host" style={{ left: 12, top: 230 }}>Host name</label>
@@ -487,14 +498,13 @@ function Console({ butt, buttRef, buttErr, browserSt, onExitPanel, night, bypass
             <Btn id="signout" onClick={() => (live || recording ? setConfirmOut(true) : signOutNow())} disabled={!!busy}>{bypass ? 'Back to sign in' : 'Sign out'}</Btn>
           )}
 
-          {!bypass && idle && (
-            <>
-              <Btn id="modelive" on={shownMode === 'live'} aria-pressed={shownMode === 'live'} onClick={() => setMode('live')}>Go live</Btn>
-              <Btn id="moderec" on={shownMode === 'record'} aria-pressed={shownMode === 'record'} onClick={() => setMode('record')}>Record a show</Btn>
-            </>
-          )}
+          {!bypass && s && <Btn id="dmgbtn" onClick={() => setModal('damage')}>Report damage</Btn>}
+          {/* The big key is split: Go live, and beside it Record for later (or back to Go live from recording). */}
+          {!bypass && idle && (shownMode === 'live'
+            ? <Btn id="golive2" kind="lv" onClick={() => setMode('record')} title="Record a show now to air later. Nothing goes on air."><b>Record</b><span>for later</span></Btn>
+            : <Btn id="golive2" kind="lv" onClick={() => setMode('live')} title="Back to going live"><b>Go live</b><span>instead</span></Btn>)}
           {shownMode === 'live' ? (
-            <GoLive live={live} connecting={connecting} recording={!!butt?.recording} onAirSeconds={butt?.streamSeconds ?? 0}
+            <GoLive wide={!!bypass} live={live} connecting={connecting} recording={!!butt?.recording} onAirSeconds={butt?.streamSeconds ?? 0}
                     canGoLive={!!s?.canGoLive} signInToLive={!!bypass && !!s?.signInToLive} onSignIn={() => { onWantLive(true); setSignInOpen(true) }} reason={s?.reason ?? ''} ready={ready} busy={busy}
                     level={meter.stats.state} ads={s?.ads ?? null} onGoLive={goLive} onEnd={endShow} onPlayAds={() => setAdCue(n => n + 1)} extra={!confirmOut} />
           ) : (
@@ -592,6 +602,7 @@ function Console({ butt, buttRef, buttErr, browserSt, onExitPanel, night, bypass
       {modal === 'sound' && <DeviceSettings value={devices} onChange={changeDevices} refresh={meter.devicesChanged} onClose={() => setModal('')} />}
       {modal === 'show' && <ShowInfo getToken={token} live={live || connecting} onClose={() => setModal('')} />}
       {modal === 'note' && s && <NoteBox sessionId={s.sessionId} onClose={() => setModal('')} />}
+      {modal === 'damage' && <DamageBox onClose={() => setModal('')} />}
     </>
   )
 }
@@ -626,6 +637,8 @@ function Ticker(p: { problem: string; ads: AdPlan | null; live: boolean; lastMus
 /** The big key. Off air: two quick checks (the mic check ticks itself when it hears the mic), then Go live.
  *  On air: End show, with the time on air and whether BUTT is recording. */
 function GoLive(p: {
+  /** No Record for later beside it (not signed in): the key takes the whole width. */
+  wide: boolean
   live: boolean; connecting: boolean; recording: boolean; onAirSeconds: number
   canGoLive: boolean; signInToLive: boolean; onSignIn: () => void; reason: string; ready: boolean; busy: string; level: LevelState
   ads: AdPlan | null; onGoLive: () => void; onEnd: () => void; onPlayAds: () => void
@@ -642,7 +655,7 @@ function GoLive(p: {
     return (
       <>
         {ad?.now && p.extra && <Btn id="adsbtn" onClick={p.onPlayAds}>Play the ads</Btn>}
-        <Btn id="golive" kind="lv" on onClick={p.onEnd} disabled={!!p.busy}>
+        <Btn id="golivew" kind="lv" on onClick={p.onEnd} disabled={!!p.busy}>
           <b>{p.busy === 'stop' ? 'Ending…' : 'End show'}</b>
           <span>{p.connecting ? 'Connecting…' : `On air ${mmss(p.onAirSeconds)}${p.recording ? ' · recording' : ''}`}</span>
         </Btn>
@@ -653,7 +666,7 @@ function GoLive(p: {
     return (
       <>
         <div className="eng s" style={{ left: 12, top: 329 }}>Mixing? Press Go live, then sign in.</div>
-        <Btn id="golive" kind="lv" onClick={p.onSignIn} disabled={!p.ready}>
+        <Btn id="golivew" kind="lv" onClick={p.onSignIn} disabled={!p.ready}>
           <b>Go live</b>
           <span>{p.ready ? 'You sign in next' : 'Waiting for BUTT…'}</span>
         </Btn>
@@ -673,7 +686,7 @@ function GoLive(p: {
           <div className="eng s" style={{ left: 286, top: 329 }}>Clean music only</div>
         </>
       ) : <div className="eng s" style={{ left: 12, top: 329 }}>{p.reason}</div>}
-      <Btn id="golive" kind="lv" onClick={p.onGoLive} disabled={!!p.busy || !p.canGoLive || !p.ready || !ok}>
+      <Btn id={p.wide ? 'golivew' : 'golive'} kind="lv" onClick={p.onGoLive} disabled={!!p.busy || !p.canGoLive || !p.ready || !ok}>
         <b>{p.busy === 'live' ? 'Going live…' : 'Go live'}</b>
         <span>{!p.canGoLive ? 'Not available yet' : ok ? 'Starts the stream and the recording' : soundOk ? 'Switch on Clean music only first' : clean ? 'Say something into the mic, or switch on Mic check' : 'Switch on both checks to go live'}</span>
       </Btn>

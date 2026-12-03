@@ -64,30 +64,46 @@ export function useClub(): { on: boolean; style: CSSProperties | undefined } {
 }
 
 /**
- * Club lights move to the music: each light follows its own part of the sound, like the old album-color mode did.
- * Bass flashes the shelf strips and the plant's uplight, the mids the shelf lamp, the highs the picture lights.
- * It reacts to hits, not loudness (a band rises when it jumps above its recent average and settles within about a third of a second),
- * so it stays subtle. Sets --b1 --b2 --b3 (0..1) and data-beat on the room; without the stream's analyser it keeps the slow CSS pulse.
+ * Club lights move to the music, slowly and on purpose: the bass is listened to for beats (with a minimum gap so it can't strobe),
+ * and each beat lights ONE group of lights in a repeating four-beat pattern, then fades out over most of a second:
+ *   beat 1 shelf strips, beat 2 plant uplight, beat 3 picture lights + strips, beat 4 shelf lamp.
+ * Sets --b1 (strips + plant), --b2 (lamp), --b3 (picture lights), --bs (strips) and --bp (plant), all 0..1, and data-beat on the room.
+ * Without the stream's analyser (or when nothing plays) it keeps the slow CSS pulse.
  */
+const GROUPS = ['bs', 'bp', 'b2', 'b3'] as const // strips, plant, lamp, pictures
 export function useClubBeat(ref: RefObject<HTMLElement | null>, on: boolean) {
   useEffect(() => {
     const el = ref.current
     if (!on || !el) return
     if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return
-    const out = [0, 0, 0], avg = [0, 0, 0], env = [0, 0, 0], last = [-1, -1, -1]
-    let raf = 0, frame = 0
-    const clear = () => { delete el.dataset.beat; for (let i = 0; i < 3; i++) { el.style.removeProperty(`--b${i + 1}`); last[i] = -1 } }
-    const tick = () => {
+    const out = [0, 0, 0]
+    const env: Record<string, number> = { bs: 0, bp: 0, b2: 0, b3: 0 }
+    const last: Record<string, number> = { bs: -1, bp: -1, b2: -1, b3: -1 }
+    let avg = 0, lastBeat = 0, count = 0, prev = 0, raf = 0, t0 = performance.now()
+    const clear = () => { delete el.dataset.beat; for (const k of GROUPS) { el.style.removeProperty(`--${k}`); last[k] = -1 } }
+    const fire = (...ks: (typeof GROUPS)[number][]) => { for (const k of ks) env[k] = 1 }
+    const tick = (now: number) => {
       raf = requestAnimationFrame(tick)
-      if (document.hidden || (frame++ & 1)) return // about 30 times a second is plenty for light
+      const dt = Math.min(0.1, (now - t0) / 1000); t0 = now
+      if (document.hidden) return
       if (!audioPlaying() || !readBands(out)) { if (el.dataset.beat) clear(); return }
       el.dataset.beat = '1'
-      for (let i = 0; i < 3; i++) {
-        avg[i] += (out[i] - avg[i]) * 0.05
-        const hit = Math.min(1, Math.max(0, out[i] - avg[i]) * 4.5)
-        env[i] = hit > env[i] ? env[i] + (hit - env[i]) * 0.6 : env[i] * 0.86
-        const v = Math.round(env[i] * 50) / 50
-        if (v !== last[i]) { el.style.setProperty(`--b${i + 1}`, String(v)); last[i] = v }
+      // a beat = the bass jumping well above its recent average, at most about 3 times a second
+      const bass = out[0]
+      const rising = bass > avg * 1.22 + 0.05 && bass > prev
+      avg += (bass - avg) * Math.min(1, dt * 1.5)
+      prev = bass
+      if (rising && now - lastBeat > 340) {
+        lastBeat = now
+        const n = count++ % 4
+        if (n === 0) fire('bs'); else if (n === 1) fire('bp'); else if (n === 2) fire('b3', 'bs'); else fire('b2')
+      }
+      // smooth fade: about 0.8 s from full to dark, no sudden steps
+      const k = Math.pow(0.04, dt / 0.8)
+      for (const g of GROUPS) {
+        env[g] *= k
+        const v = Math.round(env[g] * 50) / 50
+        if (v !== last[g]) { el.style.setProperty(`--${g}`, String(v)); last[g] = v }
       }
     }
     raf = requestAnimationFrame(tick)

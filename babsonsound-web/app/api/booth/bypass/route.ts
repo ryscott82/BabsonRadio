@@ -5,10 +5,10 @@ import { BYPASS_UID, TOKEN_TTL_MS, pinMatches, signToken, verifyAttest } from '@
 
 export const runtime = 'nodejs'
 
-// The booth with nobody signed in (the "Bypass sign in" button on the idle screen). Only works on the studio PC (signed nonce).
-//  - no PIN: the console opens, but the token cannot go live. Music, sound board and the level meter work.
-//  - with the emergency PIN (BOOTH_EMERGENCY_PIN, for when sign-in or the internet is down): the token can go live. The session is
-//    logged as "Studio PC (emergency)", with live start and stop events, so the E-board can see it in the studio PC log.
+// The booth with nobody signed in: the "Admin PIN" key on the idle screen. Only works on the studio PC (signed nonce).
+// There is no way in without the PIN any more (everyone else signs in). With the PIN (BOOTH_EMERGENCY_PIN, for admins, or when
+// sign-in or the internet is down) the token can go live. The session is logged as "Studio PC (emergency)", with live start and
+// stop events, so the E-board can see it in the studio PC log.
 // Wrong PINs lock the PIN for 5 minutes after 5 tries (per server instance).
 const tries = { n: 0, until: 0 }
 
@@ -21,8 +21,9 @@ export async function POST(req: Request) {
     if (!verifyAttest(secret, nonce.slice(0, 100), sig.slice(0, 100), now)) throw new HttpError(403, 'Open this page on the studio PC.', 'BR-BTH-001')
 
     const pin = str(b.pin, 20)
+    if (!pin) throw new HttpError(400, 'Enter the admin PIN, or sign in.')
     let emergency = false
-    if (pin) {
+    {
       const expected = process.env.BOOTH_EMERGENCY_PIN ?? ''
       if (expected.length < 4) throw new HttpError(503, 'The emergency PIN is not set up.', 'BR-BTH-004')
       if (now < tries.until) throw new HttpError(429, 'Too many tries. Wait 5 minutes.', 'BR-BTH-005')

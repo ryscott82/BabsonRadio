@@ -27,7 +27,7 @@ const join = (n: string[]) => (n.length <= 1 ? n.join('') : `${n.slice(0, -1).jo
 export default function IdleScreen({ onBypass }: { onBypass: (pin: string, session: object) => void }) {
   const [now, setNow] = useState(() => Date.now())
   const [data, setData] = useState<Idle | null>(null)
-  const [view, setView] = useState<'home' | 'signin' | 'guest' | 'video'>('home')
+  const [view, setView] = useState<'home' | 'signin' | 'guest' | 'video' | 'pin'>('home')
   const router = useRouter()
   const [bypassErr, setBypassErr] = useState('')
   const [help, setHelp] = useState(false)
@@ -63,6 +63,7 @@ export default function IdleScreen({ onBypass }: { onBypass: (pin: string, sessi
   if (view === 'signin') return <SignIn onBack={() => setView('home')} />
   if (view === 'guest') return <Guest onBack={() => setView('home')} onDone={id => { if (id) setVideoId(id); setView('video') }} />
   if (view === 'video') return <Video id={videoId} onDone={() => setView('home')} />
+  if (view === 'pin') return <AdminPin onBack={() => setView('home')} onOpen={onBypass} />
 
   const upcoming = (data?.items ?? []).filter(i => i.endAt > now)
   const onNow = upcoming.find(i => i.startAt <= now)
@@ -141,7 +142,7 @@ export default function IdleScreen({ onBypass }: { onBypass: (pin: string, sessi
           <Btn id="signhere" kind="gr" onClick={toSignIn}>Sign in with Babson Sound account</Btn>
           <Btn id="wb0" onClick={() => router.push('/slots')}>Book a show</Btn>
           <Btn id="wb1" onClick={() => setView('guest')}>Training video</Btn>
-          <Btn id="wb2" onClick={() => { setBypassErr(''); boothFetch<object>('/api/booth/bypass', { pin: '' }).then(r => onBypass('', r)).catch(e => setBypassErr(errText(e))) }}>Bypass sign in</Btn>
+          <Btn id="wb2" onClick={() => { setBypassErr(''); setView('pin') }} title="For admins: opens the booth without a sign-in">Admin PIN</Btn>
 
           <div className="eng h" style={{ left: 614, top: 407 }}>Internet</div>
           <div className="eng s" style={{ right: -936, top: 409 }}>Sign in to use it</div>
@@ -157,18 +158,33 @@ export default function IdleScreen({ onBypass }: { onBypass: (pin: string, sessi
 
 const NET: readonly [string, string][] = [['video', 'YouTube'], ['doc', 'Docs'], ['note', 'Notion'], ['wave', 'BandLab']]
 
+/** The screens behind the idle screen's keys. Nobody is signed in, so the door code stays on screen beside them. */
 function Frame({ title, text, children, onBack }: { title: string; text?: string; children: React.ReactNode; onBack: () => void }) {
   return (
     <div className="min-h-dvh grid place-items-center">
-      <div className="hw-screen max-w-3xl w-full space-y-6 p-10">
-        <div className="space-y-2">
-          <h1 className="hw-title text-6xl leading-none">{title}</h1>
-          {text && <p className="text-2xl lbl">{text}</p>}
+      <div className="hw-screen max-w-5xl w-full p-10 flex gap-10 items-start">
+        <div className="flex-1 min-w-0 space-y-6">
+          <div className="space-y-2">
+            <h1 className="hw-title text-6xl leading-none">{title}</h1>
+            {text && <p className="text-2xl lbl">{text}</p>}
+          </div>
+          {children}
+          <button type="button" onClick={onBack} className="gbtn h-14 px-8 text-xl">Back</button>
         </div>
-        {children}
-        <button type="button" onClick={onBack} className="gbtn h-14 px-8 text-xl">Back</button>
+        <DoorQr />
       </div>
     </div>
+  )
+}
+
+/** The door code: scan it with a phone to sign in (or join whoever is in the studio). */
+export function DoorQr({ size = 224 }: { size?: number }) {
+  return (
+    <figure className="shrink-0 text-center space-y-2">
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src="/booth/door-qr.svg" alt="QR code to sign in at the studio" width={size} height={size} className="rounded-xl bg-white p-2" />
+      <figcaption className="text-xl lbl">Scan to use equipment</figcaption>
+    </figure>
   )
 }
 
@@ -191,6 +207,29 @@ function SignIn({ onBack }: { onBack: () => void }) {
         <input aria-label="Password" placeholder="Password" type="password" autoComplete="off" value={password} onChange={e => setPassword(e.target.value)} className={field} />
         {error && <p className="text-xl warn">{error}</p>}
         <button type="submit" disabled={busy || !email || !password} className="gbtn gbtn-go w-full h-20 text-3xl">{busy ? 'Signing in…' : 'Sign in'}</button>
+      </form>
+    </Frame>
+  )
+}
+
+/** Admin PIN: opens the booth with nobody signed in (for admins, or when sign-in or the internet is down). Logged as an emergency session. */
+function AdminPin({ onBack, onOpen }: { onBack: () => void; onOpen: (pin: string, session: object) => void }) {
+  const [pin, setPin] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+  useBackAfterIdle(onBack)
+  async function submit(e: React.FormEvent) {
+    e.preventDefault()
+    setError(''); setBusy(true)
+    try { const p = pin.trim(); onOpen(p, await boothFetch<object>('/api/booth/bypass', { pin: p })) }
+    catch (err) { setError(errText(err)); setPin('') } finally { setBusy(false) }
+  }
+  return (
+    <Frame title="Admin PIN" text="Opens the booth without a sign-in. Everyone else signs in. The session is logged." onBack={onBack}>
+      <form onSubmit={submit} className="space-y-5">
+        <input aria-label="Admin PIN" placeholder="PIN" type="password" inputMode="numeric" autoComplete="off" autoFocus value={pin} onChange={e => setPin(e.target.value)} className="gfield w-full px-5 h-16 text-2xl" />
+        {error && <p className="text-xl warn" role="alert">{error}</p>}
+        <button type="submit" disabled={busy || !pin.trim()} className="gbtn gbtn-go w-full h-20 text-3xl">{busy ? 'Checking…' : 'Open the booth'}</button>
       </form>
     </Frame>
   )

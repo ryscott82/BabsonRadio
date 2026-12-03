@@ -215,5 +215,6 @@ service cloud.firestore {
     match /popularTimes/{id}         { allow read, write: if false; }
     match /libraryChanges/{id}       { allow read, write: if false; }
     match /libraryBeats/{id}         { allow read, write: if false; }
+    match /studioPcSecret/{id}       { allow read, write: if false; } // the studio PC password: E-board and Admins see it through /api/admin/booth
   }
 }

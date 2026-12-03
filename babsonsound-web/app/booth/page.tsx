@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { useAuth } from '@/contexts/AuthContext'
 import { api, signOut } from '@/lib/auth'
-import { countdownText, heroMode, idleStep, MIXING_HOLD_MS, MIXING_PEAK_DBFS, MIXING_SNOOZE_MS, adBreak, bookingLines, quietBanner, type AdPlan, type HelperUpdate, type LevelState, type StudioStatus } from '@/lib/booth'
+import { countdownText, heroMode, idleStep, adBreak, bookingLines, quietBanner, type AdPlan, type HelperUpdate, type LevelState, type StudioStatus } from '@/lib/booth'
 import { boothFetch, errText, helper, loadPref, mmss, savePref, type Butt, type Track } from '@/components/booth/helper'
 import DoorClaim from '@/components/booth/DoorClaim'
 import CrewPanel from '@/components/booth/CrewPanel'
@@ -75,23 +75,8 @@ export default function BoothPage() {
   const [exited, setExited] = useState(false)
   const [bypass, setBypass] = useState<{ pin: string; session: Session } | null>(null)
   const [wantLive, setWantLive] = useState(false)   // someone pressed Go live with nobody signed in: go live by itself once they have signed in
-  const [snoozeUntil, setSnoozeUntil] = useState(0) // after leaving the booth, audio does not reopen it for a few minutes
-  const [idleInput] = useState(() => loadPref('input'))
-  const idleGain = useRef(0)
   const theme = useBoothTheme(now)
 
-  // Idle screen: if the studio input carries sound for a few seconds, someone is mixing. Open the booth (no sign in needed to look around).
-  const watching = helperUp === true && !loading && !user && !bypass && !exited && now >= snoozeUntil
-  const idleMeter = useInputMeter(idleInput, watching, 'idle', idleGain)
-  const loudSince = useRef(0), opening = useRef(false)
-  useEffect(() => {
-    const st = idleMeter.stats
-    if (!watching || !st.on || !(st.peak > MIXING_PEAK_DBFS)) { loudSince.current = 0; return }
-    loudSince.current ||= Date.now()
-    if (Date.now() - loudSince.current < MIXING_HOLD_MS || opening.current) return
-    opening.current = true
-    boothFetch<Session>('/api/booth/bypass', { pin: '' }).then(session => setBypass({ pin: '', session })).catch(() => {}).finally(() => { opening.current = false })
-  }, [idleMeter.stats, watching])
   const [helperUpdate, setHelperUpdate] = useState<HelperUpdate | null>(null)
   const buttRef = useRef<Butt | null>(null)
   const errSince = useRef(0)
@@ -149,7 +134,7 @@ export default function BoothPage() {
           <IdleScreen onBypass={(pin, session) => setBypass({ pin, session: session as Session })} />
         ) : (
           <Console butt={butt} buttRef={buttRef} buttErr={buttErr} browserSt={browserSt} key={user?.uid ?? 'bypass'} onExitPanel={leavePanel} night={theme.night}
-                   bypass={user ? null : bypass} onBypassEnd={() => { setBypass(null); setWantLive(false); setSnoozeUntil(Date.now() + MIXING_SNOOZE_MS) }}
+                   bypass={user ? null : bypass} onBypassEnd={() => { setBypass(null); setWantLive(false) }}
                    autoLive={wantLive} onWantLive={setWantLive} onUnlock={pin => setBypass(b => (b ? { ...b, pin } : b))} />
         )}
       </div>

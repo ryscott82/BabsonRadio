@@ -8,6 +8,7 @@ import { auth, db } from '@/lib/firebase'
 import { hostsWith, type CrewPerson } from '@/lib/crew'
 import { attestHeaders, boothFetch, helper } from './helper'
 import type { Show } from './ShowInfo'
+import { DoorQr } from './IdleScreen'
 
 /** The studio crew, on the studio PC while someone is signed in (the In the studio window on the panel). Other people who scan the door code join the crew (named on screen, added to the show's
  *  hosts); a crew member can take over with "Take control" (not while on air or recording). Takes the crew from each check-in (crew prop). */
@@ -87,14 +88,20 @@ export default function CrewPanel({ crew, driverName, sessionId, onAir, getToken
           </button>
         ))}
         {guests.map((g, i) => <span key={i} title="Guest">{g}</span>)}
-        <button type="button" className="px" title="Add a guest (no sign-in needed)" onClick={() => { setErr(''); setAdding(true) }}><span className="inv">&nbsp;+ Guest&nbsp;</span></button>
+        <button type="button" className="px" title="Add another user: members scan the code, guests type their name" onClick={() => { setErr(''); setAdding(true) }}><span className="inv">&nbsp;+ Add&nbsp;</span></button>
       </div>
       {list.length > 0 && <div className="eng s hint">{onAir ? 'Take control opens when the show ends' : 'Tap a name to hand over control'}</div>}
       {/* The question still uses the old look, above the panel. */}
       {adding && body && createPortal(
-        <div className="fixed inset-0 z-[96] grid place-items-center bg-black/85" role="dialog" aria-label="Add a guest">
-          <form className="hw-screen p-10 space-y-5 max-w-xl w-full" onSubmit={e => { e.preventDefault(); void addGuest() }}>
-            <p className="hw-title text-5xl text-center">Add a guest</p>
+        <div className="fixed inset-0 z-[96] grid place-items-center bg-black/85" role="dialog" aria-label="Add another user">
+          <div className="hw-screen p-10 max-w-4xl w-full flex gap-10 items-start">
+          <div className="space-y-3">
+            <p className="hw-title text-4xl">Members</p>
+            <p className="text-xl lbl max-w-[15rem]">Scan the code with your phone to join the studio. You are added to the show.</p>
+            <DoorQr />
+          </div>
+          <form className="space-y-5 flex-1 min-w-0" onSubmit={e => { e.preventDefault(); void addGuest() }}>
+            <p className="hw-title text-4xl">Guests (no account)</p>
             <input className="w-full h-16 px-4 text-2xl text-black rounded" placeholder="Name" value={gName} maxLength={60} autoFocus onChange={e => setGName(e.target.value)} />
             <input className="w-full h-16 px-4 text-2xl text-black rounded" placeholder="Email" type="email" value={gEmail} maxLength={200} onChange={e => setGEmail(e.target.value)} />
             <label className="flex items-center gap-3 text-xl"><input type="checkbox" className="h-6 w-6" checked={gOk} onChange={e => setGOk(e.target.checked)} />Email me a link to the show</label>
@@ -105,6 +112,7 @@ export default function CrewPanel({ crew, driverName, sessionId, onAir, getToken
               <button type="submit" className="gbtn gbtn-go h-16 px-10 text-2xl" disabled={busy || !gName.trim() || !gEmail.trim()}>Add guest</button>
             </div>
           </form>
+          </div>
         </div>,
         body,
       )}

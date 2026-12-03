@@ -147,6 +147,19 @@ test('session and bypass return the role and sign x only for E-board and Admin',
   assert.equal((s + b).match(/signToken\(/g)?.length, 2)
   for (const f of ['app/api/booth/session/route.ts', 'app/api/booth/bypass/route.ts']) assert.ok(!/x: true/.test(src(f)), f)
 })
+test('the studio PC password: E-board and Admins can read it, only Admins change it, never from the browser directly', () => {
+  const r = src('app/api/admin/booth/route.ts')
+  const get = r.slice(r.indexOf('export async function GET'), r.indexOf('export async function POST')), post = r.slice(r.indexOf('export async function POST'))
+  assert.ok(get.indexOf('await requireDirector(req)') < get.indexOf("studioPcSecret"), 'read needs E-board or Admin')
+  assert.ok(post.indexOf('await requireAdmin(req)') >= 0 && post.indexOf('await requireAdmin(req)') < post.indexOf("studioPcSecret"), 'write needs Admin')
+  assert.match(src('firestore.rules'), /match \/studioPcSecret\/\{id\}\s+\{ allow read, write: if false; \}/)
+})
+test('no way into the booth without a sign-in or the admin PIN', () => {
+  const b = src('app/api/booth/bypass/route.ts'), idle = src('components/booth/IdleScreen.tsx'), page = src('app/booth/page.tsx')
+  assert.match(b, /if \(!pin\) throw new HttpError\(400/)
+  assert.ok(!/Bypass sign in/.test(idle), 'the bypass key is gone'); assert.match(idle, /Admin PIN/)
+  assert.ok(!/bypass', \{ pin: '' \}/.test(page + idle), 'nothing opens the booth without a PIN')
+})
 test('what the booth shows that a person wrote is starred out, never refused', () => {
   const b = src('lib/server/booth.ts'); assert.match(b, /shownNote[\s\S]*text: censor\(n\.text\), by: censor\(n\.by\)/); assert.match(b, /shownCrew[\s\S]*name: censor\(p\.name\), firstName: censor\(p\.firstName\)/)
   const s = src('app/api/booth/session/route.ts')

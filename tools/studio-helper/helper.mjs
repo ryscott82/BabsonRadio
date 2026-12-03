@@ -399,23 +399,39 @@ async function streamTrack(id, req, res, origin) {
   if (!/^[A-Za-z0-9-]{1,64}$/.test(id)) return send(res, 400, { error: 'Bad track.' }, origin)
   const headers = { 'X-API-Key': AZ_KEY }
   if (req.headers.range) headers.Range = req.headers.range
-  const up = await fetch(`${AZ_URL}/api/station/${AZ_STATION}/file/${id}/play`, { headers, signal: AbortSignal.timeout(30_000) })
+  // The time limit covers only the wait for the station to start answering. A long song keeps streaming for minutes,
+  // so it must not be cut off mid-song (that used to crash the helper and close the booth console).
+  const ctl = new AbortController()
+  const timer = setTimeout(() => ctl.abort(new Error('The station library took too long to answer.')), 30_000)
+  req.on('close', () => ctl.abort())
+  let up
+  try { up = await fetch(`${AZ_URL}/api/station/${AZ_STATION}/file/${id}/play`, { headers, signal: ctl.signal }) }
+  finally { clearTimeout(timer) }
   if (!up.ok && up.status !== 206) return send(res, 502, { error: `The station library answered ${up.status}.` }, origin)
   const h = { 'access-control-allow-origin': origin, vary: 'Origin', 'cache-control': 'no-store', 'accept-ranges': 'bytes' }
   for (const k of ['content-type', 'content-length', 'content-range']) { const v = up.headers.get(k); if (v) h[k] = v }
   res.writeHead(up.status, h)
   const reader = up.body.getReader()
   req.on('close', () => reader.cancel().catch(() => {}))
-  for (;;) {
-    const { done, value } = await reader.read()
-    if (done) break
-    if (!res.write(value)) await new Promise(r => res.once('drain', r))
+  try {
+    for (;;) {
+      const { done, value } = await reader.read()
+      if (done) break
+      if (res.destroyed) { reader.cancel().catch(() => {}); return }
+      if (!res.write(value)) await new Promise(r => { res.once('drain', r); res.once('close', r) })
+    }
+    res.end()
+  } catch (e) {
+    // Headers are already out, so the only honest thing is to cut the connection; the page's player retries.
+    if (!res.destroyed) log('STREAM', `track ${id} stopped early: ${e.message}`)
+    res.destroy()
   }
-  res.end()
 }
 
 // ── HTTP ──────────────────────────────────────────────────────
 function send(res, code, body, origin) {
+  // A reply that already started (a streaming song) can't get a second set of headers; writing them crashes node.
+  if (res.headersSent || res.destroyed) { if (!res.destroyed) res.destroy(); return }
   const h = { 'content-type': 'application/json', 'cache-control': 'no-store' }
   if (origin) { h['access-control-allow-origin'] = origin; h.vary = 'Origin' }
   res.writeHead(code, h)

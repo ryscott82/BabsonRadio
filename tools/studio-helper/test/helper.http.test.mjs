@@ -26,6 +26,9 @@ after(() => { procs.forEach(p => p.kill()); servers.forEach(s => s.close()) })
 
 async function start() {
   const azSrv = await listen(async (req, res) => {
+    // A song that starts streaming and then breaks off halfway, like a long track over a flaky connection.
+    if (/\/file\/broken-song\/play$/.test(req.url)) { res.writeHead(200, { 'content-type': 'audio/mpeg', 'content-length': '100000' }); res.write(Buffer.alloc(1000)); return setTimeout(() => res.destroy(), 50) }
+    if (/\/file\/slow-song\/play$/.test(req.url)) { res.writeHead(200, { 'content-type': 'audio/mpeg', 'content-length': '3000' }); res.write(Buffer.alloc(1000)); setTimeout(() => res.write(Buffer.alloc(1000)), 300); return setTimeout(() => res.end(Buffer.alloc(1000)), 600) }
     const chunks = []; for await (const c of req) chunks.push(c)
     const url = `http://x${req.url}`
     const init = { method: req.method }
@@ -191,4 +194,17 @@ test('a live show is archived on its own: show info (editable live) goes with th
   assert.equal(rec.title, 'Friday Night Mix'); assert.equal(rec.token, host, "filed under the host who went live, not whoever pressed stop")
   assert.deepEqual({ hosts: rec.live.hosts, description: rec.live.description, category: rec.live.category }, { hosts: ['Pat Doe', 'Kim Roe'], description: 'Two hours of songs', category: 'Music' })
   assert.equal((await h.call('/show/get', { token: host })).body.title, '', 'the next show starts blank')
+})
+
+test('a song that breaks off mid-stream does not take the helper down (the booth used to say the helper was not running)', { skip }, async () => {
+  const h = await start()
+  const tok = encodeURIComponent(token({ u: 'u1', n: 'Sam', l: true, r: true }))
+  const r = await fetch(`${h.base}/library/play/broken-song?token=${tok}`, { headers: { origin: ORIGIN } })
+  assert.equal(r.status, 200)
+  await r.arrayBuffer().catch(() => {}) // the connection is cut, which is expected
+  await sleep(200)
+  assert.equal((await h.call('/ping')).status, 200, h.log())
+  assert.doesNotMatch(h.log(), /ERR_HTTP_HEADERS_SENT/)
+  const slow = await fetch(`${h.base}/library/play/slow-song?token=${tok}`, { headers: { origin: ORIGIN } })
+  assert.equal((await slow.arrayBuffer()).byteLength, 3000, 'a song keeps streaming as long as it needs')
 })

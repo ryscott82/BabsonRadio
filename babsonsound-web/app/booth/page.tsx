@@ -58,6 +58,7 @@ function signedInAt(key: string): number {
 }
 function forgetSignIns() { try { Object.keys(sessionStorage).filter(k => k.startsWith('booth-since:')).forEach(k => sessionStorage.removeItem(k)) } catch { /* ignore */ } }
 
+const HELPER_DOWN_AFTER = 3 // missed pings in a row (about 6 seconds) before the booth says the helper is down
 const REFRESH_MS = 4 * 60_000
 const DEAD_AIR_S = 10
 
@@ -99,10 +100,13 @@ export default function BoothPage() {
 
   // Helper and BUTT status, every 2 seconds, signed in or not. BUTT is slow to answer (it takes a few seconds after it starts or after a
   // command), so "BUTT isn’t answering" only shows after it has been silent for 10 seconds in a row.
+  const pingFails = useRef(0)
   useEffect(() => {
     let stop = false
     const tick = async () => {
-      try { const p = await helper<{ browser?: BrowserState; update?: HelperUpdate }>('/ping'); if (!stop) { setHelperUp(true); setBrowserSt(p.browser ?? null); setHelperUpdate(p.update ?? null) } } catch { if (!stop) { setHelperUp(false); setButt(null) } return }
+      // One missed ping is not "down": the helper restarts itself in a few seconds, and a song may still be playing.
+      try { const p = await helper<{ browser?: BrowserState; update?: HelperUpdate }>('/ping'); if (!stop) { pingFails.current = 0; setHelperUp(true); setBrowserSt(p.browser ?? null); setHelperUpdate(p.update ?? null) } }
+      catch { if (!stop && ++pingFails.current >= HELPER_DOWN_AFTER) { setHelperUp(false); setButt(null) } return }
       try { const b = await helper<Butt>('/status'); if (!stop) { setButt(b); setButtErr(''); errSince.current = 0; savePref('studioPc', '1') } }
       catch (e) {
         if (stop) return
@@ -132,11 +136,13 @@ export default function BoothPage() {
       {theme.night && <div className="fixed inset-0 z-[1] bg-black" aria-hidden />}
       {/* Nobody signed in: offer the update (the button stays while the helper restarts, so it can reload the page after). */}
       {!loading && !user && !bypass && !exited && <UpdateButton helperUpdate={helperUpdate} />}
+      {/* Signed in: the console (and any music playing) stays put while the helper comes back. */}
+      {helperUp === false && (user || bypass) && !exited && <p role="alert" className="fixed top-3 left-1/2 -translate-x-1/2 z-[95] hw-screen px-6 py-3 text-2xl warn">The studio helper is restarting. Music keeps playing; the buttons come back in a few seconds.</p>}
       {exitErr && <p role="alert" className="fixed top-3 left-1/2 -translate-x-1/2 z-[95] hw-screen px-6 py-3 text-2xl warn">Couldn’t close the panel: {exitErr}</p>}
       <div className={`relative z-[2] -mt-16 -mb-12 min-h-dvh px-8 py-6 text-lg ${theme.night ? 'booth-night' : ''}`}>
         {exited ? (
           <Center title="Booth panel closed" text="The panel comes back by itself in about 30 minutes." />
-        ) : helperUp === false ? (
+        ) : helperUp === false && !user && !bypass ? (
           <Center title="The studio helper isn’t running" text="Open “start-helper” on this computer and wait a few seconds." />
         ) : loading ? null : !user && !bypass ? (
           <IdleScreen onBypass={(pin, session) => setBypass({ pin, session: session as Session })} />

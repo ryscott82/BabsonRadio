@@ -110,6 +110,11 @@ export default function RoomShell({ page, shows, wall, children, front }: { page
             ))}
             {S.pot3 && <div className="pot" style={{ left: S.pot3.x, top: S.pot3.y, width: 112, height: 86, borderRadius: '4px 4px 36% 36% / 4px 4px 26% 26%' }}><span className="rim" /></div>}
             <div className="pot" style={{ left: S.pot4.x, top: S.pot4.y, width: 96, height: 74, borderRadius: '4px 4px 36% 36% / 4px 4px 26% 26%' }}><span className="rim" /></div>
+            {/* the poster shop: a tote bag sitting on the top right shelf */}
+            <button type="button" className="tote" aria-label="Poster shop" title="Poster shop" onClick={() => window.dispatchEvent(new Event(OPEN_SHOP))}
+                    style={{ left: L.pX(L.rxs + 24, 210), top: L.baseY(L.sideFy(0), 210) - 112 }}>
+              <span className="th" /><span className="tb"><b>Poster</b><b>shop</b></span>
+            </button>
             <Lamp x={S.lamp.x} y={S.lamp.y} />
 
             {children}
@@ -275,7 +280,6 @@ export function RoomHeader() {
         })}
       </nav>
       <div style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: 14, position: 'relative' }}>
-        <button type="button" className="holder alu" onClick={() => window.dispatchEvent(new Event(OPEN_SHOP))}><span>Poster shop</span></button>
         {isBabson && !isGuest && <Link href="/slots" className="holder alu"><span>Host a show</span></Link>}
         <a href={LINKS.join} target="_blank" rel="noopener noreferrer" className="holder alu"><span>Join Babson Sound</span></a>
         {user ? (

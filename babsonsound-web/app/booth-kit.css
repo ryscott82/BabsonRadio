@@ -1,0 +1,101 @@
+/* The studio PC look everywhere on the studio PC (not Admin settings): the booth's metal, low-res ES2 style for the booth's own
+   pop-ups and sign-in screens and for any site page the booth opens (Book a show, sign in, training). Only applies while
+   <html> has the "booth-kit" class, which components/booth/ReturnToBooth.tsx sets on the studio PC (and always on /booth).
+   Colours, fonts and the metal come from the panel (design/booth-es2/make_assets.py, public/booth-es2). */
+@font-face{font-family:"BoothSans";src:url(/booth-es2/fonts/dejavu-sans-latin-400-normal.woff2) format("woff2");font-weight:400}
+@font-face{font-family:"BoothSans";src:url(/booth-es2/fonts/dejavu-sans-latin-700-normal.woff2) format("woff2");font-weight:700}
+@font-face{font-family:"BoothLCD";src:url(/booth-es2/fonts/vt323-latin-400-normal.woff2) format("woff2")}
+
+/* Day: brushed aluminium, dark ink, green LCD glass. (Doubled class names win over the site's light/dark theme rules.) */
+:root.booth-kit.booth-kit {
+  color-scheme: light;
+  --kit-metal: url(/booth-es2/day/metal-tile.png) 0 0 / 960px 540px repeat, #c6c9cd;
+  --kit-ink: #1a1c20; --kit-sub: #3f444b; --kit-edge: #7d828a; --kit-hi: rgba(255,255,255,.85); --kit-shade: rgba(0,0,0,.30);
+  --kit-key-top: #e2e4e7; --kit-key-bot: #c3c6cb; --kit-lcd: #a6ffb4; --kit-lcd-dim: #3f9457; --kit-glass: linear-gradient(#07100b, #0c1911);
+  --kit-go-top: #8be6a3; --kit-go-bot: #54c174; --kit-go-ink: #08260f; --kit-org: #b3401a;
+  --br-bg: #c6c9cd; --br-surface: #d2d5d9; --br-surface2: #bdc1c6; --br-border: #8e939a; --br-border2: #7a7f86;
+  --br-text: var(--kit-ink); --br-sub: var(--kit-sub); --br-muted: #63686f; --br-accent: #1d6b3a; --br-hero-a: #d6d9dd; --br-hero-b: #b9bdc2;
+  --sk-rgb: 0,0,0; --sk-hi: var(--kit-hi); --sk-face-top: #d9dce0; --sk-face-bot: #c2c6cb; --sk-field: #0a140f;
+  --sk-btn-top: var(--kit-go-top); --sk-btn-bot: var(--kit-go-bot); --sk-btn-edge: #2f7b47; --sk-btn-ink: var(--kit-go-ink); --sk-btn-text-shadow: none;
+  --hw-wood: url(/booth-es2/day/metal-tile.png); --hw-wood-bg: #c6c9cd; --hw-leather: url(/booth-es2/day/metal-tile.png); --hw-leather-bg: #c6c9cd;
+  --hw-wear: linear-gradient(transparent, transparent); --hw-face-bg: transparent; --hw-face-ring: none; --hw-rim: 0px; --hw-stitch: transparent;
+  --hw-key-ink: var(--kit-ink); --hw-star-ink: var(--kit-ink); --hw-key-edge: var(--kit-edge); --hw-field: #0a140f; --hw-eq: #2f9e57; --hw-sub: var(--kit-sub);
+  --hw-bar-bg: var(--kit-metal); --hw-bar-edge: var(--kit-edge); --hw-banner-tint: linear-gradient(rgba(198,201,205,.9), rgba(198,201,205,.9));
+}
+/* Night (7 pm to 7 am, like the panel): dark metal, dimmer glass. */
+:root.booth-kit.booth-kit.booth-kit-night {
+  color-scheme: dark;
+  --kit-metal: url(/booth-es2/night/metal-tile.png) 0 0 / 960px 540px repeat, #282a2e;
+  --kit-ink: #a3aab4; --kit-sub: #7d848e; --kit-edge: #121315; --kit-hi: rgba(255,255,255,.10); --kit-shade: rgba(0,0,0,.55);
+  --kit-key-top: #45484e; --kit-key-bot: #34373c; --kit-lcd: #6fcf82; --kit-lcd-dim: #2c6a3e; --kit-glass: linear-gradient(#030805, #060d09);
+  --kit-go-top: #3f9c5a; --kit-go-bot: #2b7a43; --kit-go-ink: #e9fff0; --kit-org: #cf6a34;
+  --br-bg: #282a2e; --br-surface: #313338; --br-surface2: #23252a; --br-border: #16171a; --br-border2: #0f1012;
+  --br-muted: #5f656e; --br-accent: #58b869; --br-hero-a: #34363b; --br-hero-b: #222428;
+  --sk-face-top: #36393e; --sk-face-bot: #2a2c31; --sk-field: #030805; --sk-btn-edge: #1a4a29;
+  --hw-wood: url(/booth-es2/night/metal-tile.png); --hw-wood-bg: #282a2e; --hw-leather: url(/booth-es2/night/metal-tile.png); --hw-leather-bg: #282a2e;
+  --hw-eq: #58b869; --hw-banner-tint: linear-gradient(rgba(40,42,46,.9), rgba(40,42,46,.9));
+}
+
+/* The room: brushed metal shown doubled with hard pixels, like the 960 x 540 panel on the 1920 x 1080 screen. */
+:root.booth-kit body { background: var(--kit-metal) !important; image-rendering: pixelated; font-family: "BoothSans", system-ui, sans-serif; color: var(--kit-ink); }
+:root.booth-kit .font-display, :root.booth-kit .hw-title, :root.booth-kit h1, :root.booth-kit h2, :root.booth-kit h3 {
+  font-family: "BoothSans", system-ui, sans-serif !important; font-weight: 700; letter-spacing: 0 !important; text-shadow: none !important; color: var(--kit-ink);
+}
+
+/* Panels: raised metal plates with a hard bevel and a long shadow down-right (one light, top left). */
+:root.booth-kit .hw-screen, :root.booth-kit .hw-panel, :root.booth-kit .sk-raised, :root.booth-kit .sk-hero,
+:root.booth-kit .hw-main > div[class*="max-w-"]:not(.hw-stage) {
+  background: var(--kit-metal) !important; color: var(--kit-ink); border: 0; outline: 0 !important; border-radius: 18px; text-shadow: none !important;
+  box-shadow: inset 0 2px 0 var(--kit-hi), inset 0 -2px 0 rgba(0,0,0,.22), inset 2px 0 0 rgba(255,255,255,.25), 10px 14px 0 -2px var(--kit-shade), 0 0 0 2px var(--kit-edge) !important;
+}
+:root.booth-kit .hw-screen::after, :root.booth-kit .hw-panel::before, :root.booth-kit .hw-panel::after { display: none !important; }
+:root.booth-kit .hw-screen .lbl, :root.booth-kit .lbl { font-family: "BoothSans", system-ui, sans-serif; color: var(--kit-sub); }
+:root.booth-kit .hw-screen .warn, :root.booth-kit .warn, :root.booth-kit .text-br-red { color: var(--kit-org) !important; }
+:root.booth-kit .hw-screen .ok { color: var(--br-accent); }
+
+/* Fields: green LCD glass in a thin bezel, pixel lettering. */
+:root.booth-kit .gfield, :root.booth-kit .sk-field, :root.booth-kit .hw-screen input:not([type=checkbox]):not([type=radio]),
+:root.booth-kit .hw-screen textarea, :root.booth-kit .hw-screen select {
+  background: var(--kit-glass) !important; color: var(--kit-lcd) !important; caret-color: var(--kit-lcd);
+  font-family: "BoothLCD", ui-monospace, monospace !important; font-size-adjust: .62; letter-spacing: .02em;
+  border: 2px solid var(--kit-edge) !important; border-radius: 6px !important; box-shadow: inset 0 3px 6px rgba(0,0,0,.7), 0 2px 0 var(--kit-hi) !important;
+}
+:root.booth-kit .sk-field input { background: transparent !important; color: var(--kit-lcd) !important; font-family: "BoothLCD", ui-monospace, monospace !important; font-size-adjust: .62; }
+:root.booth-kit .sk-field span { color: var(--kit-lcd-dim) !important; font-family: "BoothLCD", ui-monospace, monospace; }
+:root.booth-kit .gfield::placeholder, :root.booth-kit .sk-field::placeholder, :root.booth-kit .sk-field input::placeholder,
+:root.booth-kit .hw-screen input::placeholder, :root.booth-kit .hw-screen textarea::placeholder { color: var(--kit-lcd-dim) !important; opacity: 1; }
+:root.booth-kit .gfield:focus, :root.booth-kit .sk-field:focus, :root.booth-kit .sk-field:focus-within { outline: none !important; border-color: var(--kit-lcd-dim) !important; }
+:root.booth-kit .gfield option, :root.booth-kit .sk-field option { color: #111; background: #fff; }
+
+/* Keys: metal caps with a hard chamfer that press down; the main action is the green key. */
+:root.booth-kit .gbtn, :root.booth-kit .ops-btn {
+  font-family: "BoothSans", system-ui, sans-serif !important; font-weight: 700; color: var(--kit-ink) !important; text-shadow: none !important;
+  background: linear-gradient(var(--kit-key-top), var(--kit-key-bot)) !important; border: 1px solid var(--kit-edge) !important; border-radius: 10px;
+  box-shadow: inset 0 2px 0 var(--kit-hi), inset 0 -2px 0 rgba(0,0,0,.18), 5px 6px 0 -1px var(--kit-shade) !important;
+}
+:root.booth-kit .gbtn-go, :root.booth-kit .sk-btn {
+  color: var(--kit-go-ink) !important; background: linear-gradient(var(--kit-go-top), var(--kit-go-bot)) !important; border: 1px solid var(--sk-btn-edge) !important;
+  font-family: "BoothSans", system-ui, sans-serif !important; font-weight: 700; text-shadow: none !important;
+  box-shadow: inset 0 2px 0 rgba(255,255,255,.45), inset 0 -2px 0 rgba(0,0,0,.18), 5px 6px 0 -1px var(--kit-shade) !important;
+}
+:root.booth-kit .gbtn-stop { color: #fff !important; background: linear-gradient(#ff8a4a, #d65a22) !important; }
+:root.booth-kit .gbtn[aria-pressed="true"] { background: linear-gradient(var(--kit-go-top), var(--kit-go-bot)) !important; color: var(--kit-go-ink) !important; }
+:root.booth-kit .gbtn:active:not(:disabled), :root.booth-kit .gbtn-go:active:not(:disabled), :root.booth-kit .sk-btn:active:not(:disabled), :root.booth-kit .ops-btn:active:not(:disabled) {
+  transform: translate(2px, 2px); box-shadow: inset 0 2px 0 rgba(255,255,255,.3), 2px 2px 0 -1px var(--kit-shade) !important;
+}
+:root.booth-kit .gbtn:disabled, :root.booth-kit .sk-btn:disabled, :root.booth-kit .ops-btn:disabled { opacity: .45; }
+
+/* Pop-ups dim the room like the panel's own dialogs. */
+:root.booth-kit .backdrop-blur-sm { backdrop-filter: none !important; }
+
+/* The listening room's walnut (top bar, footer, frames and shelves) becomes the panel's metal; its aluminium plates and keys take the
+   panel's lettering. */
+:root.booth-kit .room.tbar, :root.booth-kit .room.sitefoot, :root.booth-kit .room .wh, :root.booth-kit .room .wv, :root.booth-kit .room.colr,
+:root.booth-kit .room .bay .fl, :root.booth-kit .room .bay .ce, :root.booth-kit .room .bay .sd, :root.booth-kit .room .plank, :root.booth-kit .room .upright {
+  background: var(--kit-metal) !important; image-rendering: pixelated;
+}
+:root.booth-kit .room.tbar { box-shadow: inset 0 -2px 0 rgba(0,0,0,.25), 0 8px 0 -2px var(--kit-shade) !important; }
+:root.booth-kit .room.sitefoot { box-shadow: inset 0 2px 0 var(--kit-hi) !important; }
+:root.booth-kit .room, :root.booth-kit .room .alu, :root.booth-kit .room .plaque, :root.booth-kit .room .holder { font-family: "BoothSans", system-ui, sans-serif !important; }
+:root.booth-kit .caution { color: #8a5a00; }
+:root.booth-kit.booth-kit-night .caution { color: #e0b04a; }

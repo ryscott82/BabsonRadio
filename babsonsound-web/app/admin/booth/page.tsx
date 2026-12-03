@@ -52,6 +52,7 @@ export default function AdminBoothPage() {
         <div className="flex-1 h-px bg-br-dk-border" />
         <button type="button" onClick={load} className="ops-btn">Refresh</button>
       </div>
+      <PcPassword canEdit={isAdmin} />
       {isAdmin && <AdBreaks />}
       <p className="text-sm text-br-dk-sub">Everyone who signed in on the studio PC, newest first. Click a row for what they did.</p>
       <ErrorText>{error}</ErrorText>
@@ -91,6 +92,48 @@ export default function AdminBoothPage() {
 }
 
 /** Ad break times shown as a countdown on the studio PC. */
+/** The studio PC's Windows password: E-board and Admins can see it (hidden until Show), Admins can change it. */
+function PcPassword({ canEdit }: { canEdit: boolean }) {
+  const [shown, setShown] = useState<{ password: string; updatedAt: number; updatedBy: string } | null>(null)
+  const [edit, setEdit] = useState(false)
+  const [value, setValue] = useState('')
+  const [msg, setMsg] = useState('')
+  const show = () => apiGet<{ password: string; updatedAt: number; updatedBy: string }>('/api/admin/booth?pc=1').then(r => { setShown(r); setMsg('') }).catch(e => setMsg(e instanceof Error ? e.message : 'Could not load.'))
+  const save = async () => {
+    setMsg('')
+    try { await api('/api/admin/booth', { pcPassword: value }); setEdit(false); setValue(''); setShown(null); setMsg('Saved.') }
+    catch (e) { setMsg(e instanceof Error ? e.message : 'Could not save.') }
+  }
+  return (
+    <div className="sk-raised rounded-xl p-4 space-y-3 text-sm">
+      <div className="flex flex-wrap items-center gap-3">
+        <h2 className="text-lg text-br-dk-text">Studio PC password</h2>
+        <span className="text-br-dk-sub">The Windows sign-in on the studio computer. E-board and Admins only.</span>
+      </div>
+      <div className="flex flex-wrap items-center gap-3">
+        {shown ? (
+          <>
+            <code className="sk-field rounded px-3 py-2 text-base select-all">{shown.password || 'Not set yet'}</code>
+            <button type="button" className="ops-btn" onClick={() => setShown(null)}>Hide</button>
+            {shown.password && <button type="button" className="ops-btn" onClick={() => navigator.clipboard?.writeText(shown.password).then(() => setMsg('Copied.')).catch(() => {})}>Copy</button>}
+            {shown.updatedAt > 0 && <span className="text-br-dk-sub">Changed {when(shown.updatedAt)}{shown.updatedBy ? ` by ${shown.updatedBy}` : ''}</span>}
+          </>
+        ) : <button type="button" className="ops-btn" onClick={show}>Show</button>}
+        {canEdit && !edit && <button type="button" className="ops-btn" onClick={() => setEdit(true)}>Change</button>}
+        {msg && <span className="text-br-dk-sub">{msg}</span>}
+      </div>
+      {canEdit && edit && (
+        <form className="flex flex-wrap items-end gap-3" onSubmit={e => { e.preventDefault(); void save() }}>
+          <label className="space-y-1"><span className="block text-br-dk-sub">New password (as set on the PC)</span>
+            <input value={value} onChange={e => setValue(e.target.value)} type="text" autoComplete="off" spellCheck={false} className="sk-field rounded px-3 py-2 w-64" /></label>
+          <button type="submit" className="ops-btn">Save</button>
+          <button type="button" className="ops-btn" onClick={() => { setEdit(false); setValue('') }}>Cancel</button>
+        </form>
+      )}
+    </div>
+  )
+}
+
 function AdBreaks() {
   const [plan, setPlan] = useState<AdPlan | null>(null)
   const [minutes, setMinutes] = useState('')

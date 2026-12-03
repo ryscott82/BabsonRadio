@@ -43,3 +43,13 @@ export const moveToFront = <T>(q: readonly T[], i: number): T[] => (i <= 0 || i 
 
 /** Seconds left in the queue, for the "queued: 12:40" line. */
 export const queueSeconds = (q: readonly { length: number }[]) => q.reduce((n, t) => n + (Number(t.length) || 0), 0)
+
+/** Two-deck crossfader (Music show). `pos` is where the fader sits, 0 = all deck A, 1 = all deck B; `playing` is the deck carrying
+ *  the current song. Returns each deck's fade (equal power) and whether the fader has gone all the way to the other deck. */
+export function faderGains(pos: number, playing: 0 | 1): { gains: [number, number]; across: boolean } {
+  const x = Math.min(1, Math.max(0, Number.isFinite(pos) ? pos : 0))
+  const toward = playing === 0 ? x : 1 - x // how far toward the cued deck
+  const g = fadeGains(toward)
+  const gains: [number, number] = playing === 0 ? [g.out, g.in] : [g.in, g.out]
+  return { gains, across: toward >= 0.999 }
+}

@@ -5,7 +5,8 @@ import { METER_CELLS, cellZone, cellsLit, levelAdvice, levelWord, type LevelStat
 import type { MeterFrame, MeterStats } from './useInputMeter'
 import { Led, Sw } from './es2/Stage'
 
-// Level read-out on the left pane of the panel: what goes to the station (the mixer input plus BUTT's gain) as a column of lit cells.
+// Level read-out on the left pane of the panel: what goes to the station (the mixer input plus BUTT's gain) as two columns of lit cells,
+// "Now" (the last moment) and "10 s" (the last 10 seconds), so a few quiet words show even when the 10-second column barely moves.
 // Green at the bottom, yellow near the top (the sweet spot), orange at the very top (clipping or sustained loudness).
 // Too quiet is the column sitting low, with a line saying what to do. Dead air takes it over.
 
@@ -20,7 +21,9 @@ const TIP: Record<LevelState, string> = {
 const PEAK_HOLD_MS = 1500
 const CELL_W = 26, CELL_H = 9, FRAME = { off: 0, green: 1, yellow: 2, red: 3 } as const
 
-export interface AutoLevel { available: boolean; on: boolean; db: number; error: string; toggle: () => void }
+export interface AutoLevel { available: boolean; on: boolean; db: number; error: string; toggle: () => void
+  /** The meter already hears the gain (the mic level itself moves), so it is not added again. */
+  post?: boolean }
 
 export default function LevelMeter({ frame, stats, error, deadAir, auto, staff = false, night }: {
   frame: RefObject<MeterFrame>; stats: MeterStats; error: string; deadAir: number; auto: AutoLevel
@@ -28,7 +31,7 @@ export default function LevelMeter({ frame, stats, error, deadAir, auto, staff =
   staff?: boolean
   night: boolean
 }) {
-  const gain = auto.on ? auto.db : 0
+  const gain = auto.on && !auto.post ? auto.db : 0
   const state: LevelState = stats.state // already includes BUTT's gain (see useInputMeter)
   const { word, tone } = levelWord(state)
   const adv = levelAdvice(stats.mid, state)
@@ -42,6 +45,7 @@ export default function LevelMeter({ frame, stats, error, deadAir, auto, staff =
       <div className="eng s" style={{ left: 140, top: 66 }}>Mic in</div>
       <Led c={stats.on ? (alert ? 'orange' : 'green') : ''} style={{ left: 170, top: 64 }} />
       <div id="meterbox" className="lw"><Bar frame={frame} gain={gain} night={night} /></div>
+      <div id="metercap" className="eng" aria-hidden><span>Now</span><span>10 s</span></div>
       <div className="zone eng" id="zone0"><b>Too loud</b><small>Turn down</small></div>
       <div className="zone eng" id="zone1"><b>Sweet spot</b><small>Aim here</small></div>
       <div className="zone eng" id="zone2"><b>Good</b></div>
@@ -59,8 +63,9 @@ export default function LevelMeter({ frame, stats, error, deadAir, auto, staff =
   )
 }
 
-/** The gauge: cells lit from the bottom for the loudness of the last 10 s, plus one cell that holds the latest peak for a moment.
- *  Drawn from the cells sprite, and only when something changed. */
+/** The gauge, two columns of cells lit from the bottom. Left, "Now": the loudness of the last moment (0.4 s), so a few words show
+ *  straight away, with one cell that holds the latest high point for a moment. Right, "10 s": the loudness of the last 10 seconds,
+ *  which is what the word and the advice are about. Drawn from the cells sprite, and only when something changed. */
 export function Bar({ frame, gain, night }: { frame: RefObject<MeterFrame>; gain: number; night: boolean }) {
   const canvas = useRef<HTMLCanvasElement>(null)
   const g = useRef(gain)
@@ -79,18 +84,19 @@ export function Bar({ frame, gain, night }: { frame: RefObject<MeterFrame>; gain
       const lit = cellsLit(Number.isFinite(lvl) ? lvl + g.current : -Infinity)
       const mom = cellsLit(Number.isFinite(f.momentary) ? f.momentary + g.current : -Infinity)
       if (mom >= peak || now - peakAt > PEAK_HOLD_MS) { peak = mom; peakAt = now }
-      const key = `${lit}:${peak}`
+      const key = `${mom}:${peak}:${lit}`
       if (key === drawn) return
       drawn = key
       ctx.clearRect(0, 0, CELL_W * 2, METER_CELLS * CELL_H + 2)
       for (let i = 0; i < METER_CELLS; i++) {
-        const on = i < lit || (i === peak - 1 && peak > lit)
         const y = METER_CELLS * CELL_H + 1 - CELL_H * (i + 1)
-        for (let c = 0; c < 2; c++) ctx.drawImage(img, 0, (on ? FRAME[cellZone(i)] : FRAME.off) * CELL_H, CELL_W, CELL_H, c * CELL_W, y, CELL_W, CELL_H)
+        const now = i < mom || (i === peak - 1 && peak > mom), avg = i < lit
+        ctx.drawImage(img, 0, (now ? FRAME[cellZone(i)] : FRAME.off) * CELL_H, CELL_W, CELL_H, 0, y, CELL_W, CELL_H)
+        ctx.drawImage(img, 0, (avg ? FRAME[cellZone(i)] : FRAME.off) * CELL_H, CELL_W, CELL_H, CELL_W, y, CELL_W, CELL_H)
       }
     }
     raf = requestAnimationFrame(draw)
     return () => cancelAnimationFrame(raf)
   }, [frame, night])
-  return <canvas ref={canvas} id="meter" width={CELL_W * 2} height={METER_CELLS * CELL_H + 2} role="img" aria-label="Level" />
+  return <canvas ref={canvas} id="meter" width={CELL_W * 2} height={METER_CELLS * CELL_H + 2} role="img" aria-label="Level: now on the left, last 10 seconds on the right" />
 }

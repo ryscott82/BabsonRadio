@@ -1,6 +1,6 @@
 import { Timestamp } from 'firebase-admin/firestore'
 import { adminDb } from '@/lib/server/admin'
-import { handle, readJson, requireAdmin, requireDirector } from '@/lib/server/http'
+import { handle, readJson, requireAdmin, requireDirector, str } from '@/lib/server/http'
 import { adPlan } from '@/lib/server/booth'
 import { cleanAdPlan } from '@/lib/booth'
 
@@ -21,6 +21,11 @@ export async function GET(req: Request) {
       }
     }
     if (new URL(req.url).searchParams.get('ads') === '1') return { ads: await adPlan(db) }
+    // The studio PC's Windows password, for E-board and Admins (only sent when they press Show). Server-only collection.
+    if (new URL(req.url).searchParams.get('pc') === '1') {
+      const d = await db.collection('studioPcSecret').doc('windows').get()
+      return { password: d.get('password') ?? '', updatedAt: ms(d.get('updatedAt')), updatedBy: d.get('updatedBy') ?? '' }
+    }
     const snap = await db.collection('boothSessions').orderBy('startedAt', 'desc').limit(300).get()
     return {
       sessions: snap.docs.map(d => ({
@@ -37,8 +42,14 @@ export async function GET(req: Request) {
 // Ad break times for the studio PC countdown (admins): { ads: { enabled, minutes, lengthSec } }.
 export async function POST(req: Request) {
   return handle(async () => {
-    await requireAdmin(req)
+    const t = await requireAdmin(req)
     const b = await readJson(req)
+    // Admins change the studio PC password here (E-board can only see it).
+    if (typeof b.pcPassword === 'string') {
+      const password = str(b.pcPassword, 200)
+      await adminDb().collection('studioPcSecret').doc('windows').set({ password, updatedAt: Timestamp.now(), updatedBy: t.name ?? t.email ?? '' })
+      return { ok: true }
+    }
     const ads = cleanAdPlan(b.ads)
     await adminDb().collection('config').doc('booth').set({ ads }, { merge: true })
     return { ads }

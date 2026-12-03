@@ -65,6 +65,9 @@
 #wb2::before{width:122px;height:46px;background-image:var(--k-metal-104x28-0)}
 #wb2:active:not(:disabled)::before,#wb2.on::before{background-image:var(--k-metal-104x28-1)}
 #case{left:22px;top:281px}
+#caseplay{left:92px;top:332px;width:56px;height:56px}
+#caseplay::before{width:74px;height:74px;background-image:var(--k-round-56x56-0)}
+#caseplay:active:not(:disabled)::before,#caseplay.on::before{background-image:var(--k-round-56x56-1)}
 #netbig{left:612px;top:424px;width:150px;height:66px}
 #netbig::before{width:168px;height:84px;background-image:var(--k-metal-150x66-0)}
 #netbig:active:not(:disabled)::before,#netbig.on::before{background-image:var(--k-metal-150x66-1)}
@@ -82,7 +85,8 @@
 #nl3:active:not(:disabled)::before,#nl3.on::before{background-image:var(--k-metal-78x30-1)}
 #timebox{left:12px;top:12px;width:392px;height:140px}
 #f_show{left:78px;top:172px;width:326px;height:22px}
-#f_track{left:78px;top:198px;width:326px;height:22px}
+#f_track{left:78px;top:198px;width:202px;height:22px}
+#f_artist{left:286px;top:198px;width:118px;height:22px}
 #f_host{left:78px;top:224px;width:326px;height:22px}
 #hostlist{left:78px;top:262px;width:214px;height:24px}
 #micsw{left:100px;top:324px}
@@ -92,21 +96,24 @@
 #signout{left:300px;top:262px;width:104px;height:24px}
 #signout::before{width:122px;height:42px;background-image:var(--k-metal-104x24-0)}
 #signout:active:not(:disabled)::before,#signout.on::before{background-image:var(--k-metal-104x24-1)}
-#modelive{left:12px;top:296px;width:100px;height:22px}
-#modelive::before{width:118px;height:40px;background-image:var(--k-metal-100x22-0)}
-#modelive:active:not(:disabled)::before,#modelive.on::before{background-image:var(--k-metal-100x22-1)}
-#moderec{left:118px;top:296px;width:100px;height:22px}
-#moderec::before{width:118px;height:40px;background-image:var(--k-metal-100x22-0)}
-#moderec:active:not(:disabled)::before,#moderec.on::before{background-image:var(--k-metal-100x22-1)}
+#dmgbtn{left:12px;top:296px;width:100px;height:22px}
+#dmgbtn::before{width:118px;height:40px;background-image:var(--k-metal-100x22-0)}
+#dmgbtn:active:not(:disabled)::before,#dmgbtn.on::before{background-image:var(--k-metal-100x22-1)}
 #stay{left:300px;top:292px;width:104px;height:20px}
 #stay::before{width:122px;height:38px;background-image:var(--k-metal-104x20-0)}
 #stay:active:not(:disabled)::before,#stay.on::before{background-image:var(--k-metal-104x20-1)}
 #adsbtn{left:300px;top:296px;width:104px;height:22px}
 #adsbtn::before{width:122px;height:40px;background-image:var(--k-metal-104x22-0)}
 #adsbtn:active:not(:disabled)::before,#adsbtn.on::before{background-image:var(--k-metal-104x22-1)}
-#golive{left:12px;top:352px;width:392px;height:88px}
-#golive::before{width:410px;height:106px;background-image:var(--k-live-392x88-0)}
-#golive:active:not(:disabled)::before,#golive.on::before{background-image:var(--k-live-392x88-1)}
+#golive{left:12px;top:352px;width:296px;height:88px}
+#golive::before{width:314px;height:106px;background-image:var(--k-live-296x88-0)}
+#golive:active:not(:disabled)::before,#golive.on::before{background-image:var(--k-live-296x88-1)}
+#golive2{left:314px;top:352px;width:90px;height:88px}
+#golive2::before{width:108px;height:106px;background-image:var(--k-live-90x88-0)}
+#golive2:active:not(:disabled)::before,#golive2.on::before{background-image:var(--k-live-90x88-1)}
+#golivew{left:12px;top:352px;width:392px;height:88px}
+#golivew::before{width:410px;height:106px;background-image:var(--k-live-392x88-0)}
+#golivew:active:not(:disabled)::before,#golivew.on::before{background-image:var(--k-live-392x88-1)}
 #meterbox{left:22px;top:80px;width:60px;height:300px}
 #meter{left:4px;top:5px;width:52px;height:290px}
 #fb{left:22px;top:390px;width:164px;height:58px}
@@ -123,7 +130,6 @@
 #allbtn{left:806px;top:61px;width:40px;height:20px}
 #allbtn::before{width:58px;height:38px;background-image:var(--k-metal-40x20-0)}
 #allbtn:active:not(:disabled)::before,#allbtn.on::before{background-image:var(--k-metal-40x20-1)}
-#playled{left:926px;top:64px}
 #qbtn{left:722px;top:212px;width:68px;height:20px}
 #qbtn::before{width:86px;height:38px;background-image:var(--k-metal-68x20-0)}
 #qbtn:active:not(:disabled)::before,#qbtn.on::before{background-image:var(--k-metal-68x20-1)}
@@ -136,6 +142,7 @@
 #modebtn{left:792px;top:270px;width:68px;height:20px}
 #modebtn::before{width:86px;height:38px;background-image:var(--k-metal-68x20-0)}
 #modebtn:active:not(:disabled)::before,#modebtn.on::before{background-image:var(--k-metal-68x20-1)}
+#playled{left:926px;top:64px}
 #search{left:638px;top:84px;width:300px;height:20px}
 #tracks{left:638px;top:108px;width:300px;height:100px}
 #pads{left:638px;top:328px;width:300px;height:170px}
@@ -225,11 +232,11 @@
 #note::before{background-image:var(--s-note)}
 #pop-help::before{background-image:var(--s-pop-help)}
 #pop-set::before{background-image:var(--s-pop-set)}
-#stage[data-theme=day]{--k-green-150x28-0:url(day/k-green-150x28-0.png);--k-green-150x28-1:url(day/k-green-150x28-1.png);--k-green-324x34-0:url(day/k-green-324x34-0.png);--k-green-324x34-1:url(day/k-green-324x34-1.png);--k-live-392x88-0:url(day/k-live-392x88-0.png);--k-live-392x88-1:url(day/k-live-392x88-1.png);--k-metal-38x28-0:url(day/k-metal-38x28-0.png);--k-metal-38x28-1:url(day/k-metal-38x28-1.png);--k-metal-40x20-0:url(day/k-metal-40x20-0.png);--k-metal-40x20-1:url(day/k-metal-40x20-1.png);--k-metal-52x28-0:url(day/k-metal-52x28-0.png);--k-metal-52x28-1:url(day/k-metal-52x28-1.png);--k-metal-62x28-0:url(day/k-metal-62x28-0.png);--k-metal-62x28-1:url(day/k-metal-62x28-1.png);--k-metal-68x20-0:url(day/k-metal-68x20-0.png);--k-metal-68x20-1:url(day/k-metal-68x20-1.png);--k-metal-72x28-0:url(day/k-metal-72x28-0.png);--k-metal-72x28-1:url(day/k-metal-72x28-1.png);--k-metal-78x30-0:url(day/k-metal-78x30-0.png);--k-metal-78x30-1:url(day/k-metal-78x30-1.png);--k-metal-100x22-0:url(day/k-metal-100x22-0.png);--k-metal-100x22-1:url(day/k-metal-100x22-1.png);--k-metal-104x20-0:url(day/k-metal-104x20-0.png);--k-metal-104x20-1:url(day/k-metal-104x20-1.png);--k-metal-104x22-0:url(day/k-metal-104x22-0.png);--k-metal-104x22-1:url(day/k-metal-104x22-1.png);--k-metal-104x24-0:url(day/k-metal-104x24-0.png);--k-metal-104x24-1:url(day/k-metal-104x24-1.png);--k-metal-104x28-0:url(day/k-metal-104x28-0.png);--k-metal-104x28-1:url(day/k-metal-104x28-1.png);--k-metal-110x28-0:url(day/k-metal-110x28-0.png);--k-metal-110x28-1:url(day/k-metal-110x28-1.png);--k-metal-130x24-0:url(day/k-metal-130x24-0.png);--k-metal-130x24-1:url(day/k-metal-130x24-1.png);--k-metal-150x28-0:url(day/k-metal-150x28-0.png);--k-metal-150x28-1:url(day/k-metal-150x28-1.png);--k-metal-150x66-0:url(day/k-metal-150x66-0.png);--k-metal-150x66-1:url(day/k-metal-150x66-1.png);--k-round-24x24-0:url(day/k-round-24x24-0.png);--k-round-24x24-1:url(day/k-round-24x24-1.png);--k-round-28x28-0:url(day/k-round-28x28-0.png);--k-round-28x28-1:url(day/k-round-28x28-1.png);--s-switch:url(day/switch.png);--s-switch-lg:url(day/switch-lg.png);--s-led:url(day/led.png);--s-cells:url(day/cells.png);--s-pop-help:url(day/pop-help.png);--s-pop-set:url(day/pop-set.png);--s-note:url(day/note.png);--s-face-rail:url(day/face-rail.png)}
+#stage[data-theme=day]{--k-green-150x28-0:url(day/k-green-150x28-0.png);--k-green-150x28-1:url(day/k-green-150x28-1.png);--k-green-324x34-0:url(day/k-green-324x34-0.png);--k-green-324x34-1:url(day/k-green-324x34-1.png);--k-live-90x88-0:url(day/k-live-90x88-0.png);--k-live-90x88-1:url(day/k-live-90x88-1.png);--k-live-296x88-0:url(day/k-live-296x88-0.png);--k-live-296x88-1:url(day/k-live-296x88-1.png);--k-live-392x88-0:url(day/k-live-392x88-0.png);--k-live-392x88-1:url(day/k-live-392x88-1.png);--k-metal-38x28-0:url(day/k-metal-38x28-0.png);--k-metal-38x28-1:url(day/k-metal-38x28-1.png);--k-metal-40x20-0:url(day/k-metal-40x20-0.png);--k-metal-40x20-1:url(day/k-metal-40x20-1.png);--k-metal-52x28-0:url(day/k-metal-52x28-0.png);--k-metal-52x28-1:url(day/k-metal-52x28-1.png);--k-metal-62x28-0:url(day/k-metal-62x28-0.png);--k-metal-62x28-1:url(day/k-metal-62x28-1.png);--k-metal-68x20-0:url(day/k-metal-68x20-0.png);--k-metal-68x20-1:url(day/k-metal-68x20-1.png);--k-metal-72x28-0:url(day/k-metal-72x28-0.png);--k-metal-72x28-1:url(day/k-metal-72x28-1.png);--k-metal-78x30-0:url(day/k-metal-78x30-0.png);--k-metal-78x30-1:url(day/k-metal-78x30-1.png);--k-metal-100x22-0:url(day/k-metal-100x22-0.png);--k-metal-100x22-1:url(day/k-metal-100x22-1.png);--k-metal-104x20-0:url(day/k-metal-104x20-0.png);--k-metal-104x20-1:url(day/k-metal-104x20-1.png);--k-metal-104x22-0:url(day/k-metal-104x22-0.png);--k-metal-104x22-1:url(day/k-metal-104x22-1.png);--k-metal-104x24-0:url(day/k-metal-104x24-0.png);--k-metal-104x24-1:url(day/k-metal-104x24-1.png);--k-metal-104x28-0:url(day/k-metal-104x28-0.png);--k-metal-104x28-1:url(day/k-metal-104x28-1.png);--k-metal-110x28-0:url(day/k-metal-110x28-0.png);--k-metal-110x28-1:url(day/k-metal-110x28-1.png);--k-metal-130x24-0:url(day/k-metal-130x24-0.png);--k-metal-130x24-1:url(day/k-metal-130x24-1.png);--k-metal-150x28-0:url(day/k-metal-150x28-0.png);--k-metal-150x28-1:url(day/k-metal-150x28-1.png);--k-metal-150x66-0:url(day/k-metal-150x66-0.png);--k-metal-150x66-1:url(day/k-metal-150x66-1.png);--k-round-24x24-0:url(day/k-round-24x24-0.png);--k-round-24x24-1:url(day/k-round-24x24-1.png);--k-round-28x28-0:url(day/k-round-28x28-0.png);--k-round-28x28-1:url(day/k-round-28x28-1.png);--k-round-56x56-0:url(day/k-round-56x56-0.png);--k-round-56x56-1:url(day/k-round-56x56-1.png);--s-switch:url(day/switch.png);--s-switch-lg:url(day/switch-lg.png);--s-led:url(day/led.png);--s-cells:url(day/cells.png);--s-pop-help:url(day/pop-help.png);--s-pop-set:url(day/pop-set.png);--s-note:url(day/note.png);--s-face-rail:url(day/face-rail.png)}
 #stage[data-theme=day][data-view=welcome] #face{background-image:url(day/face-welcome.png)}
 #stage[data-theme=day][data-view=booth] #face{background-image:url(day/face-booth.png)}
 #stage[data-theme=day][data-view=booth][data-split=split] #face{background-image:url(day/face-booth-split.png)}
-#stage[data-theme=night]{--k-green-150x28-0:url(night/k-green-150x28-0.png);--k-green-150x28-1:url(night/k-green-150x28-1.png);--k-green-324x34-0:url(night/k-green-324x34-0.png);--k-green-324x34-1:url(night/k-green-324x34-1.png);--k-live-392x88-0:url(night/k-live-392x88-0.png);--k-live-392x88-1:url(night/k-live-392x88-1.png);--k-metal-38x28-0:url(night/k-metal-38x28-0.png);--k-metal-38x28-1:url(night/k-metal-38x28-1.png);--k-metal-40x20-0:url(night/k-metal-40x20-0.png);--k-metal-40x20-1:url(night/k-metal-40x20-1.png);--k-metal-52x28-0:url(night/k-metal-52x28-0.png);--k-metal-52x28-1:url(night/k-metal-52x28-1.png);--k-metal-62x28-0:url(night/k-metal-62x28-0.png);--k-metal-62x28-1:url(night/k-metal-62x28-1.png);--k-metal-68x20-0:url(night/k-metal-68x20-0.png);--k-metal-68x20-1:url(night/k-metal-68x20-1.png);--k-metal-72x28-0:url(night/k-metal-72x28-0.png);--k-metal-72x28-1:url(night/k-metal-72x28-1.png);--k-metal-78x30-0:url(night/k-metal-78x30-0.png);--k-metal-78x30-1:url(night/k-metal-78x30-1.png);--k-metal-100x22-0:url(night/k-metal-100x22-0.png);--k-metal-100x22-1:url(night/k-metal-100x22-1.png);--k-metal-104x20-0:url(night/k-metal-104x20-0.png);--k-metal-104x20-1:url(night/k-metal-104x20-1.png);--k-metal-104x22-0:url(night/k-metal-104x22-0.png);--k-metal-104x22-1:url(night/k-metal-104x22-1.png);--k-metal-104x24-0:url(night/k-metal-104x24-0.png);--k-metal-104x24-1:url(night/k-metal-104x24-1.png);--k-metal-104x28-0:url(night/k-metal-104x28-0.png);--k-metal-104x28-1:url(night/k-metal-104x28-1.png);--k-metal-110x28-0:url(night/k-metal-110x28-0.png);--k-metal-110x28-1:url(night/k-metal-110x28-1.png);--k-metal-130x24-0:url(night/k-metal-130x24-0.png);--k-metal-130x24-1:url(night/k-metal-130x24-1.png);--k-metal-150x28-0:url(night/k-metal-150x28-0.png);--k-metal-150x28-1:url(night/k-metal-150x28-1.png);--k-metal-150x66-0:url(night/k-metal-150x66-0.png);--k-metal-150x66-1:url(night/k-metal-150x66-1.png);--k-round-24x24-0:url(night/k-round-24x24-0.png);--k-round-24x24-1:url(night/k-round-24x24-1.png);--k-round-28x28-0:url(night/k-round-28x28-0.png);--k-round-28x28-1:url(night/k-round-28x28-1.png);--s-switch:url(night/switch.png);--s-switch-lg:url(night/switch-lg.png);--s-led:url(night/led.png);--s-cells:url(night/cells.png);--s-pop-help:url(night/pop-help.png);--s-pop-set:url(night/pop-set.png);--s-note:url(night/note.png);--s-face-rail:url(night/face-rail.png)}
+#stage[data-theme=night]{--k-green-150x28-0:url(night/k-green-150x28-0.png);--k-green-150x28-1:url(night/k-green-150x28-1.png);--k-green-324x34-0:url(night/k-green-324x34-0.png);--k-green-324x34-1:url(night/k-green-324x34-1.png);--k-live-90x88-0:url(night/k-live-90x88-0.png);--k-live-90x88-1:url(night/k-live-90x88-1.png);--k-live-296x88-0:url(night/k-live-296x88-0.png);--k-live-296x88-1:url(night/k-live-296x88-1.png);--k-live-392x88-0:url(night/k-live-392x88-0.png);--k-live-392x88-1:url(night/k-live-392x88-1.png);--k-metal-38x28-0:url(night/k-metal-38x28-0.png);--k-metal-38x28-1:url(night/k-metal-38x28-1.png);--k-metal-40x20-0:url(night/k-metal-40x20-0.png);--k-metal-40x20-1:url(night/k-metal-40x20-1.png);--k-metal-52x28-0:url(night/k-metal-52x28-0.png);--k-metal-52x28-1:url(night/k-metal-52x28-1.png);--k-metal-62x28-0:url(night/k-metal-62x28-0.png);--k-metal-62x28-1:url(night/k-metal-62x28-1.png);--k-metal-68x20-0:url(night/k-metal-68x20-0.png);--k-metal-68x20-1:url(night/k-metal-68x20-1.png);--k-metal-72x28-0:url(night/k-metal-72x28-0.png);--k-metal-72x28-1:url(night/k-metal-72x28-1.png);--k-metal-78x30-0:url(night/k-metal-78x30-0.png);--k-metal-78x30-1:url(night/k-metal-78x30-1.png);--k-metal-100x22-0:url(night/k-metal-100x22-0.png);--k-metal-100x22-1:url(night/k-metal-100x22-1.png);--k-metal-104x20-0:url(night/k-metal-104x20-0.png);--k-metal-104x20-1:url(night/k-metal-104x20-1.png);--k-metal-104x22-0:url(night/k-metal-104x22-0.png);--k-metal-104x22-1:url(night/k-metal-104x22-1.png);--k-metal-104x24-0:url(night/k-metal-104x24-0.png);--k-metal-104x24-1:url(night/k-metal-104x24-1.png);--k-metal-104x28-0:url(night/k-metal-104x28-0.png);--k-metal-104x28-1:url(night/k-metal-104x28-1.png);--k-metal-110x28-0:url(night/k-metal-110x28-0.png);--k-metal-110x28-1:url(night/k-metal-110x28-1.png);--k-metal-130x24-0:url(night/k-metal-130x24-0.png);--k-metal-130x24-1:url(night/k-metal-130x24-1.png);--k-metal-150x28-0:url(night/k-metal-150x28-0.png);--k-metal-150x28-1:url(night/k-metal-150x28-1.png);--k-metal-150x66-0:url(night/k-metal-150x66-0.png);--k-metal-150x66-1:url(night/k-metal-150x66-1.png);--k-round-24x24-0:url(night/k-round-24x24-0.png);--k-round-24x24-1:url(night/k-round-24x24-1.png);--k-round-28x28-0:url(night/k-round-28x28-0.png);--k-round-28x28-1:url(night/k-round-28x28-1.png);--k-round-56x56-0:url(night/k-round-56x56-0.png);--k-round-56x56-1:url(night/k-round-56x56-1.png);--s-switch:url(night/switch.png);--s-switch-lg:url(night/switch-lg.png);--s-led:url(night/led.png);--s-cells:url(night/cells.png);--s-pop-help:url(night/pop-help.png);--s-pop-set:url(night/pop-set.png);--s-note:url(night/note.png);--s-face-rail:url(night/face-rail.png)}
 #stage[data-theme=night][data-view=welcome] #face{background-image:url(night/face-welcome.png)}
 #stage[data-theme=night][data-view=booth] #face{background-image:url(night/face-booth.png)}
 #stage[data-theme=night][data-view=booth][data-split=split] #face{background-image:url(night/face-booth-split.png)}

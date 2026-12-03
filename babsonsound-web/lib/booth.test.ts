@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { ENDING_MS, RETURN_TO_BOOTH_MS, shouldReturnToBooth, micHeard, claimDoorPing, METER_CELLS, cellZone, cellsLit, WELCOME_MS, countdownText, heroMode, BYPASS_UID, IDLE_OUT_MS, IDLE_WARN_MS, QUIET_REMIND_MS, idleStep, canGoLiveOpenFloor, quietReminderDue, nextThemeSwitch, pinMatches, themeNow, type QuietTracker, QUIET_BANNER, QUIET_CLEAR_LUFS, QUIET_HOLD_MS, QUIET_LUFS, QUIET_WARMUP_MS, LONG_WINDOW_MS, levelWord, levelAdvice, newLoudTracker, stepLoud, TARGET_LUFS, gatedLufs, newQuietTracker, stepQuiet, adBreak, attestSig, bookingLines, quietBanner, readToken, nextGain, cleanAdPlan, dbOf, levelState, liveWindowOpen, lufsOf, signToken, verifyAttest, verifyToken, updateKind } from './booth.ts'
+import { ENDING_MS, RETURN_TO_BOOTH_MS, shouldReturnToBooth, micHeard, claimDoorPing, METER_CELLS, cellZone, cellsLit, WELCOME_MS, countdownText, heroMode, BYPASS_UID, IDLE_OUT_MS, IDLE_WARN_MS, QUIET_REMIND_MS, idleStep, canGoLiveOpenFloor, quietReminderDue, nextThemeSwitch, pinMatches, themeNow, type QuietTracker, QUIET_BANNER, QUIET_CLEAR_LUFS, QUIET_HOLD_MS, QUIET_LUFS, QUIET_WARMUP_MS, LONG_WINDOW_MS, levelWord, levelAdvice, newLoudTracker, stepLoud, TARGET_LUFS, gatedLufs, newQuietTracker, stepQuiet, adBreak, attestSig, bookingLines, quietBanner, readToken, nextGain, autoStep, cleanAdPlan, dbOf, levelState, liveWindowOpen, lufsOf, signToken, verifyAttest, verifyToken, updateKind } from './booth.ts'
 
 const S = 'test-secret-123'
 
@@ -182,6 +182,17 @@ test('auto level moves slowly toward -14, holds in pauses, drops fast on clippin
   let g = 0
   for (let i = 0; i < 60; i++) g = nextGain(g, -22, -21, false)
   assert.ok(Math.abs(-22 + g - -14) <= 1)                // settles within a minute
+})
+
+test('auto level on the mic level itself: steps come from what the meter hears now, and it settles', () => {
+  assert.equal(autoStep(-20, -18, false), 0.5)
+  assert.equal(autoStep(-8, -8, false), -1)
+  assert.equal(autoStep(-14, -10, true), -3)
+  assert.equal(autoStep(-30, -50, false), 0)               // a pause: no change
+  // The meter hears the gain: a -22 LUFS voice, stepping every 3 seconds, ends up within the deadband of -14.
+  let g = 0
+  for (let i = 0; i < 40; i++) g += autoStep(-22 + g, -21 + g, false)
+  assert.ok(Math.abs(-22 + g - -14) <= 1, String(g))
 })
 
 test('readToken keeps the signature check but not the expiry; r is carried', () => {

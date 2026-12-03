@@ -56,14 +56,14 @@ HDR = {
 HERO = (12, 55, 580, 196)                                                  # welcome: raised smooth-grey panel
 P_NOW, P_NEXT, P_SIGN, P_NET = (12, 259, 286, 248), (306, 259, 286, 248), (600, 55, 348, 336), (600, 399, 348, 108)
 WEL = dict(qr=(612, 80, 204, 204), steps=(824, 80, 112, 204), signhere=(612, 296, 324, 34), wb=[(612, 338), (722, 338), (832, 338)],
-           radio=(222, 263, 68, 20), radioled=(206, 267), case=(22, 281), nowlcd=(24, 456, 262, 40), nextlcd=(316, 282, 266, 216),
+           radio=(222, 263, 68, 20), radioled=(206, 267), case=(22, 281), caseplay=(92, 332, 56, 56), nowlcd=(24, 456, 262, 40), nextlcd=(316, 282, 266, 216),
            netbig=(612, 424, 150, 66), nl=[(772, 424), (858, 424), (772, 462), (858, 462)])
 P_LEFT, P_RIGHT = (12, 55, 184, 452), (628, 55, 320, 452)
 MID = {"full": (204, 55, 416, 452), "split": (32, 55, 416, 452)}           # booth: raised smooth-grey panel
-MIDC = dict(timebox=(12, 12, 392, 140), f_show=(78, 172, 326, 22), f_track=(78, 198, 326, 22), f_host=(78, 224, 326, 22),
-            hostlist=(78, 262, 214, 24), signout=(300, 262, 104, 24), modelive=(12, 296, 100, 22), moderec=(118, 296, 100, 22),
+MIDC = dict(timebox=(12, 12, 392, 140), f_show=(78, 172, 326, 22), f_track=(78, 198, 202, 22), f_artist=(286, 198, 118, 22), f_host=(78, 224, 326, 22),
+            hostlist=(78, 262, 214, 24), signout=(300, 262, 104, 24), dmgbtn=(12, 296, 100, 22),
             stay=(300, 292, 104, 20), adsbtn=(300, 296, 104, 22), micsw=(100, 324), micled=(146, 328), cleansw=(224, 324), cleanled=(270, 328),
-            golive=(12, 352, 392, 88))
+            golive=(12, 352, 296, 88), golive2=(314, 352, 90, 88), golivew=(12, 352, 392, 88))   # the big key, split: Go live | Record for later
 METER = dict(box=(22, 80, 60, 300), canvas=(4, 5, 52, 290), cells=32, pitch=9)
 BL = dict(fb=(22, 390, 164, 58), autosw=(78, 456), autoled=(124, 460), autolcd=(140, 455, 46, 22))
 ZONE_ROWS = [(87, 114), (114, 195), (195, 222), (222, 375)]      # too loud, sweet spot, good, too quiet (against the 32 cells)
@@ -186,6 +186,17 @@ def metal_base(c, seed=3, ox=0, oy=0, ref=(W, H)):
     c.rgb[:] = np.asarray(T["metal"], np.float32)[None, None, :] + (v + light_gradient(X + ox, Y + oy, *ref))[..., None]
     if c.a is not None:
         c.a[:] = 1
+
+def metal_tile(w=480, h=270, seed=7):
+    """Seamless brushed aluminium (the noise wraps, no light gradient), for pages outside the panel: shown doubled, pixelated."""
+    c = Canvas(w, h)
+    rng = np.random.default_rng(seed)
+    n = gaussian_filter(rng.normal(size=(h, w)), (0.45, 36), mode="wrap"); n /= n.std()
+    f = gaussian_filter(rng.normal(size=(h, w)), (0.3, 5), mode="wrap"); f /= f.std()
+    g = rng.normal(size=(h, w)) * 0.25
+    v = np.kron((n * 0.75 + f * 0.5 + g) * T["grain"], np.ones((SS, SS))).astype(np.float32)
+    c.rgb[:] = np.asarray(T["metal"], np.float32)[None, None, :] + v[..., None]
+    return c.img()
 
 def inset_panel(c, x, y, w, h, bow=5.0, taper=22.0):
     """A pocket milled into the plate. Top and bottom edges are mirrored arcs with a hard bevel;
@@ -547,7 +558,7 @@ def face_welcome():
 def mid_panel(c, mode):
     x, y, w, h = MID[mode]
     raised_panel(c, x, y, w, h)
-    for k in ("timebox", "f_show", "f_track", "f_host", "hostlist"):
+    for k in ("timebox", "f_show", "f_track", "f_artist", "f_host", "hostlist"):
         rx, ry, rw, rh = MIDC[k]
         lcd_window(c, x + rx, y + ry, rw, rh, r=4 if k == "timebox" else 3)
 
@@ -613,14 +624,15 @@ def write_layout(root):
     btn("#signhere", "green", *WEL["signhere"]); btn("#radio", "metal", *WEL["radio"])
     for i, (x, y) in enumerate(WEL["wb"]):
         btn(f"#wb{i}", "metal", x, y, 104, 28)
-    box("#case", *WEL["case"]); btn("#netbig", "metal", *WEL["netbig"])
+    box("#case", *WEL["case"]); btn("#caseplay", "round", *WEL["caseplay"]); btn("#netbig", "metal", *WEL["netbig"])
     for i, (x, y) in enumerate(WEL["nl"]):
         btn(f"#nl{i}", "metal", x, y, 78, 30)
-    for k in ("timebox", "f_show", "f_track", "f_host", "hostlist", "micsw", "micled", "cleansw", "cleanled"):
+    for k in ("timebox", "f_show", "f_track", "f_artist", "f_host", "hostlist", "micsw", "micled", "cleansw", "cleanled"):
         box("#" + k, *MIDC[k])
-    for k in ("signout", "modelive", "moderec", "stay", "adsbtn"):
+    for k in ("signout", "dmgbtn", "stay", "adsbtn"):
         btn("#" + k, "metal", *MIDC[k])
-    btn("#golive", "live", *MIDC["golive"])
+    for k in ("golive", "golive2", "golivew"):
+        btn("#" + k, "live", *MIDC[k])
     box("#meterbox", *METER["box"]); box("#meter", *METER["canvas"]); box("#fb", *BL["fb"])
     box("#autosw", *BL["autosw"]); box("#autoled", *BL["autoled"]); box("#autolcd", *BL["autolcd"])
     for i, (y0, y1) in enumerate(ZONE_ROWS):
@@ -689,7 +701,7 @@ def build(root):
         save = lambda im, fn: im.save(os.path.join(out, fn), optimize=True)
         save(face_welcome(), "face-welcome.png")
         save(face_booth(), "face-booth.png"); save(face_booth(True), "face-booth-split.png")
-        save(face_rail(), "face-rail.png")
+        save(face_rail(), "face-rail.png"); save(metal_tile(), "metal-tile.png")
         save(plate(*POP, pop_help), "pop-help.png"); save(plate(*POP, pop_set), "pop-set.png")
         save(plate(*NOTE["size"], note_plate, L=18), "note.png")
         for (k, w, h) in sorted(BTNS):

@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { errText, library, loadPref, mmss, savePref, trackUrl, type Track } from './helper'
 import { Btn, Ic, Knob, Led } from './es2/Stage'
-import { cleanXfade, enqueue, fadeGains, leadSeconds, nextXfade, queueSeconds, removeAt, tapAction } from '@/lib/boothQueue'
+import { cleanXfade, enqueue, fadeGains, faderGains, leadSeconds, nextXfade, queueSeconds, removeAt, tapAction } from '@/lib/boothQueue'
 import type { LiveMode } from '@/lib/trackLog'
 
 // Tracks from the station's library (through the studio helper): beds for talk shows, or search the whole library.
@@ -11,8 +11,10 @@ import type { LiveMode } from '@/lib/trackLog'
 // plays on its own and each song crossfades into the next (Fade key: off, 2, 4, 6, 8 or 12 seconds). Beds loop and are never queued.
 // Two audio players take turns so one can fade out while the next fades in. The Music dial sets the music's volume only.
 // Also plays a station ID (from the clock) and the ad break (the Ads playlist, one after another).
+// Music show: the two players are decks A and B. Tapping a song while one plays cues it on the other deck (no queue); Fade blends
+// into it over the Fade time, or drag the A/B crossfader by hand. A cued song also starts by itself when the playing one ends.
 
-const FADE_IN_MS = 1500, FADE_OUT_MS = 3000, GLIDE_MS = 400, TAP_WAIT_MS = 280, ID_FADE_MS = 800
+const FADE_IN_MS = 1500, FADE_OUT_MS = 3000, GLIDE_MS = 400, TAP_WAIT_MS = 280, ID_FADE_MS = 800, DECK_FADE_MIN_S = 4
 
 type SinkAudio = HTMLAudioElement & { setSinkId?: (id: string) => Promise<void> }
 const clamp01 = (n: number) => Math.max(0, Math.min(1, n))
@@ -41,7 +43,12 @@ export default function MusicPlayer({ getToken, live, output, idCue, adCue, onAi
   const fade = useRef(0)                // id of the single-player fade running
   const xfId = useRef(0), xfBusy = useRef(false) // the crossfade running
   const [all, setAll] = useState(false)
-  const [view, setView] = useState<'lib' | 'queue'>('lib')
+  const [view, setView] = useState<'lib' | 'queue' | 'decks'>('lib')
+  const [cue, setCueState] = useState<Track | null>(null) // Music show: the song waiting on the other deck
+  const cueRef = useRef<Track | null>(null)
+  const [fader, setFader] = useState(0)                    // where the A/B crossfader sits: 0 = deck A, 1 = deck B
+  const [deck, setDeck] = useState(0)                      // act.current, for drawing
+  const setCue = useCallback((t: Track | null) => { cueRef.current = t; setCueState(t) }, [])
   const [q, setQ] = useState('')
   const [tracks, setTracks] = useState<Track[] | null>(null)
   const [loading, setLoading] = useState(false)
@@ -83,13 +90,13 @@ export default function MusicPlayer({ getToken, live, output, idCue, adCue, onAi
   }, [])
   useEffect(() => { decks.current.forEach(a => a.setSinkId?.(output).catch(() => setError('Could not use that music output.'))) }, [output])
 
-  // Search: typing searches the whole library; with an empty box, Beds shows the beds and All shows the library A to Z.
+  // Search: typing searches the tab that is open. All tracks is music only (no beds, station IDs or recorded shows); Beds is the beds.
   const searching = q.trim().length > 0
   useEffect(() => {
     let stop = false
     const t = setTimeout(async () => {
       setLoading(true); setError('')
-      try { const r = await library(await getToken(), searching || all ? 'all' : 'beds', q); if (!stop) setTracks(r) }
+      try { const r = await library(await getToken(), all ? 'all' : 'beds', q); if (!stop) setTracks(r) }
       catch (e) { if (!stop) { setError(errText(e)); setTracks([]) } }
       finally { if (!stop) setLoading(false) }
     }, searching ? 250 : 0)
@@ -137,12 +144,12 @@ export default function MusicPlayer({ getToken, live, output, idCue, adCue, onAi
     const a = decks.current[act.current]
     if (!a) return
     if (!a.paused) { await ramp(0, 600); a.pause() }
-    a.src = trackUrl(t.id, await getToken())
+    a.src = trackUrl(t.id, await getToken()); a.dataset.tid = t.id
     a.loop = opts.loop ?? t.bed
     fade.current++
     gain.current[act.current] = opts.fadeIn === false ? 1 : 0; apply()
     await a.play()
-    announce(t)
+    announce(t); setFader(act.current)
     if (opts.fadeIn !== false) void ramp(1, FADE_IN_MS)
   }, [ramp, getToken, apply, announce])
 
@@ -155,12 +162,13 @@ export default function MusicPlayer({ getToken, live, output, idCue, adCue, onAi
     fade.current++ // a single-player fade must not fight this one
     try {
       ia.pause()
-      ia.src = trackUrl(t.id, await getToken())
+      if (ia.dataset.tid !== t.id || !ia.src) { ia.src = trackUrl(t.id, await getToken()); ia.dataset.tid = t.id } // a cued song is already loaded
+      else ia.currentTime = 0
       ia.loop = t.bed
       gain.current[inn] = 0; apply()
       await ia.play()
       if (id !== xfId.current) return
-      act.current = inn
+      act.current = inn; setDeck(inn)
       announce(t); setPlaying(true)
       const t0 = performance.now()
       await new Promise<void>(done => {
@@ -168,6 +176,7 @@ export default function MusicPlayer({ getToken, live, output, idCue, adCue, onAi
           if (id !== xfId.current) return done()
           const k = Math.min(1, (performance.now() - t0) / ms), g = fadeGains(k)
           gain.current[out] = g.out; gain.current[inn] = g.in; apply()
+          setFader(inn === 1 ? k : 1 - k) // the crossfader follows the fade
           if (k < 1) requestAnimationFrame(step); else done()
         }
         requestAnimationFrame(step)
@@ -192,6 +201,8 @@ export default function MusicPlayer({ getToken, live, output, idCue, adCue, onAi
   const advance = () => {
     const ad = adsRef.current.shift()
     if (ad) { void play(ad, { loop: false, fadeIn: false }); return }
+    const cued = cueRef.current
+    if (cued) { setCue(null); void play(cued, { loop: false, fadeIn: false }); return }
     const next = queueRef.current[0]
     if (next) { setQueue(queueRef.current.slice(1)); void play(next, { loop: false, fadeIn: false }) }
   }
@@ -207,7 +218,7 @@ export default function MusicPlayer({ getToken, live, output, idCue, adCue, onAi
     const t = curRef.current, a = decks.current[act.current]
     if (!t || !a) return
     const at = a.currentTime
-    try { a.src = trackUrl(t.id, await getToken()); a.currentTime = at; await a.play() } catch { setError('The music stopped. Press Play to try again.') }
+    try { a.src = trackUrl(t.id, await getToken()); a.dataset.tid = t.id; a.currentTime = at; await a.play() } catch { setError('The music stopped. Press Play to try again.') }
   }
 
   useEffect(() => { api.current = { advance, check, recover } })
@@ -237,8 +248,45 @@ export default function MusicPlayer({ getToken, live, output, idCue, adCue, onAi
     })()
   }, [adCue, getToken, play])
 
+  // ── Decks (Music show) ──
+  /** Loads a song on the deck that is not playing, ready to fade in. */
+  const cueTrack = useCallback(async (t: Track) => {
+    setError('')
+    if (xfBusy.current) xfId.current++ // a fade in progress finishes where it is
+    const free = decks.current[1 - act.current]
+    if (!free) return
+    try {
+      free.pause(); gain.current[1 - act.current] = 0; apply()
+      free.src = trackUrl(t.id, await getToken()); free.dataset.tid = t.id; free.loop = false; free.load()
+      setCue(t)
+    } catch (e) { setError(errText(e)) }
+  }, [apply, getToken, setCue])
+  /** Fade: the cued song blends in over the Fade time (at least a few seconds); with nothing playing it just starts. */
+  const fadeToCue = async () => {
+    const t = cueRef.current
+    if (!t) return
+    setCue(null)
+    await play(t, { crossMs: Math.max(DECK_FADE_MIN_S, xfadeRef.current) * 1000 })
+  }
+  /** The crossfader, by hand. Moving it toward the cued deck starts that deck; reaching the end hands the song over. */
+  const moveFader = (pos: number) => {
+    const t = cueRef.current, from = act.current as 0 | 1, to = 1 - from
+    const ia = decks.current[to], oa = decks.current[from]
+    if (!t || !ia || !oa) { setFader(from); return }
+    xfId.current++; xfBusy.current = false; fade.current++ // a running fade gives way to the hand
+    setFader(pos)
+    const { gains, across } = faderGains(pos, from)
+    gain.current[0] = gains[0]; gain.current[1] = gains[1]; apply()
+    if (ia.paused && gains[to] > 0.01) { ia.loop = t.bed; void ia.play().catch(() => setError('Could not play that track.')) }
+    if (across) {
+      oa.pause(); gain.current[from] = 0; gain.current[to] = 1; apply()
+      act.current = to; setDeck(to); setCue(null); announce(t); setPlaying(true)
+    }
+  }
+
   const playPause = async () => {
     const a = decks.current[act.current]
+    if (!cur && cueRef.current) { const t = cueRef.current; setCue(null); await play(t); return }
     if (!a || !cur) return
     if (a.paused) { gain.current[act.current] = 0; apply(); await a.play().catch(() => {}); void ramp(1, FADE_IN_MS) }
     else { await ramp(0, 600); a.pause() }
@@ -253,6 +301,7 @@ export default function MusicPlayer({ getToken, live, output, idCue, adCue, onAi
   }
   /** Next: the next queued song crossfades in; with an empty queue the music fades out. */
   const skip = async () => {
+    if (mode === 'music' && cueRef.current) { await fadeToCue(); return }
     const next = queueRef.current[0]
     if (!next) { await fadeOut(); return }
     setQueue(queueRef.current.slice(1))
@@ -264,8 +313,9 @@ export default function MusicPlayer({ getToken, live, output, idCue, adCue, onAi
   const playingNow = useCallback(() => { const a = decks.current[act.current]; return a && !a.paused && curRef.current ? curRef.current : null }, [])
   const doTap = useCallback((t: Track, dbl: boolean) => {
     if (tapAction(playingNow(), t, dbl) === 'play') void play(t)
+    else if (mode === 'music') void cueTrack(t) // Music show: cue it on the other deck
     else setQueue(enqueue(queueRef.current, t))
-  }, [play, setQueue, playingNow])
+  }, [play, setQueue, playingNow, mode, cueTrack])
   const onTap = (t: Track) => {
     const p = pending.current
     if (p && p.t.id === t.id) { clearTimeout(p.timer); pending.current = null; doTap(t, true); return }
@@ -276,6 +326,8 @@ export default function MusicPlayer({ getToken, live, output, idCue, adCue, onAi
   useEffect(() => () => { if (pending.current) clearTimeout(pending.current.timer) }, [])
 
   useEffect(() => { onTrack?.(playing ? cur : null) }, [cur, playing, onTrack])
+  // Talk show has no decks: a cued song is let go, and the Decks view goes back to the list.
+  useEffect(() => { if (mode !== 'music') { queueMicrotask(() => { setCue(null); setView(v => (v === 'decks' ? 'lib' : v)) }) } }, [mode, setCue])
   // Listeners have no song to show while the music is stopped, or an ad or station ID is on.
   useEffect(() => { if (!playing || !cur || cur.ad || cur.stationId) onIdle?.() }, [playing, cur, onIdle])
 
@@ -285,8 +337,8 @@ export default function MusicPlayer({ getToken, live, output, idCue, adCue, onAi
   return (
     <div className="g hf">
       <div className="eng h" style={{ left: 640, top: 64 }}>Background music</div>
-      <Btn id="bedsbtn" on={view === 'lib' && !all && !searching} aria-pressed={view === 'lib' && !all && !searching} onClick={() => { setView('lib'); setAll(false); setQ('') }}>Beds</Btn>
-      <Btn id="allbtn" on={view === 'lib' && all && !searching} aria-pressed={view === 'lib' && all && !searching} onClick={() => { setView('lib'); setAll(true); setQ('') }}>All</Btn>
+      <Btn id="bedsbtn" on={view === 'lib' && !all} aria-pressed={view === 'lib' && !all} onClick={() => { setView('lib'); setAll(false); setQ('') }}>Beds</Btn>
+      <Btn id="allbtn" on={view === 'lib' && all} aria-pressed={view === 'lib' && all} onClick={() => { setView('lib'); setAll(true); setQ('') }}>All</Btn>
       <div className="eng s" style={{ left: 886, top: 66 }}>Playing</div>
       <Led id="playled" c={playing ? 'green' : ''} />
       <div id="search" className="lw">
@@ -294,7 +346,21 @@ export default function MusicPlayer({ getToken, live, output, idCue, adCue, onAi
       </div>
 
       <div id="tracks" className="lw">
-        {view === 'queue' ? (
+        {view === 'decks' && mode === 'music' ? (
+          <>
+            {[0, 1].map(i => {
+              const on = deck === i && !!cur && playing, t = on ? cur : cue && deck !== i ? cue : null
+              return (
+                <div key={i} className="trow row">
+                  <span className="px n">{i ? 'B' : 'A'}  {on ? '> ' : ''}{t ? `${t.title}${t.artist ? ` · ${t.artist}` : ''}` : '(empty)'}</span>
+                  <span className="px dim">{on ? `-${mmss(Math.max(0, dur - pos))}` : t ? 'cued' : ''}</span>
+                </div>
+              )
+            })}
+            <Fader pos={fader} onMove={moveFader} enabled={!!cue} />
+            <span className="px dim msg">{cue ? 'Fade blends into the cued song, or drag the fader.' : 'Tap a song in the list to cue it on the free deck.'}</span>
+          </>
+        ) : view === 'queue' ? (
           <>
             <span className="px dim msg">{queue.length ? `Up next: ${queue.length} · ${mmss(qLen)}. Tap one to remove it.` : 'The queue is empty. Tap songs in the list to queue them, double tap to play now.'}</span>
             {queue.map((t, i) => (
@@ -316,7 +382,7 @@ export default function MusicPlayer({ getToken, live, output, idCue, adCue, onAi
               const on = cur?.id === t.id, nq = inQueue(t.id)
               return (
                 <button key={t.id} type="button" onClick={() => onTap(t)} className={`trow row ${on ? 'sel' : ''}`}>
-                  <span className="px n">{on && playing ? '> ' : ''}{nq ? `[${nq}] ` : ''}{t.title}{t.artist ? ` · ${t.artist}` : ''}</span>
+                  <span className="px n">{on && playing ? '> ' : ''}{cue?.id === t.id ? `[${deck ? 'A' : 'B'}] ` : nq ? `[${nq}] ` : ''}{t.title}{t.artist ? ` · ${t.artist}` : ''}</span>
                   <span className="px dim">{on && playing ? `-${mmss(Math.max(0, dur - pos))}` : mmss(t.length)}</span>
                 </button>
               )
@@ -327,13 +393,36 @@ export default function MusicPlayer({ getToken, live, output, idCue, adCue, onAi
 
       {/* The dial sets the music's volume only (tracks, not the mics). */}
       <Knob id="music" label="Music" value={volume} min={0} max={1} text={`${pct}%`} onChange={setVolume} />
-      <Btn id="qbtn" on={view === 'queue'} aria-pressed={view === 'queue'} onClick={() => setView(v => (v === 'queue' ? 'lib' : 'queue'))} title="Show the queue">Queue{queue.length ? ` (${queue.length})` : ''}</Btn>
-      <Btn id="nextbtn" onClick={skip} disabled={!playing} title={queue.length ? 'Crossfade into the next queued song' : 'Nothing queued: fade out'}>Next</Btn>
+      {mode === 'music'
+        ? <Btn id="qbtn" on={view === 'decks'} aria-pressed={view === 'decks'} onClick={() => setView(v => (v === 'decks' ? 'lib' : 'decks'))} title="Decks A and B">Decks{cue ? ' (1)' : ''}</Btn>
+        : <Btn id="qbtn" on={view === 'queue'} aria-pressed={view === 'queue'} onClick={() => setView(v => (v === 'queue' ? 'lib' : 'queue'))} title="Show the queue">Queue{queue.length ? ` (${queue.length})` : ''}</Btn>}
+      {mode === 'music' && cue
+        ? <Btn id="nextbtn" onClick={() => void fadeToCue()} title="Blend into the cued song">Fade</Btn>
+        : <Btn id="nextbtn" onClick={skip} disabled={!playing} title={queue.length ? 'Crossfade into the next queued song' : 'Nothing queued: fade out'}>Next</Btn>}
       <Btn id="tplay" onClick={playPause} disabled={!cur} title={playing ? 'Pause' : 'Play'} aria-label={playing ? 'Pause' : 'Play'}><Ic n={playing ? 'pause' : 'play'} /></Btn>
       <Btn id="tfade" onClick={fadeOut} disabled={!playing}>Fade out</Btn>
       <Btn id="xfbtn" onClick={() => setXfade(nextXfade)} title="How long one song blends into the next (tap to change)">{xfade ? `Fade ${xfade} s` : 'Fade off'}</Btn>
       <Btn id="modebtn" on={mode === 'music'} aria-pressed={mode === 'music'} onClick={() => onMode(mode === 'music' ? 'talk' : 'music')}
            title={mode === 'music' ? 'Music show: listeners see the song large' : 'Talk show: listeners see a small now-playing line'}>{mode === 'music' ? 'Music show' : 'Talk show'}</Btn>
+    </div>
+  )
+}
+
+/** The A/B crossfader: a bar on the LCD with a block for the handle. Drag (or tap) it; it only moves while a song is cued. */
+function Fader({ pos, onMove, enabled }: { pos: number; onMove: (pos: number) => void; enabled: boolean }) {
+  const bar = useRef<HTMLDivElement>(null)
+  const at = (x: number) => { const r = bar.current?.getBoundingClientRect(); return r && r.width ? Math.max(0, Math.min(1, (x - r.left) / r.width)) : pos }
+  return (
+    <div className="xfrow row">
+      <span className="px">A</span>
+      <div ref={bar} className={`xfbar ${enabled ? '' : 'off'}`} role="slider" aria-label="Crossfader, deck A to deck B" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(pos * 100)}
+           tabIndex={enabled ? 0 : -1}
+           onPointerDown={e => { if (!enabled) return; e.currentTarget.setPointerCapture(e.pointerId); onMove(at(e.clientX)) }}
+           onPointerMove={e => { if (enabled && e.currentTarget.hasPointerCapture(e.pointerId)) onMove(at(e.clientX)) }}
+           onKeyDown={e => { if (!enabled) return; if (e.key === 'ArrowRight') onMove(Math.min(1, pos + 0.05)); if (e.key === 'ArrowLeft') onMove(Math.max(0, pos - 0.05)) }}>
+        <i style={{ left: `calc(${(pos * 100).toFixed(1)}% - 4px)` }} />
+      </div>
+      <span className="px">B</span>
     </div>
   )
 }

@@ -20,6 +20,7 @@ import { createUpdates, CHECK_MS } from './lib/updates.mjs'
 import { createButtRestart } from './lib/buttrestart.mjs'
 import { fileURLToPath } from 'node:url'
 import { createRequire } from 'node:module'
+import { createMicVolume } from './lib/micvolume.mjs'
 
 const here = dirname(fileURLToPath(import.meta.url))
 const envFile = join(here, '.env')
@@ -49,6 +50,8 @@ const BED_LISTS = list(process.env.BED_PLAYLISTS || 'Beds,Podcast beds,Backgroun
 const ID_LISTS = list(process.env.ID_PLAYLISTS || 'Station IDs,Sweepers')
 const PAD_LISTS = list(process.env.SOUNDBOARD_PLAYLISTS || 'Soundboard,Jingles,Sound effects')
 const AD_LISTS = list(process.env.AD_PLAYLISTS || 'Ads,Advertisements,PSAs')
+// Pre-recorded shows (and the archive of live ones) are not music: they stay out of All tracks.
+const SHOW_LISTS = list(process.env.SHOW_PLAYLISTS || 'Show archive,Shows,Pre-recorded shows,Podcasts')
 
 // Record a show: takes are kept in RECORDINGS_DIR until the upload is confirmed (then 7 more days). Uploads go straight to AzuraCast with the
 // key above (it needs "Manage station media"), into UPLOAD_FOLDER, then the website is told (SITE_URL). See README "Record a show".
@@ -88,6 +91,23 @@ function setGain(db) {
   out.sendMessage([0xB0 | (MIDI_CHANNEL - 1), MIDI_GAIN_CC, gainToCc(db)])
   gainDb = Math.round(Math.max(-24, Math.min(24, db)) * 10) / 10
   return gainDb
+}
+
+// Without loopMIDI (the studio PC has none), auto level moves the Windows recording level of the default input instead.
+// The browser's meter then hears the change too, so the page treats that gain as already in the level ("post").
+// MIC_LEVEL=0 turns this off; MIC_VOLUME_CMD swaps in a pretend tool for tests.
+const micVolume = createMicVolume({
+  command: process.env.MIC_LEVEL === '0' ? null
+    : process.env.MIC_VOLUME_CMD ? [process.execPath, process.env.MIC_VOLUME_CMD]
+    : process.platform === 'win32' ? ['powershell', '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', join(here, 'lib', 'mic-volume.ps1')] : null,
+  homeFile: process.env.MIC_HOME_FILE || 'C:\\BabsonRadio\\mic-level.json',
+  log: (...a) => log(...a), // log is defined further down
+})
+async function gainState() {
+  if (midi()) return { available: true, db: gainDb, error: '', post: false }
+  if (!micVolume.state().available) await micVolume.check()
+  const m = micVolume.state()
+  return { available: m.available, db: m.db, error: m.available ? '' : (m.error || midiError), post: true }
 }
 
 if (SECRET.length < 24) { console.error('Set STUDIO_PC_SECRET in .env (same value as on the website, 32+ characters).'); process.exit(1) }
@@ -380,6 +400,7 @@ async function library() {
       length: Number(m.length) || 0, playlists: pls, art: typeof m.art === 'string' ? m.art : '', // the cover picture's address; the site checks it before listeners see it
       bed: low.some(p => BED_LISTS.includes(p)), stationId: low.some(p => ID_LISTS.includes(p)),
       pad: low.some(p => PAD_LISTS.includes(p)), ad: low.some(p => AD_LISTS.includes(p)),
+      show: low.some(p => SHOW_LISTS.includes(p)) || String(m.path || '').toLowerCase().startsWith(`${UPLOAD_FOLDER.toLowerCase()}/`),
     }
   })
   lib = { at: Date.now(), rows }
@@ -387,7 +408,7 @@ async function library() {
 }
 
 function searchLibrary(rows, q, kind) {
-  const pick = { beds: x => x.bed, ids: x => x.stationId, pads: x => x.pad || x.stationId, ads: x => x.ad, all: x => !x.stationId && !x.pad && !x.ad }
+  const pick = { beds: x => x.bed, ids: x => x.stationId, pads: x => x.pad || x.stationId, ads: x => x.ad, all: x => !x.stationId && !x.pad && !x.ad && !x.bed && !x.show } // All tracks: music only
   let r = rows.filter(pick[kind] ?? pick.all)
   const words = String(q || '').toLowerCase().split(/\s+/).filter(Boolean)
   if (words.length) r = r.filter(x => { const t = `${x.title} ${x.artist} ${x.playlists.join(' ')}`.toLowerCase(); return words.every(w => t.includes(w)) })
@@ -399,23 +420,39 @@ async function streamTrack(id, req, res, origin) {
   if (!/^[A-Za-z0-9-]{1,64}$/.test(id)) return send(res, 400, { error: 'Bad track.' }, origin)
   const headers = { 'X-API-Key': AZ_KEY }
   if (req.headers.range) headers.Range = req.headers.range
-  const up = await fetch(`${AZ_URL}/api/station/${AZ_STATION}/file/${id}/play`, { headers, signal: AbortSignal.timeout(30_000) })
+  // The time limit covers only the wait for the station to start answering. A long song keeps streaming for minutes,
+  // so it must not be cut off mid-song (that used to crash the helper and close the booth console).
+  const ctl = new AbortController()
+  const timer = setTimeout(() => ctl.abort(new Error('The station library took too long to answer.')), 30_000)
+  req.on('close', () => ctl.abort())
+  let up
+  try { up = await fetch(`${AZ_URL}/api/station/${AZ_STATION}/file/${id}/play`, { headers, signal: ctl.signal }) }
+  finally { clearTimeout(timer) }
   if (!up.ok && up.status !== 206) return send(res, 502, { error: `The station library answered ${up.status}.` }, origin)
   const h = { 'access-control-allow-origin': origin, vary: 'Origin', 'cache-control': 'no-store', 'accept-ranges': 'bytes' }
   for (const k of ['content-type', 'content-length', 'content-range']) { const v = up.headers.get(k); if (v) h[k] = v }
   res.writeHead(up.status, h)
   const reader = up.body.getReader()
   req.on('close', () => reader.cancel().catch(() => {}))
-  for (;;) {
-    const { done, value } = await reader.read()
-    if (done) break
-    if (!res.write(value)) await new Promise(r => res.once('drain', r))
+  try {
+    for (;;) {
+      const { done, value } = await reader.read()
+      if (done) break
+      if (res.destroyed) { reader.cancel().catch(() => {}); return }
+      if (!res.write(value)) await new Promise(r => { res.once('drain', r); res.once('close', r) })
+    }
+    res.end()
+  } catch (e) {
+    // Headers are already out, so the only honest thing is to cut the connection; the page's player retries.
+    if (!res.destroyed) log('STREAM', `track ${id} stopped early: ${e.message}`)
+    res.destroy()
   }
-  res.end()
 }
 
 // ── HTTP ──────────────────────────────────────────────────────
 function send(res, code, body, origin) {
+  // A reply that already started (a streaming song) can't get a second set of headers; writing them crashes node.
+  if (res.headersSent || res.destroyed) { if (!res.destroyed) res.destroy(); return }
   const h = { 'content-type': 'application/json', 'cache-control': 'no-store' }
   if (origin) { h['access-control-allow-origin'] = origin; h.vary = 'Origin' }
   res.writeHead(code, h)
@@ -486,7 +523,7 @@ const server = createServer(async (req, res) => {
     }
 
     if (req.method === 'GET' && url.pathname === '/status') return send(res, 200, await status(), origin)
-    if (req.method === 'GET' && url.pathname === '/gain') return send(res, 200, { available: !!midi(), db: gainDb, error: midiError }, origin)
+    if (req.method === 'GET' && url.pathname === '/gain') return send(res, 200, await gainState(), origin)
 
     // Record a show: what is going on, my unsaved takes and my uploads. Needs the person's token (their own things only).
     if (req.method === 'GET' && url.pathname === '/record/state') {
@@ -515,6 +552,8 @@ const server = createServer(async (req, res) => {
     if (req.method !== 'POST') return send(res, 404, { error: 'Not found.' }, origin)
     // Closing the studio browser needs no sign-in: the booth closes it when it goes back to the sign-in screen.
     if (url.pathname === '/browser/close') { await readBody(req); return send(res, 200, browser.close(), origin) }
+    // Putting the mic back to its normal level needs no sign-in either: the booth does it on the way back to the sign-in screen.
+    if (url.pathname === '/gain/reset') { await readBody(req); return send(res, 200, { db: midi() ? setGain(0) : await micVolume.set(0) }, origin) }
     const b = await readBody(req)
     const c = verifyToken(b.token)
     if (!c) return send(res, 401, { error: 'Sign in again on the studio PC.', code: 'BR-BTH-002' }, origin)
@@ -522,7 +561,8 @@ const server = createServer(async (req, res) => {
     if (url.pathname === '/gain') {
       const db = Number(b.db)
       if (!Number.isFinite(db)) return send(res, 400, { error: 'Bad gain.' }, origin)
-      return send(res, 200, { db: setGain(db) }, origin)
+      if (midi()) return send(res, 200, { db: setGain(db), post: false }, origin)
+      return send(res, 200, { db: await micVolume.set(Math.max(-12, Math.min(12, db))), post: true }, origin)
     }
     if (url.pathname === '/library') {
       const kind = ['beds', 'ids', 'pads', 'ads', 'all'].includes(b.kind) ? b.kind : 'all'

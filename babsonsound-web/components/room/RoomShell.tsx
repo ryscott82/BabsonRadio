@@ -15,7 +15,7 @@ import { roomLayout, sideRecords, type RoomLayout, type RoomPage } from './geome
 import { click } from './sound'
 import { toggleClub, useClub, useClubBeat } from './club'
 import PulledCard from './PulledCard'
-import { PosterLayer, PosterShop, OPEN_SHOP } from './Posters'
+import { PosterHandles, PosterLayer, PosterShop, OPEN_SHOP } from './Posters'
 import { usePosters } from '@/lib/posters'
 
 export interface RoomShow { id: string; slug: string; name: string; category?: string; artworkURL?: string; hostNames?: string[]; totalEpisodes?: number; description?: string }
@@ -85,7 +85,7 @@ export default function RoomShell({ page, shows, wall, children, front }: { page
               </div>
             ))}
 
-            <PosterLayer store={posters} front={false} edit={decorating} sel={selPoster} setSel={setSelPoster} roomW={L.W} />
+            <PosterLayer store={posters} L={L} />
             {wall}
             <div className="frame wh" onClick={beaverTap} style={{ left: S.frame.x, top: S.frame.y, width: 112, height: 142 }}>
               {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -160,6 +160,8 @@ export default function RoomShell({ page, shows, wall, children, front }: { page
             <Uplight x={S.snake.x} y={S.snake.y} w={S.snake.w} h={S.snake.h} />
 
             <RoomHeader />
+
+            {decorating && <div className="phits"><PosterHandles store={posters} L={L} sel={selPoster} setSel={setSelPoster} /></div>}
 
             {/* a record taken off the shelf: click anywhere else to put it back */}
             {pop && <button type="button" className="catch" aria-label="Put the record back" onClick={ctx.drop} />}

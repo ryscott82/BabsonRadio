@@ -146,3 +146,28 @@ export function sideRecords(L: RoomLayout, showNames: string[]): Rec[][] {
 export const CATEGORY_COLORS: Record<string, string> = { Music: '#1d7850', Interview: '#2e5c96', Podcast: '#7a3e8c', Talk: '#c46a2b', News: '#aa3030' }
 export const catColor = (c: string | undefined) => CATEGORY_COLORS[Object.keys(CATEGORY_COLORS).find(k => k.toLowerCase() === (c ?? '').toLowerCase()) ?? ''] ?? '#46463f'
 export const PLACEHOLDER_BGS = ['linear-gradient(150deg,#46463f,#1b1b18)', 'linear-gradient(150deg,#8a4c9c,#4d2259)', 'linear-gradient(150deg,#d07a38,#8e4417)', 'linear-gradient(150deg,#3b6f9e,#1f3e5e)', 'linear-gradient(150deg,#1d7850,#0f2a1d)']
+
+/** The part of a bay's back wall you can see (the ceiling, floor and side walls take the rest in perspective). Posters hang on it. */
+export function bayBack(L: RoomLayout, b: Bay) {
+  const k = D / (DC + D)
+  const c = Math.max(0, (L.ey - b.y) * k), d = Math.max(0, (b.y + b.h - L.ey) * k), wl = Math.max(0, (L.ex - b.x) * k), wr = Math.max(0, (b.x + b.w - L.ex) * k)
+  return { x: b.x + wl, y: b.y + c, w: b.w - wl - wr, h: b.h - c - d }
+}
+
+/** Fit a poster into the shelf bay nearest its centre: smaller in a smaller bay (never past what the person asked for), and kept on the back wall. */
+export function fitPoster(L: RoomLayout, p: { x: number; y: number; w: number; ar: number }, maxW: number) {
+  const cx = p.x + p.w / 2, cy = p.y + (p.w * p.ar) / 2
+  let best = bayBack(L, L.bays[0]), bd = Infinity
+  for (const b of L.bays) {
+    const r = bayBack(L, b)
+    const dx = Math.max(r.x - cx, 0, cx - (r.x + r.w)), dy = Math.max(r.y - cy, 0, cy - (r.y + r.h))
+    const dd = dx * dx + dy * dy
+    if (dd < bd) { bd = dd; best = r }
+  }
+  const m = 12
+  const w = Math.max(40, Math.min(p.w, maxW, best.w - 2 * m, (best.h - 2 * m) / p.ar))
+  const h = w * p.ar
+  const x = Math.max(best.x + m, Math.min(p.x, best.x + best.w - m - w))
+  const y = Math.max(best.y + m, Math.min(p.y, best.y + best.h - m - h))
+  return { x: Math.round(x), y: Math.round(y), w: Math.round(w), h: Math.round(h) }
+}

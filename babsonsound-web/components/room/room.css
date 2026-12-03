@@ -442,7 +442,7 @@
 @media (max-width: 1199.98px) { .room-stage { display: none !important; } }
 /* room pages bring their own top bar and footer */
 body:has(.room-page) > header.hw-bar, body:has(.room-page) footer.sitefoot { display: none !important; }
-main.hw-main:has(.room-page) { padding-top: 0; padding-bottom: 0; }
+main.hw-main:has(.room-page) { padding-top: var(--setup-h, 0px); padding-bottom: 0; }
 
 /* Dec 1 round 12: the snake plant uplight and club lights (lights match the album) */
 /* ---- snake plant uplight ---- */
@@ -498,3 +498,29 @@ main.hw-main:has(.room-page) { padding-top: 0; padding-bottom: 0; }
 .room.club[data-beat] .strip-led { animation: club-chase 7s linear infinite; filter: brightness(calc(.55 + .9 * var(--bs, 0))); }
 .room.club[data-beat] .up-cone { opacity: calc(.35 + .65 * var(--bp, 0)); }
 .room.club[data-beat] .up-lens { opacity: calc(.45 + .55 * var(--bp, 0)); }
+
+/* poster shop: posters on the back wall or hanging in front of a shelf edge (the room's light is laid over them afterwards) */
+.room .poster { position: absolute; z-index: 1; touch-action: none; }
+.room .poster img { display: block; width: 100%; height: 100%; object-fit: cover; box-shadow: 0 1px 0 rgba(255,255,255,.18) inset, 2px 4px 8px rgba(0,0,0,.45); border: 3px solid #efe9d8; background: #efe9d8; user-select: none; }
+.room .poster.fr { z-index: 17; }
+.room .poster.fr img { box-shadow: 4px 10px 18px rgba(0,0,0,.6); }
+.room .poster .tape { position: absolute; top: -9px; width: 46px; height: 18px; background: rgba(238,230,205,.8); box-shadow: 0 1px 2px rgba(0,0,0,.3); }
+.room .poster .tape.l { left: -14px; transform: rotate(-38deg); }
+.room .poster .tape.r { right: -14px; transform: rotate(38deg); }
+.room .poster.ed { cursor: grab; z-index: 18; }
+.room .poster.fr.ed { z-index: 19; }
+.room .poster.ed:active { cursor: grabbing; }
+.room .poster.sel { outline: 2px dashed #ffd24a; outline-offset: 3px; }
+.room .poster .size { position: absolute; right: -9px; bottom: -9px; width: 18px; height: 18px; border-radius: 50%; background: #ffd24a; border: 2px solid #3b2a14; cursor: nwse-resize; }
+.room .poster .pbar { position: absolute; left: 50%; top: -42px; transform: translateX(-50%); display: flex; gap: 6px; white-space: nowrap; z-index: 3; }
+.room .poster .pbar button, .pshop button { border: 0; border-radius: 4px; padding: 6px 12px; font: 600 14px 'Barlow Semi Condensed', sans-serif; cursor: pointer; color: #2b2720; background: #f6f2e6; box-shadow: 0 2px 6px rgba(0,0,0,.4); }
+.room.posting .rec, .room.posting .sp { pointer-events: none; }
+.pshop { position: fixed; right: 18px; bottom: 18px; z-index: 80; width: 280px; padding: 14px; border-radius: 8px; background: #f6f2e6; color: #2b2720; box-shadow: 0 14px 34px rgba(0,0,0,.55); font-family: 'Barlow Semi Condensed', sans-serif; }
+.pshop header { display: flex; align-items: center; justify-content: space-between; font-size: 18px; margin-bottom: 6px; }
+.pshop header button { padding: 0 9px; font-size: 20px; box-shadow: none; background: transparent; }
+.pshop p { font-size: 14px; margin: 0 0 10px; }
+.pshop ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.pshop li { display: grid; grid-template-columns: 54px 1fr auto; gap: 10px; align-items: center; }
+.pshop li img { width: 54px; height: 81px; object-fit: cover; border: 2px solid #efe9d8; box-shadow: 1px 2px 4px rgba(0,0,0,.4); }
+.pshop .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; font-size: 14px; }
+.pshop .row .go, .pshop li button { background: #0c5a3c; color: #fff; }

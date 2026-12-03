@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { usePathname } from 'next/navigation'
 import { useAuth } from '@/contexts/AuthContext'
 import { resendVerification } from '@/lib/auth'
@@ -19,6 +19,13 @@ export default function SetupBanner() {
   const [off, setOff] = useState(wasDismissed)
   const [now] = useState(() => Date.now()) // read once: the banner is re-evaluated whenever setup or the page changes
   const missing = firstMissing(setup)
+  const amberNow = (() => { const f = amberFrom(setup?.emailDeadlineAt ?? null); return f !== null && now >= f })()
+  const shown = !!user && !!setup && !!missing && !HIDDEN.some(p => pathname === p || pathname.startsWith(`${p}/`)) && !(off && !amberNow)
+  // The bar sits above the top menu: tell the menu and the page how far to move down (CSS var --setup-h).
+  useEffect(() => {
+    document.documentElement.style.setProperty('--setup-h', shown ? '36px' : '0px')
+    return () => { document.documentElement.style.setProperty('--setup-h', '0px') }
+  }, [shown])
   if (!user || !setup || !missing || HIDDEN.some(p => pathname === p || pathname.startsWith(`${p}/`))) return null
 
   const from = amberFrom(setup.emailDeadlineAt)
@@ -29,8 +36,8 @@ export default function SetupBanner() {
   const tone = amber ? 'bg-[#F2B33D] text-[#1a1710]' : 'bg-br-dk-surface text-br-dk-text border-b border-br-dk-border'
 
   return (
-    <div role="status" className={`fixed top-16 inset-x-0 z-40 ${tone}`}>
-      <div className="max-w-6xl lg:max-w-[1800px] mx-auto px-4 lg:px-8 xl:px-12 min-h-9 py-1 flex items-center justify-between gap-3 text-sm">
+    <div role="status" className={`fixed top-0 inset-x-0 z-[60] h-9 ${tone}`}>
+      <div className="max-w-6xl lg:max-w-[1800px] mx-auto px-4 lg:px-8 xl:px-12 h-9 py-0 flex items-center justify-between gap-3 text-sm">
         <button type="button" onClick={() => openSetup(missing)} className="flex-1 min-w-0 text-left py-1 truncate">
           <span className="font-semibold">{amber ? `Verify your email${days ? ` in ${days} day${days === 1 ? '' : 's'}` : ' now'}` : 'Complete Sign Up'}</span>
           <span className={amber ? 'opacity-80' : 'text-br-dk-sub'}> · {setup.doneCount} of {setup.total} done</span>

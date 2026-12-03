@@ -50,7 +50,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <Nav />
           <SetupBanner />
           <SetupPrompt />
-          <main className="hw-stage hw-main relative z-[1] pt-16 pb-12 flex-1">
+          <main className="hw-stage hw-main relative z-[1] pt-[calc(4rem+var(--setup-h,0px))] pb-12 flex-1">
             <AnnouncementBanner />
             {children}
           </main>

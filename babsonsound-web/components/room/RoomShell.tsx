@@ -15,6 +15,8 @@ import { roomLayout, sideRecords, type RoomLayout, type RoomPage } from './geome
 import { click } from './sound'
 import { toggleClub, useClub, useClubBeat } from './club'
 import PulledCard from './PulledCard'
+import { PosterLayer, PosterShop, OPEN_SHOP } from './Posters'
+import { usePosters } from '@/lib/posters'
 
 export interface RoomShow { id: string; slug: string; name: string; category?: string; artworkURL?: string; hostNames?: string[]; totalEpisodes?: number; description?: string }
 
@@ -56,6 +58,9 @@ export default function RoomShell({ page, shows, wall, children, front }: { page
   const S = L.shell
   const club = useClub()
   const roomRef = useRef<HTMLDivElement>(null)
+  const posters = usePosters(page)
+  const [decorating, setDecorating] = useState(false)
+  const [selPoster, setSelPoster] = useState<string | null>(null)
   useClubBeat(roomRef, club.on)
   // Double-tap the beaver: club lights (an easter egg; see club.ts). Counted by hand so it works on phones and tablets too.
   const lastTap = useRef(0)
@@ -67,7 +72,7 @@ export default function RoomShell({ page, shows, wall, children, front }: { page
   return (
     <Ctx.Provider value={ctx}>
       <Stage fit={L.compact ? L.H : undefined}>
-          <div ref={roomRef} className={`room m${L.mapKey}${club.on ? ' club' : ''}`} style={{ width: L.W, height: L.H, ...club.style }}>
+          <div ref={roomRef} className={`room m${L.mapKey}${club.on ? ' club' : ''}${decorating ? ' posting' : ''}`} style={{ width: L.W, height: L.H, ...club.style }}>
 
             {/* the wall unit: bays in perspective (the green is the room's painted wall) */}
             {L.bays.map((b, i) => (
@@ -80,6 +85,7 @@ export default function RoomShell({ page, shows, wall, children, front }: { page
               </div>
             ))}
 
+            <PosterLayer store={posters} front={false} edit={decorating} sel={selPoster} setSel={setSelPoster} roomW={L.W} />
             {wall}
             <div className="frame wh" onClick={beaverTap} style={{ left: S.frame.x, top: S.frame.y, width: 112, height: 142 }}>
               {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -118,6 +124,7 @@ export default function RoomShell({ page, shows, wall, children, front }: { page
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img className="plant" src="/room/pothos-small.webp" alt="" style={{ left: S.pothos3.x, top: S.pothos3.y, width: 200 }} />
             {front}
+            <PosterLayer store={posters} front edit={decorating} sel={selPoster} setSel={setSelPoster} roomW={L.W} />
 
             {/* base cabinet, the footer plate, the floor */}
             <div className="base wh" style={{ left: 0, right: 0, top: S.baseY, height: 190, backgroundPosition: '-100px -300px' }}>
@@ -155,6 +162,7 @@ export default function RoomShell({ page, shows, wall, children, front }: { page
             {pop && <PulledCard pop={pop} />}
           </div>
       </Stage>
+      <PosterShop store={posters} edit={decorating} setEdit={setDecorating} setSel={setSelPoster} center={{ x: L.ex, y: L.T + 400 }} />
     </Ctx.Provider>
   )
 }
@@ -268,6 +276,7 @@ export function RoomHeader() {
         })}
       </nav>
       <div style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: 14, position: 'relative' }}>
+        <button type="button" className="holder alu" onClick={() => window.dispatchEvent(new Event(OPEN_SHOP))}><span>Poster shop</span></button>
         {isBabson && !isGuest && <Link href="/slots" className="holder alu"><span>Host a show</span></Link>}
         <a href={LINKS.join} target="_blank" rel="noopener noreferrer" className="holder alu"><span>Join Babson Sound</span></a>
         {user ? (

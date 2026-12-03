@@ -9,6 +9,8 @@ export const openSetup = (step?: PromptStep) => window.dispatchEvent(new CustomE
 
 /** First step the person still has to do, in order. Email verification comes last here because it has its own banner state. */
 export function firstMissing(s: SetupState | null): PromptStep | null {
+  // The server already picked the step to ask about now (steps the person said "not now" to go behind the ones they have not seen yet).
+  if (s?.next) return s.next as PromptStep
   const todo = s?.steps.filter(x => !x.done) ?? []
   const other = todo.find(x => x.id !== 'verifyEmail')
   return other ? (other.id as PromptStep) : todo.length ? 'verify' : null

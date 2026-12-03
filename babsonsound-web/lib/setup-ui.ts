@@ -11,9 +11,8 @@ export const openSetup = (step?: PromptStep) => window.dispatchEvent(new CustomE
 export function firstMissing(s: SetupState | null): PromptStep | null {
   // The server already picked the step to ask about now (steps the person said "not now" to go behind the ones they have not seen yet).
   if (s?.next) return s.next as PromptStep
-  const todo = s?.steps.filter(x => !x.done) ?? []
-  const other = todo.find(x => x.id !== 'verifyEmail')
-  return other ? (other.id as PromptStep) : todo.length ? 'verify' : null
+  // Steps that were dismissed are resting (the server leaves them out of `next`), so only the email can still be missing here.
+  return s?.steps.some(x => x.id === 'verifyEmail' && !x.done) ? 'verify' : null
 }
 
 const DAY = 24 * 60 * 60 * 1000

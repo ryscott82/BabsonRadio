@@ -36,15 +36,21 @@ test('counts and the email deadline', () => {
   assert.equal(setupState(base({ emailVerified: false, graceUntil: null, joinedAt: NOW - DAY }), NOW).emailDeadlineAt, NOW + 6 * DAY)
 })
 
-test('a dismissed step goes to the back and comes around again', () => {
-  const skip = (id: string, at: number) => ({ [id]: { count: 1, lastShownAt: at, lastSkippedAt: at } })
+test('a dismissed step rests for 2 days, and is never asked again after the 3rd "not now"', () => {
+  const skip = (id: string, at: number, count = 1) => ({ [id]: { count, lastShownAt: at, lastSkippedAt: at } })
   const named = { firstName: 'R' }
   assert.equal(setupState(base(named), NOW).next, 'birthday')
+  // dismissed a minute ago: the next step is asked instead
   assert.equal(setupState(base({ ...named, skips: skip('birthday', NOW - MIN) }), NOW).next, 'gradYear')
   assert.equal(setupState(base({ ...named, skips: { ...skip('birthday', NOW - 3 * MIN), ...skip('gradYear', NOW - 2 * MIN), ...skip('phone', NOW - MIN) } }), NOW).next, 'host')
-  // everything left has been dismissed: the one dismissed longest ago comes first
-  const all = { ...named, birthdayDone: false, skips: { ...skip('birthday', NOW - 9 * MIN), ...skip('gradYear', NOW - 8 * MIN), ...skip('phone', NOW - 7 * MIN), ...skip('host', NOW - 5 * MIN) } }
-  assert.equal(setupState(base(all), NOW).next, 'birthday')
+  // everything left is dismissed and resting: nothing is asked
+  const all = { ...named, skips: { ...skip('birthday', NOW - 9 * MIN), ...skip('gradYear', NOW - 8 * MIN), ...skip('phone', NOW - 7 * MIN), ...skip('host', NOW - 5 * MIN) } }
+  assert.equal(setupState(base(all), NOW).next, null)
+  // 2 days on, the oldest dismissal comes back first
+  assert.equal(setupState(base(all), NOW + 2 * DAY).next, 'birthday')
+  // 3 "not now"s: never again, however long it has been
+  assert.equal(setupState(base({ ...named, skips: skip('birthday', NOW - 30 * DAY, 3) }), NOW).next, 'gradYear')
+  assert.equal(setupState(base({ ...named, gradYear: '2028', hasPhone: true, hostAsked: true, skips: skip('birthday', NOW - 30 * DAY, 3) }), NOW).next, null)
 })
 
 test('the name is required and cannot be passed over', () => {

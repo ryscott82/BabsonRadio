@@ -53,8 +53,11 @@ export interface SetupState {
   emailDeadlineAt: number | null
 }
 
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
-export function setupState(i: SetupInput, _now: number): SetupState {
+/** After "not now": wait this long before asking again, and stop asking altogether after this many. */
+export const SKIP_WAIT_MS = 2 * 24 * 60 * 60 * 1000
+export const SKIP_LIMIT = 3
+
+export function setupState(i: SetupInput, now: number): SetupState {
   const doneBy: Record<StepId, boolean> = {
     verifyEmail: i.emailVerified,
     name: i.firstName.trim().length > 0,
@@ -67,7 +70,9 @@ export function setupState(i: SetupInput, _now: number): SetupState {
   const doneCount = steps.filter(s => s.done).length
   const emailDeadlineAt = i.demo || i.emailVerified ? null : i.graceUntil ?? (i.joinedAt ? i.joinedAt + VERIFY_GRACE_MS : null)
   // Required steps first (the name), then the rest in order. A step that was dismissed goes behind the ones not yet dismissed, oldest dismissal first.
-  const open = steps.filter(s => s.id !== 'verifyEmail' && !s.done)
+  // A step that was dismissed is left alone for 2 days, and after the 3rd "not now" it is never offered again (the profile page still has it).
+  const resting = (id: StepId) => { const k = i.skips[id]; return !REQUIRED[id] && !!k && ((k.count ?? 0) >= SKIP_LIMIT || (k.lastSkippedAt ?? 0) + SKIP_WAIT_MS > now) }
+  const open = steps.filter(s => s.id !== 'verifyEmail' && !s.done && !resting(s.id))
   const order = (id: StepId) => STEP_IDS.indexOf(id)
   const rank = (s: { id: StepId; required: boolean }) => [s.required ? 0 : 1, i.skips[s.id]?.lastSkippedAt ?? 0, order(s.id)]
   open.sort((x, y) => { const a = rank(x), b = rank(y); return a[0] - b[0] || a[1] - b[1] || a[2] - b[2] })

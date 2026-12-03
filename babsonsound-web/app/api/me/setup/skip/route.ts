@@ -5,7 +5,7 @@ import { skipStep } from '@/lib/server/setup'
 export const runtime = 'nodejs'
 
 // "Not now" on a setup step:  POST { step }  ->  { ok, setup }
-// A skipped step may be offered again on the next visit; after 3 skips it is offered at most once every 7 days.
+// A skipped step rests for 2 days; after the 3rd "not now" it is never offered again (rules in lib/setup.ts).
 // The email step is required and cannot be skipped.
 export async function POST(req: Request) {
   return handle(async () => {

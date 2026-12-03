@@ -524,3 +524,4 @@ main.hw-main:has(.room-page) { padding-top: var(--setup-h, 0px); padding-bottom:
 .pshop li img { width: 54px; height: 81px; object-fit: cover; border: 2px solid #efe9d8; box-shadow: 1px 2px 4px rgba(0,0,0,.4); }
 .pshop .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; font-size: 14px; }
 .pshop .row .go, .pshop li button { background: #0c5a3c; color: #fff; }
+.pshop ul { max-height: 60vh; overflow-y: auto; }

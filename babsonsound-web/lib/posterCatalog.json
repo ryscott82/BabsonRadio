@@ -1,3 +1,8 @@
 [
-  { "id": "blond", "src": "/room/posters/blond.png", "title": "Blonde", "ar": 1.5 }
+  { "id": "blond", "src": "/room/posters/blond.jpg", "title": "Blonde", "ar": 1.5 },
+  { "id": "flower-boy", "src": "/room/posters/flower-boy.jpg", "title": "Flower Boy", "ar": 1.4 },
+  { "id": "gracie-abrams", "src": "/room/posters/gracie-abrams.jpg", "title": "Gracie Abrams", "ar": 1.486 },
+  { "id": "billie-eilish", "src": "/room/posters/billie-eilish.jpg", "title": "Billie Eilish", "ar": 1.5 },
+  { "id": "weeknd-trilogy", "src": "/room/posters/weeknd-trilogy.jpg", "title": "The Weeknd: Trilogy", "ar": 1.495 },
+  { "id": "taylor-swift", "src": "/room/posters/taylor-swift.jpg", "title": "Taylor Swift: The Eras Tour", "ar": 1.571 }
 ]

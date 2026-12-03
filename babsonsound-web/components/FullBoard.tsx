@@ -17,7 +17,7 @@ import { useBoardData } from '@/lib/boardData'
 import { cleanDisplayName } from '@/lib/displays'
 import type { NowPlaying } from '@/lib/nowplaying'
 
-// Full screen board for a screen on the wall: oak desk, glass clock, cover and record, the title on a leather panel,
+// Full screen board for a screen on the wall: oak desk, glass clock, cover and record, the title on a brushed metal panel,
 // a big LED equalizer and the reaction keys. Laid out on a 1440 x 900 stage that scales to fit any screen.
 const W = 1440, H = 900
 const BOARD_BARS = Array.from({ length: 56 }, (_, i) => ({ h: 0.35 + ((i * 37) % 10) / 15, d: ((i * 13) % 10) / 10, t: 0.7 + ((i * 53) % 7) / 10 }))

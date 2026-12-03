@@ -6,7 +6,7 @@ import AVFoundation
 
 // MARK: - Live desk: the iPhone Live screen, drawn as one 390 x 844 desk and scaled to fit.
 // Geometry comes from the design board (design/IosFD): sleeve and record on the oak, the ON AIR sign top left,
-// one leather amp panel (title, LED display, volume knob, play key, skip knob, reaction keys) and a drawer lip underneath.
+// one brushed metal amp panel (title, LED display, volume knob, play key, skip knob, reaction keys) and a drawer lip underneath.
 
 // MARK: System volume (the real device volume, same level as the hardware buttons)
 
@@ -641,7 +641,7 @@ struct PhoneLiveDesk<Drawer: View>: View {
         let up = panelUp
         let ph = 380 - up + extra + panelPad
         return ZStack(alignment: .topLeading) {
-            HWLeather(tint: mode.leatherTint, corner: 18, stitch: true)
+            HWMetal(tint: mode.panelTint, corner: 18)
                 .frame(width: 366, height: ph)
             ForEach(0..<4, id: \.self) { i in
                 HWScrew().offset(x: i % 2 == 0 ? 10 : 366 - 19, y: i < 2 ? 10 : ph - 19)
@@ -761,7 +761,7 @@ struct HWDrawerSheet<Content: View>: View {
         let shape = UnevenRoundedRectangle(topLeadingRadius: open ? 22 : 20, bottomLeadingRadius: 0, bottomTrailingRadius: 0, topTrailingRadius: open ? 22 : 20, style: .continuous)
         let y = min(max((open ? openY : closedY) + drag, openY), closedY)
         ZStack(alignment: .top) {
-            HWDrawerLeather(tint: tint)
+            HWDrawerMetal(tint: tint)
             .clipShape(shape)
             .overlay(shape.strokeBorder(Color.black.opacity(0.5), lineWidth: 1))
             .shadow(color: .black.opacity(0.5), radius: 10, x: 0, y: -2)
@@ -803,30 +803,29 @@ struct HWDrawerSheet<Content: View>: View {
     }
 }
 
-/// The drawer's leather: black in standard dark, a dimmed cover tint in album mode, bright green otherwise.
-struct HWDrawerLeather: View {
+/// The drawer's panel: brushed metal like the amp cards (aluminium in light mode, anodised in dark, the cover's hue in album mode).
+struct HWDrawerMetal: View {
     var tint: Color
     @Environment(\.hwMode) private var mode
     var body: some View {
-        // Styled like the amp cards: in light mode green leather with an ivory face set in; in dark and album mode black leather.
-        HWLeather(tint: mode.leatherTint, corner: 22, stitch: true)
+        HWMetal(tint: mode.panelTint, corner: 22)
     }
 }
 
-/// The pull tab: plain leather (green in light mode, black otherwise), no ivory face.
+/// The pull tab: plain brushed metal (aluminium in light mode, anodised otherwise).
 struct HWDrawerTabBack: View {
     @Environment(\.hwMode) private var mode
     var body: some View {
         ZStack {
-            Color(hex: "0C0C0A")
-            if mode.isLight { HWTile(name: HWTex.leatherGreen); Color.black.opacity(0.2) } else { HWTile(name: HWTex.leatherBlack); Color.black.opacity(0.6) }
+            Color(hex: mode.isLight ? "C6C9CD" : "282A2E")
+            HWTile(name: mode.isLight ? HWTex.metalDay : HWTex.metalNight)
             LinearGradient(colors: [.white.opacity(0.10), .clear, .black.opacity(0.2)], startPoint: .top, endPoint: .bottom)
         }
     }
 }
 
-/// What goes in the drawer. Light mode keeps the light look (dark lettering on the ivory face, aluminum keys); dark and album mode
-/// read as cream on black leather.
+/// What goes in the drawer. Light mode keeps the light look (dark lettering on the aluminium, aluminum keys); dark and album mode
+/// read as cream on dark anodised metal.
 struct HWDrawerContentStyle: ViewModifier {
     @Environment(\.hwMode) private var outer
     @Environment(\.colorScheme) private var scheme
@@ -839,7 +838,7 @@ struct HWDrawerContentStyle: ViewModifier {
     }
 }
 
-/// Side drawer for the wide (open foldable) layout: a pull tab on the right edge that slides a leather panel out sideways.
+/// Side drawer for the wide (open foldable) layout: a pull tab on the right edge that slides a metal panel out sideways.
 struct HWSideDrawer<Content: View>: View {
     @Binding var open: Bool
     var tint: Color
@@ -857,7 +856,7 @@ struct HWSideDrawer<Content: View>: View {
         let x = min(max((open ? 0 : closedX) + drag, 0), closedX)
         let shape = UnevenRoundedRectangle(topLeadingRadius: 22, bottomLeadingRadius: 22, bottomTrailingRadius: 0, topTrailingRadius: 0, style: .continuous)
         ZStack(alignment: .leading) {
-            HWDrawerLeather(tint: tint)
+            HWDrawerMetal(tint: tint)
                 .clipShape(shape)
                 .overlay(shape.strokeBorder(Color.black.opacity(0.5), lineWidth: 1))
                 .shadow(color: .black.opacity(0.5), radius: 10, x: -2, y: 0)

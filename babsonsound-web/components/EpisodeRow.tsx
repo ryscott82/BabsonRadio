@@ -19,7 +19,7 @@ export const ago = (ms: number) => {
 export function EpisodeRow({ ep, saved, onSave, onPlay }: { ep: Ep; saved: boolean; onSave: (ep: Ep) => void; onPlay: (ep: Ep) => void }) {
   return (
     <div className="sk-raised rounded-xl p-3 flex gap-3 items-center">
-      <button onClick={() => onPlay(ep)} aria-label={`Play ${ep.title}`} className="relative shrink-0 w-28 h-16 rounded-lg overflow-hidden bg-[#1B1B18] bg-[url(/hw/leather-black.jpg)] bg-[length:240px_auto] shadow-[inset_0_0_0_1px_rgba(232,212,160,.35),inset_0_2px_6px_rgba(0,0,0,.6)]">
+      <button onClick={() => onPlay(ep)} aria-label={`Play ${ep.title}`} className="relative shrink-0 w-28 h-16 rounded-lg overflow-hidden bg-[#282a2e] bg-[url(/booth-es2/night/metal-tile.png)] bg-[length:480px_auto] shadow-[inset_0_0_0_1px_rgba(255,255,255,.12),inset_0_2px_6px_rgba(0,0,0,.6)]">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         {ep.thumbnailURL && <img src={ep.thumbnailURL} alt="" className="absolute inset-0 w-full h-full object-cover" />}
         {/* No picture: the Babson Radio logo */}

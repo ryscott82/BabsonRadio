@@ -51,7 +51,7 @@ struct EtchedText: View {
     }
 }
 
-/// One big amp: leather (or the ivory face in light mode) with screws, sized by its content or by `height`.
+/// One big amp: brushed metal (aluminium in light mode, anodised in dark) with screws, sized by its content or by `height`.
 private struct DuoAmp<Content: View>: View {
     var height: CGFloat? = nil
     @ViewBuilder var content: () -> Content

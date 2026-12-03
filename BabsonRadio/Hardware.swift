@@ -2,14 +2,15 @@ import SwiftUI
 import UIKit
 
 // MARK: - Hardware design system
-// Real surfaces only: oak desk, leather panels, brushed steel keys, scratched glass, ceramic.
+// Real surfaces only: oak desk, brushed metal panels (the Studio ES2 look), brushed steel keys, scratched glass.
 // Textures live in Assets.xcassets/HW (hw_*.imageset). Everything here is pure SwiftUI so it
 // composes with the existing views.
 
 enum HWTex {
     static let steel = "hw_steel"
-    static let leatherBlack = "hw_leather_black"
-    static let leatherGreen = "hw_leather_green"
+    /// Brushed aluminium (light) and dark anodised metal (dark): the same tiles as the booth and the website panels.
+    static let metalDay = "hw_metal_day"
+    static let metalNight = "hw_metal_night"
     static let glass = "hw_glass"
     static let navGlass = "hw_navglass"
     static let ceramic = "hw_ceramic"
@@ -55,9 +56,9 @@ struct HWTile: View {
 enum HWMode: Equatable {
     case light
     case dark
-    /// Playing with a cover, system dark: near-black leather with a hint of the cover's hue.
+    /// Playing with a cover, system dark: dark anodised metal with a hint of the cover's hue.
     case album(Color)
-    /// Playing with a cover, system light: the light amp (ivory face) with a rim in the cover's color. Never flips to dark.
+    /// Playing with a cover, system light: brushed aluminium with a wash of the cover's color. Never flips to dark.
     case albumLight(Color)
 }
 
@@ -77,10 +78,10 @@ extension EnvironmentValues {
 }
 
 extension HWMode {
-    /// Leather panel base color.
-    var leatherTint: Color? {
+    /// Cover hue washed over the panel metal (nil: plain metal).
+    var panelTint: Color? {
         switch self {
-        case .light: return Color(hex: "007A50")
+        case .light: return nil
         case .dark: return nil
         case .album(let c), .albumLight(let c): return c
         }
@@ -90,9 +91,9 @@ extension HWMode {
         if let a = album { return scheme == .light ? .albumLight(a) : .album(a) }
         return scheme == .light ? .light : .dark
     }
-    /// Text on a panel: cream on leather, dark ink on the light amp's ivory face.
+    /// Text on a panel: dark ink on aluminium, cream on anodised metal.
     var onPanelText: Color { isLight ? Color(hex: "1A1710") : .hwCream }
-    var onPanelSub: Color { isLight ? Color(hex: "5B5444") : Color(hex: "B1AA94") }
+    var onPanelSub: Color { isLight ? Color(hex: "3F444B") : Color(hex: "9AA1AB") }
     var isLight: Bool {
         switch self { case .light, .albumLight: return true; default: return false }
     }
@@ -129,97 +130,31 @@ struct HWDesk: View {
     }
 }
 
-// MARK: Leather panel
+// MARK: Metal panel
 
-/// Scuffs where leather really wears: the four corners, strongest at the tip and fading toward the middle of each edge.
-struct HWCornerWear: View {
-    var size: CGFloat = 240
-    var opacity: Double = 1
-    var body: some View {
-        ZStack {
-            Image("hw_wear_c_tl").resizable().frame(width: size, height: size).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-            Image("hw_wear_c_tr").resizable().frame(width: size, height: size).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
-            Image("hw_wear_c_bl").resizable().frame(width: size, height: size).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
-            Image("hw_wear_c_br").resizable().frame(width: size, height: size).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
-        }
-        .opacity(opacity)
-        .allowsHitTesting(false)
-    }
-}
-
-struct HWLeather: View {
+/// A raised plate of brushed metal, like the booth's ES2 panels: aluminium in light mode, dark anodised metal in dark mode, with a
+/// hint of the cover's hue in album mode. Lit bevel along the top, darker lower edge, one shadow down-right. No stitching, scuffs,
+/// ceramic face or corner caps.
+struct HWMetal: View {
     var tint: Color? = nil
     var corner: CGFloat = 22
-    var stitch: Bool = true
     @Environment(\.hwMode) private var mode
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: corner, style: .continuous)
-        // The light amp: green leather rim, an ivory ceramic face set 15 pt in, and black glass caps on the corners.
-        let face = mode.isLight && tint != nil
-        let ringColor: Color = { if case .albumLight(let c) = mode { return c }; return Color(hex: "006644") }()
+        let light = mode.isLight
         ZStack {
-            shape.fill(Color(hex: "0C0C0A"))
-            if let t = tint {
-                if case .album = mode {
-                    // Album mode: still black leather, with only a hint of the cover's hue.
-                    HWTile(name: HWTex.leatherBlack)
-                    Color.black.opacity(0.5)
-                    t.opacity(0.10).blendMode(.color)
-                } else {
-                    // Same green as the website: the leather texture at full strength under a light shade (the cover's hue only in album light).
-                    // The green rim around the ivory face (the face covers everything but this thin edge).
-                    HWTile(name: HWTex.leatherGreen)
-                    if case .albumLight = mode { t.opacity(0.6).blendMode(.color) }
-                    LinearGradient(colors: [.black.opacity(0.16), .black.opacity(0.30)], startPoint: .top, endPoint: .bottom)
-                }
-            } else {
-                HWTile(name: HWTex.leatherBlack)
-                Color.black.opacity(0.6)
-            }
-            LinearGradient(colors: [.white.opacity(0.10), .clear, .black.opacity(0.16)],
+            Color(hex: light ? "C6C9CD" : "282A2E")
+            HWTile(name: light ? HWTex.metalDay : HWTex.metalNight)
+            if let t = tint { t.opacity(light ? 0.16 : 0.10).blendMode(.color) }
+            LinearGradient(colors: [.white.opacity(light ? 0.10 : 0.04), .clear, .black.opacity(light ? 0.06 : 0.14)],
                            startPoint: .top, endPoint: .bottom)
-            // Light scuffing over the leather, heaviest at the corners.
-            if stitch {
-                shape.inset(by: 7)
-                    .stroke(Color(hex: face ? "F6F2E7" : "F6F2E7").opacity(face ? 0.6 : 0.32), style: StrokeStyle(lineWidth: 1.2, dash: [4, 3]))
-            }
-            if face {
-                let inner = RoundedRectangle(cornerRadius: 12, style: .continuous)
-                ZStack {
-                    Color(hex: "F2F4F2")
-                    HWTile(name: HWTex.cface, opacity: 0.24, blend: .multiply)
-                    // The leather stands proud: its edge throws a shadow onto the face, deepest along the top.
-                    inner.strokeBorder(Color(hex: "1B201B").opacity(0.42), lineWidth: 6).blur(radius: 3.5).offset(y: 2)
-                    inner.strokeBorder(Color(hex: "232823").opacity(0.20), lineWidth: 3).blur(radius: 2)
-                }
-                .clipShape(inner)
-                .overlay(inner.strokeBorder(ringColor.opacity(0.75), lineWidth: 1.5))
-                // Where the leather steps back down to the face: a dark seam, then a lit rounded edge on the leather.
-                .background(inner.inset(by: -2.5).fill(Color.black.opacity(0.55)))
-                .background(inner.inset(by: -4).fill(Color(hex: "FFEBC8").opacity(0.14)))
-                .padding(15)
-                // Corner caps.
-                GeometryReader { g in
-                    ForEach(0..<4, id: \.self) { i in
-                        let right = i % 2 == 1, bottom = i >= 2
-                        // Black plastic with a fine speckled grain.
-                        ZStack {
-                            Circle().fill(Color(hex: "161614"))
-                            HWTile(name: "hw_plastic").frame(width: 240, height: 240).scaleEffect(0.2).frame(width: 48, height: 48)
-                                .overlay(Color.black.opacity(0.45)).clipShape(Circle())   // fine grain, toned down
-                        }
-                        .frame(width: 48, height: 48)
-                            .position(x: right ? g.size.width : 0, y: bottom ? g.size.height : 0)
-                    }
-                }
-                .allowsHitTesting(false)
-            }
         }
         .clipShape(shape)
-        .overlay(shape.strokeBorder(Color.black.opacity(0.55), lineWidth: 1))
-                .overlay(shape.inset(by: 1).strokeBorder(Color.white.opacity(0.10), lineWidth: 1))
-        .shadow(color: .black.opacity(0.45), radius: 10, x: 0, y: 8)
-        .shadow(color: .black.opacity(0.5), radius: 0, x: 0, y: 3)
+        // Hard bevel: lit along the top, shaded along the bottom.
+        .overlay(shape.inset(by: 1).strokeBorder(LinearGradient(colors: [.white.opacity(light ? 0.85 : 0.14), .clear, .black.opacity(light ? 0.22 : 0.45)],
+                                                                startPoint: .top, endPoint: .bottom), lineWidth: 2))
+        .overlay(shape.strokeBorder(Color(hex: light ? "7D828A" : "121315"), lineWidth: 1))
+        .shadow(color: .black.opacity(light ? 0.32 : 0.45), radius: 10, x: 6, y: 9)
     }
 }
 
@@ -230,15 +165,15 @@ struct HWPanelModifier: ViewModifier {
     var tintOverride: Color?
     func body(content: Content) -> some View {
         content
-            .padding(mode.isLight && tintOverride == nil ? padding + 14 : padding)
-            .background(HWLeather(tint: tintOverride ?? mode.leatherTint, corner: corner))
+            .padding(padding)
+            .background(HWMetal(tint: tintOverride ?? mode.panelTint, corner: corner))
             .foregroundStyle(mode.onPanelText)
             .textRenderer(HWInscribedText(light: mode.isLight))
     }
 }
 
 extension View {
-    /// Leather panel with stitching. Text inside defaults to cream.
+    /// Brushed metal panel. Text inside follows the mode (dark ink on aluminium, cream on anodised).
     func hwPanel(corner: CGFloat = 22, padding: CGFloat = 16, tint: Color? = nil) -> some View {
         modifier(HWPanelModifier(corner: corner, padding: padding, tintOverride: tint))
     }
@@ -555,8 +490,8 @@ struct HWFieldFill: View {
 
 
 // MARK: Pages (Schedule, Library, Search, Profile, sign-in ...)
-// Like the website: the page itself is one big panel on the oak desk. Black leather in dark mode; green leather rim with an ivory
-// ceramic face in light mode. Text always sits on the panel, never straight on the wood.
+// Like the website: the page itself is one big panel on the oak desk. Dark anodised metal in dark mode; brushed aluminium in
+// light mode. Text always sits on the panel, never straight on the wood.
 
 private struct HWFlushBottomKey: EnvironmentKey { static let defaultValue = false }
 /// A sheet that draws one oak desk behind its whole navigation stack sets this, so pushed pages do not stack a second desk on top.
@@ -601,12 +536,12 @@ struct HWPageModifier: ViewModifier {
         let shape = RoundedRectangle(cornerRadius: 22, style: .continuous)
         ZStack {
             if !(deskProvided || (globalDesk && !isPresented)) { HWDesk(album: theme.albumOn ? theme.main.color : nil) }
-            HWLeather(tint: m.leatherTint, corner: 22, stitch: true)
-                .environment(\.hwMode, m)   // the leather must see this page's mode, not the one outside it
+            HWMetal(tint: m.panelTint, corner: 22)
+                .environment(\.hwMode, m)   // the panel must see this page's mode, not the one outside it
                 .padding(.horizontal, 10).padding(.top, 8).padding(.bottom, flushBottom ? 16 : 8)
             content
                 .scrollContentBackground(.hidden)
-                .safeAreaPadding(EdgeInsets(top: light ? 14 : 4, leading: light ? 14 : 4, bottom: light ? 14 : 4, trailing: light ? 14 : 4))
+                .safeAreaPadding(EdgeInsets(top: 4, leading: 4, bottom: 4, trailing: 4))
                 .environment(\.hwMode, m)
                 .font(BRFont.body(16, .regular))
                 .textRenderer(HWInscribedText(light: light))
@@ -628,12 +563,12 @@ struct HWNoTopEdgeBlur: ViewModifier {
 }
 
 extension View {
-    /// Puts the whole page on a leather / ceramic panel over the oak desk.
+    /// Puts the whole page on a brushed metal panel over the oak desk.
     func hwPage() -> some View { modifier(HWPageModifier()) }
 }
 
-/// Sign-in and welcome screens: one big amp card on the oak desk (ivory ceramic face in a green leather rim in light mode, black
-/// leather with stitching in dark mode), like the amps on the live tab. Text colors follow light/dark, so content needs no changes.
+/// Sign-in and welcome screens: one big amp card on the oak desk (brushed aluminium in light mode, dark anodised metal in dark
+/// mode), like the amps on the live tab. Text colors follow light/dark, so content needs no changes.
 struct HWSplashModifier: ViewModifier {
     @Environment(\.colorScheme) private var scheme
     @Environment(\.hwGlobalDesk) private var globalDesk
@@ -675,8 +610,8 @@ extension View {
 }
 
 
-/// Text that looks cut into the amp, like the lettering on real gear: on the ivory face a thin lit lip along the lower edge of each
-/// letter; on black leather a darker upper edge as well, so the letters read as pressed in.
+/// Text that looks cut into the amp, like the lettering on real gear: on aluminium a thin lit lip along the lower edge of each
+/// letter; on dark metal a darker upper edge as well, so the letters read as pressed in.
 struct HWInscribedText: TextRenderer {
     var light: Bool
     func draw(layout: Text.Layout, in ctx: inout GraphicsContext) {

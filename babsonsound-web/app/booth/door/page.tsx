@@ -43,7 +43,7 @@ export default function DoorPage() {
       .catch(() => void send())
   }, [loading, user, isGuest, send, router])
 
-  // The panel: a direct child of <main> with a max-w class turns into the site's stitched leather panel (see .hw-main in hardware.css).
+  // The panel: a direct child of <main> with a max-w class turns into the site's brushed metal panel (see .hw-main in hardware.css).
   const title = 'font-display text-4xl tracking-[0.15em]'
   if (loading) return <Shell><p className="text-xl opacity-80">One moment…</p></Shell>
   if (!user) {

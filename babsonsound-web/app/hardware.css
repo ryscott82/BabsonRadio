@@ -1,9 +1,9 @@
 /* ── Hardware look (Oct 2026) ─────────────────────────────────────────────────
-   Guitar-amp realism for the home/live page: oak desk, leather-wrapped panels with an ivory ceramic face (light) or
-   plain black leather (dark), steel keys, a recessed equalizer well, a steel play knob and a lit ON AIR sign.
+   Hardware realism for the home/live page: oak desk, brushed metal panels (Studio ES2 look: brushed aluminium by day,
+   dark anodised metal at night), steel keys, a recessed equalizer well, a steel play knob and a lit ON AIR sign.
    Opt-in classes, nothing here changes other pages:
      .hw-stage   page wrapper: puts the oak desk behind the page (body gets the wood)
-     .hw-panel   leather card. Inside it .sk-key / .sk-field / .sk-btn are re-skinned to steel / slot / key
+     .hw-panel   brushed metal card. Inside it .sk-key / .sk-field / .sk-btn are re-skinned to steel / slot / key
      .hw-cover   album cover on the desk with a record peeking out, + .hw-sign (ON AIR) on its corner
      .hw-well    recessed black glass well (equalizer)   .hw-prog  progress slot
      .sk-btn.hw-knob  the round steel play knob          .hw-key[aria-pressed=true]  key pushed in
@@ -12,22 +12,17 @@
 :root {
   --hw-wood: url(/hw/oak-light.jpg);
   --hw-wood-bg: #6a4a2f;
-  --hw-leather: url(/hw/leather-green.jpg);
-  --hw-leather-bg: #0b5a3d;
-  /* Scuffs on the leather: wear in each corner only. */
-  --hw-wear: url(/hw/wear-c-tl.png) 0 0 / 240px 240px no-repeat, url(/hw/wear-c-tr.png) 100% 0 / 240px 240px no-repeat,
-             url(/hw/wear-c-bl.png) 0 100% / 240px 240px no-repeat, url(/hw/wear-c-br.png) 100% 100% / 240px 240px no-repeat;
-  --hw-face-bg: url(/hw/wear-face-soft.png) 0 0 / 420px auto, linear-gradient(rgba(242,244,242,.55), rgba(242,244,242,.55)), url(/hw/cface.jpg) center / cover, #F2F4F2; /* texture 30% fainter */
-  --hw-face-blend: multiply;
-  --hw-face-ring: 0 0 0 1.5px rgba(0,102,68,.75);
-  --hw-rim: 30px; /* thickness of the leather around the ivory face (dark mode has no face and keeps 15px) */
-  --hw-stitch: rgba(246,236,200,.6);
+  /* Panels are brushed metal, the Studio (Booth ES2) look: aluminium by day, dark anodised at night. Same tiles as the booth. */
+  --hw-metal: url(/booth-es2/day/metal-tile.png);
+  --hw-metal-bg: #c6c9cd;
+  --hw-metal-hi: rgba(255,255,255,.8); --hw-metal-lo: rgba(0,0,0,.22); --hw-metal-edge: #7d828a;
+  --hw-rim: 15px; /* panel padding base (keeps the old spacing) */
   --hw-key-tint: linear-gradient(rgba(10,120,80,.50), rgba(10,120,80,.50));
   --hw-key-ink: #FFFFFF; --hw-star-ink: #1A1710;
   --hw-key-edge: #6f6d65;
   --hw-field: rgba(110,88,40,.16);
   --hw-eq: #1fbf7f;
-  --hw-sub: #5b5444;
+  --hw-sub: #3f444b;
   --hw-bar-bg: linear-gradient(#FBF8F0, #E8E3D6);
   --hw-bar-edge: rgba(40,42,38,.26);
   --hw-banner-tint: linear-gradient(rgba(150,186,160,.84), rgba(150,186,160,.84));
@@ -36,20 +31,16 @@
   :root:not([data-theme="light"]) {
     --hw-wood: url(/hw/oak-dark.jpg);
     --hw-wood-bg: #3a2210;
-    --hw-leather: url(/hw/leather-black.jpg);
-    --hw-leather-bg: #1A1A18;
-    --hw-face-bg: transparent;
-    --hw-face-blend: normal;
-    --hw-face-ring: none;
-    --hw-rim: 15px;
-    --hw-stitch: rgba(232,212,160,.38);
+    --hw-metal: url(/booth-es2/night/metal-tile.png);
+    --hw-metal-bg: #282a2e;
+    --hw-metal-hi: rgba(255,255,255,.12); --hw-metal-lo: rgba(0,0,0,.45); --hw-metal-edge: #121315;
     --hw-key-tint: linear-gradient(rgba(10,95,65,.55), rgba(10,95,65,.55));
     --hw-key-ink: #FFFFFF; --hw-star-ink: #EFE9D6;
     --hw-key-edge: #0F0F0D;
     --hw-field: rgba(0,0,0,.38);
     --hw-eq: #6FCF93;
-    --hw-sub: #B1AA94;
-    --hw-bar-bg: linear-gradient(rgba(0,0,0,.28), rgba(0,0,0,.42)), #1A1A18 url(/hw/leather-black.jpg) center / 300px auto;
+    --hw-sub: #9aa1ab;
+    --hw-bar-bg: #282a2e url(/booth-es2/night/metal-tile.png) 0 0 / 480px auto;
     --hw-bar-edge: rgba(0,0,0,.7);
     --hw-banner-tint: linear-gradient(rgba(40,70,52,.86), rgba(40,70,52,.86));
   }
@@ -57,20 +48,16 @@
 :root[data-theme="dark"] {
   --hw-wood: url(/hw/oak-dark.jpg);
   --hw-wood-bg: #3a2210;
-  --hw-leather: url(/hw/leather-black.jpg);
-  --hw-leather-bg: #1A1A18;
-  --hw-face-bg: transparent;
-  --hw-face-blend: normal;
-  --hw-face-ring: none;
-  --hw-rim: 15px;
-  --hw-stitch: rgba(232,212,160,.38);
+  --hw-metal: url(/booth-es2/night/metal-tile.png);
+  --hw-metal-bg: #282a2e;
+  --hw-metal-hi: rgba(255,255,255,.12); --hw-metal-lo: rgba(0,0,0,.45); --hw-metal-edge: #121315;
   --hw-key-tint: linear-gradient(rgba(10,95,65,.55), rgba(10,95,65,.55));
   --hw-key-ink: #FFFFFF; --hw-star-ink: #EFE9D6;
   --hw-key-edge: #0F0F0D;
   --hw-field: rgba(0,0,0,.38);
   --hw-eq: #6FCF93;
-  --hw-sub: #B1AA94;
-  --hw-bar-bg: linear-gradient(rgba(0,0,0,.28), rgba(0,0,0,.42)), #1A1A18 url(/hw/leather-black.jpg) center / 300px auto;
+  --hw-sub: #9aa1ab;
+  --hw-bar-bg: #282a2e url(/booth-es2/night/metal-tile.png) 0 0 / 480px auto;
   --hw-bar-edge: rgba(0,0,0,.7);
   --hw-banner-tint: linear-gradient(rgba(40,70,52,.86), rgba(40,70,52,.86));
 }
@@ -93,71 +80,21 @@ html:has(.hw-stage)::before {
 /* While the page is first loading, skip the big wood photo so the radio controls get the bandwidth; it fades in after load. */
 html.hw-lite:has(.hw-stage)::before { background: var(--hw-wood-bg); }
 
-/* ── Leather panel ───────────────────────────────────────────── */
+/* ── Metal panel ─────────────────────────────────────────────
+   A raised plate of brushed metal: hard lit bevel along the top and left, darker lower edge, one long shadow down-right onto the
+   desk (one light, top left, like the booth). No stitching, scuffs, ceramic face, corner caps or screws. Engraved text is plain ink. */
 .hw-panel, .hw-main > div[class*="max-w-"]:not(.hw-stage) {
   position: relative; isolation: isolate; overflow: hidden;
-  border-radius: 20px; padding: calc(28px + var(--hw-rim) - 15px);
-  color: var(--br-text);
-  background: var(--hw-wear), linear-gradient(rgba(0,0,0,.16), rgba(0,0,0,.30)), var(--hw-leather-bg) var(--hw-leather) center / 300px auto;
-  box-shadow: inset 0 0 22px rgba(240,230,205,.07), 0 14px 24px rgba(24,16,8,.45), 0 2px 4px rgba(24,16,8,.3), inset 0 1px 0 rgba(250,246,236,.5), inset 0 -2px 0 rgba(24,26,18,.14);
-  outline: 1.5px dashed var(--hw-stitch); outline-offset: calc(var(--hw-rim) / -2);
+  border-radius: 18px; padding: calc(28px + var(--hw-rim) - 15px);
+  color: var(--br-text); text-shadow: none;
+  background: var(--hw-metal-bg) var(--hw-metal) 0 0 / 480px auto;
+  box-shadow: inset 0 2px 0 var(--hw-metal-hi), inset 2px 0 0 color-mix(in srgb, var(--hw-metal-hi) 40%, transparent), inset 0 -2px 0 var(--hw-metal-lo),
+              0 0 0 1.5px var(--hw-metal-edge), 10px 14px 22px rgba(24,16,8,.42), 2px 3px 4px rgba(24,16,8,.3);
 }
-/* Lettering looks cut into the amp: a thin lit lip under each letter on the ivory face; pressed into the black leather in dark mode. */
-.hw-panel, .hw-main > div[class*="max-w-"]:not(.hw-stage) { text-shadow: 0 1px 0 rgba(255,255,255,.85); }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .hw-panel, :root:not([data-theme="light"]) .hw-main > div[class*="max-w-"]:not(.hw-stage) { text-shadow: 0 -1px 0 rgba(0,0,0,.6), 0 1px 0 rgba(255,255,255,.13); } }
-:root[data-theme="dark"] .hw-panel, :root[data-theme="dark"] .hw-main > div[class*="max-w-"]:not(.hw-stage) { text-shadow: 0 -1px 0 rgba(0,0,0,.6), 0 1px 0 rgba(255,255,255,.13); }
-.hw-panel .hw-well, .hw-panel .hw-glass-screen { text-shadow: none; }
-/* The face: ivory ceramic in light mode, nothing (bare leather) in dark mode. */
-.hw-panel::before, .hw-main > div[class*="max-w-"]:not(.hw-stage)::before {
-  content: ''; position: absolute; inset: var(--hw-rim); z-index: -1; border-radius: 12px; pointer-events: none;
-  background: var(--hw-face-bg); background-blend-mode: var(--hw-face-blend, multiply);
-  /* The leather stands proud of the face: a dark seam and a lit rounded edge on the leather side of the ring, and the rim's shadow
-     falling on the face (deepest along the top). */
-  box-shadow: var(--hw-face-ring), 0 0 0 3.5px rgba(0,0,0,.45), 0 0 0 5px rgba(255,235,200,.13),
-              inset 0 5px 9px rgba(24,28,24,.34), inset 4px 0 7px rgba(24,28,24,.14), inset 0 2px 4px rgba(24,28,24,.18);
-}
-/* Corners: black glass caps on the light amps, small Phillips-head steel screws on the dark ones. */
-.hw-panel::after, .hw-main > div[class*="max-w-"]:not(.hw-stage)::after {
-  content: ''; position: absolute; inset: 0; z-index: 3; pointer-events: none; border-radius: inherit;
-  /* Black plastic with a fine speckled grain: the texture, cut to four corner circles by a mask. */
-  background: linear-gradient(rgba(0,0,0,.45), rgba(0,0,0,.45)), url(/hw/plastic.jpg?v=3) 0 0 / 48px 48px #141412;
-  -webkit-mask: radial-gradient(circle at 0 0, #000 0 calc(24px + var(--hw-rim) - 15px), transparent calc(calc(24px + var(--hw-rim) - 15px) + 1px)), radial-gradient(circle at 100% 0, #000 0 calc(24px + var(--hw-rim) - 15px), transparent calc(calc(24px + var(--hw-rim) - 15px) + 1px)), radial-gradient(circle at 0 100%, #000 0 calc(24px + var(--hw-rim) - 15px), transparent calc(calc(24px + var(--hw-rim) - 15px) + 1px)), radial-gradient(circle at 100% 100%, #000 0 calc(24px + var(--hw-rim) - 15px), transparent calc(calc(24px + var(--hw-rim) - 15px) + 1px));
-  mask: radial-gradient(circle at 0 0, #000 0 calc(24px + var(--hw-rim) - 15px), transparent calc(calc(24px + var(--hw-rim) - 15px) + 1px)), radial-gradient(circle at 100% 0, #000 0 calc(24px + var(--hw-rim) - 15px), transparent calc(calc(24px + var(--hw-rim) - 15px) + 1px)), radial-gradient(circle at 0 100%, #000 0 calc(24px + var(--hw-rim) - 15px), transparent calc(calc(24px + var(--hw-rim) - 15px) + 1px)), radial-gradient(circle at 100% 100%, #000 0 calc(24px + var(--hw-rim) - 15px), transparent calc(calc(24px + var(--hw-rim) - 15px) + 1px));
-}
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) .hw-panel::after, :root:not([data-theme="light"]) .hw-main > div[class*="max-w-"]:not(.hw-stage)::after {
-    -webkit-mask: none; mask: none;
-    background:
-      linear-gradient(#1E1F1A,#1E1F1A) calc(12px - 2.5px) calc(12px - 0.5px) / 5px 1px no-repeat,
-      linear-gradient(#1E1F1A,#1E1F1A) calc(12px - 0.5px) calc(12px - 2.5px) / 1px 5px no-repeat,
-      linear-gradient(#1E1F1A,#1E1F1A) calc(calc(100% - 12px) - 2.5px) calc(12px - 0.5px) / 5px 1px no-repeat,
-      linear-gradient(#1E1F1A,#1E1F1A) calc(calc(100% - 12px) - 0.5px) calc(12px - 2.5px) / 1px 5px no-repeat,
-      linear-gradient(#1E1F1A,#1E1F1A) calc(12px - 2.5px) calc(calc(100% - 12px) - 0.5px) / 5px 1px no-repeat,
-      linear-gradient(#1E1F1A,#1E1F1A) calc(12px - 0.5px) calc(calc(100% - 12px) - 2.5px) / 1px 5px no-repeat,
-      linear-gradient(#1E1F1A,#1E1F1A) calc(calc(100% - 12px) - 2.5px) calc(calc(100% - 12px) - 0.5px) / 5px 1px no-repeat,
-      linear-gradient(#1E1F1A,#1E1F1A) calc(calc(100% - 12px) - 0.5px) calc(calc(100% - 12px) - 2.5px) / 1px 5px no-repeat,
-      radial-gradient(circle at 12px 12px, #55554C 0 3.5px, #1E1F1A 4px 4.6px, transparent 5px),
-      radial-gradient(circle at calc(100% - 12px) 12px, #55554C 0 3.5px, #1E1F1A 4px 4.6px, transparent 5px),
-      radial-gradient(circle at 12px calc(100% - 12px), #55554C 0 3.5px, #1E1F1A 4px 4.6px, transparent 5px),
-      radial-gradient(circle at calc(100% - 12px) calc(100% - 12px), #55554C 0 3.5px, #1E1F1A 4px 4.6px, transparent 5px);
-  }
-}
-:root[data-theme="dark"] .hw-panel::after, :root[data-theme="dark"] .hw-main > div[class*="max-w-"]:not(.hw-stage)::after {
-  -webkit-mask: none; mask: none;
-  background:
-    linear-gradient(#1E1F1A,#1E1F1A) calc(12px - 2.5px) calc(12px - 0.5px) / 5px 1px no-repeat,
-    linear-gradient(#1E1F1A,#1E1F1A) calc(12px - 0.5px) calc(12px - 2.5px) / 1px 5px no-repeat,
-    linear-gradient(#1E1F1A,#1E1F1A) calc(calc(100% - 12px) - 2.5px) calc(12px - 0.5px) / 5px 1px no-repeat,
-    linear-gradient(#1E1F1A,#1E1F1A) calc(calc(100% - 12px) - 0.5px) calc(12px - 2.5px) / 1px 5px no-repeat,
-    linear-gradient(#1E1F1A,#1E1F1A) calc(12px - 2.5px) calc(calc(100% - 12px) - 0.5px) / 5px 1px no-repeat,
-    linear-gradient(#1E1F1A,#1E1F1A) calc(12px - 0.5px) calc(calc(100% - 12px) - 2.5px) / 1px 5px no-repeat,
-    linear-gradient(#1E1F1A,#1E1F1A) calc(calc(100% - 12px) - 2.5px) calc(calc(100% - 12px) - 0.5px) / 5px 1px no-repeat,
-    linear-gradient(#1E1F1A,#1E1F1A) calc(calc(100% - 12px) - 0.5px) calc(calc(100% - 12px) - 2.5px) / 1px 5px no-repeat,
-    radial-gradient(circle at 12px 12px, #55554C 0 3.5px, #1E1F1A 4px 4.6px, transparent 5px),
-    radial-gradient(circle at calc(100% - 12px) 12px, #55554C 0 3.5px, #1E1F1A 4px 4.6px, transparent 5px),
-    radial-gradient(circle at 12px calc(100% - 12px), #55554C 0 3.5px, #1E1F1A 4px 4.6px, transparent 5px),
-    radial-gradient(circle at calc(100% - 12px) calc(100% - 12px), #55554C 0 3.5px, #1E1F1A 4px 4.6px, transparent 5px);
-}
+/* Greys on the metal: the old warm greys were tuned for cream and leather, so cool them and darken them (light) or lift them (dark) for contrast. */
+.hw-panel, .hw-main > div[class*="max-w-"]:not(.hw-stage) { --br-sub: #3f444b; --br-muted: #5a6068; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .hw-panel, :root:not([data-theme="light"]) .hw-main > div[class*="max-w-"]:not(.hw-stage) { --br-sub: #a3aab4; --br-muted: #838a94; } }
+:root[data-theme="dark"] .hw-panel, :root[data-theme="dark"] .hw-main > div[class*="max-w-"]:not(.hw-stage) { --br-sub: #a3aab4; --br-muted: #838a94; }
 .hw-panel.hw-tight { padding: calc(24px + var(--hw-rim) - 15px); }
 .hw-panel.hw-snug { padding: calc(22px + var(--hw-rim) - 15px); }
 
@@ -239,9 +176,9 @@ html.hw-lite:has(.hw-stage)::before { background: var(--hw-wood-bg); }
   color: #EE3A22; text-shadow: 0 0 5px rgba(238,58,34,.7), 0 0 14px rgba(238,58,34,.38);
 }
 @media (min-width: 1280px) { .hw-sign > span { font-size: 2.4rem; padding: 3px 18px 4px calc(18px + .03em); } }
-/* Full-screen board: same height and build as the glass clock (124px: black leather frame, scratched glass), so the two read as a set. */
+/* Full-screen board: same height and build as the glass clock (124px: dark anodised metal frame, scratched glass), so the two read as a set. */
 .hw-board .hw-sign { left: -26px; top: -28px; height: 124px; box-sizing: border-box; padding: 8px; border-radius: 16px; display: flex;
-  background: #1A1A18 url(/hw/leather-black.jpg) center / 260px auto; box-shadow: 0 10px 22px rgba(24,26,18,.5), 0 1px 0 rgba(250,246,236,.5); }
+  background: #282a2e url(/booth-es2/night/metal-tile.png) 0 0 / 480px auto; box-shadow: inset 0 1.5px 0 rgba(255,255,255,.14), inset 0 -2px 0 rgba(0,0,0,.45), 0 0 0 1.5px #121315, 0 10px 22px rgba(24,26,18,.5); }
 .hw-board .hw-sign > span { position: relative; isolation: isolate; overflow: hidden; height: 100%; box-sizing: border-box; font-size: 74px; line-height: 1; padding: 0 34px 0 calc(34px + .03em);
   border-radius: 10px; background: #05080B; box-shadow: inset 0 4px 10px rgba(24,26,18,.85); }
 .hw-board .hw-sign > span::before { content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none; background: url(/hw/glass.jpg) center / cover; mix-blend-mode: screen; opacity: .95; }
@@ -357,22 +294,22 @@ html.hw-lite .hw-eq.hw-led > i { filter: none; }
 .hw-star.on { color: var(--hw-eq); text-shadow: 0 1px 0 rgba(255,255,255,.35), 0 2px 2px rgba(0,0,0,.4); }
 .hw-star:hover { transform: translateY(-1px); }
 
-/* Album-colour mode: leather takes the cover's hue (light mode), accents follow the cover */
+/* Album-colour mode: the panel goes to dark anodised metal with a hint of the cover's hue, accents follow the cover */
 .art-ui { --hw-eq: var(--br-accent); --eq-g: var(--br-accent); --eq-y: var(--art-y, var(--br-accent)); --eq-r: var(--art-r, var(--br-accent)); }
 @media (prefers-color-scheme: light) {
   :root:not([data-theme="dark"]) .art-ui .hw-panel {
-    background: var(--hw-wear), linear-gradient(rgba(0,0,0,.02), rgba(0,0,0,.14)), linear-gradient(color-mix(in srgb, var(--art-1) 4%, transparent), color-mix(in srgb, var(--art-1) 4%, transparent)), linear-gradient(rgba(0,0,0,.3), rgba(0,0,0,.45)), url(/hw/leather-black.jpg) center / 300px auto, #333;
-    background-blend-mode: normal, normal, normal, normal, normal, normal;
+    background: linear-gradient(color-mix(in srgb, var(--art-1) 10%, transparent), color-mix(in srgb, var(--art-1) 10%, transparent)), #282a2e url(/booth-es2/night/metal-tile.png) 0 0 / 480px auto;
+    background-blend-mode: normal;
   }
 }
 :root[data-theme="light"] .art-ui .hw-panel {
-  background: var(--hw-wear), linear-gradient(rgba(0,0,0,.02), rgba(0,0,0,.14)), linear-gradient(color-mix(in srgb, var(--art-1) 4%, transparent), color-mix(in srgb, var(--art-1) 4%, transparent)), linear-gradient(rgba(0,0,0,.3), rgba(0,0,0,.45)), url(/hw/leather-black.jpg) center / 300px auto, #333;
-  background-blend-mode: normal, normal, normal, normal, normal, normal;
+  background: linear-gradient(color-mix(in srgb, var(--art-1) 10%, transparent), color-mix(in srgb, var(--art-1) 10%, transparent)), #282a2e url(/booth-es2/night/metal-tile.png) 0 0 / 480px auto;
+  background-blend-mode: normal;
 }
 
 /* ── Every other page (Oct 2026) ──────────────────────────────────────────────
    <main class="hw-stage hw-main"> puts the oak desk behind every page. A page's outer max-w container becomes one big
-   leather sheet (ceramic face in light), cards inside it (.sk-raised) become plates, keys go steel and inputs go to slots.
+   brushed metal sheet, cards inside it (.sk-raised) become plates, keys go steel and inputs go to slots.
    The home page keeps its own panels: its root carries .hw-stage and is skipped. */
 .hw-main > div[class*="max-w-"]:not(.hw-stage) {
   overflow: visible; isolation: isolate;
@@ -381,14 +318,12 @@ html.hw-lite .hw-eq.hw-led > i { filter: none; }
 @media (max-width: 640px) { .hw-main > div[class*="max-w-"]:not(.hw-stage) { padding: calc(30px + var(--hw-rim) - 15px) calc(24px + var(--hw-rim) - 15px); margin-top: 14px; } }
 @media (min-width: 1024px) { .hw-main > .fit { height: auto; max-height: calc(100dvh - 9.5rem); } .hw-main > .fit > .fit-body { flex: 0 1 auto; } }
 
-/* Cards on a sheet: a raised plate (cream in light, lifted black leather in dark). */
-:root { --hw-plate: linear-gradient(#FFFDF7, #F0EADE); --hw-plate-edge: rgba(50,52,46,.28); --hw-plate-hi: #fff; }
+/* Cards on a sheet: a raised untextured metal plate (light aluminium by day, anodised at night), like the booth's centre panel. */
+:root { --hw-plate: linear-gradient(#dfe1e4, #cdd0d4); --hw-plate-edge: rgba(60,64,70,.45); --hw-plate-hi: rgba(255,255,255,.85); }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
-  --hw-plate: linear-gradient(rgba(255,255,255,.07), rgba(255,255,255,.07)), #1B1B18 url(/hw/leather-black.jpg) center / 300px auto;
-  --hw-plate-edge: rgba(232,212,160,.2); --hw-plate-hi: rgba(255,255,255,.1); } }
+  --hw-plate: linear-gradient(#383b40, #2c2e33); --hw-plate-edge: #121315; --hw-plate-hi: rgba(255,255,255,.12); } }
 :root[data-theme="dark"] {
-  --hw-plate: linear-gradient(rgba(255,255,255,.07), rgba(255,255,255,.07)), #1B1B18 url(/hw/leather-black.jpg) center / 300px auto;
-  --hw-plate-edge: rgba(232,212,160,.2); --hw-plate-hi: rgba(255,255,255,.1); }
+  --hw-plate: linear-gradient(#383b40, #2c2e33); --hw-plate-edge: #121315; --hw-plate-hi: rgba(255,255,255,.12); }
 .sk-raised, .sk-hero {
   background: var(--hw-plate); border: 1px solid var(--hw-plate-edge);
   box-shadow: inset 0 1px 0 var(--hw-plate-hi), 0 2px 0 rgba(0,0,0,.22), 0 8px 14px -6px rgba(24,16,8,.45);
@@ -434,7 +369,7 @@ html.hw-lite .hw-eq.hw-led > i { filter: none; }
 .hw-board .hw-panel, .hw-board .hw-board-well { z-index: 2; }
 .hw-board .hw-glass-frame { z-index: 20; } /* the clock sits on top of the cover where they overlap */
 .hw-glass-frame { position: absolute; border-radius: 16px; padding: 8px; box-sizing: border-box; z-index: 2;
-  background: #1A1A18 url(/hw/leather-black.jpg) center / 260px auto; box-shadow: 0 10px 22px rgba(24,26,18,.5), 0 1px 0 rgba(250,246,236,.5); }
+  background: #282a2e url(/booth-es2/night/metal-tile.png) 0 0 / 480px auto; box-shadow: inset 0 1.5px 0 rgba(255,255,255,.14), inset 0 -2px 0 rgba(0,0,0,.45), 0 0 0 1.5px #121315, 0 10px 22px rgba(24,26,18,.5); }
 .hw-glass-screen { position: relative; width: 100%; height: 100%; border-radius: 10px; overflow: hidden; background: #05080B;
   box-shadow: inset 0 4px 10px rgba(24,26,18,.85); display: flex; align-items: center; justify-content: center; gap: 18px; }
 .hw-glass-screen::before { content: ''; position: absolute; inset: 0; pointer-events: none; background: url(/hw/glass.jpg) center / cover; mix-blend-mode: screen; opacity: .95; }
@@ -531,19 +466,18 @@ html.hw-lite .hw-eq.hw-led > i { filter: none; }
 :root[data-theme="dark"] .art-desk .ln1 { -webkit-mask-image: url(/hw/lnd1.png); mask-image: url(/hw/lnd1.png); }
 :root[data-theme="dark"] .art-desk .ln2 { -webkit-mask-image: url(/hw/lnd2.png); mask-image: url(/hw/lnd2.png); }
 
-/* ── Album-color mode: no stock green anywhere (leather, face ring, banner, top bar, footer) ── */
-.art-ui { --hw-face-ring: 0 0 0 1.5px color-mix(in srgb, var(--art-1) 75%, #000); }
+/* ── Album-color mode: no stock green anywhere (panels, banner, top bar, footer) ── */
 :root[data-art] .art-nav, :root[data-art] footer { --hw-eq: var(--br-accent); }
 :root[data-art] .hw-banner { --hw-banner-tint: linear-gradient(color-mix(in srgb, var(--nav-1) 40%, var(--br-bg)), color-mix(in srgb, var(--nav-1) 40%, var(--br-bg))); --hw-eq: var(--br-accent); }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) .art-ui .hw-panel {
-    background: var(--hw-wear), linear-gradient(rgba(0,0,0,.34), rgba(0,0,0,.5)), linear-gradient(color-mix(in srgb, var(--art-1) 4%, transparent), color-mix(in srgb, var(--art-1) 4%, transparent)), #1A1A18 var(--hw-leather) center / 300px auto;
-    background-blend-mode: normal, normal, normal, normal;
+    background: linear-gradient(rgba(0,0,0,.18), rgba(0,0,0,.3)), linear-gradient(color-mix(in srgb, var(--art-1) 8%, transparent), color-mix(in srgb, var(--art-1) 8%, transparent)), var(--hw-metal-bg) var(--hw-metal) 0 0 / 480px auto;
+    background-blend-mode: normal;
   }
 }
 :root[data-theme="dark"] .art-ui .hw-panel {
-  background: var(--hw-wear), linear-gradient(rgba(0,0,0,.34), rgba(0,0,0,.5)), linear-gradient(color-mix(in srgb, var(--art-1) 4%, transparent), color-mix(in srgb, var(--art-1) 4%, transparent)), #1A1A18 var(--hw-leather) center / 300px auto;
-  background-blend-mode: normal, normal, normal, normal;
+  background: linear-gradient(rgba(0,0,0,.18), rgba(0,0,0,.3)), linear-gradient(color-mix(in srgb, var(--art-1) 8%, transparent), color-mix(in srgb, var(--art-1) 8%, transparent)), var(--hw-metal-bg) var(--hw-metal) 0 0 / 480px auto;
+  background-blend-mode: normal;
 }
 
 
@@ -600,7 +534,7 @@ html.hw-lite .hw-eq.hw-led > i { filter: none; }
 /* Words written straight on the desk (no panel behind them). */
 .hw-desk-text { color: #F7F1E3; text-shadow: 0 2px 3px rgba(0,0,0,.65), 0 0 1px rgba(0,0,0,.6); }
 
-/* Glass controls for the studio console: dark glass keys, fields, sound pads and a big fader. No steel, no leather. */
+/* Glass controls for the studio console: dark glass keys, fields, sound pads and a big fader. No steel. */
 .gbtn { font-family: 'Barlow Semi Condensed', 'Arial Narrow', system-ui, sans-serif; font-weight: 600; color: #F4EFE2; border-radius: 14px;
   background: linear-gradient(rgba(255,255,255,.10), rgba(255,255,255,.03)), #101613; border: 1px solid rgba(244,239,226,.20);
   box-shadow: inset 0 1px 0 rgba(255,255,255,.12), 0 2px 0 rgba(0,0,0,.45); transition: transform .06s, background .12s, border-color .12s; }
@@ -637,11 +571,10 @@ html.hw-lite .hw-eq.hw-led > i { filter: none; }
 .gfader::-moz-range-thumb { width: 30px; height: 52px; border-radius: 6px; background: #e8e5de; border: 1px solid rgba(0,0,0,.5); }
 
 /* Studio PC at night (/booth, 7 pm to 7 am): everything pure black, so the room stays dark and the screen does not glare. */
-/* Booth panels. Day: black leather with a stitched edge, set into the oak desk. Night: pure black, self-lit green outlines like a lit hardware panel. */
+/* Booth panels. Day: dark anodised metal plate, set into the oak desk. Night: pure black, self-lit green outlines like a lit hardware panel. */
 .bp { position: relative; isolation: isolate; overflow: hidden; border-radius: 20px; color: #F4EFE2;
-  background: var(--hw-wear), linear-gradient(rgba(0,0,0,.16), rgba(0,0,0,.30)), #1A1A18 url(/hw/leather-black.jpg) center / 300px auto;
-  box-shadow: inset 0 0 22px rgba(240,230,205,.07), 0 14px 24px rgba(24,16,8,.45), 0 2px 4px rgba(24,16,8,.3), inset 0 1px 0 rgba(250,246,236,.5), inset 0 -2px 0 rgba(24,26,18,.14);
-  outline: 1.5px dashed rgba(232,212,160,.38); outline-offset: -12px; }
+  background: #282a2e url(/booth-es2/night/metal-tile.png) 0 0 / 480px auto;
+  box-shadow: inset 0 2px 0 rgba(255,255,255,.12), inset 0 -2px 0 rgba(0,0,0,.45), 0 0 0 1.5px #121315, 10px 14px 22px rgba(24,16,8,.45), 2px 3px 4px rgba(24,16,8,.3); }
 .bp > * { position: relative; z-index: 1; }
 .bp .lbl { font-family: 'Barlow Semi Condensed', 'Arial Narrow', system-ui, sans-serif; color: rgba(244,239,226,.66); }
 .bp .num { font-family: 'Barlow Semi Condensed', 'Arial Narrow', sans-serif; font-weight: 700; font-variant-numeric: tabular-nums; line-height: .95; letter-spacing: .01em; }

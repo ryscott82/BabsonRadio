@@ -38,13 +38,13 @@ struct BRFont {
 // MARK: - Brand Colors
 
 extension Color {
-    /// Colors that flip with light / dark on their own (for views that read no color scheme). All clear 4.5:1 on the ivory face (light)
-    /// and on black leather (dark).
+    /// Colors that flip with light / dark on their own (for views that read no color scheme). All clear 4.5:1 on the aluminium (light)
+    /// and on dark metal (dark).
     static let brPlaceholder = Color(UIColor { $0.userInterfaceStyle == .dark ? UIColor(red: 0.659, green: 0.620, blue: 0.549, alpha: 1) : UIColor(red: 0.416, green: 0.384, blue: 0.325, alpha: 1) })
     static let brSecondary = Color(UIColor { $0.userInterfaceStyle == .dark ? UIColor(red: 0.812, green: 0.769, blue: 0.682, alpha: 1) : UIColor(red: 0.341, green: 0.314, blue: 0.278, alpha: 1) })
     /// Green text: deep green on the light face, bright green on black.
     static let brAccentText = Color(UIColor { $0.userInterfaceStyle == .dark ? UIColor(red: 0.184, green: 0.714, blue: 0.486, alpha: 1) : UIColor(red: 0, green: 0.4, blue: 0.267, alpha: 1) })
-    /// Red for error TEXT: light red on dark surfaces (the plain red is only 3:1 on black), deep red on the ivory face. Both clear 4.5:1.
+    /// Red for error TEXT: light red on dark surfaces (the plain red is only 3:1 on black), deep red on the aluminium. Both clear 4.5:1.
     static let brErrorText = Color(UIColor { $0.userInterfaceStyle == .dark ? UIColor(red: 1.0, green: 0.541, blue: 0.502, alpha: 1) : UIColor(red: 0.702, green: 0.149, blue: 0.122, alpha: 1) })
     static let brGreen      = Color(hex: "006644")
     static let brGreenMid   = Color(hex: "007A50")
@@ -101,41 +101,22 @@ extension Color {
 
 // MARK: - View Modifiers
 
-/// Card surface, a small amp: black leather with cream stitching in dark mode; in light mode an ivory ceramic face inside a
-/// green leather rim with stitching. Raised, with a highlight edge and a drop shadow.
+/// Card surface, a small amp: brushed aluminium in light mode, dark anodised metal in dark mode (the Studio ES2 look).
+/// Raised, with a lit top bevel and a drop shadow.
 struct HWCardSurface: View {
     var dark: Bool
     var corner: CGFloat = 12
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: corner, style: .continuous)
-        let rimW: CGFloat = 4
         ZStack {
-            if dark {
-                Color(hex: "0C0C0A")
-                HWTile(name: HWTex.leatherBlack)
-                Color.black.opacity(0.42)
-                LinearGradient(colors: [.white.opacity(0.09), .clear, .black.opacity(0.25)], startPoint: .top, endPoint: .bottom)
-                shape.inset(by: 5).stroke(Color(hex: "F6F2E7").opacity(0.30), style: StrokeStyle(lineWidth: 1, dash: [4, 3]))
-            } else {
-                // Green leather rim, then the ivory face.
-                Color(hex: "0C0C0A")
-                HWTile(name: HWTex.leatherGreen)
-                LinearGradient(colors: [.black.opacity(0.16), .black.opacity(0.30)], startPoint: .top, endPoint: .bottom)
-                let face = RoundedRectangle(cornerRadius: max(4, corner - rimW + 1), style: .continuous)
-                ZStack {
-                    Color(hex: "F2F4F2")
-                    HWTile(name: HWTex.cface, opacity: 0.24, blend: .multiply)
-                    LinearGradient(colors: [.white.opacity(0.45), .clear], startPoint: .top, endPoint: .center)
-                }
-                .clipShape(face)
-                .overlay(face.strokeBorder(Color(hex: "232823").opacity(0.25), lineWidth: 1))
-                .background(face.inset(by: -1.5).fill(Color.black.opacity(0.5)))
-                .padding(rimW)
-                shape.inset(by: 2).stroke(Color(hex: "F6F2E7").opacity(0.5), style: StrokeStyle(lineWidth: 0.8, dash: [3, 2.5]))
-            }
+            Color(hex: dark ? "282A2E" : "C6C9CD")
+            HWTile(name: dark ? HWTex.metalNight : HWTex.metalDay)
+            LinearGradient(colors: [.white.opacity(dark ? 0.04 : 0.10), .clear, .black.opacity(dark ? 0.14 : 0.06)], startPoint: .top, endPoint: .bottom)
+            shape.inset(by: 1).strokeBorder(LinearGradient(colors: [.white.opacity(dark ? 0.14 : 0.85), .clear, .black.opacity(dark ? 0.45 : 0.22)],
+                                                            startPoint: .top, endPoint: .bottom), lineWidth: 1.5)
         }
         .clipShape(shape)
-        .overlay(shape.strokeBorder(Color.black.opacity(dark ? 0.6 : 0.4), lineWidth: 1))
+        .overlay(shape.strokeBorder(Color(hex: dark ? "121315" : "7D828A"), lineWidth: 1))
         .shadow(color: .black.opacity(dark ? 0.5 : 0.28), radius: dark ? 8 : 6, x: 0, y: dark ? 5 : 3)
     }
 }

@@ -17,8 +17,8 @@
   --br-text: var(--kit-ink); --br-sub: var(--kit-sub); --br-muted: #63686f; --br-accent: #1d6b3a; --br-hero-a: #d6d9dd; --br-hero-b: #b9bdc2;
   --sk-rgb: 0,0,0; --sk-hi: var(--kit-hi); --sk-face-top: #d9dce0; --sk-face-bot: #c2c6cb; --sk-field: #0a140f;
   --sk-btn-top: var(--kit-go-top); --sk-btn-bot: var(--kit-go-bot); --sk-btn-edge: #2f7b47; --sk-btn-ink: var(--kit-go-ink); --sk-btn-text-shadow: none;
-  --hw-wood: url(/booth-es2/day/metal-tile.png); --hw-wood-bg: #c6c9cd; --hw-leather: url(/booth-es2/day/metal-tile.png); --hw-leather-bg: #c6c9cd;
-  --hw-wear: linear-gradient(transparent, transparent); --hw-face-bg: transparent; --hw-face-ring: none; --hw-rim: 0px; --hw-stitch: transparent;
+  --hw-wood: url(/booth-es2/day/metal-tile.png); --hw-wood-bg: #c6c9cd; --hw-metal: url(/booth-es2/day/metal-tile.png); --hw-metal-bg: #c6c9cd;
+  --hw-rim: 0px;
   --hw-key-ink: var(--kit-ink); --hw-star-ink: var(--kit-ink); --hw-key-edge: var(--kit-edge); --hw-field: #0a140f; --hw-eq: #2f9e57; --hw-sub: var(--kit-sub);
   --hw-bar-bg: var(--kit-metal); --hw-bar-edge: var(--kit-edge); --hw-banner-tint: linear-gradient(rgba(198,201,205,.9), rgba(198,201,205,.9));
 }
@@ -32,7 +32,7 @@
   --br-bg: #282a2e; --br-surface: #313338; --br-surface2: #23252a; --br-border: #16171a; --br-border2: #0f1012;
   --br-muted: #5f656e; --br-accent: #58b869; --br-hero-a: #34363b; --br-hero-b: #222428;
   --sk-face-top: #36393e; --sk-face-bot: #2a2c31; --sk-field: #030805; --sk-btn-edge: #1a4a29;
-  --hw-wood: url(/booth-es2/night/metal-tile.png); --hw-wood-bg: #282a2e; --hw-leather: url(/booth-es2/night/metal-tile.png); --hw-leather-bg: #282a2e;
+  --hw-wood: url(/booth-es2/night/metal-tile.png); --hw-wood-bg: #282a2e; --hw-metal: url(/booth-es2/night/metal-tile.png); --hw-metal-bg: #282a2e;
   --hw-eq: #58b869; --hw-banner-tint: linear-gradient(rgba(40,42,46,.9), rgba(40,42,46,.9));
 }
 

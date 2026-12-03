@@ -134,7 +134,7 @@ struct LiveBoardView: View {
             DeskSleeve(image: audio.coverImage, size: 330).offset(x: 81, y: 30)
 
             ZStack(alignment: .topLeading) {
-                HWLeather(tint: mode.leatherTint, corner: 18, stitch: true).frame(width: 380, height: 236)
+                HWMetal(tint: mode.panelTint, corner: 18).frame(width: 380, height: 236)
                 ForEach(0..<4, id: \.self) { i in HWScrew().offset(x: i % 2 == 0 ? 8 : 380 - 17, y: i < 2 ? 8 : 236 - 17) }
                 VStack(alignment: .leading, spacing: 4) {
                     HWTitleLine(text: titleText, size: 52, height: 98)
@@ -158,7 +158,7 @@ struct LiveBoardView: View {
             .offset(x: 440, y: 52)
 
             ZStack(alignment: .topLeading) {
-                HWLeather(tint: mode.leatherTint, corner: 16, stitch: true).frame(width: 380, height: 64)
+                HWMetal(tint: mode.panelTint, corner: 16).frame(width: 380, height: 64)
                 ReactionKeys(count: 4, keyW: 70, keyH: 44, glyph: 26, corner: 13).frame(width: 380, height: 64)
             }
             .frame(width: 380, height: 64, alignment: .topLeading)
@@ -181,7 +181,7 @@ struct LiveBoardView: View {
             DeskSleeve(image: audio.coverImage, size: 560).offset(x: 40, y: 142)
 
             ZStack(alignment: .topLeading) {
-                HWLeather(tint: mode.leatherTint, corner: 22, stitch: true).frame(width: 500, height: 330)
+                HWMetal(tint: mode.panelTint, corner: 22).frame(width: 500, height: 330)
                 ForEach(0..<4, id: \.self) { i in HWScrew().offset(x: i % 2 == 0 ? 9 : 500 - 18, y: i < 2 ? 9 : 330 - 18) }
                 VStack(alignment: .leading, spacing: 6) {
                     HWTitleLine(text: titleText, size: 68, height: 84)
@@ -204,7 +204,7 @@ struct LiveBoardView: View {
             .offset(x: 706, y: 168)
 
             ZStack(alignment: .topLeading) {
-                HWLeather(tint: mode.leatherTint, corner: 20, stitch: true).frame(width: 500, height: 84)
+                HWMetal(tint: mode.panelTint, corner: 20).frame(width: 500, height: 84)
                 ReactionKeys(count: 4, keyW: 106, keyH: 56, glyph: 32, corner: 13).frame(width: 500, height: 84)
             }
             .frame(width: 500, height: 84, alignment: .topLeading)

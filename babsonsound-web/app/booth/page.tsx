@@ -19,7 +19,7 @@ import MusicPlayer from '@/components/booth/MusicPlayer'
 import { defaultMode, type LiveMode } from '@/lib/trackLog'
 import Soundboard from '@/components/booth/Soundboard'
 import { useClockNotices, useStationId } from '@/components/booth/ClockScreen'
-import { useAutoGain } from '@/components/booth/useAutoGain'
+import { resetGain, useAutoGain } from '@/components/booth/useAutoGain'
 import { useMicCheck } from '@/components/booth/CheckButton'
 import { useShowInfo } from '@/components/booth/useShowInfo'
 import { BROWSER_ACTIVE_MS, QUICK_LINKS, closeBrowser, openBrowser, setBrowserLayout, type BrowserState } from '@/components/booth/StudioBrowser'
@@ -122,7 +122,7 @@ export default function BoothPage() {
   // Back on the idle screen (nobody signed in): a studio browser left open is closed. Its sign-ins stay in its own profile.
   const signedOut = helperUp === true && !loading && !user && !bypass
   useEffect(() => { if (signedOut && browserSt?.open) closeBrowser().catch(() => {}) }, [signedOut, browserSt?.open])
-  useEffect(() => { if (signedOut) forgetSignIns() }, [signedOut])
+  useEffect(() => { if (signedOut) { forgetSignIns(); resetGain().catch(() => {}) } }, [signedOut])
 
   const [exitErr, setExitErr] = useState('')
   const leavePanel = async (token?: string) => {
@@ -245,7 +245,7 @@ function Console({ butt, buttRef, buttErr, browserSt, onExitPanel, night, bypass
   }
   const info = useShowInfo(token, !!s)
   const auto = useAutoGain(meter.frame, token)
-  useEffect(() => { gainRef.current = auto.on ? auto.db : 0 }, [auto.on, auto.db])
+  useEffect(() => { gainRef.current = auto.on && !auto.post ? auto.db : 0 }, [auto.on, auto.post, auto.db])
   const studio = useStudioStatus(!isGuest, !!bypass)
   const rec = useRecState(token)
   const recording = !!rec.st && rec.st.recorder.state !== 'idle'

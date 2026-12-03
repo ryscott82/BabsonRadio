@@ -20,7 +20,9 @@ const TIP: Record<LevelState, string> = {
 const PEAK_HOLD_MS = 1500
 const CELL_W = 26, CELL_H = 9, FRAME = { off: 0, green: 1, yellow: 2, red: 3 } as const
 
-export interface AutoLevel { available: boolean; on: boolean; db: number; error: string; toggle: () => void }
+export interface AutoLevel { available: boolean; on: boolean; db: number; error: string; toggle: () => void
+  /** The meter already hears the gain (the mic level itself moves), so it is not added again. */
+  post?: boolean }
 
 export default function LevelMeter({ frame, stats, error, deadAir, auto, staff = false, night }: {
   frame: RefObject<MeterFrame>; stats: MeterStats; error: string; deadAir: number; auto: AutoLevel
@@ -28,7 +30,7 @@ export default function LevelMeter({ frame, stats, error, deadAir, auto, staff =
   staff?: boolean
   night: boolean
 }) {
-  const gain = auto.on ? auto.db : 0
+  const gain = auto.on && !auto.post ? auto.db : 0
   const state: LevelState = stats.state // already includes BUTT's gain (see useInputMeter)
   const { word, tone } = levelWord(state)
   const adv = levelAdvice(stats.mid, state)

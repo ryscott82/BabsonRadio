@@ -20,6 +20,7 @@ import { createUpdates, CHECK_MS } from './lib/updates.mjs'
 import { createButtRestart } from './lib/buttrestart.mjs'
 import { fileURLToPath } from 'node:url'
 import { createRequire } from 'node:module'
+import { createMicVolume } from './lib/micvolume.mjs'
 
 const here = dirname(fileURLToPath(import.meta.url))
 const envFile = join(here, '.env')
@@ -88,6 +89,23 @@ function setGain(db) {
   out.sendMessage([0xB0 | (MIDI_CHANNEL - 1), MIDI_GAIN_CC, gainToCc(db)])
   gainDb = Math.round(Math.max(-24, Math.min(24, db)) * 10) / 10
   return gainDb
+}
+
+// Without loopMIDI (the studio PC has none), auto level moves the Windows recording level of the default input instead.
+// The browser's meter then hears the change too, so the page treats that gain as already in the level ("post").
+// MIC_LEVEL=0 turns this off; MIC_VOLUME_CMD swaps in a pretend tool for tests.
+const micVolume = createMicVolume({
+  command: process.env.MIC_LEVEL === '0' ? null
+    : process.env.MIC_VOLUME_CMD ? [process.execPath, process.env.MIC_VOLUME_CMD]
+    : process.platform === 'win32' ? ['powershell', '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', join(here, 'lib', 'mic-volume.ps1')] : null,
+  homeFile: process.env.MIC_HOME_FILE || 'C:\\BabsonRadio\\mic-level.json',
+  log: (...a) => log(...a), // log is defined further down
+})
+async function gainState() {
+  if (midi()) return { available: true, db: gainDb, error: '', post: false }
+  if (!micVolume.state().available) await micVolume.check()
+  const m = micVolume.state()
+  return { available: m.available, db: m.db, error: m.available ? '' : (m.error || midiError), post: true }
 }
 
 if (SECRET.length < 24) { console.error('Set STUDIO_PC_SECRET in .env (same value as on the website, 32+ characters).'); process.exit(1) }
@@ -502,7 +520,7 @@ const server = createServer(async (req, res) => {
     }
 
     if (req.method === 'GET' && url.pathname === '/status') return send(res, 200, await status(), origin)
-    if (req.method === 'GET' && url.pathname === '/gain') return send(res, 200, { available: !!midi(), db: gainDb, error: midiError }, origin)
+    if (req.method === 'GET' && url.pathname === '/gain') return send(res, 200, await gainState(), origin)
 
     // Record a show: what is going on, my unsaved takes and my uploads. Needs the person's token (their own things only).
     if (req.method === 'GET' && url.pathname === '/record/state') {
@@ -531,6 +549,8 @@ const server = createServer(async (req, res) => {
     if (req.method !== 'POST') return send(res, 404, { error: 'Not found.' }, origin)
     // Closing the studio browser needs no sign-in: the booth closes it when it goes back to the sign-in screen.
     if (url.pathname === '/browser/close') { await readBody(req); return send(res, 200, browser.close(), origin) }
+    // Putting the mic back to its normal level needs no sign-in either: the booth does it on the way back to the sign-in screen.
+    if (url.pathname === '/gain/reset') { await readBody(req); return send(res, 200, { db: midi() ? setGain(0) : await micVolume.set(0) }, origin) }
     const b = await readBody(req)
     const c = verifyToken(b.token)
     if (!c) return send(res, 401, { error: 'Sign in again on the studio PC.', code: 'BR-BTH-002' }, origin)
@@ -538,7 +558,8 @@ const server = createServer(async (req, res) => {
     if (url.pathname === '/gain') {
       const db = Number(b.db)
       if (!Number.isFinite(db)) return send(res, 400, { error: 'Bad gain.' }, origin)
-      return send(res, 200, { db: setGain(db) }, origin)
+      if (midi()) return send(res, 200, { db: setGain(db), post: false }, origin)
+      return send(res, 200, { db: await micVolume.set(Math.max(-12, Math.min(12, db))), post: true }, origin)
     }
     if (url.pathname === '/library') {
       const kind = ['beds', 'ids', 'pads', 'ads', 'all'].includes(b.kind) ? b.kind : 'all'

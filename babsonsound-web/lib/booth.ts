@@ -236,6 +236,11 @@ export function nextGain(gainDb: number, shortLufs: number, momentaryLufs: numbe
   return clamp(gainDb + (err > 0 ? Math.min(err, STEP_UP_DB) : Math.max(err, -STEP_DOWN_DB)))
 }
 
+/** One auto-level step (dB) from a meter that already hears the gain: the same rules as nextGain, measured from where the level is now. */
+export function autoStep(shortLufs: number, momentaryLufs: number, clipped: boolean): number {
+  return nextGain(0, shortLufs, momentaryLufs, clipped)
+}
+
 // ── Quiet hours and bookings on the booth page ──────────────
 export const QUIET_BANNER = 'Quiet hours: keep the volume as low as possible. No loud DJ sets.'
 export const QUIET_SOON_MS = 15 * 60_000

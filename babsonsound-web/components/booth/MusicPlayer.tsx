@@ -1,6 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { errText, library, loadPref, mmss, savePref, trackUrl, type Track } from './helper'
 import { Btn, Ic, Knob, Led } from './es2/Stage'
 import { enqueue, fadeGains, faderGains, leadSeconds, queueSeconds, removeAt, tapAction } from '@/lib/boothQueue'
@@ -43,7 +44,10 @@ export default function MusicPlayer({ getToken, live, output, idCue, adCue, onAi
   const fade = useRef(0)                // id of the single-player fade running
   const xfId = useRef(0), xfBusy = useRef(false) // the crossfade running
   const [all, setAll] = useState(false)
-  const [view, setView] = useState<'lib' | 'queue' | 'decks'>('lib')
+  const [view, setView] = useState<'lib' | 'queue'>('lib')
+  const [midEl, setMidEl] = useState<HTMLElement | null>(null) // the centre panel, where the decks are drawn in Music show
+  const [over, setOver] = useState(-1)                         // the deck a song is being dragged over
+  const tracksRef = useRef<Track[]>([])
   const [cue, setCueState] = useState<Track | null>(null) // Music show: the song waiting on the other deck
   const cueRef = useRef<Track | null>(null)
   const [fader, setFader] = useState(0)                    // where the A/B crossfader sits: 0 = deck A, 1 = deck B
@@ -51,6 +55,8 @@ export default function MusicPlayer({ getToken, live, output, idCue, adCue, onAi
   const setCue = useCallback((t: Track | null) => { cueRef.current = t; setCueState(t) }, [])
   const [q, setQ] = useState('')
   const [tracks, setTracks] = useState<Track[] | null>(null)
+  useEffect(() => { tracksRef.current = tracks ?? [] }, [tracks])
+  useEffect(() => { queueMicrotask(() => setMidEl(document.getElementById('mid'))) }, [])
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
   const [cur, setCur] = useState<Track | null>(null)
@@ -306,6 +312,13 @@ export default function MusicPlayer({ getToken, live, output, idCue, adCue, onAi
     await play(next, { crossMs: xfadeRef.current * 1000 })
   }
 
+  /** A song dragged onto a deck: the free deck cues it; the deck that is carrying the sound plays it now. */
+  const dropOn = (i: number, id: string) => {
+    const t = tracksRef.current.find(x => x.id === id)
+    if (!t) return
+    if (i === act.current) void play(t); else void cueTrack(t)
+  }
+
   // Taps. A tap that would queue waits a moment to see whether it is the first half of a double tap (play it now).
   const pending = useRef<{ t: Track; timer: ReturnType<typeof setTimeout> } | null>(null)
   const playingNow = useCallback(() => { const a = decks.current[act.current]; return a && !a.paused && curRef.current ? curRef.current : null }, [])
@@ -324,10 +337,39 @@ export default function MusicPlayer({ getToken, live, output, idCue, adCue, onAi
   useEffect(() => () => { if (pending.current) clearTimeout(pending.current.timer) }, [])
 
   useEffect(() => { onTrack?.(playing ? cur : null) }, [cur, playing, onTrack])
-  // Talk show has no decks: a cued song is let go, and the Decks view goes back to the list.
-  useEffect(() => { if (mode !== 'music') { queueMicrotask(() => { setCue(null); setView(v => (v === 'decks' ? 'lib' : v)) }) } }, [mode, setCue])
+  // Talk show has no decks: a cued song is let go.
+  useEffect(() => { if (mode !== 'music') queueMicrotask(() => setCue(null)) }, [mode, setCue])
   // Listeners have no song to show while the music is stopped, or an ad or station ID is on.
   useEffect(() => { if (!playing || !cur || cur.ad || cur.stationId) onIdle?.() }, [playing, cur, onIdle])
+
+  const deckCell = (i: 0 | 1) => {
+    const here = deck === i && !!cur, t = here ? cur : cue && deck !== i ? cue : null
+    return (
+      <div key={i} className={`dk ${over === i ? 'over' : ''}`}
+           onDragOver={e => { if (e.dataTransfer.types.includes('text/x-track')) { e.preventDefault(); setOver(i) } }}
+           onDragLeave={() => setOver(-1)}
+           onDrop={e => { e.preventDefault(); setOver(-1); dropOn(i, e.dataTransfer.getData('text/x-track')) }}>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img className={`cdimg ${here && playing ? 'spin' : ''}`} src="/booth-es2/common/cd.png" alt="" draggable={false} />
+        <div className="dkt">
+          <span className="px">{i ? 'B' : 'A'}{here ? (playing ? ' playing' : ' paused') : t ? ' next' : ' empty'}</span>
+          <span className="px">{t ? t.title : 'drop a song'}</span>
+          <span className="px dim">{t ? (t.artist || '') : ''}</span>
+          <span className="px">{here ? `-${mmss(Math.max(0, dur - pos))}` : ''}</span>
+        </div>
+      </div>
+    )
+  }
+  const modeBtn = (
+    <Btn id="modebtn" on={mode === 'music'} aria-pressed={mode === 'music'} style={{ left: 118, top: 296 }} onClick={() => onMode(mode === 'music' ? 'talk' : 'music')}
+         title={mode === 'music' ? 'Music show (decks). Tap to switch to Talk show' : mode === 'talk' ? 'Talk show. Tap to switch to Music show (decks)' : 'Pick Music show or Talk show'}>{mode === 'music' ? 'Music show' : mode === 'talk' ? 'Talk show' : 'Show type?'}</Btn>
+  )
+  const decksUi = mode === 'music' ? (
+    <div id="decks" className="lw" style={{ left: 12, top: 198, width: 392, height: 84 }}>
+      <div className="dkrow">{deckCell(0)}{deckCell(1)}</div>
+      <Fader pos={fader} onMove={moveFader} enabled={!!cue} />
+    </div>
+  ) : null
 
   const pct = Math.round(volume * 100)
   const inQueue = (id: string) => queue.filter(t => t.id === id).length
@@ -344,21 +386,7 @@ export default function MusicPlayer({ getToken, live, output, idCue, adCue, onAi
       </div>
 
       <div id="tracks" className="lw">
-        {view === 'decks' && mode === 'music' ? (
-          <>
-            {[0, 1].map(i => {
-              const on = deck === i && !!cur && playing, t = on ? cur : cue && deck !== i ? cue : null
-              return (
-                <div key={i} className="trow row">
-                  <span className="px n">{i ? 'B' : 'A'}  {on ? '> ' : ''}{t ? `${t.title}${t.artist ? ` · ${t.artist}` : ''}` : '(empty)'}</span>
-                  <span className="px dim">{on ? `-${mmss(Math.max(0, dur - pos))}` : t ? 'cued' : ''}</span>
-                </div>
-              )
-            })}
-            <Fader pos={fader} onMove={moveFader} enabled={!!cue} />
-            <span className="px dim msg">{cue ? 'Fade blends into the cued song, or drag the fader.' : 'Tap a song in the list to cue it on the free deck.'}</span>
-          </>
-        ) : view === 'queue' ? (
+        {view === 'queue' ? (
           <>
             <span className="px dim msg">{queue.length ? `Up next: ${queue.length} · ${mmss(qLen)}. Tap one to remove it.` : 'The queue is empty. Tap songs in the list to queue them, double tap to play now.'}</span>
             {queue.map((t, i) => (
@@ -379,7 +407,8 @@ export default function MusicPlayer({ getToken, live, output, idCue, adCue, onAi
             {tracks?.map(t => {
               const on = cur?.id === t.id, nq = inQueue(t.id)
               return (
-                <button key={t.id} type="button" onClick={() => onTap(t)} className={`trow row ${on ? 'sel' : ''}`}>
+                <button key={t.id} type="button" draggable={mode === 'music'} onDragStart={e => { e.dataTransfer.setData('text/x-track', t.id); e.dataTransfer.effectAllowed = 'copy' }}
+                        onClick={() => onTap(t)} className={`trow row ${on ? 'sel' : ''}`}>
                   <span className="px n">{on && playing ? '> ' : ''}{cue?.id === t.id ? `[${deck ? 'A' : 'B'}] ` : nq ? `[${nq}] ` : ''}{t.title}{t.artist ? ` · ${t.artist}` : ''}</span>
                   <span className="px dim">{on && playing ? `-${mmss(Math.max(0, dur - pos))}` : mmss(t.length)}</span>
                 </button>
@@ -391,17 +420,13 @@ export default function MusicPlayer({ getToken, live, output, idCue, adCue, onAi
 
       {/* The dial sets the music's volume only (tracks, not the mics). */}
       <Knob id="music" label="Music" value={volume} min={0} max={1} text={`${pct}%`} onChange={setVolume} />
-      {mode === 'music'
-        ? <Btn id="qbtn" on={view === 'decks'} aria-pressed={view === 'decks'} onClick={() => setView(v => (v === 'decks' ? 'lib' : 'decks'))} title="Decks A and B">Decks{cue ? ' (1)' : ''}</Btn>
-        : <Btn id="qbtn" on={view === 'queue'} aria-pressed={view === 'queue'} onClick={() => setView(v => (v === 'queue' ? 'lib' : 'queue'))} title="Show the queue">Queue{queue.length ? ` (${queue.length})` : ''}</Btn>}
+      {mode !== 'music' && <Btn id="qbtn" on={view === 'queue'} aria-pressed={view === 'queue'} onClick={() => setView(v => (v === 'queue' ? 'lib' : 'queue'))} title="Show the queue">Queue{queue.length ? ` (${queue.length})` : ''}</Btn>}
       {mode === 'music' && cue
         ? <Btn id="nextbtn" onClick={() => void fadeToCue()} title="Blend into the cued song">Fade</Btn>
         : <Btn id="nextbtn" onClick={skip} disabled={!playing} title={queue.length ? 'Crossfade into the next queued song' : 'Nothing queued: fade out'}>Next</Btn>}
       <Btn id="tplay" onClick={playPause} disabled={!cur} title={playing ? 'Pause' : 'Play'} aria-label={playing ? 'Pause' : 'Play'}><Ic n={playing ? 'pause' : 'play'} /></Btn>
       <Btn id="tfade" onClick={fadeOut} disabled={!playing}>Fade out</Btn>
-      {/* A two-way switch with nothing chosen at first: the host must pick, so the decks only appear on purpose. */}
-      <Btn id="modebtn" on={mode === 'music'} aria-pressed={mode === 'music'} onClick={() => onMode(mode === 'music' ? 'talk' : 'music')}
-           title={mode === 'music' ? 'Music show (decks). Tap to switch to Talk show' : mode === 'talk' ? 'Talk show. Tap to switch to Music show (decks)' : 'Pick Music show or Talk show'}>{mode === 'music' ? 'Music show' : mode === 'talk' ? 'Talk show' : 'Pick show type'}</Btn>
+      {midEl && createPortal(<>{modeBtn}{decksUi}</>, midEl)}
     </div>
   )
 }

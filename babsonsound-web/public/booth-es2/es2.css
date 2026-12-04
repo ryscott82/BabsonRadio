@@ -61,6 +61,8 @@
 .sw[aria-checked=true]::before{background-position:0 -28px}
 .sw.lg{width:52px;height:24px}.sw.lg::before{width:60px;height:32px}
 .sw.lg[aria-checked=true]::before{background-position:0 -32px}
+/* Three-way switches (not chosen yet in the middle): frames 3 and 4 of the sprite */
+.sw[data-pos=m]::before{background-position:0 -56px}.sw[data-pos=r]::before{background-position:0 -28px}.sw[data-pos=R]::before{background-position:0 -84px}
 .knob{position:absolute;cursor:ns-resize;touch-action:none;border-radius:50%}
 .knob svg{position:absolute;inset:0;width:68px;height:68px;pointer-events:none}
 .knob path{fill:none;stroke:var(--org);stroke-width:2.5;stroke-linecap:round}
@@ -122,12 +124,7 @@
 
 /* booth: sides */
 #meter{position:absolute}
-/* Music show decks: the A/B crossfader on the tracks LCD */
-.xfrow{display:flex;align-items:center;gap:6px;height:18px;padding:0 6px}
-.xfbar{position:relative;flex:1;height:6px;background:var(--dim);touch-action:none;cursor:pointer}
-.xfbar.off{opacity:.4;cursor:default}
-.xfbar i{position:absolute;top:-4px;width:8px;height:14px;background:var(--lcd)}
-#metercap{position:absolute;left:26px;top:380px;width:52px;height:10px;display:flex;font-size:8px;line-height:10px}#metercap span{flex:1;text-align:center}
+#metercap{position:absolute;left:22px;top:380px;width:52px;height:10px;display:flex;font-size:8px;line-height:10px}#metercap span{flex:1;text-align:center}
 .zone{position:absolute;display:flex;flex-direction:column;justify-content:center}
 .zone b{font-size:9.5px}.zone small{font-size:8px}
 #fb{padding:4px 6px}
@@ -189,14 +186,56 @@ canvas.low{display:block}
 #status .n{flex:1;overflow:hidden}
 .nrow .r{max-width:66px;overflow:hidden;flex:none}
 #mid .hint{left:78px;top:287px}
-/* Music show: two decks in the centre, between the show name and the crew row. The track, artist and host fields hide (songs from the library fill them in). */
+/* Digital DJ decks (the "Show Digital DJ Decks" key): the centre swaps to its own faceplate. The status strip replaces the read-out,
+   the show name moves into the strip, and the track, artist and host fields hide (the decks fill them in). */
 #mid.mm .xmm{display:none}
-#decks{background:rgb(7,16,11)}
-#decks .dkrow{display:flex;height:40px}
-.dk{flex:1;display:flex;align-items:center;gap:6px;padding:2px 4px;border:1px solid transparent;min-width:0}
-.dk.over{border-color:var(--lcd)}
-.dk .cdimg{width:34px;height:34px;flex:none}
-.dk .cdimg.spin{animation:cdspin 2.4s linear infinite}
-.dk .dkt{flex:1;min-width:0;overflow:hidden}
-.dk .dkt .px{display:block;overflow:hidden;text-overflow:ellipsis}
+#mmstrip>*,.deck>*,#mmxf>*,.dkcd>*,.dksp>*,.dkvol>*,.dkbpm>*{position:absolute}
+#mmbig{left:6px;top:3px;max-width:136px;overflow:hidden}
+#mmair{right:6px;top:3px}
+#mmrow{left:6px;right:6px;top:21px;height:16px;gap:10px}
+#mmrow .slot{flex:none;max-width:150px;overflow:hidden}
+#mid.mm #f_show input{box-shadow:inset 0 0 0 1px var(--dim);font-size:16px;line-height:18px}
+.deck.over{box-shadow:inset 0 0 0 1px var(--lcd)}
+.dkh{left:6px;top:4px;font:700 8px/10px "BoothSans",sans-serif;color:var(--lcd);letter-spacing:1px}
+.dkchip{right:6px;top:3px;padding:0 3px;font:700 7px/10px "BoothSans",sans-serif;background:var(--dim);color:#07100b}
+.dkchip.live{background:var(--lcd)}.dkchip.cue{background:var(--org)}
+.dkcd{left:6px;top:16px;width:48px;height:48px}
+.dkcd.spin{animation:cdspin 2.4s linear infinite}
+.dkcd .cdimg{left:0;top:0;width:48px;height:48px}
+.dkcd .art{left:9px;top:9px;width:30px;height:30px;border-radius:50%;object-fit:cover}
+.dkcd .hole{left:21px;top:21px;width:6px;height:6px;border-radius:50%;background:#0b130e;box-shadow:0 0 0 1px #cfd6d2}
+.dkt{left:60px;top:16px;right:6px;overflow:hidden}
+.dkt .px{display:block;overflow:hidden;text-overflow:ellipsis}
+.dkt .ttl{font-size:16px;line-height:14px}.dkt .art2{font-size:13px;line-height:12px}
+.dktime{left:60px;top:44px;font-size:24px;line-height:22px}
+.dktime small{font-size:12px;margin-left:8px}
+.dksp{left:6px;top:70px;width:30px;height:58px}
+.dksp .lb{left:0;top:0;width:30px;text-align:center;font-size:7px;color:var(--lcd)}
+.dksp .vs{left:7px;top:10px;width:16px;height:34px;touch-action:none;cursor:ns-resize}
+.dksp .vs i{position:absolute;left:6px;top:0;width:4px;height:34px;background:var(--dim)}
+.dksp .vs u{position:absolute;left:2px;top:16.5px;width:12px;height:1px;background:var(--dim)}
+.dksp .vs b{position:absolute;left:0;width:16px;height:7px;background:var(--lcd)}
+.dksp .rs{left:0;top:46px;width:30px;height:12px;box-shadow:inset 0 0 0 1px var(--dim);font-size:12px;line-height:12px;text-align:center}
+.dkwave{left:40px;top:70px;width:168px;height:58px;cursor:pointer;touch-action:none}
+.dkwave canvas{display:block;width:168px;height:58px}
+.dkvol{left:40px;top:134px;width:96px;height:30px;touch-action:none;cursor:ew-resize}
+.dkvol .lb{left:0;top:0;font-size:7px;color:var(--lcd)}
+.dkvol .v{right:0;top:-2px;font-size:14px}
+.dkvol i{left:0;right:0;top:19px;height:4px;background:var(--dim)}
+.dkvol s{left:0;top:19px;height:4px;background:var(--lcd);text-decoration:none}
+.dkvol b{top:15px;width:6px;height:12px;background:var(--lcd)}
+.dkbpm{left:142px;top:134px;width:66px;height:30px}
+.dkbpm .lb{left:0;top:0;font-size:7px;color:var(--lcd);white-space:nowrap}
+.dkbpm .v{left:0;top:8px;font-size:24px;line-height:22px}
+#mmxa,#mmxb{justify-content:center;font-size:24px}
+#mmxa.inv,#mmxb.inv{background:var(--lcd)}
+#mmxf{touch-action:none;cursor:pointer}
+#mmxf.off{cursor:default}
+#mmxf .tk{left:7px;right:7px;top:1px;height:5px;background:repeating-linear-gradient(90deg,var(--ink) 0 1px,transparent 1px 20.6px);opacity:.55}
+#mmxf .mk{left:109.5px;top:0;width:1px;height:8px;background:var(--ink)}
+#mmxf .cap{top:2px;width:14px;height:24px;border-radius:3px;background:linear-gradient(90deg,#3a3e41,#a7adb2 45%,#3a3e41);border:1px solid #101213;box-shadow:0 2px 3px rgba(0,0,0,.5)}
+#mmxf .cap::after{content:"";position:absolute;left:0;right:0;top:10px;height:2px;background:#e5762a}
+#mmxf.off .cap{opacity:.7}
+#autofade{flex-direction:column;gap:1px;line-height:1}
+#autofade small{font-size:7px}
 @keyframes cdspin{to{transform:rotate(360deg)}}

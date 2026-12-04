@@ -2,13 +2,12 @@
 
 import { useCallback, useEffect, useState } from 'react'
 import { apiGet } from '@/lib/auth'
-import { BOOTH_HELPER_ORIGIN, type LevelState } from '@/lib/booth'
-import { useMicCheck } from './CheckButton'
-import { Btn, Led, Sw } from './es2/Stage'
+import { BOOTH_HELPER_ORIGIN } from '@/lib/booth'
+import { Btn } from './es2/Stage'
 import { errText, helper, mmss } from './helper'
 import Modal from './Modal'
 
-// "Record a show": BUTT's recorder only, no stream. A mic check, then Record / Pause / Resume / Stop on the panel's big key. After Stop: listen back,
+// "Record a show": BUTT's recorder only, no stream. The console's three switches (as for Go live), then Record / Pause / Resume / Stop on the panel's big key. After Stop: listen back,
 // give it a title, pick the booking or pre-recorded show it is for, and Save. The studio helper keeps the file on this PC and uploads it
 // straight to AzuraCast (folder "Student recordings"), then tells the website. Nothing here waits on the website.
 
@@ -39,7 +38,9 @@ export function useRecState(getToken: () => Promise<string>) {
 const clockTime = (ms: number) => new Date(ms).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })
 
 export default function RecordShow(p: {
-  st: RecState | null; reload: () => void; getToken: () => Promise<string>; live: boolean; ready: boolean; level: LevelState; myUid: string
+  st: RecState | null; reload: () => void; getToken: () => Promise<string>; live: boolean; ready: boolean; myUid: string
+  /** The console's three switches (Mic check, Clean music only, Show type) are all set; if not, what is left. */
+  checksOk: boolean; checksWhy: string
   /** The small key above the big one is free (Stay is not showing there). */
   extra: boolean
   /** One line about uploads and unsaved takes, for the panel's read-out ('' when there is nothing to say). */
@@ -48,7 +49,6 @@ export default function RecordShow(p: {
   const [busy, setBusy] = useState('')
   const [error, setError] = useState('')
   const [saving, setSaving] = useState<Take | null>(null)
-  const [soundOk, toggleMic] = useMicCheck(p.level)
 
   const act = async (label: string, path: string, then?: (r: { id?: string; durationSec?: number; mine?: boolean }) => void) => {
     setBusy(label); setError('')
@@ -75,7 +75,7 @@ export default function RecordShow(p: {
   useEffect(() => { onStatus(status) }, [status, onStatus])
   useEffect(() => () => onStatus(''), [onStatus])
 
-  const why = !p.st ? 'Waiting for the studio helper' : !p.st.canRecord ? 'Take the training to record' : p.live ? 'End the live show first' : !p.ready ? 'BUTT isn’t answering' : soundOk ? 'Records in BUTT only, nothing goes on air' : 'Say something into the mic'
+  const why = !p.st ? 'Waiting for the studio helper' : !p.st.canRecord ? 'Take the training to record' : p.live ? 'End the live show first' : !p.ready ? 'BUTT isn’t answering' : p.checksOk ? 'Records in BUTT only, nothing goes on air' : p.checksWhy
   return (
     <>
       {going ? (
@@ -92,10 +92,7 @@ export default function RecordShow(p: {
         </>
       ) : (
         <>
-          <Sw id="micsw" on={soundOk} onChange={toggleMic} label="Mic check" /><Led id="micled" c={soundOk ? 'green' : ''} />
-          <div className="eng s" style={{ left: 12, top: 329 }}>Check to record:</div>
-          <div className="eng s" style={{ left: 162, top: 329 }}>Mic check (ticks itself when we hear you)</div>
-          <Btn id="golive" kind="lv" onClick={() => act('start', '/record/start')} disabled={!!busy || !soundOk || !p.st?.canRecord || p.live || !p.ready}>
+          <Btn id="golive" kind="lv" onClick={() => act('start', '/record/start')} disabled={!!busy || !p.checksOk || !p.st?.canRecord || p.live || !p.ready}>
             <b>{busy === 'start' ? 'Starting…' : 'Record'}</b>
             <span>{why}</span>
           </Btn>

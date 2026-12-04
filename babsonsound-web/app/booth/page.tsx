@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { useAuth } from '@/contexts/AuthContext'
 import { api, signOut } from '@/lib/auth'
-import { countdownText, heroMode, idleStep, adBreak, bookingLines, quietBanner, type AdPlan, type HelperUpdate, type LevelState, type StudioStatus } from '@/lib/booth'
+import { countdownText, heroMode, idleStep, adBreak, bookingLines, quietBanner, type AdPlan, type HelperUpdate, type StudioStatus } from '@/lib/booth'
 import { boothFetch, errText, helper, loadPref, mmss, savePref, type Butt, type Track } from '@/components/booth/helper'
 import DoorClaim from '@/components/booth/DoorClaim'
 import CrewPanel from '@/components/booth/CrewPanel'
@@ -30,7 +30,7 @@ import ShowInfo from '@/components/booth/ShowInfo'
 import RecordShow, { useRecState } from '@/components/booth/RecordShow'
 import { useBoothTheme } from '@/components/booth/useBoothTheme'
 import { useStudioStatus } from '@/components/booth/useStudioStatus'
-import { Btn, Header, HelpPop, Ic, Led, Note, Pop, Stage, Sw } from '@/components/booth/es2/Stage'
+import { Btn, Header, HelpPop, Ic, Led, Note, Pop, Stage, Sw, Sw3 } from '@/components/booth/es2/Stage'
 
 // Studio PC kiosk (Chrome --kiosk on babsonradio.com/booth): one hardware panel, 960 x 540 and doubled on the studio screen
 // (components/booth/es2). Left: the loudness meter (with auto level). Centre: the time, the show, who is here and the big
@@ -237,6 +237,12 @@ function Console({ butt, buttRef, buttErr, browserSt, onExitPanel, night, bypass
   const rec = useRecState(token)
   const recording = !!rec.st && rec.st.recorder.state !== 'idle'
   const [mode, setMode] = useState<'live' | 'record'>('live')
+  // The three switches before Go live or Record: Mic check (ticks itself when it hears the mic), Clean music only and Show type. The last
+  // two start in the middle, so each is a choice the host makes. Show type is kept with the show for sorting (and tells listeners' screens
+  // how to show the song); it no longer decides whether the decks show.
+  const [micOk, toggleMic] = useMicCheck(meter.stats.state)
+  const [clean, setClean] = useState(false)
+  const [showDecks, setShowDecks] = useState(false)
   const shownMode = bypass || live || connecting ? 'live' : recording ? 'record' : mode
 
   const report = useCallback((kind: string, extra: Record<string, unknown> = {}) => {
@@ -273,10 +279,10 @@ function Console({ butt, buttRef, buttErr, browserSt, onExitPanel, night, bypass
     await helper('/live/stop', { token: await token() })
     await waitButt(b => !b.connected && !b.connecting)
     await report('live_stop').catch(() => {})
-    setPickedMode(null) // the next show starts from its own category
+    setPickedMode(null); setClean(false) // the next show starts with both switches in the middle again
   })
 
-  // Talk show or Music show: starts from the show's category (Music = music show) and the host can flip it at any time. Listeners see it
+  // Talk show or Music show: the host picks it on the Show type switch before going live, and can flip it at any time. Listeners see it
   // (a small now-playing line, or the song large) and the live log keeps it, so a recording shows the same thing when it is played back.
   const [pickedMode, setPickedMode] = useState<LiveMode | null>(null)
   const showMode: LiveMode | null = pickedMode // no default: the host picks Music show or Talk show by hand
@@ -424,17 +430,33 @@ function Console({ butt, buttRef, buttErr, browserSt, onExitPanel, night, bypass
     : next ? `${clock(next.startAt)}${next.hosts.length ? ` with ${next.hosts.join(', ')}` : ''}` : ready ? 'Ready' : 'Waiting for BUTT'
   const lastNote = s?.note ? `Note from ${s.note.by || 'the last host'}: ${s.note.text}` : ''
   const quietDue = !!quietKey && quietAck !== quietKey && !!s
+  const checksOk = micOk && clean && !!showMode
+  const missing = [!micOk && 'Mic check', !clean && 'Clean music only', !showMode && 'Show type'].filter(Boolean) as string[]
+  const checksWhy = missing.length ? `Set ${missing.length > 1 ? `${missing.slice(0, -1).join(', ')} and ${missing[missing.length - 1]}` : missing[0]} first` : ''
+  const showChecks = idle && !(bypass && s?.signInToLive)
 
   return (
     <>
-      <Stage view="booth" night={night} split={bl} live={live}>
+      <Stage view="booth" night={night} split={bl} live={live} decks={showDecks}>
         <Header now={now} onLink={openLink} onHelp={() => setPop('help')} onSettings={() => setPop('set')}
                 browser={bl === 'split' ? { full: false, onLayout: () => void token().then(t => setBrowserLayout(t, 'full')).catch(e => setError(errText(e))), onClose: shutBrowser } : undefined} />
 
         <LevelMeter frame={meter.frame} stats={meter.stats} error={meter.error} deadAir={deadAir} auto={auto} staff={['admin', 'eboard', 'director'].includes(staffRole)} night={night} />
 
         {/* The raised centre: the time, the show, who is here, the checks and the big key. It is all that stays in split view. */}
-        <div id="mid" className={`nofull ${showMode === 'music' ? 'mm' : ''}`}>
+        <div id="mid" className={`nofull ${showDecks ? 'mm' : ''}`}>
+          {showDecks ? (
+            // Decks showing: a slim strip in place of the big read-out, with the show name in it.
+            <div id="mmstrip" className="lw">
+              <span id="mmbig" className={`px ${big.warn ? 'org' : ''}`}>{big.lbl} {big.main}</span>
+              <span id="mmair" className={`px ${live ? 'org' : 'dim'}`} role="status">{airWord}</span>
+              <div id="mmrow" className="row">
+                <span className="px dim slot">{deadAir > 0 ? stateLine : slotLine}</span>
+                <Ticker problem={problem || info.error} ads={s?.ads ?? null} live={live} lastMusicAt={lastMusicAt} status={studio.status} myBookingId={studio.myBookingId}
+                        rest={recNote || lastNote} />
+              </div>
+            </div>
+          ) : (
           <div id="timebox" className="lw">
             <span className="px dim lbl0">{big.lbl}</span>
             <div id="remain" className={`big ${bigSmall ? 'sm' : ''} ${big.warn ? 'org' : ''}`}>{big.main}</div>
@@ -447,9 +469,10 @@ function Console({ butt, buttRef, buttErr, browserSt, onExitPanel, night, bypass
                       rest={recNote || lastNote || (nowTrack ? `Playing: ${nowTrack.title}` : '')} />
             </div>
           </div>
+          )}
           <div className="eng h xmm" style={{ left: 12, top: 158 }}>Show info</div>
           <div className="eng s xmm" style={{ right: 12, top: 160 }}>{live ? 'Shown on the site and app' : 'Change it any time'}</div>
-          <label className="eng s" htmlFor="f-show" style={{ left: 12, top: 178 }}>Show name</label>
+          <label className="eng s xmm" htmlFor="f-show" style={{ left: 12, top: 178 }}>Show name</label>
           <div id="f_show" className="fld lw">
             <input id="f-show" value={showName} onChange={e => info.change({ title: e.target.value })} readOnly={!canEditShow} maxLength={80} placeholder="Name your show"
                    title={canEditShow ? '' : 'Sign in to name the show.'} autoComplete="off" spellCheck={false} />
@@ -471,7 +494,7 @@ function Console({ butt, buttRef, buttErr, browserSt, onExitPanel, night, bypass
                    readOnly={!canEditShow} placeholder={bypass ? 'Not signed in' : 'Who is on the show'} title={canEditShow ? 'Separate names with commas.' : 'Sign in to edit.'} autoComplete="off" spellCheck={false} />
           </div>
 
-          <div className="eng s" style={{ left: 12, top: 269 }}>In the studio</div>
+          <div className="eng s" style={{ left: 12, top: showDecks ? 279 : 269 }}>In the studio</div>
           {bypass ? <div id="hostlist" className="lw row px"><span className="dim">Nobody signed in</span></div>
             : <CrewPanel sessionId={s?.sessionId ?? ''} crew={s?.crew ?? []} driverName={s?.firstName || s?.name || ''} onAir={!idle} getToken={token} onToast={setToast} />}
           {confirmOut ? (
@@ -484,6 +507,8 @@ function Console({ butt, buttRef, buttErr, browserSt, onExitPanel, night, bypass
           )}
 
           {!bypass && s && <Btn id="dmgbtn" onClick={() => setModal('damage')}>Report damage</Btn>}
+          {showChecks && <Checks label={shownMode === 'live' ? 'Check to go live:' : 'Check to record:'} mic={micOk} onMic={toggleMic} clean={clean} onClean={setClean}
+                                 type={showMode} onType={setPickedMode} />}
           {/* The big key is split: Go live, and beside it Record for later (or back to Go live from recording). */}
           {!bypass && idle && (shownMode === 'live'
             ? <Btn id="golive2" kind="lv" onClick={() => setMode('record')} title="Record a show now to air later. Nothing goes on air."><b>Record</b><span>for later</span></Btn>
@@ -491,9 +516,9 @@ function Console({ butt, buttRef, buttErr, browserSt, onExitPanel, night, bypass
           {shownMode === 'live' ? (
             <GoLive wide={!!bypass} live={live} connecting={connecting} recording={!!butt?.recording} onAirSeconds={butt?.streamSeconds ?? 0}
                     canGoLive={!!s?.canGoLive} signInToLive={!!bypass && !!s?.signInToLive} onSignIn={() => { onWantLive(true); setSignInOpen(true) }} reason={s?.reason ?? ''} ready={ready} busy={busy}
-                    level={meter.stats.state} ads={s?.ads ?? null} onGoLive={goLive} onEnd={endShow} onPlayAds={() => setAdCue(n => n + 1)} extra={!confirmOut} />
+                    checksOk={checksOk} checksWhy={checksWhy} ads={s?.ads ?? null} onGoLive={goLive} onEnd={endShow} onPlayAds={() => setAdCue(n => n + 1)} extra={!confirmOut} />
           ) : (
-            <RecordShow st={rec.st} reload={rec.reload} getToken={token} live={live || connecting} ready={ready} level={meter.stats.state} myUid={user?.uid ?? ''} extra={!confirmOut} onStatus={setRecNote} />
+            <RecordShow st={rec.st} reload={rec.reload} getToken={token} live={live || connecting} ready={ready} checksOk={checksOk} checksWhy={checksWhy} myUid={user?.uid ?? ''} extra={!confirmOut} onStatus={setRecNote} />
           )}
         </div>
 
@@ -508,7 +533,7 @@ function Console({ butt, buttRef, buttErr, browserSt, onExitPanel, night, bypass
           </div>
         ) : (
           <>
-            <MusicPlayer getToken={token} live={live} output={devices.music} idCue={idCue} adCue={adCue} onAired={onAired} onIdle={onIdle} onTrack={setNowTrack} mode={showMode} onMode={setPickedMode} />
+            <MusicPlayer getToken={token} live={live} output={devices.music} idCue={idCue} adCue={adCue} onAired={onAired} onIdle={onIdle} onTrack={setNowTrack} decks={showDecks} onDecks={setShowDecks} />
             <Soundboard getToken={token} output={devices.music} />
           </>
         )}
@@ -625,13 +650,13 @@ function GoLive(p: {
   /** No Record for later beside it (not signed in): the key takes the whole width. */
   wide: boolean
   live: boolean; connecting: boolean; recording: boolean; onAirSeconds: number
-  canGoLive: boolean; signInToLive: boolean; onSignIn: () => void; reason: string; ready: boolean; busy: string; level: LevelState
+  canGoLive: boolean; signInToLive: boolean; onSignIn: () => void; reason: string; ready: boolean; busy: string
+  /** All three switches are set (Mic check, Clean music only, Show type), and if not, what is left. */
+  checksOk: boolean; checksWhy: string
   ads: AdPlan | null; onGoLive: () => void; onEnd: () => void; onPlayAds: () => void
   /** The small key above the big one is free (Stay is not showing there). */
   extra: boolean
 }) {
-  const [clean, setClean] = useState(false)
-  const [soundOk, toggleMic] = useMicCheck(p.level)
   const [now, setNow] = useState(() => Date.now())
   useEffect(() => { const t = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(t) }, [])
   const ad = p.ads ? adBreak(p.ads, now) : null
@@ -658,23 +683,32 @@ function GoLive(p: {
       </>
     )
   }
-  const ok = soundOk && clean
+  // Go live stays off until all three switches are set (the switches themselves are drawn by the console, shared with Record).
+  return (
+    <Btn id={p.wide ? 'golivew' : 'golive'} kind="lv" onClick={p.onGoLive} disabled={!!p.busy || !p.canGoLive || !p.ready || !p.checksOk}>
+      <b>{p.busy === 'live' ? 'Going live…' : 'Go live'}</b>
+      <span>{!p.canGoLive ? (p.reason || 'Not available yet') : !p.ready ? 'Waiting for BUTT…' : p.checksOk ? 'Starts the stream and the recording' : p.checksWhy}</span>
+    </Btn>
+  )
+}
+
+/** The row of switches above the big key. Mic check ticks itself when it hears the mic. Clean music only and Show type start in the
+ *  middle: nothing goes live or records until the host has set all three. */
+function Checks(p: { label: string; mic: boolean; onMic: () => void; clean: boolean; onClean: (v: boolean) => void; type: LiveMode | null; onType: (m: LiveMode) => void }) {
+  const on = (x: boolean): React.CSSProperties => (x ? { fontWeight: 700 } : {})
   return (
     <>
-      {p.canGoLive ? (
-        <>
-          {/* Go live stays off until both switches are on. */}
-          <div className="eng s" style={{ left: 12, top: 329 }}>Check to go live:</div>
-          <Sw id="micsw" on={soundOk} onChange={toggleMic} label="Mic check" /><Led id="micled" c={soundOk ? 'green' : ''} />
-          <div className="eng s" style={{ left: 162, top: 329 }}>Mic check</div>
-          <Sw id="cleansw" on={clean} onChange={setClean} label="Clean music only" /><Led id="cleanled" c={clean ? 'green' : ''} />
-          <div className="eng s" style={{ left: 286, top: 329 }}>Clean music only</div>
-        </>
-      ) : <div className="eng s" style={{ left: 12, top: 329 }}>{p.reason}</div>}
-      <Btn id={p.wide ? 'golivew' : 'golive'} kind="lv" onClick={p.onGoLive} disabled={!!p.busy || !p.canGoLive || !p.ready || !ok}>
-        <b>{p.busy === 'live' ? 'Going live…' : 'Go live'}</b>
-        <span>{!p.canGoLive ? 'Not available yet' : ok ? 'Starts the stream and the recording' : soundOk ? 'Switch on Clean music only first' : clean ? 'Say something into the mic, or switch on Mic check' : 'Switch on both checks to go live'}</span>
-      </Btn>
+      <div className="eng s" style={{ left: 12, top: 329 }}>{p.label}</div>
+      <Sw id="micsw" on={p.mic} onChange={p.onMic} label="Mic check" /><Led id="micled" c={p.mic ? 'green' : ''} />
+      <div className="eng s" style={{ left: 148, top: 329 }}>Mic check</div>
+      <Sw3 id="cleansw" pos={p.clean ? 'r' : 'm'} sides={false} onPick={x => p.onClean(x === 'r')} label={p.clean ? 'Clean music only: yes' : 'Clean music only: not set'} />
+      <Led id="cleanled" c={p.clean ? 'green' : ''} />
+      <div className="eng s" style={{ left: 258, top: 329 }}>Clean music only</div>
+      <div className="eng s" style={{ left: 372, top: 313 }}>Show type</div>
+      <div className="eng s" style={{ left: 346, top: 329, ...on(p.type === 'talk') }}>Talk</div>
+      <Sw3 id="typesw" pos={p.type === 'talk' ? 'l' : p.type === 'music' ? 'r' : 'm'} onPick={x => p.onType(x === 'l' ? 'talk' : 'music')}
+           label={p.type ? `Show type: ${p.type === 'talk' ? 'Talk' : 'Music'}` : 'Show type: not set. Tap Talk or Music.'} />
+      <div className="eng s" style={{ left: 416, top: 329, ...on(p.type === 'music') }}>Music</div>
     </>
   )
 }

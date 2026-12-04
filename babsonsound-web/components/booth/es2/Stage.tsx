@@ -62,6 +62,22 @@ export function Sw({ id, on, onChange, label, lg }: { id: string; on: boolean; o
   return <button type="button" role="switch" aria-checked={on} aria-label={label} id={id} className={`sw ${lg ? 'lg' : ''}`} onClick={() => { snd.sw(!on); onChange(!on) }} />
 }
 
+/** A switch that starts in the middle (nothing chosen yet). `pos` is where the cap sits: 'm' middle, 'l' left, 'r' right. With `sides`
+ *  (a choice between two things) a tap on the left or right half moves it there and neither side lights; without, it goes between
+ *  middle and right, and right lights like an on switch. */
+export function Sw3({ id, pos, onPick, label, sides = true }: { id: string; pos: 'l' | 'm' | 'r'; onPick: (p: 'l' | 'm' | 'r') => void; label: string; sides?: boolean }) {
+  const pick = (p: 'l' | 'm' | 'r') => { if (p !== pos) { snd.sw(p !== 'm'); onPick(p) } }
+  return (
+    <button type="button" id={id} className="sw" data-pos={pos === 'l' ? undefined : pos === 'r' && sides ? 'R' : pos} aria-label={label}
+            onClick={e => {
+              if (!sides) { pick(pos === 'r' ? 'm' : 'r'); return }
+              const r = e.currentTarget.getBoundingClientRect()
+              pick(e.clientX - r.left < r.width / 2 ? 'l' : 'r')
+            }}
+            onKeyDown={e => { if (e.key === 'ArrowLeft') pick(sides ? 'l' : 'm'); if (e.key === 'ArrowRight') pick('r') }} />
+  )
+}
+
 /** A rotary knob. The body is baked into the faceplate; this adds the orange value arc, the name (top left, 45 degrees) and the value window. */
 export function Knob({ id, label, value, min, max, text, onChange }: { id: string; label: string; value: number; min: number; max: number; text: string; onChange: (v: number) => void }) {
   const drag = useRef<{ x: number; y: number; v: number } | null>(null)
@@ -158,8 +174,11 @@ export function LowQr({ src, size, alt }: { src: string; size: number; alt: stri
 }
 
 // ---------- the stage ----------
-export function Stage({ view, night, split = '', live = false, drift, children }: {
-  view: 'welcome' | 'booth'; night: boolean; split?: '' | 'split' | 'full'; live?: boolean; drift?: { x: number; y: number }; children: ReactNode
+export function Stage({ view, night, split = '', live = false, decks = false, drift, children }: {
+  view: 'welcome' | 'booth'; night: boolean; split?: '' | 'split' | 'full'; live?: boolean
+  /** The Digital DJ decks are showing: the centre uses its decks faceplate. */
+  decks?: boolean
+  drift?: { x: number; y: number }; children: ReactNode
 }) {
   const stage = useRef<HTMLDivElement>(null), fit = useRef<HTMLDivElement>(null), mx = useRef<HTMLDivElement>(null)
   useEffect(() => {
@@ -181,7 +200,7 @@ export function Stage({ view, night, split = '', live = false, drift, children }
       <link rel="stylesheet" href="/booth-es2/es2.css" precedence="es2" />
       <Symbols />
       <div id="fit" ref={fit}>
-        <div id="stage" ref={stage} data-layer="" data-theme={night ? 'night' : 'day'} data-view={view} data-split={split || 'off'} data-dx={dx} data-dy={dy} className={live ? 'live' : undefined}>
+        <div id="stage" ref={stage} data-layer="" data-theme={night ? 'night' : 'day'} data-view={view} data-split={split || 'off'} data-decks={decks ? '' : undefined} data-dx={dx} data-dy={dy} className={live ? 'live' : undefined}>
           <div id="face" className="nofull" />
           {children}
           <canvas className="txl" width={960} height={540} />

@@ -434,7 +434,7 @@ function Console({ butt, buttRef, buttErr, browserSt, onExitPanel, night, bypass
         <LevelMeter frame={meter.frame} stats={meter.stats} error={meter.error} deadAir={deadAir} auto={auto} staff={['admin', 'eboard', 'director'].includes(staffRole)} night={night} />
 
         {/* The raised centre: the time, the show, who is here, the checks and the big key. It is all that stays in split view. */}
-        <div id="mid" className="nofull">
+        <div id="mid" className={`nofull ${showMode === 'music' ? 'mm' : ''}`}>
           <div id="timebox" className="lw">
             <span className="px dim lbl0">{big.lbl}</span>
             <div id="remain" className={`big ${bigSmall ? 'sm' : ''} ${big.warn ? 'org' : ''}`}>{big.main}</div>
@@ -447,31 +447,31 @@ function Console({ butt, buttRef, buttErr, browserSt, onExitPanel, night, bypass
                       rest={recNote || lastNote || (nowTrack ? `Playing: ${nowTrack.title}` : '')} />
             </div>
           </div>
-          <div className="eng h" style={{ left: 12, top: 158 }}>Show info</div>
-          <div className="eng s" style={{ right: 12, top: 160 }}>{live ? 'Shown on the site and app' : 'Change it any time'}</div>
+          <div className="eng h xmm" style={{ left: 12, top: 158 }}>Show info</div>
+          <div className="eng s xmm" style={{ right: 12, top: 160 }}>{live ? 'Shown on the site and app' : 'Change it any time'}</div>
           <label className="eng s" htmlFor="f-show" style={{ left: 12, top: 178 }}>Show name</label>
           <div id="f_show" className="fld lw">
             <input id="f-show" value={showName} onChange={e => info.change({ title: e.target.value })} readOnly={!canEditShow} maxLength={80} placeholder="Name your show"
                    title={canEditShow ? '' : 'Sign in to name the show.'} autoComplete="off" spellCheck={false} />
           </div>
-          <label className="eng s" htmlFor="f-track" style={{ left: 12, top: 204 }}>Track title</label>
-          <div id="f_track" className="fld lw">
+          <label className="eng s xmm" htmlFor="f-track" style={{ left: 12, top: 204 }}>Track title</label>
+          <div id="f_track" className="fld lw xmm">
             <input id="f-track" value={trackText ?? nowTrack?.title ?? ''} placeholder="Nothing playing. Type a track." maxLength={120}
                    onChange={e => setTrackText(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') e.currentTarget.blur() }} onBlur={sendTrack}
                    title={live ? 'Press Enter to show this on the site and app.' : ''} autoComplete="off" spellCheck={false} />
           </div>
-          <div id="f_artist" className="fld lw">
+          <div id="f_artist" className="fld lw xmm">
             <input id="f-artist" aria-label="Artist" value={artistText ?? nowTrack?.artist ?? ''} placeholder="Artist" maxLength={80}
                    onChange={e => setArtistText(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') e.currentTarget.blur() }} onBlur={sendTrack}
                    title={live ? 'Press Enter to show this on the site and app.' : ''} autoComplete="off" spellCheck={false} />
           </div>
-          <label className="eng s" htmlFor="f-host" style={{ left: 12, top: 230 }}>Host name</label>
-          <div id="f_host" className="fld lw">
+          <label className="eng s xmm" htmlFor="f-host" style={{ left: 12, top: 230 }}>Host name</label>
+          <div id="f_host" className="fld lw xmm">
             <input id="f-host" value={hostsValue} onChange={e => { setHostsText(e.target.value); info.change({ hosts: e.target.value.split(/[,;\n]+/).map(x => x.trim()).filter(Boolean) }) }}
                    readOnly={!canEditShow} placeholder={bypass ? 'Not signed in' : 'Who is on the show'} title={canEditShow ? 'Separate names with commas.' : 'Sign in to edit.'} autoComplete="off" spellCheck={false} />
           </div>
 
-          <div className="eng s" style={{ left: 12, top: 269 }}>In the studio</div>
+          <div className="eng s xmm" style={{ left: 12, top: 269 }}>In the studio</div>
           {bypass ? <div id="hostlist" className="lw row px"><span className="dim">Nobody signed in</span></div>
             : <CrewPanel sessionId={s?.sessionId ?? ''} crew={s?.crew ?? []} driverName={s?.firstName || s?.name || ''} onAir={!idle} getToken={token} onToast={setToast} />}
           {confirmOut ? (

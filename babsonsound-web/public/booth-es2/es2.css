@@ -57,6 +57,7 @@
 .led{position:absolute;width:12px;height:12px;background-position:0 0;background-repeat:no-repeat}
 .led[data-c=green]{background-position:0 -12px}.led[data-c=orange]{background-position:0 -24px}
 .sw{position:absolute;width:42px;height:20px}
+.sw:disabled{opacity:.45;cursor:default}
 .sw::before{content:"";position:absolute;left:0;top:0;width:50px;height:28px;background-position:0 0;background-repeat:no-repeat;pointer-events:none}
 .sw[aria-checked=true]::before{background-position:0 -28px}
 .sw.lg{width:52px;height:24px}.sw.lg::before{width:60px;height:32px}

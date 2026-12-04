@@ -58,8 +58,8 @@ export function Btn({ id, kind = 'm', on, className = '', children, ...rest }: {
   return <button type="button" id={id} className={`btn ${kind} ${on ? 'on' : ''} ${className}`} {...rest}>{children}</button>
 }
 
-export function Sw({ id, on, onChange, label, lg }: { id: string; on: boolean; onChange: (v: boolean) => void; label: string; lg?: boolean }) {
-  return <button type="button" role="switch" aria-checked={on} aria-label={label} id={id} className={`sw ${lg ? 'lg' : ''}`} onClick={() => { snd.sw(!on); onChange(!on) }} />
+export function Sw({ id, on, onChange, label, lg, disabled, title }: { id: string; on: boolean; onChange: (v: boolean) => void; label: string; lg?: boolean; disabled?: boolean; title?: string }) {
+  return <button type="button" role="switch" aria-checked={on} aria-label={label} id={id} className={`sw ${lg ? 'lg' : ''}`} disabled={disabled} title={title} onClick={() => { snd.sw(!on); onChange(!on) }} />
 }
 
 /** A switch that starts in the middle (nothing chosen yet). `pos` is where the cap sits: 'm' middle, 'l' left, 'r' right. With `sides`

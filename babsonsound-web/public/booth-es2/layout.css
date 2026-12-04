@@ -91,8 +91,10 @@
 #hostlist{left:78px;top:262px;width:250px;height:24px}
 #micsw{left:88px;top:324px}
 #micled{left:132px;top:328px}
-#cleansw{left:198px;top:324px}
-#cleanled{left:242px;top:328px}
+#cleansw{left:198px;top:304px}
+#cleanled{left:242px;top:308px}
+#explsw{left:198px;top:328px}
+#explled{left:242px;top:332px}
 #typesw{left:370px;top:324px}
 #mmstrip{left:12px;top:8px;width:436px;height:40px}
 #mmdecka{left:12px;top:54px;width:214px;height:170px}

@@ -16,7 +16,7 @@ import { useInputMeter } from '@/components/booth/useInputMeter'
 import LevelMeter from '@/components/booth/LevelMeter'
 import DeviceSettings, { type Devices } from '@/components/booth/DeviceSettings'
 import MusicPlayer from '@/components/booth/MusicPlayer'
-import { defaultMode, type LiveMode } from '@/lib/trackLog'
+import type { LiveMode } from '@/lib/trackLog'
 import Soundboard from '@/components/booth/Soundboard'
 import { useClockNotices, useStationId } from '@/components/booth/ClockScreen'
 import { resetGain, useAutoGain } from '@/components/booth/useAutoGain'
@@ -279,10 +279,10 @@ function Console({ butt, buttRef, buttErr, browserSt, onExitPanel, night, bypass
   // Talk show or Music show: starts from the show's category (Music = music show) and the host can flip it at any time. Listeners see it
   // (a small now-playing line, or the song large) and the live log keeps it, so a recording shows the same thing when it is played back.
   const [pickedMode, setPickedMode] = useState<LiveMode | null>(null)
-  const showMode: LiveMode = pickedMode ?? defaultMode(info.show?.category)
+  const showMode: LiveMode | null = pickedMode // no default: the host picks Music show or Talk show by hand
   const liveRef = useRef(live)
   useEffect(() => { liveRef.current = live }, [live])
-  useEffect(() => { if (live) report('mode', { mode: showMode }).catch(() => {}) }, [live, showMode, report])
+  useEffect(() => { if (live && showMode) report('mode', { mode: showMode }).catch(() => {}) }, [live, showMode, report])
 
   const trackOn = useRef(false), idleTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
   const onAired = useCallback((t: Track) => {

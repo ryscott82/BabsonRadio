@@ -189,14 +189,13 @@ canvas.low{display:block}
 #status .n{flex:1;overflow:hidden}
 .nrow .r{max-width:66px;overflow:hidden;flex:none}
 #mid .hint{left:78px;top:287px}
-/* Music show: two decks in the centre. The track, artist and host fields hide (songs from the library fill them in); the crew list moves below. */
+/* Music show: two decks in the centre, between the show name and the crew row. The track, artist and host fields hide (songs from the library fill them in). */
 #mid.mm .xmm{display:none}
-#mid.mm #hostlist{left:12px;top:322px;width:392px}
 #decks{background:rgb(7,16,11)}
-#decks .dkrow{display:flex;height:64px}
-.dk{flex:1;display:flex;align-items:center;gap:6px;padding:4px;border:1px solid transparent;min-width:0}
+#decks .dkrow{display:flex;height:40px}
+.dk{flex:1;display:flex;align-items:center;gap:6px;padding:2px 4px;border:1px solid transparent;min-width:0}
 .dk.over{border-color:var(--lcd)}
-.dk .cdimg{width:52px;height:52px;flex:none}
+.dk .cdimg{width:34px;height:34px;flex:none}
 .dk .cdimg.spin{animation:cdspin 2.4s linear infinite}
 .dk .dkt{flex:1;min-width:0;overflow:hidden}
 .dk .dkt .px{display:block;overflow:hidden;text-overflow:ellipsis}

@@ -365,7 +365,7 @@ export default function MusicPlayer({ getToken, live, output, idCue, adCue, onAi
          title={mode === 'music' ? 'Music show (decks). Tap to switch to Talk show' : mode === 'talk' ? 'Talk show. Tap to switch to Music show (decks)' : 'Pick Music show or Talk show'}>{mode === 'music' ? 'Music show' : mode === 'talk' ? 'Talk show' : 'Show type?'}</Btn>
   )
   const decksUi = mode === 'music' ? (
-    <div id="decks" className="lw" style={{ left: 12, top: 198, width: 392, height: 84 }}>
+    <div id="decks" className="lw" style={{ left: 12, top: 198, width: 392, height: 58 }}>
       <div className="dkrow">{deckCell(0)}{deckCell(1)}</div>
       <Fader pos={fader} onMove={moveFader} enabled={!!cue} />
     </div>

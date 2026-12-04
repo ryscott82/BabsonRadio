@@ -471,7 +471,7 @@ function Console({ butt, buttRef, buttErr, browserSt, onExitPanel, night, bypass
                    readOnly={!canEditShow} placeholder={bypass ? 'Not signed in' : 'Who is on the show'} title={canEditShow ? 'Separate names with commas.' : 'Sign in to edit.'} autoComplete="off" spellCheck={false} />
           </div>
 
-          <div className="eng s xmm" style={{ left: 12, top: 269 }}>In the studio</div>
+          <div className="eng s" style={{ left: 12, top: 269 }}>In the studio</div>
           {bypass ? <div id="hostlist" className="lw row px"><span className="dim">Nobody signed in</span></div>
             : <CrewPanel sessionId={s?.sessionId ?? ''} crew={s?.crew ?? []} driverName={s?.firstName || s?.name || ''} onAir={!idle} getToken={token} onToast={setToast} />}
           {confirmOut ? (

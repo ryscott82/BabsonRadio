@@ -6,6 +6,8 @@ import { crewList, crewFresh } from '@/lib/crew'
 import { adPlan, boothPermit, crewRef, loadCrew, boothSecret, hostedBefore, latestNote, nextOnAir, shownCrew, shownNote, showOnAirNow, touchSession } from '@/lib/server/booth'
 import { boothRole, mayExitPanel, signToken, TOKEN_TTL_MS, verifyAttest } from '@/lib/booth'
 import { censor } from '@/lib/server/wordFilter'
+import { liveRequestState } from '@/lib/server/liveRequest'
+import { mayRequest } from '@/lib/liveRequest'
 
 export const runtime = 'nodejs'
 
@@ -28,7 +30,11 @@ export async function POST(req: Request) {
     const u = await db.collection('users').doc(t.uid).get()
     const name = [u.get('firstName'), u.get('lastName')].filter(Boolean).join(' ') || String(u.get('displayName') ?? t.email ?? 'Member')
     const [hosted, showRunning] = await Promise.all([hostedBefore(db, t.uid, u.get('hostedLive')), showOnAirNow(db, now)])
-    const p = await boothPermit(db, t.uid, a, now, { hostedBefore: hosted, showRunning })
+    let p = await boothPermit(db, t.uid, a, now, { hostedBefore: hosted, showRunning })
+    // No show booked, but the E-board or an admin said yes to this sign-in's "Request to go live".
+    const asked = !p.canGoLive && a.radio ? await liveRequestState(db, str(b.sessionId, 64), t.uid, now) : 'none'
+    if (asked === 'allowed') p = { ...p, canGoLive: true, reason: '' }
+    const canRequest = mayRequest({ canGoLive: p.canGoLive, radio: a.radio, level: a.level })
     const sessionId = await touchSession(db, str(b.sessionId, 64), {
       uid: t.uid, name, email: t.email ?? '', level: a.level, canGoLive: p.canGoLive,
     }, now)
@@ -48,7 +54,7 @@ export async function POST(req: Request) {
     const canRecord = a.studio === true
     const role = boothRole(a.level)
     return {
-      crew: keep ? shownCrew(crewList(prev)) : [], sessionId, name: censor(name), firstName: censor(String(u.get('firstName') ?? '') || name.split(' ')[0]), level: a.level, role, ...p, ads, note: shownNote(note), next, canRecord,
+      crew: keep ? shownCrew(crewList(prev)) : [], sessionId, name: censor(name), firstName: censor(String(u.get('firstName') ?? '') || name.split(' ')[0]), level: a.level, role, ...p, ads, note: shownNote(note), next, canRecord, canRequest, liveRequest: asked,
       // x: only E-board and Admin may use the helper's Exit panel (the helper refuses /exit-booth without it).
       token: signToken(secret, { u: t.uid, n: name, s: sessionId, l: p.canGoLive, r: canRecord, x: mayExitPanel(role), exp: tokenExp }),
       tokenExp,

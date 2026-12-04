@@ -3,7 +3,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { useAuth } from '@/contexts/AuthContext'
-import { api, signOut } from '@/lib/auth'
+import { api, apiGet, signOut } from '@/lib/auth'
+import { LIVE_REQUEST_POLL_MS, requestKey, type LiveRequestStatus } from '@/lib/liveRequest'
 import { countdownText, heroMode, idleStep, adBreak, bookingLines, quietBanner, type AdPlan, type HelperUpdate, type StudioStatus } from '@/lib/booth'
 import { boothFetch, errText, helper, loadPref, mmss, savePref, type Butt, type Track } from '@/components/booth/helper'
 import DoorClaim from '@/components/booth/DoorClaim'
@@ -47,6 +48,9 @@ interface Session {
   signInToLive?: boolean
   /** The signed-in person's role (member, host, eboard, admin). Only admin and eboard (director) see Exit panel. */
   role?: string
+  /** No show booked: they may ask the E-board and admins to go live, and where that request stands. */
+  canRequest?: boolean
+  liveRequest?: LiveRequestStatus
 }
 
 /** When this person signed in, kept in the tab so the console can remount (helper blip, auth refresh) without restarting the welcome. */
@@ -243,7 +247,31 @@ function Console({ butt, buttRef, buttErr, browserSt, onExitPanel, night, bypass
   const [micOk, toggleMic] = useMicCheck(meter.stats.state)
   const [clean, setClean] = useState(false)
   const [showDecks, setShowDecks] = useState(false)
-  const shownMode = bypass || live || connecting ? 'live' : recording ? 'record' : mode
+  // No show booked (and not allowed to go live yet): Record is the big key and the small one asks the E-board and admins to go live.
+  const needsAsk = !bypass && !!s && !s.canGoLive && !s.show
+  const shownMode = bypass || live || connecting ? 'live' : recording ? 'record' : needsAsk ? 'record' : mode
+  const [askSt, setAskSt] = useState<LiveRequestStatus | 'sending'>('none')
+  const serverAsk = s?.liveRequest ?? 'none'
+  useEffect(() => { queueMicrotask(() => setAskSt(cur => (cur === 'sending' ? cur : serverAsk))) }, [serverAsk])
+  const askToGoLive = () => {
+    const sessionId = sessionRef.current?.sessionId
+    if (!sessionId) return
+    setAskSt('sending')
+    api('/api/booth/live-request', { sessionId }).then(() => setAskSt('pending')).catch(e => { setAskSt('none'); setError(errText(e)) })
+  }
+  // While waiting for an answer, check every 5 seconds. A yes: fetch the session again, which now allows going live (the keys swap back).
+  useEffect(() => {
+    if (askSt !== 'pending') return
+    const t = setInterval(() => {
+      const sessionId = sessionRef.current?.sessionId ?? ''
+      apiGet<{ status: LiveRequestStatus }>(`/api/booth/live-request?sessionId=${encodeURIComponent(sessionId)}`).then(r => {
+        if (r.status === 'pending') return
+        setAskSt(r.status)
+        if (r.status === 'allowed') { refresh().catch(() => {}); setToast(YES_TOAST) }
+      }).catch(() => {})
+    }, LIVE_REQUEST_POLL_MS)
+    return () => clearInterval(t)
+  }, [askSt, refresh])
 
   const report = useCallback((kind: string, extra: Record<string, unknown> = {}) => {
     const id = sessionRef.current?.sessionId
@@ -510,7 +538,10 @@ function Console({ butt, buttRef, buttErr, browserSt, onExitPanel, night, bypass
           {showChecks && <Checks label={shownMode === 'live' ? 'Check to go live:' : 'Check to record:'} mic={micOk} onMic={toggleMic} clean={clean} onClean={setClean}
                                  type={showMode} onType={setPickedMode} />}
           {/* The big key is split: Go live, and beside it Record for later (or back to Go live from recording). */}
-          {!bypass && idle && (shownMode === 'live'
+          {!bypass && idle && needsAsk ? (() => {
+            const k = requestKey(askSt, !!s?.canRequest)
+            return <Btn id="golive2" kind="lv" className="ask" onClick={askToGoLive} disabled={k.disabled} title="Asks the E-board and admins to let you go live without a booked show"><b>{k.main}</b><span>{k.sub}</span></Btn>
+          })() : !bypass && idle && (shownMode === 'live'
             ? <Btn id="golive2" kind="lv" onClick={() => setMode('record')} title="Record a show now to air later. Nothing goes on air."><b>Record</b><span>for later</span></Btn>
             : <Btn id="golive2" kind="lv" onClick={() => setMode('live')} title="Back to going live"><b>Go live</b><span>instead</span></Btn>)}
           {shownMode === 'live' ? (
@@ -617,6 +648,8 @@ function Console({ butt, buttRef, buttErr, browserSt, onExitPanel, night, bypass
   )
 }
 
+/** The notice when a request to go live is allowed (the other notices are someone joining the studio). */
+const YES_TOAST = 'You can go live'
 const fmtClock = (ms: number) => new Date(ms).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })
 
 /** The plate that drops from the top, for the few things that need an answer: still there, quiet hours, someone joined, the station ID. */
@@ -624,7 +657,7 @@ function Notices(p: { stillThere: number; onStill: () => void; quiet: boolean; q
   const id = useStationId(p.live)
   if (p.stillThere > 0) return <Note show block head="Are you still using the studio?" body={`Signing out in ${p.stillThere} seconds.`} buttons={[{ label: 'Yes', onClick: p.onStill }]} />
   if (p.quiet) return <Note show block head="It’s quiet hours" body={`Keep the volume low. No loud DJ sets.${p.quietUntil ? ` Ends at ${fmtClock(p.quietUntil)}.` : ''}`} buttons={[{ label: 'OK', onClick: p.onQuietOk }]} />
-  if (p.toast) return <Note show led="green" head={p.toast} body="They are added to the show’s hosts." />
+  if (p.toast) return <Note show led="green" head={p.toast} body={p.toast === YES_TOAST ? 'The E-board said yes. Set the three switches, then press Go live.' : 'They are added to the show’s hosts.'} />
   if (id.due) return <Note show led="green" head="Play the station ID" body="It is the top of the hour." buttons={[{ label: 'Play', onClick: () => { p.onPlayId(); id.done() } }, { label: 'Done', onClick: id.done }]} />
   return <Note show={false} head="" body="" />
 }

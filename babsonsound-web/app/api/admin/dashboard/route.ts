@@ -8,6 +8,7 @@ import { getAnnouncement } from '@/lib/server/announcement'
 import { usageStatus } from '@/lib/server/serverUsage'
 import { findAll, loadConfig as loadWords } from '@/lib/server/wordFilter'
 import { pendingStrikeRows } from '@/lib/server/strikes'
+import { pendingLiveRequests } from '@/lib/server/liveRequest'
 import { PENDING_MAX, criticalOf, shapePending, shapeUpcoming, upcomingItems, type HostInfo, type PendingSource } from '@/lib/todayData'
 
 export const runtime = 'nodejs'
@@ -15,13 +16,15 @@ export const runtime = 'nodejs'
 let cache: { at: number; v: { sessions: number; hours: number } } | null = null
 let answer: { at: number; v: unknown } | null = null // the whole reply, shared for 20 seconds so several people do not each rebuild it
 
-// Everything the Today page needs in one call (E-board and Admins): on air now, the next student shows (at least 10) with each real show's host (name and email only: no other contact detail,
+// Everything the Today page needs in one call (E-board and Admins): requests to go live from the studio, on air now, the next student shows (at least 10) with each real show's host (name and email only: no other contact detail,
 // ever), pending show requests with why each is waiting (up to 20), strikes waiting for a decision (up to 20), the critical strip, and the last 24 hours of listening.
 // The whole reply is kept 20 s per server instance, so the page's 60 s refresh from several people costs one build.
 export async function GET(req: Request) {
   return handle(async () => {
     await requireDirector(req)
-    if (answer && Date.now() - answer.at < 20_000) return answer.v
+    // Requests to go live from the studio are read fresh every call (someone is waiting there); everything else may come from the 20 s copy.
+    const liveRequests = await pendingLiveRequests(adminDb()).catch(() => [])
+    if (answer && Date.now() - answer.at < 20_000) return { ...(answer.v as object), liveRequests }
     const db = adminDb()
     const now = Date.now()
     const [np, feed, announcement] = await Promise.all([
@@ -90,6 +93,6 @@ export async function GET(req: Request) {
       critical: criticalOf({ configured: np.configured, npTitle: np.title, npPlayedAt: np.playedAt, deadAirActive: deadAir, usage: usage ? { pct: usage.pct, overall: usage.overall } : null }),
     }
     answer = { at: Date.now(), v: out }
-    return out
+    return { ...out, liveRequests }
   })
 }

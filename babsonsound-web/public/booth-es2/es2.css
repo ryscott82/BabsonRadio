@@ -52,7 +52,7 @@
 .btn.lv b{font-size:28px;font-weight:700;line-height:1}
 .btn.lv span{font-size:9px}
 .btn.lv.on,.btn.lv:active:not(:disabled){color:#3c1203}
-#golive2 b{font-size:17px}#golive2 span{white-space:normal;text-align:center;line-height:1.1;padding:0 4px}
+#golive2 b{font-size:17px}#golive2.ask b{font-size:14px;white-space:normal;text-align:center;line-height:1.05;padding:0 6px}#golive2 span{white-space:normal;text-align:center;line-height:1.1;padding:0 4px}
 #caseplay{z-index:3}#caseplay svg{width:24px;height:24px}
 .led{position:absolute;width:12px;height:12px;background-position:0 0;background-repeat:no-repeat}
 .led[data-c=green]{background-position:0 -12px}.led[data-c=orange]{background-position:0 -24px}

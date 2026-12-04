@@ -80,7 +80,7 @@ export async function touchSession(db: Firestore, sessionId: string, info: Sessi
 /** gap = the music stopped, mode = the host switched between Talk and Music. */
 export const EVENT_KINDS = ['live_start', 'live_stop', 'song', 'music', 'gap', 'mode', 'sign_out', 'idle_out', 'quiet_ack'] as const
 /** Logged by other routes, not sent by the page. */
-type OtherKind = 'note' | 'crew_join' | 'handoff'
+type OtherKind = 'note' | 'crew_join' | 'handoff' | 'live_request' | 'live_allowed' | 'live_refused'
 export type EventKind = (typeof EVENT_KINDS)[number] | OtherKind | 'sign_in'
 
 export async function logEvent(db: Firestore, sessionId: string, uid: string, name: string, kind: EventKind, text: string, now = Date.now()) {

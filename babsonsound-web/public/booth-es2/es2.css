@@ -62,8 +62,15 @@
 .sw[aria-checked=true]::before{background-position:0 -28px}
 .sw.lg{width:52px;height:24px}.sw.lg::before{width:60px;height:32px}
 .sw.lg[aria-checked=true]::before{background-position:0 -32px}
-/* Three-way switches (not chosen yet in the middle): frames 3 and 4 of the sprite */
-.sw[data-pos=m]::before{background-position:0 -56px}.sw[data-pos=r]::before{background-position:0 -28px}.sw[data-pos=R]::before{background-position:0 -84px}
+/* Tick boxes (the checks above the big key) and the Show type list */
+.ck{position:absolute;width:14px;height:14px;border-radius:3px;background:#0c0f0e;box-shadow:inset 0 2px 3px #000,0 1px 0 rgba(255,255,255,.55)}
+.ck[aria-checked=true]::after{content:"";position:absolute;left:4.5px;top:1.5px;width:4px;height:8px;border:solid var(--grn);border-width:0 2px 2px 0;transform:rotate(45deg)}
+#explck[aria-checked=true]::after{border-color:var(--org)}
+.ck:disabled{opacity:.45;cursor:default}
+#typedd{padding:0 6px;justify-content:space-between;background:rgb(7,16,11);border-radius:3px;box-shadow:inset 0 0 0 1px var(--dim)}
+#typedd .dd{position:relative;width:0;height:0;border:4px solid transparent;border-top-color:var(--lcd);margin-top:4px}
+#mid.ddopen #signout,#mid.ddopen #stay,#mid.ddopen #f_host,#mid.ddopen #typelbl{display:none}
+#typelist{left:296px;top:222px;width:152px;height:99px;z-index:6;background:rgb(7,16,11);border-radius:3px;box-shadow:0 0 0 1px var(--dim),0 6px 14px rgba(0,0,0,.5);padding:2px}
 .knob{position:absolute;cursor:ns-resize;touch-action:none;border-radius:50%}
 .knob svg{position:absolute;inset:0;width:68px;height:68px;pointer-events:none}
 .knob path{fill:none;stroke:var(--org);stroke-width:2.5;stroke-linecap:round}

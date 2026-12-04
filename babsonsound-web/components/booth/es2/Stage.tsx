@@ -62,20 +62,9 @@ export function Sw({ id, on, onChange, label, lg, disabled, title }: { id: strin
   return <button type="button" role="switch" aria-checked={on} aria-label={label} id={id} className={`sw ${lg ? 'lg' : ''}`} disabled={disabled} title={title} onClick={() => { snd.sw(!on); onChange(!on) }} />
 }
 
-/** A switch that starts in the middle (nothing chosen yet). `pos` is where the cap sits: 'm' middle, 'l' left, 'r' right. With `sides`
- *  (a choice between two things) a tap on the left or right half moves it there and neither side lights; without, it goes between
- *  middle and right, and right lights like an on switch. */
-export function Sw3({ id, pos, onPick, label, sides = true }: { id: string; pos: 'l' | 'm' | 'r'; onPick: (p: 'l' | 'm' | 'r') => void; label: string; sides?: boolean }) {
-  const pick = (p: 'l' | 'm' | 'r') => { if (p !== pos) { snd.sw(p !== 'm'); onPick(p) } }
-  return (
-    <button type="button" id={id} className="sw" data-pos={pos === 'l' ? undefined : pos === 'r' && sides ? 'R' : pos} aria-label={label}
-            onClick={e => {
-              if (!sides) { pick(pos === 'r' ? 'm' : 'r'); return }
-              const r = e.currentTarget.getBoundingClientRect()
-              pick(e.clientX - r.left < r.width / 2 ? 'l' : 'r')
-            }}
-            onKeyDown={e => { if (e.key === 'ArrowLeft') pick(sides ? 'l' : 'm'); if (e.key === 'ArrowRight') pick('r') }} />
-  )
+/** A tick box, drawn on the panel (the tick is CSS). */
+export function Ck({ id, on, onChange, label, disabled }: { id: string; on: boolean; onChange: (v: boolean) => void; label: string; disabled?: boolean }) {
+  return <button type="button" role="checkbox" aria-checked={on} aria-label={label} id={id} className="ck" disabled={disabled} onClick={() => { snd.sw(!on); onChange(!on) }} />
 }
 
 /** A rotary knob. The body is baked into the faceplate; this adds the orange value arc, the name (top left, 45 degrees) and the value window. */

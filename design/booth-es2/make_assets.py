@@ -62,8 +62,7 @@ P_LEFT, P_RIGHT = (12, 55, 140, 452), (628, 55, 320, 452)
 MID = {"full": (160, 55, 460, 452), "split": (10, 55, 460, 452)}           # booth: raised smooth-grey panel
 MIDC = dict(timebox=(12, 12, 436, 140), f_show=(78, 172, 370, 22), f_track=(78, 198, 224, 22), f_artist=(308, 198, 140, 22), f_host=(78, 224, 370, 22),
             hostlist=(78, 262, 250, 24), signout=(336, 262, 112, 24), dmgbtn=(12, 296, 100, 22),
-            stay=(336, 292, 112, 20), adsbtn=(336, 296, 112, 22), micsw=(88, 324), micled=(132, 328), cleansw=(198, 304), cleanled=(242, 308), explsw=(198, 328), explled=(242, 332),
-            typesw=(370, 324),
+            stay=(336, 292, 112, 20), adsbtn=(336, 296, 112, 22), micck=(88, 327, 14, 14), cleanck=(170, 315, 14, 14), explck=(170, 337, 14, 14), typedd=(296, 323, 152, 22),   # the checks: tick boxes and the Show type list
             golive=(12, 352, 320, 88), golive2=(338, 352, 110, 88), golivew=(12, 352, 436, 88))   # the big key, split: Go live | Record for later
 # Digital DJ decks shown (the mid panel's other faceplate): a slim status strip, two deck screens, the A/B fader and Auto-fade.
 # Rows that move down to make room are listed in MMOVE (same size, new place).
@@ -644,7 +643,7 @@ def write_layout(root):
     box("#case", *WEL["case"]); btn("#caseplay", "round", *WEL["caseplay"]); btn("#netbig", "metal", *WEL["netbig"])
     for i, (x, y) in enumerate(WEL["nl"]):
         btn(f"#nl{i}", "metal", x, y, 78, 30)
-    for k in ("timebox", "f_show", "f_track", "f_artist", "f_host", "hostlist", "micsw", "micled", "cleansw", "cleanled", "explsw", "explled", "typesw"):
+    for k in ("timebox", "f_show", "f_track", "f_artist", "f_host", "hostlist", "micck", "cleanck", "explck", "typedd"):
         box("#" + k, *MIDC[k])
     for k in ("strip", "decka", "deckb", "xa", "xf", "xb"):
         box("#mm" + k, *MMC[k])

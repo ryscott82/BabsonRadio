@@ -2,7 +2,7 @@ import { Timestamp } from 'firebase-admin/firestore'
 import { adminDb } from '@/lib/server/admin'
 import { HttpError, handle, readJson, str } from '@/lib/server/http'
 import { recordingCaller } from '@/lib/server/boothRecordings'
-import { cleanLiveShow, cleanRecordingId } from '@/lib/recordingsCore'
+import { cleanLiveShow, cleanRating, cleanRecordingId } from '@/lib/recordingsCore'
 import { assertClean, censor } from '@/lib/server/wordFilter'
 
 export const runtime = 'nodejs'
@@ -37,8 +37,10 @@ export async function POST(req: Request) {
       const ss = await db.collection('boothSessions').doc(who.sessionId).get()
       if (ss.exists && ss.get('uid') === who.uid) crewUids = ((ss.get('crewUids') as unknown[] | undefined) ?? []).map(String).filter(u => u && u !== who.uid).slice(0, 8)
     }
+    // Clean or Explicit, as the host marked it in the booth (a live show carries it in `live`).
+    const rating = live ? live.rating : cleanRating(b.rating)
     const doc = {
-      uid: who.uid, title, ...(crewUids.length ? { crewUids } : {}), ...(bookingId ? { bookingId } : {}), ...(requestId ? { forRequestId: requestId, cleanConfirmed: b.cleanConfirmed === true } : {}),
+      uid: who.uid, title, ...(rating ? { rating } : {}), ...(crewUids.length ? { crewUids } : {}), ...(bookingId ? { bookingId } : {}), ...(requestId ? { forRequestId: requestId, cleanConfirmed: b.cleanConfirmed === true } : {}),
       ...(live ? { kind: 'live', live } : {}), azuracastPath: '', durationSec: 0, status: 'recording', createdAt: Timestamp.now(), ...(who.viaPc ? { fromStudioPc: true } : {}),
     }
     const pcId = cleanRecordingId(b.id)

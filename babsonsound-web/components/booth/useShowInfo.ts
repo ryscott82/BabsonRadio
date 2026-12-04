@@ -22,7 +22,7 @@ export function useShowInfo(getToken: () => Promise<string>, enabled: boolean) {
     if (!s) return
     try {
       await api('/api/booth/check-text', { texts: [s.title, ...s.hosts] })
-      await helper('/show/set', { token: await getToken(), title: s.title, hosts: s.hosts, description: s.description, category: s.category })
+      await helper('/show/set', { token: await getToken(), title: s.title, hosts: s.hosts, description: s.description, category: s.category, rating: s.rating ?? '' })
       setError('')
     } catch (e) { setError(errText(e)) }
   }, [getToken])

@@ -32,7 +32,8 @@ import ShowInfo from '@/components/booth/ShowInfo'
 import RecordShow, { useRecState } from '@/components/booth/RecordShow'
 import { useBoothTheme } from '@/components/booth/useBoothTheme'
 import { useStudioStatus } from '@/components/booth/useStudioStatus'
-import { Btn, Header, HelpPop, Ic, Led, Note, Pop, Stage, Sw, Sw3 } from '@/components/booth/es2/Stage'
+import { Btn, Ck, Header, HelpPop, Ic, Note, Pop, Stage } from '@/components/booth/es2/Stage'
+import { SHOW_CATEGORIES, type ShowRating } from '@/lib/recordingsCore'
 
 // Studio PC kiosk (Chrome --kiosk on babsonradio.com/booth): one hardware panel, 960 x 540 and doubled on the studio screen
 // (components/booth/es2). Left: the loudness meter (with auto level). Centre: the time, the show, who is here and the big
@@ -242,11 +243,12 @@ function Console({ butt, buttRef, buttErr, browserSt, onExitPanel, night, bypass
   const rec = useRecState(token)
   const recording = !!rec.st && rec.st.recorder.state !== 'idle'
   const [mode, setMode] = useState<'live' | 'record'>('live')
-  // The checks before Go live or Record: Mic check (ticks itself when it hears the mic), the music (Mark as clean or Mark as explicit, one or
-  // the other, and explicit only outside clean hours) and Show type (starts in the middle). Show type is kept with the show for sorting
-  // (and tells listeners' screens how to show the song); it no longer decides whether the decks show.
+  // The checks before Go live or Record: Mic check (ticks itself when it hears the mic), Clean show or Explicit show (one or the other), and
+  // the Show type from the list. The last two are kept in the show info on the studio PC, so they go with the recording and the archive.
+  // An Explicit show can record for later at any time, and go live only outside clean hours. Show type no longer decides whether the decks show.
   const [micOk, toggleMic] = useMicCheck(meter.stats.state)
-  const [rating, setRating] = useState<Rating>(null)
+  const rating: ShowRating = info.show?.rating ?? ''
+  const category = info.show?.category ?? ''
   const [showDecks, setShowDecks] = useState(false)
   // No show booked (and not allowed to go live yet): Record is the big key and the small one asks the E-board and admins to go live.
   const needsAsk = !bypass && !!s && !s.canGoLive && !s.show
@@ -308,16 +310,18 @@ function Console({ butt, buttRef, buttErr, browserSt, onExitPanel, night, bypass
     await helper('/live/stop', { token: await token() })
     await waitButt(b => !b.connected && !b.connecting)
     await report('live_stop').catch(() => {})
-    setPickedMode(null); setRating(null) // the next show starts with the music and show type unset again
+    // The studio PC starts the next show's info blank (no type, not marked): read it again once it has filed this one.
+    setTimeout(() => { void info.reload() }, 2500)
   })
 
-  // Talk show or Music show: the host picks it on the Show type switch before going live, and can flip it at any time. Listeners see it
-  // (a small now-playing line, or the song large) and the live log keeps it, so a recording shows the same thing when it is played back.
-  const [pickedMode, setPickedMode] = useState<LiveMode | null>(null)
-  const showMode: LiveMode | null = pickedMode // no default: the host picks Music show or Talk show by hand
+  // How listeners see the song (a small now-playing line for a talk show, the song large for a music show) follows the Show type: Music is a
+  // music show, every other type a talk show. The live log keeps it, so a recording shows the same thing when it is played back.
+  const showMode: LiveMode | null = category ? (category === 'Music' ? 'music' : 'talk') : null
   const liveRef = useRef(live)
   useEffect(() => { liveRef.current = live }, [live])
   useEffect(() => { if (live && showMode) report('mode', { mode: showMode }).catch(() => {}) }, [live, showMode, report])
+  // The session log keeps the Clean or Explicit mark too (the recording carries it from the show info).
+  useEffect(() => { if ((live || recording) && rating) report('rating', { rating }).catch(() => {}) }, [live, recording, rating, report])
 
   const trackOn = useRef(false), idleTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
   const onAired = useCallback((t: Track) => {
@@ -460,11 +464,13 @@ function Console({ butt, buttRef, buttErr, browserSt, onExitPanel, night, bypass
   const lastNote = s?.note ? `Note from ${s.note.by || 'the last host'}: ${s.note.text}` : ''
   const quietDue = !!quietKey && quietAck !== quietKey && !!s
   const cleanHoursNow = touchesCleanHours(now, now + 60_000)
-  const explicitBlocked = rating === 'explicit' && cleanHoursNow // marked before 6 AM and it is now clean hours
-  const checksOk = micOk && !!rating && !explicitBlocked && !!showMode
-  const missing = [!micOk && 'Mic check', !rating && 'Mark as clean or explicit', !showMode && 'Show type'].filter(Boolean) as string[]
-  const checksWhy = explicitBlocked ? `Explicit music only from ${CLEAN_END} to ${CLEAN_START}. Mark as clean.`
-    : missing.length ? `Set ${missing.length > 1 ? `${missing.slice(0, -1).join(', ')} and ${missing[missing.length - 1]}` : missing[0]} first` : ''
+  const missing = [!micOk && 'tick Mic check', !rating && 'tick Clean show or Explicit show', !category && 'pick a Show type'].filter(Boolean) as string[]
+  const recOk = missing.length === 0
+  const recWhy = missing.length ? (missing.length > 1 ? `${missing.slice(0, -1).join(', ')} and ${missing[missing.length - 1]}` : missing[0]).replace(/^./, c => c.toUpperCase()) : ''
+  // Explicit shows go live only outside clean hours (they can always record for later).
+  const explicitBlocked = rating === 'explicit' && cleanHoursNow
+  const checksOk = recOk && !explicitBlocked
+  const checksWhy = recOk && explicitBlocked ? `Explicit shows go live from ${CLEAN_END}. Record it for later instead.` : recWhy
   const showChecks = idle && !(bypass && s?.signInToLive)
 
   return (
@@ -539,8 +545,8 @@ function Console({ butt, buttRef, buttErr, browserSt, onExitPanel, night, bypass
           )}
 
           {!bypass && s && <Btn id="dmgbtn" onClick={() => setModal('damage')}>Report damage</Btn>}
-          {showChecks && <Checks label={shownMode === 'live' ? 'Check to go live:' : 'Check to record:'} mic={micOk} onMic={toggleMic} rating={rating} onRating={setRating} cleanHours={cleanHoursNow}
-                                 type={showMode} onType={setPickedMode} />}
+          {showChecks && <Checks label={shownMode === 'live' ? 'Check to go live:' : 'Check to record:'} mic={micOk} onMic={toggleMic} rating={rating} onRating={r => info.change({ rating: r })}
+                                 type={category} onType={c => info.change({ category: c })} />}
           {/* The big key is split: Go live, and beside it Record for later (or back to Go live from recording). */}
           {!bypass && idle && needsAsk ? (() => {
             const k = requestKey(askSt, !!s?.canRequest)
@@ -553,7 +559,7 @@ function Console({ butt, buttRef, buttErr, browserSt, onExitPanel, night, bypass
                     canGoLive={!!s?.canGoLive} signInToLive={!!bypass && !!s?.signInToLive} onSignIn={() => { onWantLive(true); setSignInOpen(true) }} reason={s?.reason ?? ''} ready={ready} busy={busy}
                     checksOk={checksOk} checksWhy={checksWhy} ads={s?.ads ?? null} onGoLive={goLive} onEnd={endShow} onPlayAds={() => setAdCue(n => n + 1)} extra={!confirmOut} />
           ) : (
-            <RecordShow st={rec.st} reload={rec.reload} getToken={token} live={live || connecting} ready={ready} checksOk={checksOk} checksWhy={checksWhy} myUid={user?.uid ?? ''} extra={!confirmOut} onStatus={setRecNote} />
+            <RecordShow st={rec.st} reload={rec.reload} getToken={token} live={live || connecting} ready={ready} checksOk={recOk} checksWhy={recWhy} myUid={user?.uid ?? ''} extra={!confirmOut} onStatus={setRecNote} />
           )}
         </div>
 
@@ -729,34 +735,56 @@ function GoLive(p: {
   )
 }
 
-type Rating = 'clean' | 'explicit' | null
 const hourWord = (h: number) => `${h % 12 || 12} ${h < 12 ? 'AM' : 'PM'}`
-const CLEAN_START = hourWord(CLEAN_HOURS.startHour), CLEAN_END = hourWord(CLEAN_HOURS.endHour)
+const CLEAN_END = hourWord(CLEAN_HOURS.endHour)
 
-/** The switches above the big key. Mic check ticks itself when it hears the mic. The music: Mark as clean and Mark as explicit, stacked,
- *  one or the other (turning one on turns the other off); explicit can't be turned on in clean hours. Show type starts in the middle.
- *  Nothing goes live or records until all are set. */
-function Checks(p: { label: string; mic: boolean; onMic: () => void; rating: Rating; onRating: (r: Rating) => void; cleanHours: boolean; type: LiveMode | null; onType: (m: LiveMode) => void }) {
-  const on = (x: boolean): React.CSSProperties => (x ? { fontWeight: 700 } : {})
-  const pick = (r: 'clean' | 'explicit', v: boolean) => p.onRating(v ? r : p.rating === r ? null : p.rating)
-  const noExplicit = p.cleanHours && p.rating !== 'explicit'
+/** The checks above the big key, as tick boxes. Mic check ticks itself when it hears the mic. Clean show and Explicit show are stacked and
+ *  only one can be ticked (ticking one unticks the other). Show type is a list of the station's show types. Nothing goes live or records
+ *  until all three are set. */
+function Checks(p: { label: string; mic: boolean; onMic: () => void; rating: ShowRating; onRating: (r: ShowRating) => void; type: string; onType: (c: string) => void }) {
+  const bold = (x: boolean): React.CSSProperties => (x ? { fontWeight: 700 } : {})
+  const pick = (r: 'clean' | 'explicit', v: boolean) => p.onRating(v ? r : p.rating === r ? '' : p.rating)
   return (
     <>
       <div className="eng s" style={{ left: 12, top: 329 }}>{p.label}</div>
-      <Sw id="micsw" on={p.mic} onChange={p.onMic} label="Mic check" /><Led id="micled" c={p.mic ? 'green' : ''} />
-      <div className="eng s" style={{ left: 148, top: 329 }}>Mic check</div>
-      <Sw id="cleansw" on={p.rating === 'clean'} onChange={v => pick('clean', v)} label="Mark as clean" />
-      <Led id="cleanled" c={p.rating === 'clean' ? 'green' : ''} />
-      <div className="eng s" style={{ left: 258, top: 309, ...on(p.rating === 'clean') }}>Mark as clean</div>
-      <Sw id="explsw" on={p.rating === 'explicit'} onChange={v => pick('explicit', v)} disabled={noExplicit} title={noExplicit ? `Explicit music only from ${CLEAN_END} to ${CLEAN_START}` : undefined}
-          label={noExplicit ? `Mark as explicit (only from ${CLEAN_END} to ${CLEAN_START})` : 'Mark as explicit'} />
-      <Led id="explled" c={p.rating === 'explicit' ? 'orange' : ''} />
-      <div className="eng s" style={{ left: 258, top: 333, ...on(p.rating === 'explicit'), ...(noExplicit ? { opacity: 0.5 } : {}) }}>{noExplicit ? `Explicit after ${CLEAN_END}` : 'Mark as explicit'}</div>
-      <div className="eng s" style={{ left: 372, top: 313 }}>Show type</div>
-      <div className="eng s" style={{ left: 346, top: 329, ...on(p.type === 'talk') }}>Talk</div>
-      <Sw3 id="typesw" pos={p.type === 'talk' ? 'l' : p.type === 'music' ? 'r' : 'm'} onPick={x => p.onType(x === 'l' ? 'talk' : 'music')}
-           label={p.type ? `Show type: ${p.type === 'talk' ? 'Talk' : 'Music'}` : 'Show type: not set. Tap Talk or Music.'} />
-      <div className="eng s" style={{ left: 416, top: 329, ...on(p.type === 'music') }}>Music</div>
+      <Ck id="micck" on={p.mic} onChange={p.onMic} label="Mic check" />
+      <div className="eng s" style={{ left: 106, top: 329, ...bold(p.mic) }}>Mic check</div>
+      <Ck id="cleanck" on={p.rating === 'clean'} onChange={v => pick('clean', v)} label="Clean show" />
+      <div className="eng s" style={{ left: 188, top: 317, ...bold(p.rating === 'clean') }}>Clean show</div>
+      <Ck id="explck" on={p.rating === 'explicit'} onChange={v => pick('explicit', v)} label={`Explicit show (goes live from ${CLEAN_END})`} />
+      <div className="eng s" style={{ left: 188, top: 339, ...bold(p.rating === 'explicit') }}>Explicit show</div>
+      <div id="typelbl" className="eng s" style={{ left: 296, top: 311 }}>Show type</div>
+      <TypeList value={p.type} onPick={p.onType} />
+    </>
+  )
+}
+
+/** The Show type list: a box that opens a list of the station's show types above it. */
+function TypeList({ value, onPick }: { value: string; onPick: (c: string) => void }) {
+  const [open, setOpen] = useState(false)
+  // While it is open: what it covers is hidden (all text is painted on one layer above the panel, so it would show through), and a tap anywhere else closes it.
+  useEffect(() => {
+    const mid = document.getElementById('mid')
+    mid?.classList.toggle('ddopen', open)
+    if (!open) return
+    const away = (e: PointerEvent) => { if (!(e.target instanceof Element) || !e.target.closest('#typelist, #typedd')) setOpen(false) }
+    document.addEventListener('pointerdown', away)
+    return () => { document.removeEventListener('pointerdown', away); mid?.classList.remove('ddopen') }
+  }, [open])
+  return (
+    <>
+      <button type="button" id="typedd" className="lw row px" aria-haspopup="listbox" aria-expanded={open} aria-label={`Show type: ${value || 'not picked'}`} onClick={() => setOpen(o => !o)}>
+        <span className={value ? '' : 'dim'}>{value || 'Pick one'}</span><i className="dd" />
+      </button>
+      {open && (
+        <div id="typelist" className="lw" role="listbox" aria-label="Show type">
+          {SHOW_CATEGORIES.map(c => (
+            <button key={c} type="button" role="option" aria-selected={c === value} className={`trow row ${c === value ? 'sel' : ''}`} onClick={() => { onPick(c); setOpen(false) }}>
+              <span className="px n">{c}</span>
+            </button>
+          ))}
+        </div>
+      )}
     </>
   )
 }

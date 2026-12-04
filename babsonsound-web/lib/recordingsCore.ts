@@ -31,7 +31,10 @@ export const cleanRecordingId = (v: unknown): string => (typeof v === 'string' &
 
 // ── Live shows archived by the studio PC ──
 export const SHOW_CATEGORIES = ['Music', 'Interview', 'Podcast', 'Talk', 'News'] as const
-export interface LiveShowInfo { hosts: string[]; description: string; category: string; startedAt: number; endedAt: number }
+export interface LiveShowInfo { hosts: string[]; description: string; category: string; rating: ShowRating; startedAt: number; endedAt: number }
+/** The host's mark for the show before going live or recording: Clean show or Explicit show ('' on older recordings). */
+export type ShowRating = 'clean' | 'explicit' | ''
+export const cleanRating = (v: unknown): ShowRating => (v === 'clean' || v === 'explicit' ? v : '')
 const oneLine = (v: unknown, n: number) => String(v ?? '').replace(/[\u0000-\u001f]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, n)
 
 /** The show info the PC sends with a live recording, made safe. Null when it is not a live show. */
@@ -46,14 +49,14 @@ export function cleanLiveShow(v: unknown): LiveShowInfo | null {
   }
   const cat = SHOW_CATEGORIES.find(c => c.toLowerCase() === oneLine(o.category, 30).toLowerCase()) ?? ''
   const t = (x: unknown) => { const n = Math.round(Number(x)); return Number.isFinite(n) && n > 1_000_000_000_000 && n < 4_000_000_000_000 ? n : 0 }
-  return { hosts, description: oneLine(o.description, 500), category: cat, startedAt: t(o.startedAt), endedAt: t(o.endedAt) }
+  return { hosts, description: oneLine(o.description, 500), category: cat, rating: cleanRating(o.rating), startedAt: t(o.startedAt), endedAt: t(o.endedAt) }
 }
 
 /** The library episode for a finished live recording. Pure so the tests cover it. Private (Babson students only) until an admin makes it public. */
 export function liveEpisodeDoc(r: { title: string; uid: string; durationSec: number; azuracastPath: string; mediaId: number; uniqueId: string; live: LiveShowInfo; recordingId: string; crewUids?: string[] }) {
   const slug = r.title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60)
   return {
-    title: r.title, showName: r.title, showSlug: slug, category: r.live.category, description: r.live.description,
+    title: r.title, showName: r.title, showSlug: slug, category: r.live.category, description: r.live.description, ...(r.live.rating ? { rating: r.live.rating } : {}),
     youtubeID: '', thumbnailURL: '', duration: r.durationSec, isNew: true, visibility: 'private' as const,
     hostUids: [...new Set([r.uid, ...(r.crewUids ?? [])].filter(Boolean))].slice(0, 9), contributors: r.live.hosts, source: 'live', recordingId: r.recordingId,
     audioPath: r.azuracastPath, azMediaId: r.mediaId, azUniqueId: r.uniqueId,

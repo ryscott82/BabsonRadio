@@ -7,10 +7,11 @@ import { assertClean } from '@/lib/server/wordFilter'
 import { refreshNowPlaying } from '@/lib/server/nowplaying'
 import { allowedArtUrl } from '@/lib/artProxy'
 import { cleanMode } from '@/lib/trackLog'
+import { cleanRating } from '@/lib/recordingsCore'
 
 export const runtime = 'nodejs'
 
-// The studio PC page reports what happened: { sessionId, kind: live_start | live_stop | song | music | gap | mode | sign_out | idle_out | quiet_ack (they tapped OK on the quiet-hours notice) }.
+// The studio PC page reports what happened: { sessionId, kind: live_start | live_stop | song | music | gap | mode | rating (Clean or Explicit show) | sign_out | idle_out | quiet_ack (they tapped OK on the quiet-hours notice) }.
 // A song carries { title, artist } (typed by the host) and is shown on the site and app while the show is live.
 // Music (a track the booth started from the station library) carries { title, artist, art, bed }: it is shown the same way (a small line
 // for a talk show, large for a music show) and kept in the live log. gap = the music stopped. mode = { mode: 'talk' | 'music' }.
@@ -33,17 +34,19 @@ export async function POST(req: Request) {
     if ((kind === 'song' || kind === 'music') && !title) throw new HttpError(400, 'Type the song title.')
     const mode = cleanMode(b.mode)
     if (kind === 'mode' && !mode) throw new HttpError(400, 'Choose Talk or Music.')
+    const rating = cleanRating(b.rating)
+    if (kind === 'rating' && !rating) throw new HttpError(400, 'Choose Clean show or Explicit show.')
     // A typed track title: checked against the word filter, then signed so the studio helper will put exactly this text on the stream.
     const text = kind === 'song' ? songText(b.text) || [artist, title].filter(Boolean).join(' - ') : ''
     if (kind === 'song') await assertClean(db, title, artist, text)
-    const detail = kind === 'song' || kind === 'music' ? [artist, title].filter(Boolean).join(' - ') : kind === 'quiet_ack' ? 'quiet hours' : kind === 'mode' ? mode : ''
+    const detail = kind === 'song' || kind === 'music' ? [artist, title].filter(Boolean).join(' - ') : kind === 'quiet_ack' ? 'quiet hours' : kind === 'mode' ? mode : kind === 'rating' ? rating : ''
     await recordEvent(db, sessionId, uid, kind, detail)
     const now = Date.now()
     // Only this station's own pictures are kept; anything else becomes "no picture".
     const art = allowedArtUrl(str(b.art, 400), process.env.AZURACAST_URL)?.toString() ?? ''
     const refresh = () => after(() => refreshNowPlaying().catch(() => {}))
 
-    if (kind === 'quiet_ack') return { ok: true }
+    if (kind === 'quiet_ack' || kind === 'rating') return { ok: true }
     if (kind === 'music') {
       const bed = b.bed === true
       await setBoothTrack(db, sessionId, { title, artist, art, bed }, now)

@@ -89,13 +89,10 @@
 #f_artist{left:308px;top:198px;width:140px;height:22px}
 #f_host{left:78px;top:224px;width:370px;height:22px}
 #hostlist{left:78px;top:262px;width:250px;height:24px}
-#micsw{left:88px;top:324px}
-#micled{left:132px;top:328px}
-#cleansw{left:198px;top:304px}
-#cleanled{left:242px;top:308px}
-#explsw{left:198px;top:328px}
-#explled{left:242px;top:332px}
-#typesw{left:370px;top:324px}
+#micck{left:88px;top:327px;width:14px;height:14px}
+#cleanck{left:170px;top:315px;width:14px;height:14px}
+#explck{left:170px;top:337px;width:14px;height:14px}
+#typedd{left:296px;top:323px;width:152px;height:22px}
 #mmstrip{left:12px;top:8px;width:436px;height:40px}
 #mmdecka{left:12px;top:54px;width:214px;height:170px}
 #mmdeckb{left:234px;top:54px;width:214px;height:170px}

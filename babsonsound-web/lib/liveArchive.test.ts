@@ -23,14 +23,14 @@ test('a host who can go live may file the show even without the recording badge;
 
 test('the library episode for a live show is private, audio-only and filed under its hosts', () => {
   const d = liveEpisodeDoc({ title: 'Friday Night Mix!', uid: 'u1', durationSec: 3600, azuracastPath: 'Student recordings/x.mp3', mediaId: 7, uniqueId: 'abc', recordingId: 'rec1',
-    live: { hosts: ['Pat'], description: 'd', category: 'Music', startedAt: NOW, endedAt: NOW + 1 } })
-  assert.deepEqual({ vis: d.visibility, yt: d.youtubeID, slug: d.showSlug, hosts: d.hostUids, who: d.contributors, uid: d.azUniqueId, dur: d.duration, cat: d.category },
-    { vis: 'private', yt: '', slug: 'friday-night-mix', hosts: ['u1'], who: ['Pat'], uid: 'abc', dur: 3600, cat: 'Music' })
+    live: { hosts: ['Pat'], description: 'd', category: 'Music', rating: 'explicit', startedAt: NOW, endedAt: NOW + 1 } })
+  assert.deepEqual({ vis: d.visibility, yt: d.youtubeID, slug: d.showSlug, hosts: d.hostUids, who: d.contributors, uid: d.azUniqueId, dur: d.duration, cat: d.category, rating: d.rating },
+    { vis: 'private', yt: '', slug: 'friday-night-mix', hosts: ['u1'], who: ['Pat'], uid: 'abc', dur: 3600, cat: 'Music', rating: 'explicit' })
 })
 
 test('people who joined the studio crew are linked as hosts, so they can manage the episode from their own accounts', () => {
   const d = liveEpisodeDoc({ title: 'BFA Podcast', uid: 'u1', durationSec: 3600, azuracastPath: 'x.mp3', mediaId: 7, uniqueId: 'abc', recordingId: 'rec1', crewUids: ['u2', 'u1', 'u3', ''],
-    live: { hosts: ['BFA', 'Alex'], description: '', category: 'Podcast', startedAt: NOW, endedAt: NOW + 1 } })
+    live: { hosts: ['BFA', 'Alex'], description: '', category: 'Podcast', rating: '', startedAt: NOW, endedAt: NOW + 1 } })
   assert.deepEqual(d.hostUids, ['u1', 'u2', 'u3']); assert.deepEqual(d.contributors, ['BFA', 'Alex'])
 })
 

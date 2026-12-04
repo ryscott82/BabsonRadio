@@ -3,18 +3,18 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { errText, library, loadPref, mmss, savePref, trackUrl, type Track } from './helper'
 import { Btn, Ic, Knob, Led } from './es2/Stage'
-import { cleanXfade, enqueue, fadeGains, faderGains, leadSeconds, nextXfade, queueSeconds, removeAt, tapAction } from '@/lib/boothQueue'
+import { enqueue, fadeGains, faderGains, leadSeconds, queueSeconds, removeAt, tapAction } from '@/lib/boothQueue'
 import type { LiveMode } from '@/lib/trackLog'
 
 // Tracks from the station's library (through the studio helper): beds for talk shows, or search the whole library.
 // Tap a song: it plays when nothing is playing (or only a bed), otherwise it goes to the queue; double tap plays it now. The queue
-// plays on its own and each song crossfades into the next (Fade key: off, 2, 4, 6, 8 or 12 seconds). Beds loop and are never queued.
+// plays on its own and each song crossfades into the next (one fixed 3 second blend). Beds loop and are never queued.
 // Two audio players take turns so one can fade out while the next fades in. The Music dial sets the music's volume only.
 // Also plays a station ID (from the clock) and the ad break (the Ads playlist, one after another).
 // Music show: the two players are decks A and B. Tapping a song while one plays cues it on the other deck (no queue); Fade blends
 // into it over the Fade time, or drag the A/B crossfader by hand. A cued song also starts by itself when the playing one ends.
 
-const FADE_IN_MS = 1500, FADE_OUT_MS = 3000, GLIDE_MS = 400, TAP_WAIT_MS = 280, ID_FADE_MS = 800, DECK_FADE_MIN_S = 4
+const FADE_IN_MS = 1500, FADE_OUT_MS = 3000, GLIDE_MS = 400, TAP_WAIT_MS = 280, ID_FADE_MS = 800, XFADE_S = 3 // one fixed blend/fade time: fewer options for new hosts; the Music dial does anything more specific
 
 type SinkAudio = HTMLAudioElement & { setSinkId?: (id: string) => Promise<void> }
 const clamp01 = (n: number) => Math.max(0, Math.min(1, n))
@@ -33,7 +33,7 @@ export default function MusicPlayer({ getToken, live, output, idCue, adCue, onAi
   /** The track that is playing now (null when nothing plays). */
   onTrack?: (t: Track | null) => void
   /** Talk show (small now-playing for listeners) or Music show (the song large). */
-  mode: LiveMode
+  mode: LiveMode | null // null until the host picks one: nothing is assumed
   onMode: (m: LiveMode) => void
 }) {
   const decks = useRef<SinkAudio[]>([])
@@ -59,13 +59,11 @@ export default function MusicPlayer({ getToken, live, output, idCue, adCue, onAi
   const [dur, setDur] = useState(0)
   const [volume, setVolume] = useState(startVolume)
   const [queue, setQueueState] = useState<Track[]>([])
-  const [xfade, setXfade] = useState(() => cleanXfade(loadPref('xfade', '')))
   const curRef = useRef<Track | null>(null)
   const queueRef = useRef<Track[]>([])
   const adsRef = useRef<Track[]>([])    // an ad break plays through before the queue goes on
-  const xfadeRef = useRef(xfade)
+  const xfadeRef = useRef(XFADE_S)
   const setQueue = useCallback((next: Track[]) => { queueRef.current = next; setQueueState(next) }, [])
-  useEffect(() => { xfadeRef.current = xfade; savePref('xfade', String(xfade)) }, [xfade])
 
   const apply = useCallback(() => { decks.current.forEach((d, i) => { d.volume = clamp01(dial.current * gain.current[i]) }) }, [])
 
@@ -266,7 +264,7 @@ export default function MusicPlayer({ getToken, live, output, idCue, adCue, onAi
     const t = cueRef.current
     if (!t) return
     setCue(null)
-    await play(t, { crossMs: Math.max(DECK_FADE_MIN_S, xfadeRef.current) * 1000 })
+    await play(t, { crossMs: XFADE_S * 1000 })
   }
   /** The crossfader, by hand. Moving it toward the cued deck starts that deck; reaching the end hands the song over. */
   const moveFader = (pos: number) => {
@@ -336,9 +334,9 @@ export default function MusicPlayer({ getToken, live, output, idCue, adCue, onAi
   const qLen = queueSeconds(queue)
   return (
     <div className="g hf">
-      <div className="eng h" style={{ left: 640, top: 64 }}>Background music</div>
-      <Btn id="bedsbtn" on={view === 'lib' && !all} aria-pressed={view === 'lib' && !all} onClick={() => { setView('lib'); setAll(false); setQ('') }}>Beds</Btn>
-      <Btn id="allbtn" on={view === 'lib' && all} aria-pressed={view === 'lib' && all} onClick={() => { setView('lib'); setAll(true); setQ('') }}>All</Btn>
+      <div className="eng h" style={{ left: 640, top: 64 }}>Music</div>
+      <Btn id="bedsbtn" on={view === 'lib' && !all} aria-pressed={view === 'lib' && !all} onClick={() => { setView('lib'); setAll(false); setQ('') }}>Background music</Btn>
+      <Btn id="allbtn" on={view === 'lib' && all} aria-pressed={view === 'lib' && all} onClick={() => { setView('lib'); setAll(true); setQ('') }}>Music list</Btn>
       <div className="eng s" style={{ left: 886, top: 66 }}>Playing</div>
       <Led id="playled" c={playing ? 'green' : ''} />
       <div id="search" className="lw">
@@ -401,9 +399,9 @@ export default function MusicPlayer({ getToken, live, output, idCue, adCue, onAi
         : <Btn id="nextbtn" onClick={skip} disabled={!playing} title={queue.length ? 'Crossfade into the next queued song' : 'Nothing queued: fade out'}>Next</Btn>}
       <Btn id="tplay" onClick={playPause} disabled={!cur} title={playing ? 'Pause' : 'Play'} aria-label={playing ? 'Pause' : 'Play'}><Ic n={playing ? 'pause' : 'play'} /></Btn>
       <Btn id="tfade" onClick={fadeOut} disabled={!playing}>Fade out</Btn>
-      <Btn id="xfbtn" onClick={() => setXfade(nextXfade)} title="How long one song blends into the next (tap to change)">{xfade ? `Fade ${xfade} s` : 'Fade off'}</Btn>
+      {/* A two-way switch with nothing chosen at first: the host must pick, so the decks only appear on purpose. */}
       <Btn id="modebtn" on={mode === 'music'} aria-pressed={mode === 'music'} onClick={() => onMode(mode === 'music' ? 'talk' : 'music')}
-           title={mode === 'music' ? 'Music show: listeners see the song large' : 'Talk show: listeners see a small now-playing line'}>{mode === 'music' ? 'Music show' : 'Talk show'}</Btn>
+           title={mode === 'music' ? 'Music show (decks). Tap to switch to Talk show' : mode === 'talk' ? 'Talk show. Tap to switch to Music show (decks)' : 'Pick Music show or Talk show'}>{mode === 'music' ? 'Music show' : mode === 'talk' ? 'Talk show' : 'Pick show type'}</Btn>
     </div>
   )
 }

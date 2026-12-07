@@ -2,7 +2,7 @@
 
 Makes on-brand Babson Sound, Babson Radio and Studio posters and posts from a small JSON spec. The brand rules live in the script, so every variation stays on brand.
 
-    pip install pillow playwright qrcode     # once; Chrome or Chromium must be installed
+    pip install pillow numpy playwright qrcode     # once; Chrome or Chromium must be installed
     python3 make_poster.py examples/*.json --out out/
 
 Each spec renders `<name>.png` (post and story: 1080 px wide; print: 2550x3300 at 300 dpi), `<name>.pdf` for print, and `<name>.report.json`. The report lists the rules applied and any warnings, such as text that is too tall for the frame or a title that had to shrink.
@@ -14,7 +14,7 @@ Each spec renders `<name>.png` (post and story: 1080 px wide; print: 2550x3300 a
 | `look` | `sound` · `radio` · `studio` | Sound: the club (leather, Casey titles). Radio: the station (oak, leather panel, beaver, EQ). Studio: the gear (metal, LCD, keys) for trainings, studio access and going on air. |
 | `format` | `post` · `story` · `print` | 1080x1350 · 1080x1920 · 8.5x11 (PNG at 300 dpi + PDF) |
 | `colorway` | `dark` · `white` · `mono` | Dark is the standard. White uses far less ink. Mono is black on white for the copier. |
-| `layout` | `stack` · `centered` · `bottom` | stack: the title at the top and the details in the middle. centered: everything centered. bottom: the title sits low, leaving the top of a photo clear. |
+| `layout` | `stack` · `centered` · `bottom` · `corners` | corners: for a tinted full-bleed photo. Big title top left, small tagline (`subtitle`) under it, date and time top right, small lines bottom left and right (see `corners`). stack: the title at the top and the details in the middle. centered: everything centered. bottom: the title sits low, leaving the top of a photo clear. |
 | `kicker` | text | Small all-caps line above the title ("Babson Sound presents", "Applications open") |
 | `title` | text, `\n` for a line break | The hook. Four words or fewer. It is sized to fill the width automatically. Sound: lowercase Casey. Radio and Studio: type it in Title Case. |
 | `subtitle` | text | One line: what it is. |
@@ -24,6 +24,8 @@ Each spec renders `<name>.png` (post and story: 1080 px wide; print: 2550x3300 a
 | `background` | `{"type":"texture","name":…}` | `auto` (the look's own), `leather`, `leather-green`, `oak-dark`, `oak-light`, `metal-night`, `metal-day`, `ceramic`, `paper` |
 | `background` | `{"type":"image","path":…,"tint":…,"strength":0-1,"scrim":true}` | Your photo as the full background. `tint`: `none` · `green` (green duotone) · `dark-green` · `black` (dark and muted) · `neon` (black to light green) · `mono`. With a dark colorway a soft shadow is added top and bottom so text stays readable. With white or mono the photo sits behind a paper wash. |
 | `image` | `{"path":…,"tint":…,"strength":0-1}` | Your photo as a framed, tilted photo card in the middle (taped on Sound). |
+| `corners` | `{date, time, bottom_left, bottom_right, color}` | Layout `corners` only. `date` and `time` are the big top-right lines (use `\n` to break), the bottom two are small lines. `color` overrides the text color (default brand neon on dark). `title` and `subtitle` are the big title and the small tagline. Best with `background` image, tint `green`. |
+| `effects` | `{"blur":0-1,"compress":0-1,"noise":0-1}` or `"rough"` · `"photocopy"` · `"screenshot"` | Makes the finished poster look less refined. `blur` softens, `compress` adds low-res and JPEG block artifacts, `noise` adds grain. Strength is 0 (off) to 1 (heavy); about 0.3-0.5 reads as a screenshot, 0.8+ as a bad photocopy. Applies to PNG and the print PDF (which becomes an image). Needs numpy. |
 | `training_line` | `true`/`false` | **Required for studio nights and any public physical event.** |
 | `beaver` | `true`/`false` | Radio and Studio only (always off on Sound). A sticker over the top left of the title. |
 | `eq` | `true`/`false` | Radio only: the LED level meter along the bottom of the panel. |

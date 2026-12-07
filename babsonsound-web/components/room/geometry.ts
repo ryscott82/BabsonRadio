@@ -155,10 +155,11 @@ export function bayBack(L: RoomLayout, b: Bay) {
 }
 
 /** Fit a poster into the shelf bay nearest its centre: smaller in a smaller bay (never past what the person asked for), and kept on the back wall. */
-export function fitPoster(L: RoomLayout, p: { x: number; y: number; w: number; ar: number }, maxW: number) {
+export function fitPoster(L: RoomLayout, p: { x: number; y: number; w: number; ar: number }, maxW: number, skip = -1) {
   const cx = p.x + p.w / 2, cy = p.y + (p.w * p.ar) / 2
-  let best = bayBack(L, L.bays[0]), bd = Infinity
-  for (const b of L.bays) {
+  let best = bayBack(L, L.bays[skip === 0 ? 1 : 0]), bd = Infinity
+  for (const [bi, b] of L.bays.entries()) {
+    if (bi === skip) continue
     const r = bayBack(L, b)
     const dx = Math.max(r.x - cx, 0, cx - (r.x + r.w)), dy = Math.max(r.y - cy, 0, cy - (r.y + r.h))
     const dd = dx * dx + dy * dy
@@ -170,4 +171,13 @@ export function fitPoster(L: RoomLayout, p: { x: number; y: number; w: number; a
   const x = Math.max(best.x + m, Math.min(p.x, best.x + best.w - m - w))
   const y = Math.max(best.y + m, Math.min(p.y, best.y + best.h - m - h))
   return { x: Math.round(x), y: Math.round(y), w: Math.round(w), h: Math.round(h) }
+}
+
+/** The top left shelf of the home page is kept for Babson Sound's own posters: the first side bay on the left. -1 on pages without the slot. */
+export const stationBay = (L: RoomLayout) => (L.isHome ? L.rowsC.length : -1)
+/** Where the station poster hangs: inside that bay, as big as fits at its own proportions. */
+export function stationRect(L: RoomLayout, ar: number) {
+  const r = bayBack(L, L.bays[stationBay(L)]), m = 12
+  const w = Math.max(40, Math.min(r.w - 2 * m, (r.h - 2 * m) / ar)), h = w * ar
+  return { x: Math.round(r.x + (r.w - w) / 2), y: Math.round(r.y + (r.h - h) / 2), w: Math.round(w), h: Math.round(h) }
 }

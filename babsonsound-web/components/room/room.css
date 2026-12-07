@@ -503,11 +503,11 @@ main.hw-main:has(.room-page) { padding-top: var(--setup-h, 0px); padding-bottom:
 .room .wposter { position: absolute; touch-action: none; } /* no z-index: they sit under every other thing in the room, which comes later in the page */
 .room .wposter img { display: block; width: 100%; height: 100%; object-fit: cover; box-shadow: 0 1px 0 rgba(255,255,255,.18) inset, 2px 4px 8px rgba(0,0,0,.45); border: 3px solid #efe9d8; background: #efe9d8; user-select: none; }
 .room .phits { position: absolute; inset: 0; z-index: 17; pointer-events: none; }
-.room .phit { position: absolute; pointer-events: auto; cursor: grab; touch-action: none; outline: 1px dashed rgba(255,210,74,.7); outline-offset: 2px; }
+.room .phit { position: absolute; pointer-events: auto; cursor: grab; touch-action: none; }
 .room .phit:active { cursor: grabbing; }
 .room .phit.sel { outline: 2px dashed #ffd24a; outline-offset: 3px; }
 .room .phit .size { position: absolute; right: -9px; bottom: -9px; width: 18px; height: 18px; border-radius: 50%; background: #ffd24a; border: 2px solid #3b2a14; cursor: nwse-resize; }
-.room .phit .pbar { position: absolute; left: 50%; top: -42px; transform: translateX(-50%); display: flex; gap: 6px; white-space: nowrap; z-index: 3; }
+.room .phit .pbar { display: none; position: absolute; left: 50%; top: -42px; transform: translateX(-50%); display: flex; gap: 6px; white-space: nowrap; z-index: 3; }
 .room .phit .pbar button, .pshop button { border: 0; border-radius: 4px; padding: 6px 12px; font: 600 14px 'Barlow Semi Condensed', sans-serif; cursor: pointer; color: #2b2720; background: #f6f2e6; box-shadow: 0 2px 6px rgba(0,0,0,.4); }
 .room.posting .rec, .room.posting .sp { pointer-events: none; }
 .pshop { position: fixed; right: 18px; bottom: 18px; z-index: 80; width: 280px; padding: 14px; border-radius: 8px; background: #f6f2e6; color: #2b2720; box-shadow: 0 14px 34px rgba(0,0,0,.55); font-family: 'Barlow Semi Condensed', sans-serif; }
@@ -527,3 +527,16 @@ main.hw-main:has(.room-page) { padding-top: var(--setup-h, 0px); padding-bottom:
 .room .tote .th { position: absolute; left: 20px; top: 0; width: 52px; height: 46px; border: 5px solid #a98c5c; border-bottom: 0; border-radius: 26px 26px 0 0; box-sizing: border-box; }
 .room .tote .tb { position: absolute; left: 0; right: 0; top: 26px; bottom: 0; display: grid; place-content: center; border-radius: 3px 3px 6px 6px; background: linear-gradient(90deg, rgba(0,0,0,.14), rgba(255,255,255,.1) 30%, rgba(0,0,0,.06) 70%, rgba(0,0,0,.22)), #d8c79a; box-shadow: 2px 4px 7px rgba(0,0,0,.45); }
 .room .tote .tb b { font: 800 20px/1 'Barlow Semi Condensed', sans-serif; color: #0c5a3c; text-align: center; letter-spacing: .02em; }
+
+/* editing like a phone's home screen: posters wobble, each has an x in its corner */
+.room .wposter { -webkit-touch-callout: none; user-select: none; -webkit-user-select: none; }
+.room .wposter.station { cursor: zoom-in; }
+.room .wposter .slotnote { position: absolute; left: 0; right: 0; bottom: -22px; text-align: center; font: 600 13px 'Barlow Semi Condensed', sans-serif; color: #f6f2e6; text-shadow: 0 1px 3px rgba(0,0,0,.8); }
+@keyframes pjig { 0% { transform: rotate(-1.3deg) translate(0, 0); } 50% { transform: rotate(1.3deg) translate(.6px, -.6px); } 100% { transform: rotate(-1.3deg) translate(0, 0); } }
+.room .wposter.jig, .room .phit.jig { animation: pjig .24s ease-in-out infinite var(--jr, normal); animation-delay: var(--jd, 0s); }
+.room .phit .pxbtn { position: absolute; left: -11px; top: -11px; width: 26px; height: 26px; padding: 0; border-radius: 50%; border: 0; display: grid; place-items: center; cursor: pointer; font: 700 20px/1 'Barlow Semi Condensed', sans-serif; color: #fff; background: rgba(60,58,52,.92); box-shadow: 0 0 0 2px #f6f2e6, 0 2px 6px rgba(0,0,0,.5); z-index: 3; }
+.room .phit .pxbtn:focus-visible { outline: 3px solid #ffd24a; }
+.room .phit.sel .size { display: block; }
+.pbig { position: fixed; inset: 0; z-index: 90; display: grid; place-items: center; border: 0; padding: 24px; background: rgba(0,0,0,.75); cursor: zoom-out; }
+.pbig img { max-width: min(92vw, 640px); max-height: 92vh; border: 4px solid #efe9d8; box-shadow: 0 20px 50px rgba(0,0,0,.6); }
+@media (prefers-reduced-motion: reduce) { .room .wposter.jig, .room .phit.jig { animation: none; } }

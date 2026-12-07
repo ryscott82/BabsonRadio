@@ -57,6 +57,7 @@ export const SECTIONS: MenuTab[] = [
       { href: '/admin/media', icon: 'library', title: 'Uploads', text: 'Add .mp3 files, folders and playlists', admin: true },
       { href: '/admin/requests', icon: 'requests', title: 'Song requests', text: 'What listeners asked to hear' },
       { href: '/admin/blocked-words', icon: 'blocked', title: 'Blocked words', text: 'Add words to the filter (Admins can also remove words)' },
+      { href: '/admin/poster-maker', icon: 'announce', title: 'Poster maker', text: 'Make a poster and publish it to everyone\'s home page' },
     ] },
     { title: 'Content library', tiles: [
       { href: '/admin/music-library/review', icon: 'auto', title: 'Review queue', text: 'Songs the studio PC could not sort out alone', admin: true },

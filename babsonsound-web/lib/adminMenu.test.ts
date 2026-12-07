@@ -28,7 +28,7 @@ test('tab membership matches the design', () => {
   const admin = (id: string) => menuFor('admin').find(s => s.id === id)!
   assert.deepEqual(admin('users').tiles.map(t => t.title), ['Users and roles', 'Training', 'Training quiz', 'Strikes', 'Phone changes', 'Phone lookup', 'Birthdays', 'Studio PC log'])
   assert.deepEqual(admin('schedule').tiles.map(t => t.title), ['On-air schedule', 'Show requests', 'Show changes', 'Studio list', 'Club events'])
-  assert.deepEqual(admin('content').groups[0].tiles.map(t => t.title), ['Episodes', 'Music library', 'Uploads', 'Song requests', 'Blocked words'])
+  assert.deepEqual(admin('content').groups[0].tiles.map(t => t.title), ['Episodes', 'Music library', 'Uploads', 'Song requests', 'Blocked words', 'Poster maker'])
   assert.equal(admin('content').groups[1].title, 'Content library')
   assert.deepEqual(admin('advanced').groups.map(g => g.title), ['Server', 'Limits and defaults', 'Site and content settings', 'Tools'])
   assert.deepEqual(admin('advanced').tiles.map(t => t.title).sort(),

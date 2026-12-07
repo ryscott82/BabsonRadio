@@ -18,7 +18,8 @@ The brand rules from the Babson Sound Brand Kit are enforced here, not left to t
   * Radio and Studio titles: Barlow Semi Condensed Bold, as typed (use Title Case)
   * the training line is added when the piece is a studio night or a public physical event
   * minimum sizes, safe zones (story top 250 / bottom 340 px), On Air color #E8462B only for live things
-Requires: python3, Pillow, playwright (with Chrome or Chromium), qrcode (for print QR codes).
+  * optional effects (blur / compress / noise, 0-1 each) roughen the finished image so it looks less refined
+Requires: python3, Pillow, numpy, playwright (with Chrome or Chromium), qrcode (for print QR codes).
 """
 import argparse, base64, hashlib, html, io, json, math, os, shutil, sys, tempfile
 
@@ -40,7 +41,9 @@ FORMATS = {   # w, h, scale, side, top, bottom
 }
 LOOKS = ('sound', 'radio', 'studio')
 COLORWAYS = ('dark', 'white', 'mono')
-LAYOUTS = ('stack', 'centered', 'bottom')
+LAYOUTS = ('stack', 'centered', 'bottom', 'corners')
+EFFECT_PRESETS = {'rough': {'blur': 0.3, 'compress': 0.55, 'noise': 0.4}, 'photocopy': {'blur': 0.2, 'compress': 0.8, 'noise': 0.7},
+                  'screenshot': {'blur': 0.15, 'compress': 0.35, 'noise': 0.1}}
 BLOCKS = ('none', 'info', 'list', 'steps', 'roles')
 TEXTURES = ('auto', 'leather', 'leather-green', 'oak-dark', 'oak-light', 'metal-night', 'metal-day', 'ceramic', 'paper')
 TINTS = ('none', 'green', 'dark-green', 'black', 'neon', 'mono')
@@ -59,6 +62,8 @@ DEFAULTS = {
     'beaver': True,                 # Radio and Studio only
     'eq': True,                     # Radio only: LED level meter along the bottom of the panel
     'lcd': None,                    # Studio only: {"big", "big_live", "top_left", "top_right", "bottom_left", "bottom_right", "side_label", "side_value"}
+    'corners': None,                # layout 'corners' only: {date, time, bottom_left, bottom_right, color}; title/subtitle are the big title and the small tagline
+    'effects': None,                # {"blur":0-1, "compress":0-1, "noise":0-1} or a preset name: rough, photocopy, screenshot
     'tilt': True,                   # slight rotation on cards, bands and stickers
     'qr_url': None,                 # print only; default babsonradio.com for Radio/Studio, belong.babson.edu/bcr for Sound
     'qr_label': None,               # print only; default "Scan to listen" / "Scan to join"
@@ -95,6 +100,15 @@ def validate(s, warn):
                 raise SystemExit(f'image not found: {img.get("path")}')
             if img.get('tint', 'none') not in TINTS:
                 raise SystemExit(f'tint must be one of {list(TINTS)}')
+    fx = s['effects']
+    if isinstance(fx, str):
+        if fx not in EFFECT_PRESETS:
+            raise SystemExit(f'effects preset must be one of {list(EFFECT_PRESETS)}')
+        s['effects'] = dict(EFFECT_PRESETS[fx])
+    elif fx:
+        s['effects'] = {k: max(0.0, min(1.0, float(fx.get(k, 0)))) for k in ('blur', 'compress', 'noise')}
+    if s['layout'] == 'corners' and s['background'].get('type') != 'image':
+        warn.append("layout 'corners' is made for a photo background (background.type 'image'); on a texture it will look plain.")
     if s['look'] == 'sound' and s['beaver']:
         s['beaver'] = False  # the beaver is Radio-only; silently off for Sound
     if len(s['title'].replace('\n', ' ').split()) > 5:
@@ -361,6 +375,25 @@ def lcd_html(sp, s, T):
             f'{sheen}'
             f'</div>')
 
+def corners_html(sp, s, T):
+    """Tinted-photo poster: big title top left, date and time top right, small tagline under the title,
+    small lines bottom left and bottom right. Barlow caps in the accent color (brand neon on dark)."""
+    C = sp['corners'] or {}
+    col = C.get('color') or ('#ffffff' if T['mono'] else (NEON if T['dark'] else DKGREEN))
+    big = lambda t, px: (f'<p style="font-size:{r(px, s)}px;font-weight:700;line-height:0.9;letter-spacing:-0.02em;text-transform:uppercase;color:{col}">{esc(t)}</p>')
+    small = lambda t, al, px=38: (f'<p style="font-size:{max(30, r(px, s))}px;font-weight:500;line-height:1.1;text-transform:uppercase;color:{col};text-align:{al}">{esc(t)}</p>')
+    maxpx = r(270 if sp['format'] != 'story' else 250, s)
+    title = (f'<h1 class="fit" data-max="{maxpx}" data-maxw="0.5" style="font-family:{BAR};font-weight:700;line-height:0.8;letter-spacing:-0.02em;'
+             f'text-transform:uppercase;color:{col};font-size:{maxpx}px;white-space:nowrap;margin:0">{"<br>".join(esc(l) for l in sp["title"].split(chr(10)))}</h1>')
+    tag = small(sp['subtitle'], 'left', 32) if sp['subtitle'] else ''
+    right = ''.join(big(C[k], 104) for k in ('date', 'time') if C.get(k))
+    top = (f'<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:{r(30, s)}px;width:100%">'
+           f'<div style="display:flex;flex-direction:column;gap:{r(26, s)}px">{title}{tag}</div>'
+           f'<div style="display:flex;flex-direction:column;gap:{r(34, s)}px;text-align:right;align-items:flex-end;padding-top:{r(8, s)}px">{right}</div></div>')
+    bot = (f'<div style="display:flex;justify-content:space-between;align-items:flex-end;gap:{r(30, s)}px;width:100%">'
+           f'<div>{small(C.get("bottom_left", ""), "left")}</div><div>{small(C.get("bottom_right", ""), "right")}</div></div>')
+    return f'{top}<div style="flex:1;min-height:{r(10, s)}px"></div>{bot}'
+
 def footer_html(sp, s, T, A, qrpath):
     fmt, look = sp['format'], sp['look']
     radio = look in ('radio', 'studio')
@@ -402,7 +435,7 @@ FIT_JS = """
   if (el) {
     const wrap = el.parentElement;
     const pad = wrap.classList.contains('hb') ? 0 : parseFloat(getComputedStyle(wrap).paddingLeft);
-    const avail = (inner - pad) * (el.dataset.casey ? 0.94 : 0.99);
+    const avail = (inner - pad) * (el.dataset.casey ? 0.94 : 0.99) * (el.dataset.maxw ? +el.dataset.maxw : 1);
     setSize(size);
     // measure the natural width of the title, independent of its box
     const natural = () => { el.style.width = 'max-content'; const w = el.getBoundingClientRect().width; el.style.width = ''; return w; };
@@ -482,7 +515,9 @@ def build_html(sp, workdir):
     lcd = lcd_html(sp, s, T) if look == 'studio' and sp['lcd'] is not False else ''
     align = 'center' if sp['layout'] == 'centered' else 'stretch'
     talign = 'center' if sp['layout'] == 'centered' else 'left'
-    if sp['layout'] == 'bottom':
+    if sp['layout'] == 'corners':
+        stackhtml = corners_html(sp, s, T)
+    elif sp['layout'] == 'bottom':
         stackhtml = f'{lcd}<div style="flex:1"></div>{headbox}{midbox}'
     elif sp['layout'] == 'centered':
         stackhtml = f'{lcd}<div style="flex:1"></div>{headbox}{midbox}<div style="flex:1"></div>'
@@ -515,6 +550,31 @@ def build_html(sp, workdir):
     return w, h, (f'<!doctype html><html lang="en"><head><meta charset="utf-8"><style>{fonts} body{{margin:0}} p,h1{{margin:0}}</style></head>'
                   f'<body>{body}</body></html>')
 
+def apply_effects(png, fx, seed=1):
+    """Make a rendered PNG look less refined: blur, then lossy-compression artifacts, then sensor noise.
+    Each value is 0-1; strengths are relative to the image width, so print and social look alike."""
+    import numpy as np
+    from PIL import Image, ImageFilter
+    im = Image.open(png).convert('RGB'); W, H = im.size; k = W / 1080.0
+    blur, comp, noise = fx.get('blur', 0), fx.get('compress', 0), fx.get('noise', 0)
+    if blur > 0:
+        im = im.filter(ImageFilter.GaussianBlur(radius=blur * 4.0 * k))
+    if comp > 0:
+        f = 1 - 0.6 * comp                       # soften and blockify by resampling down then up
+        small = im.resize((max(8, int(W * f)), max(8, int(H * f))), Image.BILINEAR)
+        im = small.resize((W, H), Image.BICUBIC)
+        q = max(4, int(90 - 84 * comp))          # JPEG round trips: 90 (barely) down to 6 (crunchy)
+        for _ in range(1 + (comp > 0.6) + (comp > 0.85)):
+            b = io.BytesIO(); im.save(b, 'JPEG', quality=q, subsampling=2 if comp > 0.4 else 0); b.seek(0); im = Image.open(b).convert('RGB')
+    if noise > 0:
+        rng = np.random.default_rng(seed)
+        a = np.asarray(im).astype(np.float32)
+        lum = rng.normal(0, noise * 38, (H, W, 1)).astype(np.float32)
+        col = rng.normal(0, noise * 10, (H, W, 3)).astype(np.float32)
+        im = Image.fromarray(np.clip(a + lum + col, 0, 255).astype(np.uint8))
+    im.save(png)
+    return png
+
 def find_browser():
     for p in (os.environ.get('POSTER_CHROME'), '/usr/bin/google-chrome', '/usr/bin/chromium', '/usr/bin/chromium-browser',
               '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'):
@@ -546,7 +606,15 @@ def render(specs, outdir):
             png = os.path.join(outdir, name + '.png')
             pg.locator('#poster').screenshot(path=png)
             files = [png]
-            if sp['format'] == 'print':
+            fx = sp['effects']
+            if fx and any(fx.values()):
+                apply_effects(png, fx)
+            if sp['format'] == 'print' and fx and any(fx.values()):
+                from PIL import Image   # effects are raster, so the PDF is the processed image
+                pdf = os.path.join(outdir, name + '.pdf')
+                Image.open(png).convert('RGB').save(pdf, 'PDF', resolution=300.0)
+                files.append(pdf)
+            elif sp['format'] == 'print':
                 pdf = os.path.join(outdir, name + '.pdf')
                 pg.pdf(path=pdf, width='8.5in', height='11in', print_background=True, margin={'top': '0', 'right': '0', 'bottom': '0', 'left': '0'})
                 files.append(pdf)

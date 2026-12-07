@@ -2,6 +2,8 @@
 // The poster shop: posters people hang in their own room. Phase 1 keeps them in this browser (localStorage); uploads and account sync come with Settings.
 import { useCallback, useEffect, useState } from 'react'
 import catalog from './posterCatalog.json'
+import { apiGetPublic } from './auth'
+import type { StationPoster } from './stationPosters'
 
 export interface PosterArt { id: string; src: string; title: string; /** height / width */ ar: number }
 /** What the shop sells: lib/posterCatalog.json (image files live in public/room/posters, in the repo; members cannot upload). ar is height / width. */
@@ -31,3 +33,14 @@ export function usePosters(page: string) {
   return { posters: mine, add, patch, remove }
 }
 export type PosterStore = ReturnType<typeof usePosters>
+
+let stationCache: StationPoster[] | null = null
+/** Babson Sound's own posters for the top left shelf (published by the E-board). Fetched once per visit, without the sign-in header so the edge can cache it. */
+export function useStationPosters(): StationPoster[] {
+  const [list, setList] = useState<StationPoster[]>(stationCache ?? [])
+  useEffect(() => {
+    if (stationCache) return
+    apiGetPublic<{ posters: StationPoster[] }>('/api/posters').then(r => { stationCache = r.posters; setList(r.posters) }).catch(() => {})
+  }, [])
+  return list
+}

@@ -1,0 +1,25 @@
+{
+ "name": "sound-corners-photo-rough",
+ "look": "sound",
+ "format": "post",
+ "layout": "corners",
+ "title": "Learn\nto DJ",
+ "subtitle": "No experience needed ★ Learn to DJ your favorite songs",
+ "corners": {
+  "date": "Tuesday\nDec 8th",
+  "time": "8PM–\n9:30PM",
+  "bottom_left": "Come learn to DJ",
+  "bottom_right": "Location:\nPark Manor Central's Basement\n(Sound Studio)"
+ },
+ "background": {
+  "type": "image",
+  "path": "examples/photo.jpg",
+  "tint": "green",
+  "strength": 1
+ },
+ "effects": {
+  "blur": 0.25,
+  "compress": 0.5,
+  "noise": 0.4
+ }
+}

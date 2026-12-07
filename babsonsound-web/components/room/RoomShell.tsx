@@ -15,7 +15,7 @@ import { roomLayout, sideRecords, type RoomLayout, type RoomPage } from './geome
 import { click } from './sound'
 import { toggleClub, useClub, useClubBeat } from './club'
 import PulledCard from './PulledCard'
-import { PosterHandles, PosterLayer, PosterShop, OPEN_SHOP } from './Posters'
+import { PosterHandles, PosterLayer, PosterShop, OPEN_SHOP, useHoldToEdit } from './Posters'
 import { usePosters } from '@/lib/posters'
 
 export interface RoomShow { id: string; slug: string; name: string; category?: string; artworkURL?: string; hostNames?: string[]; totalEpisodes?: number; description?: string }
@@ -62,6 +62,8 @@ export default function RoomShell({ page, shows, wall, children, front }: { page
   const [decorating, setDecorating] = useState(false)
   const [selPoster, setSelPoster] = useState<string | null>(null)
   useClubBeat(roomRef, club.on)
+  const startEditing = useCallback(() => { setDecorating(true); setSelPoster(null) }, [])
+  useHoldToEdit(roomRef, decorating, startEditing)
   // Double-tap the beaver: club lights (an easter egg; see club.ts). Counted by hand so it works on phones and tablets too.
   const lastTap = useRef(0)
   const beaverTap = useCallback(() => {
@@ -85,7 +87,7 @@ export default function RoomShell({ page, shows, wall, children, front }: { page
               </div>
             ))}
 
-            <PosterLayer store={posters} L={L} />
+            <PosterLayer store={posters} L={L} editing={decorating} />
             {wall}
             <div className="frame wh" onClick={beaverTap} style={{ left: S.frame.x, top: S.frame.y, width: 112, height: 142 }}>
               {/* eslint-disable-next-line @next/next/no-img-element */}

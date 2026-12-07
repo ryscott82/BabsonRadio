@@ -211,6 +211,7 @@ service cloud.firestore {
     match /strikes/{id}              { allow read, write: if false; }
     match /recordings/{id}           { allow read, write: if false; }
     match /clubEvents/{id}           { allow read, write: if false; }
+    match /stationPosters/{id}       { allow read, write: if false; }
     match /guestHistory/{id}         { allow read, write: if false; }
     match /popularTimes/{id}         { allow read, write: if false; }
     match /libraryChanges/{id}       { allow read, write: if false; }

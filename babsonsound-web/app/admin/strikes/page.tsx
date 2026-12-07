@@ -7,7 +7,8 @@ import StrikesPanel from '@/components/admin/strikes/StrikesPanel'
 
 // Strikes: missed shows the site noticed, for the E-board to confirm or excuse, plus a manual add. E-board and Admin.
 export default function StrikesPage() {
-  const { user, isDirector, loading } = useAuth()
+  const { user, isDirector: isDir, isArts, loading } = useAuth()
+  const isDirector = isDir || isArts // E-board, BabsonARTS and Admins
   const router = useRouter()
   useEffect(() => { if (!loading && (!user || !isDirector)) router.replace(user ? '/host' : '/') }, [loading, user, isDirector, router])
   if (loading || !user || !isDirector) return <div className="min-h-[60vh]" />

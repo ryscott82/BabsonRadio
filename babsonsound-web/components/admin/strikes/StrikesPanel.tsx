@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { api, apiGet } from '@/lib/auth'
 import { useAuth } from '@/contexts/AuthContext'
+import { strikeKindsFor } from '@/lib/portals'
 import { BAN_OPTIONS, actionLabel, decidedStrikes, manualAddProblem, pendingStrikes, STATUS_WORD, strikeActions, uidOfPerson, type BanOption, type StrikeAction, type StrikeRow } from '@/lib/strikesAdmin'
 import type { Suggestion } from '@/lib/guestPicker'
 
@@ -80,6 +81,8 @@ export default function StrikesPanel({ pendingOnly = false }: { pendingOnly?: bo
 
 /** Add a strike by hand: find the member by name, write a note. It waits for a decision like any other, unless "confirm now" is ticked. */
 function ManualAdd({ onAdded }: { onAdded: () => void }) {
+  const { level } = useAuth()
+  const kinds = strikeKindsFor(level) // bans are for BabsonARTS and Admins; E-board can issue a plain strike
   const [q, setQ] = useState('')
   const [results, setResults] = useState<Suggestion[]>([])
   const [person, setPerson] = useState<Suggestion | null>(null)
@@ -109,7 +112,7 @@ function ManualAdd({ onAdded }: { onAdded: () => void }) {
 
   return (
     <section className="ops-card p-5 space-y-3" aria-label="Issue a strike or ban">
-      <h2 className="text-2xl font-light">Issue a strike or ban</h2>
+      <h2 className="text-2xl font-light">{kinds.length > 1 ? 'Issue a strike or ban' : 'Issue a strike'}</h2>
       <form onSubmit={add} className="space-y-3">
         {person ? (
           <p className="text-base">{person.name} <span className="opacity-90">({person.emailMasked})</span> <button type="button" className="underline underline-offset-2 ml-2" onClick={() => setPerson(null)}>Change</button></p>
@@ -127,7 +130,7 @@ function ManualAdd({ onAdded }: { onAdded: () => void }) {
         )}
         <label className="block text-base">What to issue
           <select className="ops-field w-full min-h-11 mt-1" value={kind} onChange={e => setKind(e.target.value as BanOption)}>
-            {BAN_OPTIONS.map(o => <option key={o.id} value={o.id}>{o.label}</option>)}
+            {BAN_OPTIONS.filter(o => kinds.includes(o.id)).map(o => <option key={o.id} value={o.id}>{o.label}</option>)}
           </select>
         </label>
         <label className="block text-base">Note

@@ -75,7 +75,7 @@ test('export and import again gives the same questions', () => {
 
 test('only Admins can delete in bulk or undo; everyone on the page is E-board or Admin', () => {
   const route = src('app/api/admin/quiz/route.ts')
-  assert.match(route, /await requireDirector\(req\)/)
+  assert.match(route, /await requirePeopleStaff\(req\)/)
   assert.match(route, /action === 'deleteMany' \|\| action === 'undo'\) \{\n\s+if \(!admin\) throw new HttpError\(403/)
   const page = src('app/admin/quiz/page.tsx')
   assert.match(page, /\{isAdmin && shown\.length > 0 &&/)

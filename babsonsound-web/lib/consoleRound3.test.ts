@@ -44,7 +44,7 @@ test('Controls renders every button through IconButton, and Emergency stop and R
 
 // ── home layout ──
 test('the Overview is four boxes (Controls, Coming up, Needs approval, Report a bug) in a 2 by 2 grid; on phones Needs approval comes right after Controls', () => {
-  const page = src('app/admin/page.tsx'), na = src('components/admin/today/NeedsApproval.tsx')
+  const page = src('components/admin/Overview.tsx'), na = src('components/admin/today/NeedsApproval.tsx')
   assert.match(page, /lg:grid-cols-2 lg:grid-rows-2/)
   for (const c of ['<Controls role={role} />', '<ComingUp', '<NeedsApproval', '<ReportBug />']) assert.ok(page.includes(c), c)
   assert.match(page, /lg:col-start-1 lg:row-start-1[\s\S]*<Controls/); assert.match(page, /lg:col-start-2 lg:row-start-1[\s\S]*<ComingUp/)
@@ -167,7 +167,7 @@ test('the requester name links to their profile, which E-board and Admin can ope
   assert.match(src('components/admin/today/NeedsApproval.tsx'), /href=\{`\/admin\/users\/\$\{encodeURIComponent\(r\.hostUid\)\}`\}/)
   const page = src('app/admin/users/[uid]/page.tsx'), route = src('app/api/admin/users/profile/route.ts')
   assert.match(page, /isDirector/); assert.doesNotMatch(page, /isAdmin/)
-  assert.match(route, /requireDirector\(req\)/); assert.doesNotMatch(route, /requireAdmin|requireStaff/)
+  assert.match(route, /requirePeopleStaff\(req\)/); assert.doesNotMatch(route, /requireAdmin|requireStaff/)
   assert.match(page, /Show history/); assert.match(page, /Training/)
 })
 test('the profile shows training and show history, newest first, and never an email, phone or Instagram handle', () => {

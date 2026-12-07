@@ -1,6 +1,6 @@
 import { Timestamp } from 'firebase-admin/firestore'
 import { adminDb } from '@/lib/server/admin'
-import { HttpError, handle, readJson, requireStrikeStaff, str } from '@/lib/server/http'
+import { HttpError, handle, readJson, requireArts, requireStrikeStaff, str } from '@/lib/server/http'
 import { decideStrike, flagStrike } from '@/lib/server/strikes'
 import { loadStudioRules } from '@/lib/server/studioRules'
 import { semesterEndMs } from '@/lib/strikesCore'
@@ -18,6 +18,7 @@ export async function POST(req: Request) {
     const uid = str(b.uid, 128), note = str(b.note, 300)
     if (!uid || !note) throw new HttpError(400, 'Pick a person and write a note.')
     const kind = b.kind === 'ban-studio' || b.kind === 'ban-semester' ? b.kind : 'manual'
+    if (kind !== 'manual') await requireArts(req) // a ban is for BabsonARTS and Admins; E-board can add a plain strike only
     const db = adminDb()
     if (!(await db.collection('users').doc(uid).get()).exists) throw new HttpError(404, 'That person was not found.')
     const confirm = b.confirm === true

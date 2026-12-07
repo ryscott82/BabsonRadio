@@ -10,7 +10,7 @@ import { amberFrom, firstMissing, openSetup } from '@/lib/setup-ui'
 // appears). Tap it to open the next missing step. In the last 2 days of the 7-day email window it turns amber and offers a resend.
 const DISMISS_KEY = 'br-setup-banner-off'
 const wasDismissed = () => { try { return localStorage.getItem(DISMISS_KEY) === '1' } catch { return false } }
-const HIDDEN = ['/auth', '/admin', '/coming-soon', '/booth']
+const HIDDEN = ['/auth', '/admin', '/eboard', '/arts', '/coming-soon', '/booth']
 
 export default function SetupBanner() {
   const { user, setup } = useAuth()

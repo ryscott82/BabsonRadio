@@ -14,9 +14,9 @@ export const NAV_LINKS: NavLink[] = [
 /** Guests (not a Babson, Olin or Wellesley email) only have Live, Events and Members (info). */
 export function linksFor(o: { isGuest: boolean; hosting: boolean; arts?: boolean }): NavLink[] {
   if (o.isGuest) return NAV_LINKS.filter(l => l.href === '/' || l.href === '/events' || l.href === '/members')
-  // BabsonARTS staff (signed in) also get a Settings tab: strikes and bans, adding staff, the studio form link.
+  // BabsonARTS staff (signed in) also get a BabsonARTS tab: their communications portal.
   const base = o.hosting ? [...NAV_LINKS, { href: '/host', label: 'Host' }] : NAV_LINKS
-  return o.arts ? [...base, { href: '/arts', label: 'Settings' }] : base
+  return o.arts ? [...base, { href: '/arts', label: 'BabsonARTS' }] : base
 }
 
 /** Old addresses that still work. /shows (the list) now lives on the Library page; /shows/<name> pages are unchanged. */
@@ -33,6 +33,7 @@ export const LEGACY_REDIRECTS: { source: string; destination: string }[] = [
 /** Which bar link is lit for a path. Show pages belong to Library. */
 export function activeHref(pathname: string, href: string): boolean {
   if (href === '/arts') return pathname === '/arts' || pathname.startsWith('/arts/')
+  if (href === '/eboard') return pathname === '/eboard' || pathname.startsWith('/eboard/')
   if (href === '/') return pathname === '/'
   if (href === '/library') return pathname === '/library' || pathname.startsWith('/library/') || pathname === '/shows' || pathname.startsWith('/shows/')
   if (href === '/members') return pathname === '/members' || pathname.startsWith('/members/') || pathname === '/slots' || pathname === '/training' || pathname.startsWith('/training/')
@@ -40,9 +41,9 @@ export function activeHref(pathname: string, href: string): boolean {
 }
 
 /** The profile menu: Host a show is the first thing for a student. */
-export function profileMenu(o: { isStudent: boolean; isGuest: boolean; staff: boolean }): { href: string; label: string }[] {
+export function profileMenu(o: { isStudent: boolean; isGuest: boolean; staff: boolean; staffHref?: string; staffLabel?: string }): { href: string; label: string }[] {
   const out: { href: string; label: string }[] = [{ href: '/profile', label: 'Profile' }]
   // Host a show and Members are already in the top bar and the phone menu, so the profile menu doesn't repeat them.
-  if (o.staff) out.push({ href: '/admin', label: 'Settings' })
+  if (o.staff) out.push({ href: o.staffHref ?? '/admin', label: o.staffLabel ?? 'Settings' }) // Admins: Settings. E-board: their resource pages.
   return out
 }

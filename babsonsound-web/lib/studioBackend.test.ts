@@ -380,7 +380,7 @@ test('strikes and BabsonARTS: E-board and BabsonARTS issue and confirm, only an 
 test('BabsonARTS level: roles, nav Settings tab, staff and studio form routes', () => {
   assert.deepEqual(Object.keys(ROLE_LABEL), ['guest', 'student', 'arts', 'director', 'admin']); assert.equal(roleLabel('arts'), 'BabsonARTS')
   assert.match(src('lib/server/access.ts'), /type Level = 'guest' \| 'student' \| 'arts' \| 'director' \| 'admin'/)
-  assert.deepEqual(linksFor({ isGuest: false, hosting: false, arts: true }).at(-1), { href: '/arts', label: 'Settings' })
+  assert.deepEqual(linksFor({ isGuest: false, hosting: false, arts: true }).at(-1), { href: '/arts', label: 'BabsonARTS' })
   assert.equal(linksFor({ isGuest: false, hosting: false }).some(l => l.href === '/arts'), false)
   assert.equal(linksFor({ isGuest: true, hosting: false, arts: true }).some(l => l.href === '/arts'), false)
   assert.match(src('app/api/admin/studio-form/route.ts'), /requireArts/); assert.match(src('app/api/arts/staff/route.ts'), /ADDABLE: Level\[\] = \['arts', 'director', 'admin'\]/)

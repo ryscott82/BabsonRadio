@@ -23,7 +23,8 @@ function download(name: string, text: string) {
 }
 
 export default function QuizBankPage() {
-  const { user, isAdmin, isDirector, loading } = useAuth()
+  const { user, isAdmin, isDirector: isDir, isArts, loading } = useAuth()
+  const isDirector = isDir || isArts // E-board, BabsonARTS and Admins
   const router = useRouter()
   const [bank, setBank] = useState<Bank | null>(null)
   const [error, setError] = useState('')

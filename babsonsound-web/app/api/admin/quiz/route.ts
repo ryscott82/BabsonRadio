@@ -1,5 +1,5 @@
 import { adminDb } from '@/lib/server/admin'
-import { HttpError, handle, readJson, requireDirector } from '@/lib/server/http'
+import { HttpError, handle, readJson, requirePeopleStaff } from '@/lib/server/http'
 import { accessOf } from '@/lib/server/access'
 import { changeQuizBank, loadQuizBank } from '@/lib/server/quizBank'
 import { mixProblem } from '@/lib/quizBank'
@@ -15,14 +15,14 @@ const view = (b: Awaited<ReturnType<typeof loadQuizBank>>) => ({ ...b, problem: 
 
 export async function GET(req: Request) {
   return handle(async () => {
-    await requireDirector(req)
+    await requirePeopleStaff(req)
     return view(await loadQuizBank(adminDb(), true))
   }, { 'Cache-Control': 'private, no-store' })
 }
 
 export async function POST(req: Request) {
   return handle(async () => {
-    const t = await requireDirector(req)
+    const t = await requirePeopleStaff(req)
     const b = await readJson(req)
     const admin = (await accessOf(t)).level === 'admin'
     const who = t.email ?? t.uid

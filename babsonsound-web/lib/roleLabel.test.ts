@@ -10,7 +10,7 @@ test('the stored value director is shown as E-board, the others as they are', ()
 
 test('the Users page and the Settings header use the shared helper, not their own words', () => {
   const users = readFileSync(new URL('../app/admin/users/page.tsx', import.meta.url), 'utf8')
-  const today = readFileSync(new URL('../app/admin/page.tsx', import.meta.url), 'utf8')
+  const today = readFileSync(new URL('../components/admin/Overview.tsx', import.meta.url), 'utf8')
   assert.match(users, /roleLabel\('director'\)/)
   assert.match(today, /roleLabel\(role\)/)
   assert.doesNotMatch(users, /director: 'Director'/)

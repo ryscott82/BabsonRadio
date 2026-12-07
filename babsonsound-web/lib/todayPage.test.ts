@@ -92,14 +92,14 @@ test('a tab that opens hidden does not read until it is visible', () => {
 
 // ── source checks on the page itself ──
 const read = (p: string) => readFileSync(new URL(p, import.meta.url), 'utf8')
-const todayFiles = ['../app/admin/page.tsx', ...readdirSync(new URL('../components/admin/today/', import.meta.url)).map(f => `../components/admin/today/${f}`), './todayPage.ts']
+const todayFiles = ['../components/admin/Overview.tsx', ...readdirSync(new URL('../components/admin/today/', import.meta.url)).map(f => `../components/admin/today/${f}`), './todayPage.ts']
 
 test('no phone number is rendered or even read anywhere on Today', () => {
   for (const f of todayFiles) assert.doesNotMatch(read(f), /phone/i, f)
 })
 
 test('Settings home makes one data call on load: the dashboard (the alerts for the tab numbers are read once by the left menu); nothing else is polled', () => {
-  const page = read('../app/admin/page.tsx')
+  const page = read('../components/admin/Overview.tsx')
   assert.match(page, /apiGet<Dash>\(DASHBOARD_URL\)/)
   assert.equal(DASHBOARD_URL, '/api/admin/dashboard')
   assert.equal((page.match(/apiGet</g) ?? []).length, 1) // the dashboard only
@@ -109,7 +109,7 @@ test('Settings home makes one data call on load: the dashboard (the alerts for t
 })
 
 test('the three "now" cards are gone: nothing on the home page shows on air, now playing or listener numbers', () => {
-  const page = read('../app/admin/page.tsx')
+  const page = read('../components/admin/Overview.tsx')
   for (const w of ['On air now', 'Listeners now', 'nowPlaying', 'onAir']) assert.ok(!page.includes(w), w)
 })
 

@@ -14,7 +14,8 @@ type Filter = 'checked in' | 'all' | 'trained' | 'untrained' | 'requested'
 
 // Look anyone up and see at a glance whether they are certified to host.
 export default function AdminTrainingPage() {
-  const { user, isDirector, loading } = useAuth()
+  const { user, isDirector: isDir, isArts, loading } = useAuth()
+  const isDirector = isDir || isArts // E-board, BabsonARTS and Admins
   const router = useRouter()
   const [rows, setRows] = useState<Row[]>([])
   const [q, setQ] = useState('')

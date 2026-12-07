@@ -257,7 +257,7 @@ export function RoomHeader() {
   const live = useLiveBundle({ shared: false, sections: user && isBabson ? ['host'] : [] })
   const hosting = !!user && isBabson && !isGuest && !!live.me?.host?.hosting
   const links = linksFor({ isGuest, hosting, arts: isArts }).map(l => (l.href === '/' ? { ...l, label: 'Home' } : l))
-  const menu = profileMenu({ isStudent: isBabson, isGuest, staff: isAdmin || isDirector })
+  const menu = profileMenu({ isStudent: isBabson, isGuest, staff: isAdmin || isDirector, ...(isDirector && !isAdmin ? { staffHref: '/eboard', staffLabel: 'E-board' } : {}) })
   const initials = (() => {
     const first = (userDoc?.firstName ?? userDoc?.displayName ?? user?.displayName ?? user?.email ?? 'U').trim()
     const last = (userDoc?.lastName ?? '').trim()

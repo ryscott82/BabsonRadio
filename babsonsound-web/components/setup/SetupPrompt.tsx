@@ -17,7 +17,7 @@ import { ErrorText, Field, formatPhone } from '@/components/AuthUI'
 // It holds off on sign-in and policy pages, over another dialog or the full-screen board, and while the stream is starting.
 
 // The training pages are quiet too: the agreement there asks for the name, and it becomes the account name.
-const QUIET = ['/auth', '/privacy', '/terms', '/support', '/unsubscribe', '/delete-account', '/coming-soon', '/admin', '/booth', '/training']
+const QUIET = ['/auth', '/privacy', '/terms', '/support', '/unsubscribe', '/delete-account', '/coming-soon', '/admin', '/eboard', '/arts', '/booth', '/training']
 const quiet = (p: string) => QUIET.some(q => p === q || p.startsWith(`${q}/`))
 
 /** The stream is starting: audio was asked to play but has not got enough data yet. */

@@ -94,6 +94,12 @@ export default function AdminShell({ children }: { children: ReactNode }) {
                   </button>
                 )
               })}
+              {isAdmin && (
+                <div className="flex flex-wrap lg:flex-col lg:mt-3 lg:border-t border-white/30">
+                  <Link href="/eboard" className="ops-navitem lg:w-full w-auto">E-board pages</Link>
+                  <Link href="/arts" className="ops-navitem lg:w-full w-auto">BabsonARTS portal</Link>
+                </div>
+              )}
               <Link href="/" className="ops-navitem lg:w-full w-auto lg:mt-3 lg:border-t border-white/30">Back to site</Link>
             </div>
           </nav>

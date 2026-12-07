@@ -1,7 +1,7 @@
 import { FieldValue, Timestamp } from 'firebase-admin/firestore'
 import { adminDb } from '@/lib/server/admin'
 import { forgetAccess } from '@/lib/server/access'
-import { HttpError, handle, readJson, requireDirector, str } from '@/lib/server/http'
+import { HttpError, handle, readJson, requirePeopleStaff, str } from '@/lib/server/http'
 import { TRAINING_VERSION } from '@/lib/training'
 import { badgeExpiry } from '@/lib/studioRules'
 import { CHECKIN_VALID_MS } from '@/lib/server/conduct'
@@ -11,7 +11,7 @@ export const runtime = 'nodejs'
 // Who is trained, who asked for training, and a quick way to certify or revoke by hand (for example after in-person training).
 export async function GET(req: Request) {
   return handle(async () => {
-    await requireDirector(req)
+    await requirePeopleStaff(req)
     const db = adminDb()
     const [users, tr] = await Promise.all([
       db.collection('users').orderBy('joinedAt', 'desc').limit(1000).get(),
@@ -40,7 +40,7 @@ export async function GET(req: Request) {
 // { uid, action: 'certify' | 'revoke' | 'clearRequest' | 'approveCheckin' }
 export async function POST(req: Request) {
   return handle(async () => {
-    const me = await requireDirector(req)
+    const me = await requirePeopleStaff(req)
     const b = await readJson(req)
     const uid = str(b.uid, 128), action = str(b.action, 20)
     if (!uid) throw new HttpError(400, 'Pick a person.')

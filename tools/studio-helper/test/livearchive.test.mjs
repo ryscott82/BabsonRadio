@@ -16,6 +16,8 @@ test('cleanShow trims, de-duplicates and limits', () => {
   const s = cleanShow({ title: '  Hi\n there  ', hosts: 'A, b ,a;\nC', description: 'x'.repeat(900), category: 'TALK' })
   assert.deepEqual({ t: s.title, h: s.hosts, d: s.description.length, c: s.category }, { t: 'Hi there', h: ['A', 'b', 'C'], d: 500, c: 'Talk' })
   assert.equal(cleanShow({ category: 'Opera' }).category, '')
+  assert.equal(cleanShow({ rating: 'explicit' }).rating, 'explicit')
+  assert.equal(cleanShow({ rating: 'dirty' }).rating, '')
 })
 
 test('a show is queued with its show info, and the next one starts blank', async () => {

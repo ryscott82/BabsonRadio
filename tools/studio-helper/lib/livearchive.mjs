@@ -1,10 +1,12 @@
 // Live shows are archived automatically. BUTT already records every show (helper.mjs starts it with the stream); this keeps track of
-// WHO is on air and the "Show info" the booth fills in (title, contributors, description, category, editable at any time, even mid-show),
+// WHO is on air and the "Show info" the booth fills in (title, contributors, description, category, clean or explicit, editable at any time, even mid-show),
 // and when the show ends it moves BUTT's file into the upload queue so it ends up in the Babson Sound library.
 //
 // State (live.json) survives a helper restart: a show that was on air when the PC rebooted is picked up when the helper starts again.
 
 export const CATEGORIES = ['Music', 'Interview', 'Podcast', 'Talk', 'News']
+/** The host marks the show Clean or Explicit before going live or recording; kept with the recording so the station can see which shows were explicit. */
+export const RATINGS = ['clean', 'explicit']
 const clean = (v, n) => String(v ?? '').replace(/[\u0000-\u001f]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, n)
 
 /** What the booth sends for Show info, made safe. hosts can be an array or text separated by commas / new lines. */
@@ -17,7 +19,7 @@ export function cleanShow(b = {}) {
     if (hosts.length >= 12) break
   }
   const cat = CATEGORIES.find(c => c.toLowerCase() === clean(b.category, 30).toLowerCase()) || ''
-  return { title: clean(b.title, 80), hosts, description: clean(b.description, 500), category: cat }
+  return { title: clean(b.title, 80), hosts, description: clean(b.description, 500), category: cat, rating: RATINGS.includes(b.rating) ? b.rating : '' }
 }
 
 /**
@@ -74,7 +76,7 @@ export function createLiveArchive(deps) {
       deps.uploads.add({
         id: s.id, uid: s.uid, name: s.name, token: s.token, title, file: dst, ext: deps.files.ext(dst), createdAt: startedAt,
         durationSec: sec || Math.max(1, Math.round((endedAt - startedAt) / 1000)),
-        live: { hosts, description: show.description, category: show.category, startedAt, endedAt },
+        live: { hosts, description: show.description, category: show.category, rating: show.rating, startedAt, endedAt },
       })
       show = cleanShow({}) // the next show starts blank
       persist()

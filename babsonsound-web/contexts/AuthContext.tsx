@@ -4,6 +4,7 @@ import { createContext, useCallback, useContext, useEffect, useState, type React
 import { type User } from 'firebase/auth'
 import { apiGet, onAuthChange, getUserDoc, refreshUser } from '@/lib/auth'
 import type { SetupState } from '@/lib/setup'
+import { devDemoSession } from '@/lib/devDemo'
 
 export type Level = 'guest' | 'student' | 'arts' | 'director' | 'admin'
 
@@ -77,6 +78,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [now, setNow]           = useState(() => Date.now())
 
   useEffect(() => {
+    // Developer-only demo sign-in: null everywhere except `next dev` on localhost, and removed from the production build (see lib/devDemo.ts).
+    const demo = devDemoSession()
+    if (demo) {
+      queueMicrotask(() => {
+        setUser(demo.user); setUserDoc(demo.userDoc as unknown as UserDoc); setMe(demo.me as Me); setLoading(false)
+      })
+      return
+    }
     const unsub = onAuthChange(async (firebaseUser) => {
       // Signing in (or creating an account) counts as loading until the profile is in. Otherwise there is a moment with a user but no
       // profile, which reads as a guest, and GuestFence sends them off the page they were on (for example the training).

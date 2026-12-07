@@ -192,14 +192,14 @@ test('a live show is archived on its own: show info (editable live) goes with th
   let r = await h.call('/show/get', { token: host })
   assert.equal(r.body.onAir, true); assert.equal(r.body.title, 'Before')
   // changed during the show, by someone else
-  r = await h.call('/show/set', { token: other, title: 'Friday Night Mix', hosts: ['Pat Doe', 'Kim Roe', 'pat doe'], description: 'Two hours of  songs', category: 'music' })
+  r = await h.call('/show/set', { token: other, title: 'Friday Night Mix', hosts: ['Pat Doe', 'Kim Roe', 'pat doe'], description: 'Two hours of  songs', category: 'music', rating: 'explicit' })
   assert.deepEqual({ title: r.body.title, hosts: r.body.hosts, category: r.body.category }, { title: 'Friday Night Mix', hosts: ['Pat Doe', 'Kim Roe'], category: 'Music' })
   assert.equal((await h.call('/live/stop', { token: other })).status, 200)
   let rec
   for (let i = 0; i < 60; i++) { rec = [...site.recs.values()].find(x => x.live); if (rec?.status === 'uploaded') break; await sleep(250) }
   assert.equal(rec?.status, 'uploaded', h.log())
   assert.equal(rec.title, 'Friday Night Mix'); assert.equal(rec.token, host, "filed under the host who went live, not whoever pressed stop")
-  assert.deepEqual({ hosts: rec.live.hosts, description: rec.live.description, category: rec.live.category }, { hosts: ['Pat Doe', 'Kim Roe'], description: 'Two hours of songs', category: 'Music' })
+  assert.deepEqual({ hosts: rec.live.hosts, description: rec.live.description, category: rec.live.category, rating: rec.live.rating }, { hosts: ['Pat Doe', 'Kim Roe'], description: 'Two hours of songs', category: 'Music', rating: 'explicit' })
   assert.equal((await h.call('/show/get', { token: host })).body.title, '', 'the next show starts blank')
 })
 

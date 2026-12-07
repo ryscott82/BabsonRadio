@@ -18,7 +18,7 @@ const when = (ms: number) => new Date(ms).toLocaleString([], { month: 'short', d
 const time = (ms: number) => new Date(ms).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })
 const mins = (ms: number) => (ms < 60_000 ? (ms ? '<1 min' : '—') : `${Math.round(ms / 60_000)} min`)
 const KIND: Record<string, string> = {
-  sign_in: 'Signed in', live_start: 'Went live', live_stop: 'Ended stream', song: 'Song', music: 'Background music', note: 'Left a note', sign_out: 'Signed out', idle_out: 'Signed out (idle)',
+  sign_in: 'Signed in', rating: 'Marked the show', live_request: 'Asked to go live', live_allowed: 'Allowed to go live by', live_refused: 'Not allowed to go live by', live_start: 'Went live', live_stop: 'Ended stream', song: 'Song', music: 'Background music', note: 'Left a note', sign_out: 'Signed out', idle_out: 'Signed out (idle)',
 }
 const ended = (r: Row) => r.endedAt ? `${time(r.endedAt)}${r.endReason === 'idle_out' ? ' (idle)' : ''}` : Date.now() - r.lastSeenAt < 6 * 60_000 ? 'Signed in now' : `Last seen ${time(r.lastSeenAt)}`
 const textOf = (r: Row) => `${r.name} ${r.email} ${r.level} ${when(r.startedAt)}`

@@ -6,7 +6,7 @@ import { errText, helper } from './helper'
 import Modal from './Modal'
 
 export const SHOW_CATEGORIES = ['Music', 'Interview', 'Podcast', 'Talk', 'News']
-export interface Show { title: string; hosts: string[]; description: string; category: string; onAir?: boolean }
+export interface Show { title: string; hosts: string[]; description: string; category: string; /** Clean show or Explicit show, from the booth's checks. */ rating?: 'clean' | 'explicit' | ''; onAir?: boolean }
 
 /** Name the show and who is on it. Shown in the library when the show is archived. Open it any time: changes are saved on this PC as you type,
  *  so it can be edited during the show, and whatever it says when the show ends is what the archive gets. */
@@ -34,7 +34,7 @@ export default function ShowInfo({ getToken, live, onClose }: { getToken: () => 
     const s = latest.current
     if (!s) return
     setState('saving'); setError('')
-    try { await api('/api/booth/check-text', { texts: [s.title, ...s.hosts, s.description] }); await helper('/show/set', { token: await getToken(), title: s.title, hosts: s.hosts, description: s.description, category: s.category }); setState('saved') }
+    try { await api('/api/booth/check-text', { texts: [s.title, ...s.hosts, s.description] }); await helper('/show/set', { token: await getToken(), title: s.title, hosts: s.hosts, description: s.description, category: s.category, rating: s.rating ?? '' }); setState('saved') }
     catch (e) { setError(errText(e)); setState('') }
   }
   const change = (patch: Partial<Show>) => {

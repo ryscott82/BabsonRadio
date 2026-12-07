@@ -12,6 +12,7 @@ import Controls from '@/components/admin/today/Controls'
 import ComingUp from '@/components/admin/today/ComingUp'
 import NeedsApproval from '@/components/admin/today/NeedsApproval'
 import ReportBug from '@/components/admin/today/ReportBug'
+import LiveRequests, { type LiveRequestRow } from '@/components/admin/today/LiveRequests'
 import { FROM_KEY, eboardExtras, fromNote, menuFor, resolveHash, type AdminRole, type BadgeKey, type SearchEntry, type TabId } from '@/lib/adminMenu'
 import { roleLabel } from '@/lib/roleLabel'
 import type { StrikeRow } from '@/lib/strikesAdmin'
@@ -24,6 +25,8 @@ interface Dash {
   pendingTotal: number
   strikes?: StrikeRow[]
   critical: Critical
+  /** Requests to go live from the studio PC (no show booked). */
+  liveRequests?: LiveRequestRow[]
 }
 
 // The Overview (home): a critical strip (only when something is wrong), the controls as icon buttons, what is coming up, and what needs approval.
@@ -109,6 +112,7 @@ export default function AdminPage() {
           <p className="text-base opacity-90">{roleLabel(role)}{dash && !dash.radioConnected && isAdmin ? ' · Radio not connected' : ''}</p>
         </header>
         <CriticalStrip critical={dash?.critical} role={role} />
+        <LiveRequests rows={dash?.liveRequests ?? []} onChanged={load} />
         {failed && !dash && <p role="alert" className="ops-card p-4 text-base">Could not load. It will try again in a minute.</p>}
         <div className="grid gap-4 lg:grid-cols-2 lg:grid-rows-2 lg:flex-1 lg:min-h-0 items-stretch">
           <div className={`${box} lg:col-start-1 lg:row-start-1`}>

@@ -42,8 +42,8 @@ export default function LevelMeter({ frame, stats, error, deadAir, auto, staff =
   return (
     <div className="g hf">
       <div className="eng h" style={{ left: 24, top: 64 }}>Loudness</div>
-      <div className="eng s" style={{ left: 140, top: 66 }}>Mic in</div>
-      <Led c={stats.on ? (alert ? 'orange' : 'green') : ''} style={{ left: 170, top: 64 }} />
+      <div className="eng s" style={{ left: 100, top: 66 }}>Mic in</div>
+      <Led c={stats.on ? (alert ? 'orange' : 'green') : ''} style={{ left: 128, top: 64 }} />
       <div id="meterbox" className="lw"><Bar frame={frame} gain={gain} night={night} /></div>
       <div id="metercap" className="eng" aria-hidden><span>Now</span><span>10 s</span></div>
       <div className="zone eng" id="zone0"><b>Too loud</b><small>Turn down</small></div>
@@ -55,9 +55,8 @@ export default function LevelMeter({ frame, stats, error, deadAir, auto, staff =
         <span id="fbsub" className={`px ${alert ? 'org' : 'dim'}`}>{tip}</span>
       </div>
       {/* Auto level works once the helper reports the MIDI add-on is ready; until then the switch stays off. */}
-      <div className="eng s" style={{ left: 24, top: 462 }} title={!auto.available && staff ? 'Auto level isn’t set up.' : undefined}>Auto level</div>
+      <div className="eng s" style={{ left: 18, top: 462 }} title={!auto.available && staff ? 'Auto level isn’t set up.' : undefined}>Auto level</div>
       <Sw id="autosw" on={auto.available && auto.on} label="Auto level" onChange={() => { if (auto.available) auto.toggle() }} />
-      <Led id="autoled" c={auto.available && auto.on ? 'green' : ''} />
       <div id="autolcd" className="lw row px">{!auto.available ? (staff ? 'n/a' : 'off') : auto.on ? `${auto.db > 0 ? '+' : ''}${auto.db.toFixed(1)}` : 'off'}</div>
     </div>
   )

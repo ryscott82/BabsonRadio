@@ -623,7 +623,8 @@ const server = createServer(async (req, res) => {
       const title = cleanTitle(b.title)
       if (!title) return send(res, 400, { error: 'Give the recording a title.' }, origin)
       const requestId = cleanRef(b.requestId)
-      uploads.add({ ...t, title, token: b.token, bookingId: cleanRef(b.bookingId), requestId, cleanConfirmed: requestId ? b.cleanConfirmed === true : false })
+      // The Clean or Explicit mark from the show info goes with it (the booth makes the host pick one before recording).
+      uploads.add({ ...t, title, token: b.token, bookingId: cleanRef(b.bookingId), requestId, cleanConfirmed: requestId ? b.cleanConfirmed === true : false, rating: liveArchive.show().rating })
       recorder.forget(t.id)
       log(`RECORD SAVE  ${c.n} ${t.id} "${title}"`)
       pump()
@@ -643,7 +644,7 @@ const server = createServer(async (req, res) => {
       return send(res, 200, { ok: true, uploads: uploads.list(c.u) }, origin)
     }
 
-    // Show info (title, contributors, description, category): anyone signed in can read and change it, before or during a show.
+    // Show info (title, contributors, description, category, clean or explicit): anyone signed in can read and change it, before or during a show.
     if (url.pathname === '/show/get') return send(res, 200, liveArchive.show(), origin)
     if (url.pathname === '/show/set') {
       if (!c.l && c.r !== true) return send(res, 403, { error: "You can't edit the show info right now." }, origin)

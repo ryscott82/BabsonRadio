@@ -58,17 +58,24 @@ P_NOW, P_NEXT, P_SIGN, P_NET = (12, 259, 286, 248), (306, 259, 286, 248), (600, 
 WEL = dict(qr=(612, 80, 204, 204), steps=(824, 80, 112, 204), signhere=(612, 296, 324, 34), wb=[(612, 338), (722, 338), (832, 338)],
            radio=(222, 263, 68, 20), radioled=(206, 267), case=(22, 281), caseplay=(92, 332, 56, 56), nowlcd=(24, 456, 262, 40), nextlcd=(316, 282, 266, 216),
            netbig=(612, 424, 150, 66), nl=[(772, 424), (858, 424), (772, 462), (858, 462)])
-P_LEFT, P_RIGHT = (12, 55, 184, 452), (628, 55, 320, 452)
-MID = {"full": (204, 55, 416, 452), "split": (32, 55, 416, 452)}           # booth: raised smooth-grey panel
-MIDC = dict(timebox=(12, 12, 392, 140), f_show=(78, 172, 326, 22), f_track=(78, 198, 202, 22), f_artist=(286, 198, 118, 22), f_host=(78, 224, 326, 22),
-            hostlist=(78, 262, 214, 24), signout=(300, 262, 104, 24), dmgbtn=(12, 296, 100, 22),
-            stay=(300, 292, 104, 20), adsbtn=(300, 296, 104, 22), micsw=(100, 324), micled=(146, 328), cleansw=(224, 324), cleanled=(270, 328),
-            golive=(12, 352, 296, 88), golive2=(314, 352, 90, 88), golivew=(12, 352, 392, 88))   # the big key, split: Go live | Record for later
-METER = dict(box=(22, 80, 60, 300), canvas=(4, 5, 52, 290), cells=32, pitch=9)
-BL = dict(fb=(22, 390, 164, 58), autosw=(78, 456), autoled=(124, 460), autolcd=(140, 455, 46, 22))
+P_LEFT, P_RIGHT = (12, 55, 140, 452), (628, 55, 320, 452)
+MID = {"full": (160, 55, 460, 452), "split": (10, 55, 460, 452)}           # booth: raised smooth-grey panel
+MIDC = dict(timebox=(12, 12, 436, 140), f_show=(78, 172, 370, 22), f_track=(78, 198, 224, 22), f_artist=(308, 198, 140, 22), f_host=(78, 224, 370, 22),
+            hostlist=(78, 262, 250, 24), signout=(336, 262, 112, 24), dmgbtn=(12, 296, 100, 22),
+            stay=(336, 292, 112, 20), adsbtn=(336, 296, 112, 22), micck=(88, 327, 14, 14), cleanck=(170, 315, 14, 14), explck=(170, 337, 14, 14), typedd=(296, 323, 152, 22),   # the checks: tick boxes and the Show type list
+            golive=(12, 352, 320, 88), golive2=(338, 352, 110, 88), golivew=(12, 352, 436, 88))   # the big key, split: Go live | Record for later
+# Digital DJ decks shown (the mid panel's other faceplate): a slim status strip, two deck screens, the A/B fader and Auto-fade.
+# Rows that move down to make room are listed in MMOVE (same size, new place).
+MMC = dict(strip=(12, 8, 436, 40), decka=(12, 54, 214, 170), deckb=(234, 54, 214, 170), dkpa=(18, 188), dkpb=(240, 188),
+           xa=(85, 232, 28, 28), xf=(120, 232, 220, 28), xslot=(126, 243, 208, 6), xb=(347, 232, 28, 28), autofade=(382, 232, 66, 28),
+           f_show=(150, 11, 204, 18))
+MMOVE = dict(hostlist=(78, 272), signout=(336, 272), stay=(336, 300), adsbtn=(336, 300), dmgbtn=(12, 300))
+METER = dict(box=(18, 80, 60, 300), canvas=(4, 5, 52, 290), cells=32, pitch=9)
+BL = dict(fb=(18, 390, 128, 58), autosw=(62, 456), autolcd=(108, 455, 38, 22))
 ZONE_ROWS = [(87, 114), (114, 195), (195, 222), (222, 375)]      # too loud, sweet spot, good, too quiet (against the 32 cells)
-BR = dict(beds=(762, 61), all=(806, 61), qbtn=(722, 212), nextbtn=(794, 212), xfbtn=(722, 270), modebtn=(792, 270), playled=(926, 64), search=(638, 84, 300, 20), tr=(638, 108, 300, 100), kmu=(684, 252),
-          tplay=(744, 238), tfade=(778, 238, 62, 28), bysign=(713, 238, 150, 28), ksf=(892, 252), padstrip=(638, 328, 300, 170))
+BR = dict(beds=(700, 61), all=(790, 61), qbtn=(722, 212), nextbtn=(794, 212), xfbtn=(722, 270), modebtn=(792, 270), playled=(926, 64), search=(638, 84, 300, 20), tr=(638, 108, 300, 100), kmu=(684, 252),
+          tplay=(744, 238), tfade=(778, 238, 62, 28), bysign=(713, 238, 150, 28), ksf=(892, 252), padstrip=(638, 328, 300, 170),
+          decksbtn=(722, 272, 138, 22))
 POP = (520, 330)
 HELP = dict(doc=[(24, 58 + i * 32) for i in range(5)], docview=(168, 56, 328, 252))
 SETP = dict(info=(24, 56, 472, 60), b=[(24, 132), (186, 132), (348, 132), (24, 172), (186, 172), (348, 172)])
@@ -303,16 +310,16 @@ def button(kind, w, h, state):
     return c.img()
 
 def switch_sprite(w, h):
-    """Slide switch, two frames stacked: off, on. Frame is (w + 8) x (h + 8)."""
+    """Slide switch, four frames stacked: off (left), on (right, lit), middle (not chosen yet), right unlit (a choice, not an on). Frame is (w + 8) x (h + 8)."""
     frames = []
-    for on in (False, True):
+    for on in (False, True, "mid", "right"):
         c = Canvas(w + 8, h + 8, alpha=True)
         sl, X, Y = c.sub()
         slot = lambda X, Y: sd_bow(X, Y, 1, 2, w - 1, h - 2, (h - 4) / 2 - 0.5)
         d = slot(X, Y)
         a = cov(d)
         c.paint(sl, T["slot"], a)
-        if on:
+        if on is True:
             c.paint(sl, np.asarray(GREEN, np.float32) * T["emis"], cov(sd_bow(X, Y, 4, 5, w * 0.5, h - 5, (h - 10) / 2 - 0.3)))
         dm = np.maximum(d, np.maximum(slot(X - 1.2, Y - 1.2), slot(X - 2.4, Y - 2.4)))
         c.paint(sl, (0, 0, 0), gaussian_filter(a * (1 - cov(dm)), 0.6 * SS) * a * 0.5)
@@ -321,7 +328,7 @@ def switch_sprite(w, h):
         c.paint(sl, (255, 255, 255), lip * np.clip(l, 0, 1) * 0.7 * T["hi"])
         c.paint(sl, (0, 0, 0), lip * np.clip(-l, 0, 1) * 0.4)
         cw = w * 0.44
-        x0 = (w - 3 - cw) if on else 3
+        x0 = (w - 3 - cw) if on in (True, "right") else (w - cw) / 2 if on == "mid" else 3
         cap = lambda X, Y: sd_bow(X, Y, x0, 3.5, x0 + cw, h - 3.5, 3.0)
         long_shadow(c, cap, (x0, 3.5, x0 + cw, h - 3.5), 6, 0.6)
         d = cap(X, Y)
@@ -562,20 +569,29 @@ def mid_panel(c, mode):
         rx, ry, rw, rh = MIDC[k]
         lcd_window(c, x + rx, y + ry, rw, rh, r=4 if k == "timebox" else 3)
 
-def face_booth(split=False):
+def mid_decks(c, mode):
+    x, y, w, h = MID[mode]
+    raised_panel(c, x, y, w, h)
+    for k in ("strip", "decka", "deckb", "xa", "xb"):
+        rx, ry, rw, rh = MMC[k]
+        lcd_window(c, x + rx, y + ry, rw, rh, r=4 if k.startswith("deck") else 3)
+    rx, ry, rw, rh = MMC["xslot"]; lcd_window(c, x + rx, y + ry, rw, rh, r=2.5, bow=0.3)
+    rx, ry, rw, rh = MIDC["hostlist"]; lcd_window(c, x + rx, y + MMOVE["hostlist"][1], rw, rh)
+
+def face_booth(split=False, decks=False):
     mode = "split" if split else "full"
     c = Canvas(480 if split else W, H)
     metal_base(c)
     if not split:
         inset_panel(c, *P_LEFT); inset_panel(c, *P_RIGHT)
         for (y0, y1) in ZONE_ROWS:
-            brace(c, 92, y0 + 3, y1 - 3)
+            brace(c, 84, y0 + 3, y1 - 3)
         lcd_window(c, *METER["box"]); lcd_window(c, *BL["fb"]); lcd_window(c, *BL["autolcd"])
         lcd_window(c, *BR["search"]); lcd_window(c, *BR["tr"])
         knob_with_value(c, *BR["kmu"], "lg"); knob_with_value(c, *BR["ksf"], "lg")
         lcd_window(c, *BR["padstrip"])
     header(c, mode)
-    mid_panel(c, mode)
+    (mid_decks if decks else mid_panel)(c, mode)
     return c.img()
 
 def face_rail():
@@ -627,17 +643,24 @@ def write_layout(root):
     box("#case", *WEL["case"]); btn("#caseplay", "round", *WEL["caseplay"]); btn("#netbig", "metal", *WEL["netbig"])
     for i, (x, y) in enumerate(WEL["nl"]):
         btn(f"#nl{i}", "metal", x, y, 78, 30)
-    for k in ("timebox", "f_show", "f_track", "f_artist", "f_host", "hostlist", "micsw", "micled", "cleansw", "cleanled"):
+    for k in ("timebox", "f_show", "f_track", "f_artist", "f_host", "hostlist", "micck", "cleanck", "explck", "typedd"):
         box("#" + k, *MIDC[k])
+    for k in ("strip", "decka", "deckb", "xa", "xf", "xb"):
+        box("#mm" + k, *MMC[k])
+    box("#mid.mm #f_show", *MMC["f_show"])
+    for k, (x, y) in MMOVE.items():
+        box("#mid.mm #" + k, x, y)
+    btn("#dkpa", "round", *MMC["dkpa"], 28, 28); btn("#dkpb", "round", *MMC["dkpb"], 28, 28)
+    btn("#autofade", "metal", *MMC["autofade"]); btn("#decksbtn", "metal", *BR["decksbtn"])
     for k in ("signout", "dmgbtn", "stay", "adsbtn"):
         btn("#" + k, "metal", *MIDC[k])
     for k in ("golive", "golive2", "golivew"):
         btn("#" + k, "live", *MIDC[k])
     box("#meterbox", *METER["box"]); box("#meter", *METER["canvas"]); box("#fb", *BL["fb"])
-    box("#autosw", *BL["autosw"]); box("#autoled", *BL["autoled"]); box("#autolcd", *BL["autolcd"])
+    box("#autosw", *BL["autosw"]); box("#autolcd", *BL["autolcd"])
     for i, (y0, y1) in enumerate(ZONE_ROWS):
-        box(f"#zone{i}", 102, y0, 86, min(y1 - y0, 60))
-    btn("#bedsbtn", "metal", *BR["beds"], 40, 20); btn("#allbtn", "metal", *BR["all"], 40, 20)
+        box(f"#zone{i}", 90, y0, 58, min(y1 - y0, 60))
+    btn("#bedsbtn", "metal", *BR["beds"], 82, 20); btn("#allbtn", "metal", *BR["all"], 60, 20)   # "Background music", "Music list"
     btn("#qbtn", "metal", *BR["qbtn"], 68, 20); btn("#nextbtn", "metal", *BR["nextbtn"], 40, 20)   # queue, next song
     btn("#xfbtn", "metal", *BR["xfbtn"], 68, 20); btn("#modebtn", "metal", *BR["modebtn"], 68, 20)   # crossfade length, Talk / Music show
     box("#playled", *BR["playled"]); box("#search", *BR["search"]); box("#tracks", *BR["tr"]); box("#pads", *BR["padstrip"])
@@ -674,6 +697,8 @@ def write_layout(root):
         CSS.append(f"#stage[data-theme={th}][data-view=welcome] #face{{background-image:url({th}/face-welcome.png)}}")
         CSS.append(f"#stage[data-theme={th}][data-view=booth] #face{{background-image:url({th}/face-booth.png)}}")
         CSS.append(f"#stage[data-theme={th}][data-view=booth][data-split=split] #face{{background-image:url({th}/face-booth-split.png)}}")
+        CSS.append(f"#stage[data-theme={th}][data-view=booth][data-decks] #face{{background-image:url({th}/face-booth-decks.png)}}")
+        CSS.append(f"#stage[data-theme={th}][data-view=booth][data-decks][data-split=split] #face{{background-image:url({th}/face-booth-decks-split.png)}}")
     with open(os.path.join(root, "layout.css"), "w") as f:
         f.write("/* generated by make_assets.py - do not edit */\n" + "\n".join(CSS) + "\n")
 
@@ -701,6 +726,7 @@ def build(root):
         save = lambda im, fn: im.save(os.path.join(out, fn), optimize=True)
         save(face_welcome(), "face-welcome.png")
         save(face_booth(), "face-booth.png"); save(face_booth(True), "face-booth-split.png")
+        save(face_booth(decks=True), "face-booth-decks.png"); save(face_booth(True, True), "face-booth-decks-split.png")
         save(face_rail(), "face-rail.png"); save(metal_tile(), "metal-tile.png")
         save(plate(*POP, pop_help), "pop-help.png"); save(plate(*POP, pop_set), "pop-set.png")
         save(plate(*NOTE["size"], note_plate, L=18), "note.png")
@@ -723,10 +749,10 @@ def build(root):
         json.dump({"panel": [W, H], "shown_at": "2x on 1920x1080", "light": "top-left, 45 degrees", "orange": ORANGE, "green": GREEN,
                    "grain_vs_v1": GRAIN, "themes": THEMES, "button_margin": BM, "knob": KNOB, "knob_value_window": KV, "switch": SWITCH,
                    "layout": {"header": HDR, "hero": HERO, "panels": {"now": P_NOW, "next": P_NEXT, "signin": P_SIGN, "net": P_NET,
-                              "booth_left": P_LEFT, "booth_right": P_RIGHT}, "welcome": WEL, "mid": MID, "mid_children": MIDC, "meter": METER,
+                              "booth_left": P_LEFT, "booth_right": P_RIGHT}, "welcome": WEL, "mid": MID, "mid_children": MIDC, "mid_decks": MMC, "mid_decks_moved": MMOVE, "meter": METER,
                               "booth_left": BL, "booth_right": BR, "zone_rows": ZONE_ROWS, "popup": POP, "help": HELP, "settings": SETP,
                               "note": NOTE, "rail": RAIL},
-                   "frames": {"switch": "frame (w+8) x (h+8): off, on", "led": [12, 12, ["off", "green", "orange"]],
+                   "frames": {"switch": "frame (w+8) x (h+8): off, on, middle, right unlit", "led": [12, 12, ["off", "green", "orange"]],
                               "cells": [26, 9, ["off", "green", "yellow", "orange"]], "k-*": ["-0 = up/off", "-1 = down/on"]}}, f, indent=1)
 
 if __name__ == "__main__":

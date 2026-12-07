@@ -1,41 +1,56 @@
 'use client'
-// The Babson Poster Maker, in the browser: draws a poster on a <canvas> from a small spec. It follows the poster kit (design/poster-kit/make_poster.py)
-// and its brand rules: the title is always the biggest thing and is sized to fill the width, at most 4 detail boxes, three looks (Sound, Radio, Studio),
-// three colorways (dark, white, mono), four layouts (stack, centered, bottom, corners), and the rough effects (blur, compress, noise).
-// Not ported yet: beaver sticker, EQ meter, QR code, steps/roles/list blocks, print size. Use the Python kit or the Poster Maker artifact for those.
+// The Babson Poster Maker, in the browser: draws a poster on a <canvas> from a spec. It is a port of the poster kit (design/poster-kit/make_poster.py),
+// so the brand rules are the same: the title is always the biggest thing and is sized to fill the width, at most 4 detail boxes, three looks
+// (Sound, Radio, Studio), three colorways (dark, white, mono), four layouts, the Studio LCD, the Radio beaver and EQ, a QR code on print, and the rough effects.
+// Every size is the kit's own number times the format's scale, so a poster made here matches one made with the kit.
+import qrcode from './vendor/qrcode.mjs'
 
 export type Look = 'sound' | 'radio' | 'studio'
 export type Colorway = 'dark' | 'white' | 'mono'
 export type Layout = 'stack' | 'centered' | 'bottom' | 'corners'
+export type Format = 'post' | 'story' | 'print'
 export type Tint = 'none' | 'green' | 'dark-green' | 'black' | 'neon' | 'mono'
+export type BlockType = 'none' | 'info' | 'list' | 'steps' | 'roles'
+export type TextureName = 'auto' | 'leather' | 'leather-green' | 'oak-dark' | 'oak-light' | 'metal-night' | 'metal-day' | 'ceramic' | 'paper'
 export interface InfoBox { label: string; value: string }
+export interface Lcd { on: boolean; big: string; bigLive: boolean; topLeft: string; topRight: string; bottomLeft: string; bottomRight: string; sideLabel: string; sideValue: string }
 export interface PosterSpec {
-  look: Look; format: 'post' | 'story'; colorway: Colorway; layout: Layout
+  look: Look; format: Format; colorway: Colorway; layout: Layout
   kicker: string; title: string; subtitle: string; body: string
-  info: InfoBox[]; cta: { text: string; sub: string }; trainingLine: boolean
-  /** A photo behind everything, or none (the look's own texture). */
+  block: { type: BlockType; info: InfoBox[]; list: string[]; steps: { title: string; text: string }[]; roles: { name: string; text: string }[] }
+  cta: { text: string; sub: string }; trainingLine: boolean
+  /** The whole background: one of the textures, or a photo (tinted). */
+  texture: TextureName
   photo: ImageBitmap | null; tint: Tint; strength: number
+  /** A framed, tilted photo card in the middle. */
+  card: ImageBitmap | null; cardTint: Tint; cardStrength: number
+  beaver: boolean; eq: boolean; tilt: boolean; lcd: Lcd
   corners: { date: string; time: string; bottomLeft: string; bottomRight: string }
   effects: { blur: number; compress: number; noise: number }
+  qrUrl: string; qrLabel: string
 }
 export const MAX_INFO = 4
-export const SIZES = { post: { w: 1080, h: 1350 }, story: { w: 1080, h: 1920 } }
+export const TEXTURES: [TextureName, string][] = [['auto', 'The look\'s own'], ['leather', 'Leather'], ['leather-green', 'Green leather'], ['oak-dark', 'Dark oak'], ['oak-light', 'Light oak'], ['metal-night', 'Metal (night)'], ['metal-day', 'Metal (day)'], ['ceramic', 'Ceramic'], ['paper', 'Paper']]
+/** w, h, scale, side, top, bottom (the kit's FORMATS). Print is drawn at 300 dpi: 2550 x 3300. */
+const FORMATS: Record<Format, [number, number, number, number, number, number]> = { post: [1080, 1350, 1.0, 88, 80, 72], story: [1080, 1920, 1.15, 88, 270, 350], print: [816, 1056, 0.74, 60, 56, 50] }
+export const sizeOf = (f: Format) => ({ w: FORMATS[f][0], h: FORMATS[f][1] })
 
-const IVORY = '#f7f4ed', DKGREEN = '#173d1c', NEON = '#2fa36f', LTGREEN = '#c4fc9c', MUTED = '#b4b0a3', INK = '#141513', LCDG = '#70ee86'
+const BLACK = '#121211', IVORY = '#f7f4ed', DKGREEN = '#173d1c', NEON = '#2fa36f', LTGREEN = '#c4fc9c', MUTED = '#b4b0a3'
+const INK = '#141513', ONAIR = '#e8462b', LCDG = '#70ee86'
 const BAR = "'Barlow Semi Condensed', 'Arial Narrow', Arial, sans-serif"
 const CASEY = "'Casey Neistat', 'Barlow Semi Condensed', Arial, sans-serif"
+const VT = "'VT323', 'Courier New', monospace"
 const TRAIN = 'Training is required before using the studio equipment. Sign up on Instagram or the Radio App.'
 const BASE = '/poster-kit/'
+const TEXTURE_FILES: Record<string, string> = { leather: 'leather-black.jpg', 'leather-green': 'leather-green.jpg', 'oak-dark': 'oak-dark.jpg', 'oak-light': 'oak-light.jpg', 'metal-night': 'metal-night.png', 'metal-day': 'metal-day.png', ceramic: 'cface.jpg' }
+const LIGHT_TEXTURES = ['oak-light', 'metal-day', 'ceramic', 'paper']
 
 let loaded: Promise<void> | null = null
 const imgs = new Map<string, Promise<HTMLImageElement>>()
 export function loadAssets(): Promise<void> {
   if (!loaded) loaded = (async () => {
-    const f = [
-      new FontFace('Barlow Semi Condensed', `url(${BASE}fonts/barlow-semi-condensed-latin-700-normal.woff2)`, { weight: '700' }),
-      new FontFace('Barlow Semi Condensed', `url(${BASE}fonts/barlow-semi-condensed-latin-500-normal.woff2)`, { weight: '500' }),
-      new FontFace('Casey Neistat', `url(${BASE}fonts/casey-neistat.ttf)`),
-    ]
+    const f = [400, 500, 600, 700].map(w => new FontFace('Barlow Semi Condensed', `url(${BASE}fonts/barlow-semi-condensed-latin-${w}-normal.woff2)`, { weight: String(w) }))
+    f.push(new FontFace('VT323', `url(${BASE}fonts/vt323-latin-400-normal.woff2)`), new FontFace('Casey Neistat', `url(${BASE}fonts/casey-neistat.ttf)`))
     await Promise.all(f.map(x => x.load().then(l => document.fonts.add(l)).catch(() => {})))
   })()
   return loaded
@@ -46,42 +61,59 @@ const img = (name: string) => {
   return p
 }
 
-interface Theme { dark: boolean; mono: boolean; ink: string; muted: string; card: string; cardInk: string; border: string | null; label: string; shadow: string; band: string; bandInk: string; bandShadow: string; kicker: string; logo: string }
+interface Theme { dark: boolean; mono: boolean; ink: string; muted: string; card: string; cardInk: string; border: string | null; label: string; shadow: string; band: string; bandInk: string; bandShadow: string; kicker: string; logo: string; beaver: string }
 export function theme(look: Look, cw: Colorway): Theme {
-  if (cw === 'dark') return { dark: true, mono: false, ink: look === 'studio' ? '#e3e7ec' : IVORY, muted: look === 'studio' ? '#a7aeb8' : MUTED, card: IVORY, cardInk: INK, border: null, label: DKGREEN, shadow: NEON, band: NEON, bandInk: INK, bandShadow: '#000', kicker: look === 'studio' ? LCDG : NEON, logo: 'sound-logo.png' }
-  if (cw === 'mono') return { dark: false, mono: true, ink: '#000', muted: '#333', card: '#fff', cardInk: '#000', border: '#000', label: '#000', shadow: '#000', band: '#000', bandInk: '#fff', bandShadow: '#777', kicker: '#000', logo: 'sound-logo-mono.png' }
-  return { dark: false, mono: false, ink: INK, muted: '#55534c', card: '#fff', cardInk: INK, border: INK, label: DKGREEN, shadow: NEON, band: NEON, bandInk: INK, bandShadow: INK, kicker: DKGREEN, logo: 'sound-logo.png' }
+  if (cw === 'dark') return { dark: true, mono: false, ink: look === 'studio' ? '#e3e7ec' : IVORY, muted: look === 'studio' ? '#a7aeb8' : MUTED, card: IVORY, cardInk: INK, border: null, label: DKGREEN, shadow: NEON, band: NEON, bandInk: INK, bandShadow: '#000000', kicker: look === 'studio' ? LCDG : NEON, logo: 'sound-logo.png', beaver: 'beaver-sticker.png' }
+  if (cw === 'mono') return { dark: false, mono: true, ink: '#000000', muted: '#333333', card: '#ffffff', cardInk: '#000000', border: '#000000', label: '#000000', shadow: '#000000', band: '#000000', bandInk: '#ffffff', bandShadow: '#777777', kicker: '#000000', logo: 'sound-logo-mono.png', beaver: 'beaver-sticker-mono.png' }
+  return { dark: false, mono: false, ink: INK, muted: '#55534c', card: '#ffffff', cardInk: INK, border: INK, label: DKGREEN, shadow: NEON, band: NEON, bandInk: INK, bandShadow: INK, kicker: DKGREEN, logo: 'sound-logo.png', beaver: 'beaver-sticker.png' }
 }
 
-function textureFor(look: Look, cw: Colorway): string | null {
-  if (cw === 'mono') return null
-  if (look === 'sound') return cw === 'dark' ? 'leather-black.jpg' : null
-  if (look === 'radio') return cw === 'dark' ? 'oak-dark.jpg' : 'oak-light.jpg'
-  return cw === 'dark' ? 'metal-night.png' : 'metal-day.png'
-}
-
+// ---------------------------------------------------------------- pictures
 const hex = (h: string) => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16))
-const TINTS: Record<Exclude<Tint, 'none' | 'mono'>, [string, string]> = { green: ['#06210f', '#7fe3a4'], 'dark-green': ['#03120a', '#2e8a52'], black: ['#050505', '#8a8a8a'], neon: ['#000000', LTGREEN] }
+const DUO: Record<string, [string, string]> = { green: ['#08140b', NEON], 'dark-green': ['#050b06', '#3f8a55'], neon: ['#000000', LTGREEN] }
 
-/** Cover the whole poster with a photo, tinted (duotone from dark to light) so text stays readable. */
-function drawPhoto(ctx: CanvasRenderingContext2D, W: number, H: number, bmp: ImageBitmap, tint: Tint, strength: number) {
-  const c = document.createElement('canvas'); c.width = W; c.height = H
-  const x = c.getContext('2d')!
-  const s = Math.max(W / bmp.width, H / bmp.height)
-  x.drawImage(bmp, (W - bmp.width * s) / 2, (H - bmp.height * s) / 2, bmp.width * s, bmp.height * s)
-  if (tint !== 'none') {
-    const d = x.getImageData(0, 0, W, H), a = d.data
-    const [lo, hi] = tint === 'mono' ? [[0, 0, 0], [255, 255, 255]] : TINTS[tint].map(hex)
-    for (let i = 0; i < a.length; i += 4) {
-      const l = (a[i] * 0.3 + a[i + 1] * 0.59 + a[i + 2] * 0.11) / 255
-      for (let k = 0; k < 3; k++) a[i + k] = a[i + k] * (1 - strength) + (lo[k] + (hi[k] - lo[k]) * l) * strength
-    }
-    x.putImageData(d, 0, 0)
+/** A photo cropped to cover w x h, tinted like the kit's tint_image (duotone, blended with the original by strength). */
+function tinted(bmp: ImageBitmap, tintIn: Tint, strength: number, mono: boolean, w: number, h: number): HTMLCanvasElement {
+  const c = document.createElement('canvas'); c.width = Math.round(w); c.height = Math.round(h)
+  const x = c.getContext('2d', { willReadFrequently: true })!
+  cover(x, bmp, 0, 0, c.width, c.height)
+  const tint: Tint = mono && tintIn !== 'mono' && tintIn !== 'black' ? 'mono' : tintIn
+  if (tint === 'none' && !mono) return c
+  const d = x.getImageData(0, 0, c.width, c.height), a = d.data, s = Math.max(0, Math.min(1, strength))
+  const duo = DUO[tint] ? [hex(DUO[tint][0]), hex(DUO[tint][1])] : null
+  for (let i = 0; i < a.length; i += 4) {
+    const px = [a[i], a[i + 1], a[i + 2]], gr = px[0] * 0.299 + px[1] * 0.587 + px[2] * 0.114
+    let t: number[]
+    if (duo) { const l = gr / 255; t = [0, 1, 2].map(k => duo[0][k] + (duo[1][k] - duo[0][k]) * l) }
+    else if (tint === 'black') t = px.map(v => (gr + (v - gr) * 0.4) * 0.38)
+    else if (tint === 'mono') { const v = (gr - 128) * 1.15 + 128; t = [v, v, v] }
+    else t = px
+    let o = [0, 1, 2].map(k => (tint !== 'none' ? px[k] * (1 - s) + t[k] * s : px[k]))
+    if (mono) { const v = o[0] * 0.299 + o[1] * 0.587 + o[2] * 0.114; o = [v, v, v] }
+    a[i] = o[0]; a[i + 1] = o[1]; a[i + 2] = o[2]
   }
-  ctx.drawImage(c, 0, 0)
+  x.putImageData(d, 0, 0)
+  return c
+}
+function cover(ctx: CanvasRenderingContext2D, im: CanvasImageSource & { width: number; height: number }, x: number, y: number, w: number, h: number) {
+  const s = Math.max(w / im.width, h / im.height), dw = im.width * s, dh = im.height * s
+  ctx.save(); ctx.beginPath(); ctx.rect(x, y, w, h); ctx.clip(); ctx.drawImage(im, x + (w - dw) / 2, y + (h - dh) / 2, dw, dh); ctx.restore()
+}
+function contain(ctx: CanvasRenderingContext2D, im: HTMLImageElement, x: number, y: number, w: number, h: number, al: 'left' | 'right' = 'left') {
+  const s = Math.min(w / im.width, h / im.height), dw = im.width * s, dh = im.height * s
+  ctx.drawImage(im, al === 'right' ? x + w - dw : x, y + (h - dh) / 2, dw, dh)
+}
+function gray(c: HTMLCanvasElement) {
+  const x = c.getContext('2d', { willReadFrequently: true })!, d = x.getImageData(0, 0, c.width, c.height), a = d.data
+  for (let i = 0; i < a.length; i += 4) { const v = a[i] * 0.299 + a[i + 1] * 0.587 + a[i + 2] * 0.114; a[i] = a[i + 1] = a[i + 2] = v }
+  x.putImageData(d, 0, 0)
 }
 
-function wrap(ctx: CanvasRenderingContext2D, text: string, maxW: number): string[] {
+// ---------------------------------------------------------------- drawing helpers
+type Ctx = CanvasRenderingContext2D
+const setSpacing = (ctx: Ctx, px: number) => { if ('letterSpacing' in ctx) (ctx as unknown as { letterSpacing: string }).letterSpacing = `${px}px` }
+const fnt = (ctx: Ctx, wt: number | string, px: number, fam = BAR) => { ctx.font = `${wt} ${px}px ${fam}` }
+function wrap(ctx: Ctx, text: string, maxW: number): string[] {
   const out: string[] = []
   for (const para of text.split('\n')) {
     let line = ''
@@ -93,176 +125,466 @@ function wrap(ctx: CanvasRenderingContext2D, text: string, maxW: number): string
   }
   return out
 }
-
-function rr(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) {
-  ctx.beginPath(); ctx.roundRect(x, y, w, h, r)
+function rrect(ctx: Ctx, x: number, y: number, w: number, h: number, r: number) { ctx.beginPath(); if (r > 0) ctx.roundRect(x, y, w, h, r); else ctx.rect(x, y, w, h) }
+function tilted(ctx: Ctx, x: number, y: number, w: number, h: number, deg: number, fn: () => void) {
+  ctx.save(); if (deg) { ctx.translate(x + w / 2, y + h / 2); ctx.rotate(deg * Math.PI / 180); ctx.translate(-(x + w / 2), -(y + h / 2)) } fn(); ctx.restore()
 }
 
-/** Title: the biggest thing on the poster. Sized to the widest line, never past maxPx. Returns its height. */
-function title(ctx: CanvasRenderingContext2D, sp: PosterSpec, T: Theme, x: number, y: number, maxW: number, maxPx: number, align: CanvasTextAlign, upper = false, draw = true): number {
-  const sound = sp.look === 'sound'
-  const raw = sp.title || ' '
-  const lines = (sound ? raw.toLowerCase() : upper ? raw.toUpperCase() : raw).split('\n')
-  const fam = sound ? CASEY : BAR, wt = sound ? '400' : '700'
-  ctx.font = `${wt} 100px ${fam}`
-  const widest = Math.max(...lines.map(l => ctx.measureText(l).width), 1)
-  const size = Math.min(maxPx, Math.floor(100 * maxW / widest))
-  const lh = size * (sound ? 0.95 : 1.0)
-  if (draw) {
-    ctx.font = `${wt} ${size}px ${fam}`; ctx.textAlign = align; ctx.textBaseline = 'top'
-    const tx = align === 'center' ? x + maxW / 2 : align === 'right' ? x + maxW : x
+interface Item { h: number; draw: (x: number, y: number) => void }
+const stackItems = (items: Item[], gap: number): Item => ({
+  h: items.reduce((a, i, k) => a + i.h + (k ? gap : 0), 0),
+  draw: (x, y) => { let yy = y; for (const i of items) { i.draw(x, yy); yy += i.h + gap } },
+})
+
+/** Everything needed while drawing one poster. */
+interface Cx { ctx: Ctx; sp: PosterSpec; T: Theme; s: number; r: (v: number) => number; al: CanvasTextAlign; w: number /* inner width */; assets: { beaver: HTMLImageElement | null; logo: HTMLImageElement; qr: string | null } }
+
+function boxStyle(c: Cx, x: number, y: number, w: number, h: number, tiltDeg = 0) {
+  const { ctx, T, sp, r } = c, look = sp.look
+  tilted(ctx, x, y, w, h, tiltDeg, () => {
+    ctx.save()
+    const rad = look === 'sound' ? 0 : look === 'studio' ? r(12) : r(10)
+    if (look === 'sound') { ctx.fillStyle = T.shadow; ctx.fillRect(x + r(12), y + r(12), w, h) }
+    else if (look === 'studio' && T.dark) { ctx.shadowColor = 'rgba(0,0,0,0.45)'; ctx.shadowBlur = r(14); ctx.shadowOffsetX = r(6); ctx.shadowOffsetY = r(8) }
+    else if (look === 'studio' && !T.mono) { ctx.shadowColor = 'rgba(0,0,0,0.22)'; ctx.shadowBlur = r(12); ctx.shadowOffsetX = r(6); ctx.shadowOffsetY = r(8) }
+    else if (look === 'radio' && T.dark) { ctx.shadowColor = 'rgba(0,0,0,0.5)'; ctx.shadowBlur = r(16); ctx.shadowOffsetY = r(8) }
+    if (look === 'studio' && T.dark) { const g = ctx.createLinearGradient(0, y, 0, y + h); g.addColorStop(0, '#4a4e55'); g.addColorStop(1, '#3a3d43'); ctx.fillStyle = g }
+    else if (look === 'studio' && !T.mono) { const g = ctx.createLinearGradient(0, y, 0, y + h); g.addColorStop(0, '#eef0f2'); g.addColorStop(1, '#cfd3d8'); ctx.fillStyle = g }
+    else if (look === 'studio') ctx.fillStyle = '#ffffff'
+    else ctx.fillStyle = look === 'radio' && T.dark ? IVORY : T.card
+    rrect(ctx, x, y, w, h, rad); ctx.fill(); ctx.restore()
+    if (look === 'studio' && T.dark) { ctx.strokeStyle = 'rgba(255,255,255,0.12)'; ctx.lineWidth = Math.max(1, r(2)); ctx.beginPath(); ctx.moveTo(x + rad, y + 1); ctx.lineTo(x + w - rad, y + 1); ctx.stroke() }
+    else if (look === 'studio' && !T.mono) { ctx.strokeStyle = '#a6abb2'; ctx.lineWidth = Math.max(1, r(2)); rrect(ctx, x, y, w, h, rad); ctx.stroke() }
+    else if (T.border) { ctx.strokeStyle = T.border; ctx.lineWidth = Math.max(3, r(4)); rrect(ctx, x, y, w, h, rad); ctx.stroke() }
+  })
+}
+const boxInk = (c: Cx) => (c.sp.look === 'studio' && c.T.dark ? '#e3e7ec' : c.sp.look === 'studio' && !c.T.mono ? INK : c.T.cardInk)
+const labelInk = (c: Cx) => (c.sp.look === 'studio' && c.T.dark ? LCDG : c.sp.look === 'studio' && !c.T.mono ? DKGREEN : c.T.label)
+
+// ---------------------------------------------------------------- items
+function textItem(c: Cx, text: string, px: number, wt: number, color: string, lh: number, upper = false, spacing = 0): Item {
+  const { ctx } = c
+  fnt(ctx, wt, px); setSpacing(ctx, spacing)
+  const lines = wrap(ctx, upper ? text.toUpperCase() : text, c.w - spacing), step = px * lh
+  setSpacing(ctx, 0)
+  return { h: lines.length * step, draw: (x, y) => {
+    fnt(ctx, wt, px); setSpacing(ctx, spacing); ctx.fillStyle = color; ctx.textAlign = c.al; ctx.textBaseline = 'top'
+    const tx = c.al === 'center' ? x + c.w / 2 : x
+    lines.forEach((l, i) => ctx.fillText(l, tx, y + i * step + (step - px) / 2)); setSpacing(ctx, 0)
+  } }
+}
+
+function titleItem(c: Cx, maxPx: number, cap: number | null, maxWFactor = 1): { item: Item; fit: number } {
+  const { ctx, sp, T, r } = c, sound = sp.look === 'sound'
+  const lines = (sound ? sp.title.toLowerCase() : sp.title).split('\n')
+  const beaverPad = sp.beaver && sp.look !== 'sound' ? r(96) : 0
+  const fam = sound ? CASEY : BAR, wt = sound ? 400 : 700
+  fnt(ctx, wt, 100, fam)
+  const widest = Math.max(...lines.map(l => ctx.measureText(l || ' ').width), 1)
+  const avail = (c.w - beaverPad) * (sound ? 0.94 : 0.99) * maxWFactor
+  const fit = Math.min(maxPx, Math.floor(100 * avail / widest / 2) * 2)
+  const size = Math.max(24, cap === null ? fit : Math.min(fit, cap)), lh = size * (sound ? 0.95 : 1.0), top = sound ? r(10) : 0
+  return { fit, item: { h: lines.length * lh + top, draw: (x, y) => {
+    const tx = c.al === 'center' ? x + beaverPad + (c.w - beaverPad) / 2 : x + beaverPad
+    if (beaverPad && c.assets.beaver) {
+      const bw = r(124), bh = r(148)
+      tilted(ctx, x - r(18), y - r(14), bw, bh, sp.tilt ? -12 : 0, () => contain(ctx, c.assets.beaver!, x - r(18), y - r(14), bw, bh))
+    }
+    fnt(ctx, wt, size, fam); ctx.textAlign = c.al === 'center' ? 'center' : 'left'; ctx.textBaseline = 'top'
     lines.forEach((l, i) => {
-      const ty = y + i * lh
+      const ty = y + top + i * lh
       if (sound) {
         const o = Math.max(3, size * 0.03), d = size * 0.055
-        ctx.lineJoin = 'round'
-        ctx.fillStyle = T.shadow; ctx.strokeStyle = '#000'
-        ctx.lineWidth = o * 2; ctx.strokeText(l, tx + d, ty + d); ctx.fillText(l, tx + d, ty + d)
-        ctx.strokeText(l, tx, ty); ctx.fillStyle = '#fff'; ctx.fillText(l, tx, ty)
+        ctx.lineJoin = 'round'; ctx.strokeStyle = '#000'; ctx.lineWidth = o * 2
+        ctx.fillStyle = T.shadow; ctx.strokeText(l, tx + d, ty + d); ctx.fillText(l, tx + d, ty + d)
+        ctx.strokeText(l, tx, ty); ctx.fillStyle = '#ffffff'; ctx.fillText(l, tx, ty)
       } else { ctx.fillStyle = sp.look === 'radio' && sp.colorway === 'dark' ? IVORY : T.ink; ctx.fillText(l, tx, ty) }
     })
+  } } }
+}
+
+function infoItem(c: Cx, items: InfoBox[]): Item | null {
+  const { ctx, r } = c
+  const list = items.filter(i => i.label.trim() || i.value.trim()).slice(0, MAX_INFO)
+  if (!list.length) return null
+  const rows: InfoBox[][] = []; let row: InfoBox[] = []
+  for (const it of list) {
+    if (it.value.length > 18) { if (row.length) { rows.push(row); row = [] } rows.push([it]) } else { row.push(it); if (row.length === 2) { rows.push(row); row = [] } }
   }
-  return lines.length * lh
+  if (row.length) rows.push(row)
+  const gap = r(22), pad = r(24), pv = r(18)
+  const laid = rows.map(rw => {
+    const cw = (c.w - gap * (rw.length - 1)) / rw.length
+    fnt(ctx, 700, r(42))
+    const cells = rw.map(it => ({ it, vl: wrap(ctx, it.value, cw - 2 * pad) }))
+    const h = pv * 2 + r(26) * 1.2 + r(4) + Math.max(...cells.map(k => k.vl.length)) * r(42) * 1.1
+    return { cells, cw, h }
+  })
+  return { h: laid.reduce((a, l, i) => a + l.h + (i ? gap : 0), 0), draw: (x, y) => {
+    let yy = y
+    for (const l of laid) {
+      l.cells.forEach((k, i) => {
+        const bx = x + i * (l.cw + gap)
+        boxStyle(c, bx, yy, l.cw, l.h)
+        ctx.textAlign = 'left'; ctx.textBaseline = 'top'
+        fnt(ctx, 700, r(26)); setSpacing(ctx, r(2)); ctx.fillStyle = labelInk(c); ctx.fillText(k.it.label.toUpperCase(), bx + pad, yy + pv); setSpacing(ctx, 0)
+        fnt(ctx, 700, r(42)); ctx.fillStyle = boxInk(c)
+        k.vl.forEach((v, j) => ctx.fillText(v, bx + pad, yy + pv + r(26) * 1.2 + r(4) + j * r(42) * 1.1))
+      })
+      yy += l.h + gap
+    }
+  } }
 }
 
-function boxFill(ctx: CanvasRenderingContext2D, sp: PosterSpec, T: Theme, x: number, y: number, w: number, h: number) {
-  const look = sp.look, r = look === 'sound' ? 0 : 12
-  ctx.save()
-  if (look === 'sound') { ctx.fillStyle = T.shadow; ctx.fillRect(x + 10, y + 10, w, h) }
-  else if (!T.mono) { ctx.shadowColor = 'rgba(0,0,0,0.45)'; ctx.shadowBlur = 16; ctx.shadowOffsetY = 8 }
-  if (look === 'studio' && T.dark) { const g = ctx.createLinearGradient(0, y, 0, y + h); g.addColorStop(0, '#4a4e55'); g.addColorStop(1, '#3a3d43'); ctx.fillStyle = g }
-  else if (look === 'studio' && !T.mono) { const g = ctx.createLinearGradient(0, y, 0, y + h); g.addColorStop(0, '#eef0f2'); g.addColorStop(1, '#cfd3d8'); ctx.fillStyle = g }
-  else ctx.fillStyle = look === 'radio' && T.dark ? IVORY : T.card
-  rr(ctx, x, y, w, h, r); ctx.fill()
-  ctx.restore()
-  if (T.border && !(look === 'studio' && !T.mono)) { ctx.strokeStyle = T.border; ctx.lineWidth = 4; rr(ctx, x, y, w, h, r); ctx.stroke() }
+function listItem(c: Cx, items: string[]): Item | null {
+  const { ctx, r, sp } = c
+  const list = items.map(i => i.trim()).filter(Boolean).slice(0, 6)
+  if (!list.length) return null
+  const gap = r(30), cw = (c.w - gap) / 2, pad = r(24), rots = [-1.5, 1.2, 1, -1.2, 0.8, -0.8]
+  fnt(ctx, 700, r(42))
+  const cells = list.map(t => wrap(ctx, t, cw - 2 * pad))
+  const rowsH: number[] = []
+  for (let i = 0; i < cells.length; i += 2) rowsH.push(Math.max(...cells.slice(i, i + 2).map(l => l.length)) * r(42) * 1.1 + 2 * pad)
+  return { h: rowsH.reduce((a, h, i) => a + h + (i ? gap : 0), 0), draw: (x, y) => {
+    cells.forEach((lines, i) => {
+      const ry = y + rowsH.slice(0, Math.floor(i / 2)).reduce((a, h) => a + h + gap, 0), bx = x + (i % 2) * (cw + gap), bh = rowsH[Math.floor(i / 2)]
+      boxStyle(c, bx, ry, cw, bh, sp.tilt && sp.look === 'sound' ? rots[i % 6] : 0)
+      ctx.textAlign = 'left'; ctx.textBaseline = 'top'; fnt(ctx, 700, r(42)); ctx.fillStyle = boxInk(c)
+      lines.forEach((l, j) => ctx.fillText(l, bx + pad, ry + pad + j * r(42) * 1.1))
+    })
+  } }
 }
-const boxInk = (sp: PosterSpec, T: Theme) => (sp.look === 'studio' && T.dark ? '#e3e7ec' : T.cardInk)
-const labelInk = (sp: PosterSpec, T: Theme) => (sp.look === 'studio' && T.dark ? LCDG : T.label)
 
-/** One flow item: how tall it is, and how to draw it at y. */
-interface Item { h: number; gap: number; draw: (y: number) => void }
+function stepsItem(c: Cx, items: { title: string; text: string }[]): Item | null {
+  const { ctx, r, T, sp } = c
+  const list = items.filter(i => i.title.trim()).slice(0, 4)
+  if (!list.length) return null
+  const gap = r(26), cw = (c.w - gap * (list.length - 1)) / list.length, pad = r(10)
+  const cols = list.map(it => {
+    fnt(ctx, 700, r(36)); const tl = wrap(ctx, it.title, cw - 2 * pad)
+    fnt(ctx, 400, r(30)); const xl = it.text ? wrap(ctx, it.text, cw) : []
+    return { it, tl, xl, bh: tl.length * r(36) * 1.1 + 2 * r(16) }
+  })
+  const h = Math.max(...cols.map(k => r(28) * 1.2 + r(12) + k.bh + (k.xl.length ? r(12) + k.xl.length * r(30) * 1.25 : 0)))
+  return { h, draw: (x, y) => {
+    cols.forEach((k, i) => {
+      const bx = x + i * (cw + gap), live = i === list.length - 1 && sp.look === 'studio', by = y + r(28) * 1.2 + r(12)
+      ctx.textAlign = 'left'; ctx.textBaseline = 'top'
+      fnt(ctx, 700, r(28)); ctx.fillStyle = sp.look === 'studio' && T.dark ? '#e3e7ec' : T.ink; ctx.fillText(String(i + 1).padStart(2, '0'), bx, y)
+      let ink = boxInk(c)
+      if (live) {
+        ctx.save()
+        if (!T.mono) { const g = ctx.createLinearGradient(0, by, 0, by + k.bh); g.addColorStop(0, '#f66242'); g.addColorStop(1, '#d4381f'); ctx.fillStyle = g; ctx.shadowColor = 'rgba(232,70,43,0.45)'; ctx.shadowBlur = r(18) } else ctx.fillStyle = '#000000'
+        rrect(ctx, bx, by, cw, k.bh, r(12)); ctx.fill(); ctx.restore(); ink = T.mono ? '#ffffff' : '#2b0c05'
+      } else boxStyle(c, bx, by, cw, k.bh)
+      fnt(ctx, 700, r(36)); ctx.fillStyle = ink; ctx.textAlign = 'center'
+      k.tl.forEach((l, j) => ctx.fillText(l, bx + cw / 2, by + r(16) + j * r(36) * 1.1))
+      ctx.textAlign = 'left'; fnt(ctx, 400, r(30)); ctx.fillStyle = T.dark ? T.muted : T.ink
+      k.xl.forEach((l, j) => ctx.fillText(l, bx, by + k.bh + r(12) + j * r(30) * 1.25))
+    })
+  } }
+}
 
-export async function renderPoster(canvas: HTMLCanvasElement, sp: PosterSpec): Promise<{ warnings: string[] }> {
+function rolesItem(c: Cx, items: { name: string; text: string }[]): Item | null {
+  const { ctx, r, T, sp } = c
+  const list = items.filter(i => i.name.trim() || i.text.trim()).slice(0, 4)
+  if (!list.length) return null
+  const px = r(28), pv = r(32), inner = c.w - 2 * pv, g = r(18)
+  const rows = list.map(it => {
+    fnt(ctx, 700, r(44)); const nw = ctx.measureText(it.name).width
+    fnt(ctx, 400, r(32)); const tl = wrap(ctx, it.text, Math.max(40, inner - nw - g))
+    return { it, nw, tl, h: Math.max(r(44) * 1.1, tl.length * r(32) * 1.2) + 2 * r(12) }
+  })
+  const h = rows.reduce((a, k) => a + k.h, 0) + 2 * px
+  return { h, draw: (x, y) => {
+    boxStyle(c, x, y, c.w, h, sp.tilt && sp.look === 'sound' ? -1 : 0)
+    let yy = y + px
+    rows.forEach((k, i) => {
+      if (i) { ctx.fillStyle = T.dark ? '#cfc9b8' : '#999999'; ctx.fillRect(x + pv, yy, inner, Math.max(1, r(2))) }
+      ctx.textAlign = 'left'; ctx.textBaseline = 'top'; ctx.fillStyle = boxInk(c)
+      fnt(ctx, 700, r(44)); ctx.fillText(k.it.name, x + pv, yy + r(12))
+      fnt(ctx, 400, r(32)); k.tl.forEach((l, j) => ctx.fillText(l, x + pv + k.nw + g, yy + r(12) + (r(44) - r(32)) * 0.6 + j * r(32) * 1.2))
+      yy += k.h
+    })
+  } }
+}
+
+function ctaItem(c: Cx): Item | null {
+  const { ctx, sp, T, r } = c
+  if (!sp.cta.text.trim()) return null
+  const band = sp.look === 'studio' && !T.mono ? (T.dark ? LCDG : NEON) : T.band, ink = sp.look === 'studio' && !T.mono ? INK : T.bandInk
+  const h = r(22) * 2 + r(50) * 1.05 + (sp.cta.sub ? r(4) + r(30) * 1.2 : 0)
+  return { h, draw: (x, y) => tilted(ctx, x, y, c.w, h, sp.tilt ? -1 : 0, () => {
+    ctx.fillStyle = T.bandShadow; rrect(ctx, x + r(10), y + r(10), c.w, h, sp.look === 'sound' ? 0 : r(12)); ctx.fill()
+    ctx.fillStyle = band; rrect(ctx, x, y, c.w, h, sp.look === 'sound' ? 0 : r(12)); ctx.fill()
+    ctx.textAlign = 'left'; ctx.textBaseline = 'top'; ctx.fillStyle = ink
+    fnt(ctx, 700, r(50)); ctx.fillText(sp.cta.text.toUpperCase(), x + r(30), y + r(22))
+    if (sp.cta.sub) { fnt(ctx, 600, r(30)); ctx.fillText(sp.cta.sub, x + r(30), y + r(22) + r(50) * 1.05 + r(4)) }
+  }) }
+}
+
+function cardItem(c: Cx, card: HTMLCanvasElement): Item {
+  const { ctx, sp, T, r } = c, pad = r(14), iw = r(620), ih = r(400), w = iw + 2 * pad, h = ih + 2 * pad
+  return { h: h + r(20), draw: (x, y) => {
+    const bx = x + (c.w - w) / 2, by = y + r(10)
+    tilted(ctx, bx, by, w, h, sp.tilt ? 2 : 0, () => {
+      ctx.save(); ctx.fillStyle = sp.look === 'sound' ? T.shadow : 'rgba(0,0,0,0.35)'; ctx.fillRect(bx + r(10), by + r(10), w, h); ctx.restore()
+      ctx.fillStyle = '#ffffff'; ctx.fillRect(bx, by, w, h)
+      if (!T.dark) { ctx.strokeStyle = '#000000'; ctx.lineWidth = Math.max(2, r(3)); ctx.strokeRect(bx, by, w, h) }
+      ctx.drawImage(card, bx + pad, by + pad, iw, ih)
+      if (sp.look === 'sound' && T.dark) { ctx.save(); ctx.translate(bx + w / 2, by); ctx.rotate(-3 * Math.PI / 180); ctx.fillStyle = 'rgba(247,244,237,0.6)'; ctx.fillRect(-r(70), -r(18), r(140), r(36)); ctx.restore() }
+    })
+  } }
+}
+
+function lcdItem(c: Cx): Item {
+  const { ctx, sp, T, r } = c, L = sp.lcd, mono = T.mono
+  const txt = mono ? '#ffffff' : LCDG, big = mono ? '#ffffff' : L.bigLive ? ONAIR : LCDG
+  const padX = r(32), padY = r(24), gap = r(16)
+  const h = padY * 2 + r(36) + gap + r(160) * 0.8 + gap + Math.max(1, r(2)) + r(12) + r(44)
+  return { h, draw: (x, y) => {
+    const w = c.w
+    if (!mono) {
+      ctx.save(); ctx.fillStyle = T.dark ? '#3a3d42' : '#b9bdc3'; ctx.shadowColor = 'rgba(0,0,0,0.45)'; ctx.shadowBlur = r(28); ctx.shadowOffsetX = r(12); ctx.shadowOffsetY = r(16)
+      rrect(ctx, x - r(10), y - r(10), w + r(20), h + r(20), r(26)); ctx.fill(); ctx.restore()
+    }
+    ctx.fillStyle = mono ? '#000000' : '#07100b'; rrect(ctx, x, y, w, h, r(18)); ctx.fill()
+    if (!mono) {
+      ctx.save(); rrect(ctx, x, y, w, h, r(18)); ctx.clip(); ctx.fillStyle = 'rgba(0,0,0,0.25)'
+      const st = Math.max(2, r(4)); for (let gy = y; gy < y + h; gy += st) ctx.fillRect(x, gy, w, 1); for (let gx = x; gx < x + w; gx += st) ctx.fillRect(gx, y, 1, h)
+      const g = ctx.createLinearGradient(0, y, 0, y + h * 0.45); g.addColorStop(0, 'rgba(255,255,255,0.07)'); g.addColorStop(1, 'rgba(255,255,255,0)'); ctx.fillStyle = g; ctx.fillRect(x, y, w, h * 0.45); ctx.restore()
+    } else { ctx.strokeStyle = '#ffffff'; ctx.lineWidth = Math.max(2, r(3)); rrect(ctx, x, y, w, h, r(18)); ctx.stroke() }
+    ctx.textBaseline = 'top'
+    const put = (t: string, px: number, ax: number, ay: number, al: CanvasTextAlign, col: string, a = 1, gl = LCDG) => {
+      ctx.save(); ctx.globalAlpha = a; if (!mono) { ctx.shadowColor = gl; ctx.shadowBlur = r(10) } fnt(ctx, 400, px, VT); ctx.fillStyle = col; ctx.textAlign = al; ctx.fillText(t, ax, ay); ctx.restore()
+    }
+    let yy = y + padY
+    put(L.topLeft, r(36), x + padX, yy, 'left', txt, 0.75); put(L.topRight, r(36), x + w - padX, yy, 'right', txt)
+    yy += r(36) + gap
+    put(L.big, r(160), x + padX, yy - r(160) * 0.1, 'left', big, 1, L.bigLive ? ONAIR : LCDG)
+    if (L.sideValue) { put(L.sideLabel, r(32), x + w - padX, yy, 'right', txt, 0.75); put(L.sideValue, r(100), x + w - padX, yy + r(32) + 2, 'right', txt) }
+    yy += r(160) * 0.8 + gap
+    ctx.fillStyle = txt + '55'; ctx.fillRect(x + padX, yy, w - 2 * padX, Math.max(1, r(2)))
+    yy += Math.max(1, r(2)) + r(12)
+    put(L.bottomLeft, r(44), x + padX, yy, 'left', txt); put(L.bottomRight, r(44), x + w - padX, yy, 'right', txt)
+  } }
+}
+
+const eqHeight = (c: Cx) => 2 * c.r(12) + 9 * c.r(7) + 8 * Math.max(1, c.r(3))
+function eqDraw(c: Cx, x: number, y: number, w: number) {
+  const { ctx, T, r } = c, n = 24, on = T.mono ? '#ffffff' : LCDG, off = T.mono ? '#3a3a3a' : '#16261a'
+  const padX = r(14), padY = r(12), cellH = r(7), cg = Math.max(1, r(3)), colGap = r(5), h = eqHeight(c)
+  ctx.save(); ctx.fillStyle = '#050a06'; rrect(ctx, x, y, w, h, r(10)); ctx.fill(); ctx.restore()
+  const cw = (w - 2 * padX - colGap * (n - 1)) / n
+  let seed = 7; const rnd = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296 }
+  for (let i = 0; i < n; i++) {
+    const lv = Math.max(2, Math.min(9, Math.floor(5 + 3.5 * Math.sin(i * 0.7) + Math.floor(rnd() * 4) - 1)))
+    for (let k = 0; k < 9; k++) {
+      const lit = k < lv, cy = y + h - padY - (k + 1) * cellH - k * cg
+      ctx.save(); ctx.fillStyle = lit ? (k === 8 && !T.mono ? ONAIR : on) : off
+      if (lit && !T.mono) { ctx.shadowColor = on; ctx.shadowBlur = r(6) }
+      rrect(ctx, x + padX + i * (cw + colGap), cy, cw, cellH, Math.max(1, r(2))); ctx.fill(); ctx.restore()
+    }
+  }
+}
+
+function drawQr(c: Cx, url: string, x: number, y: number, size: number) {
+  const q = qrcode(0, 'M'); q.addData(url); q.make()
+  const n = q.getModuleCount(), border = 2, m = size / (n + border * 2)
+  c.ctx.fillStyle = '#ffffff'; c.ctx.fillRect(x, y, size, size)
+  c.ctx.fillStyle = c.T.mono ? '#000000' : INK
+  for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) if (q.isDark(i, j)) c.ctx.fillRect(x + (j + border) * m, y + (i + border) * m, m + 0.5, m + 0.5)
+}
+
+/** The footer: on print a QR code and where it goes; on posts "Link in bio"; the logo on the right (Radio and Studio add the words Babson Radio). */
+function footer(c: Cx): Item {
+  const { ctx, sp, T, r, assets } = c, radio = sp.look !== 'sound', ls = Math.min(c.s, 1)
+  const ink = sp.look === 'radio' && T.dark ? IVORY : T.ink
+  const lw = Math.round((radio ? 210 : 280) * ls), lh = Math.round((radio ? 114 : 152) * ls)
+  const print = sp.format === 'print', qrBox = r(150) + 2 * r(12) + 2 * Math.max(2, r(3))
+  const textH = r(44) * 1.2 + r(4) + r(30) * 1.2
+  const h = Math.max(lh, print ? qrBox + r(14) : textH)
+  return { h, draw: (x, y) => {
+    ctx.textAlign = 'left'; ctx.textBaseline = 'top'
+    if (print && assets.qr) {
+      const label = sp.qrLabel || (radio ? 'Scan to listen' : 'Scan to join'), bw = qrBox, by = y + (h - bw) / 2
+      tilted(ctx, x, by, bw, bw, sp.tilt ? -6 : 0, () => {
+        ctx.fillStyle = T.dark ? 'rgba(0,0,0,0.6)' : T.mono ? '#000000' : sp.look === 'studio' ? ONAIR : NEON; ctx.fillRect(x + r(8), by + r(8), bw, bw)
+        ctx.fillStyle = '#ffffff'; ctx.fillRect(x, by, bw, bw)
+        ctx.strokeStyle = T.dark ? '#ffffff' : '#000000'; ctx.lineWidth = Math.max(2, r(3)); ctx.strokeRect(x, by, bw, bw)
+        drawQr(c, assets.qr!, x + r(12) + Math.max(2, r(3)), by + r(12) + Math.max(2, r(3)), r(150))
+      })
+      ctx.textAlign = 'left'; ctx.textBaseline = 'top'
+      fnt(ctx, 700, r(34)); ctx.fillStyle = ink; ctx.fillText(label, x + bw + r(22), by + r(10))
+      fnt(ctx, 400, r(28)); ctx.fillStyle = T.muted; ctx.fillText('visit belong.babson.edu/bcr', x + bw + r(22), by + r(10) + r(34) * 1.25); ctx.fillText('for more', x + bw + r(22), by + r(10) + r(34) * 1.25 + r(28) * 1.25)
+    } else if (!print) {
+      const ty = y + (h - textH) / 2
+      fnt(ctx, 700, r(44)); ctx.fillStyle = ink; ctx.fillText('Link in bio', x, ty)
+      fnt(ctx, 400, r(30)); ctx.fillStyle = T.muted; ctx.fillText('learn more at belong.babson.edu/bcr', x, ty + r(44) * 1.2 + r(4))
+    }
+    const right = x + c.w
+    if (radio) {
+      fnt(ctx, 700, r(38)); const tw = Math.max(ctx.measureText('Babson').width, ctx.measureText('Radio').width)
+      contain(ctx, assets.logo, right - tw - r(14) - lw, y + (h - lh) / 2, lw, lh, 'right')
+      ctx.fillStyle = ink; ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.fillText('Babson', right - tw, y + h / 2 - r(18)); ctx.fillText('Radio', right - tw, y + h / 2 + r(18)); ctx.textBaseline = 'top'
+    } else contain(ctx, assets.logo, right - lw, y + (h - lh) / 2, lw, lh, 'right')
+  } }
+}
+
+// ---------------------------------------------------------------- the poster
+export async function renderPoster(canvas: HTMLCanvasElement, spIn: PosterSpec): Promise<{ warnings: string[] }> {
   await loadAssets()
-  const { w: W, h: H } = SIZES[sp.format]
-  canvas.width = W; canvas.height = H
+  const sp: PosterSpec = spIn.look === 'sound' && spIn.beaver ? { ...spIn, beaver: false } : spIn // the beaver is Radio and Studio only
+  const [W, H, s, side, top, bot] = FORMATS[sp.format], k = sp.format === 'print' ? 2550 / W : 1
+  canvas.width = Math.round(W * k); canvas.height = Math.round(H * k)
   const ctx = canvas.getContext('2d')!
+  ctx.setTransform(k, 0, 0, k, 0, 0)
   const T = theme(sp.look, sp.colorway), warnings: string[] = []
-  const M = 72, IW = W - 2 * M
-  if (sp.title.trim().split(/\s+/).filter(Boolean).length > 4) warnings.push('The title is longer than four words. A short title reads better.')
+  const r = (v: number) => Math.round(v * s)
+  if (sp.title.replace(/\n/g, ' ').split(/\s+/).filter(Boolean).length > 5) warnings.push('The title is more than 5 words. The hook should read in under 2 seconds: aim for 4 words or fewer.')
+  if (sp.body.length > 160) warnings.push('The body text is long for a poster (over 160 characters). Cut it, or put the detail in the caption.')
+  if (sp.layout === 'corners' && !sp.photo) warnings.push('The corners layout is made for a photo background; on a texture it looks plain.')
+  if (sp.format !== 'print' && sp.qrUrl) warnings.push('QR codes never go on Instagram posts or stories, so the QR link is ignored.')
 
   // background
-  const tex = textureFor(sp.look, sp.colorway)
-  ctx.fillStyle = T.dark ? '#121211' : '#ffffff'; ctx.fillRect(0, 0, W, H)
-  if (tex) {
-    const t = await img(tex); const pat = ctx.createPattern(t, 'repeat')
-    if (pat) { ctx.save(); ctx.scale(0.8, 0.8); ctx.fillStyle = pat; ctx.fillRect(0, 0, W / 0.8, H / 0.8); ctx.restore() }
-  } else if (!T.mono) { ctx.fillStyle = IVORY; ctx.fillRect(0, 0, W, H) }
+  ctx.fillStyle = T.dark ? BLACK : '#ffffff'; ctx.fillRect(0, 0, W, H)
   if (sp.photo) {
-    drawPhoto(ctx, W, H, sp.photo, T.mono && sp.tint === 'none' ? 'mono' : sp.tint, sp.strength)
-    if (T.dark) {
-      const g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, 'rgba(0,0,0,0.55)'); g.addColorStop(0.3, 'rgba(0,0,0,0)'); g.addColorStop(0.7, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,0.65)')
-      ctx.fillStyle = g; ctx.fillRect(0, 0, W, H)
-    } else { ctx.fillStyle = 'rgba(255,255,255,0.72)'; ctx.fillRect(0, 0, W, H) }
+    ctx.drawImage(tinted(sp.photo, sp.tint, sp.strength, T.mono, W * k, H * k), 0, 0, W, H)
+    if (T.dark) { const g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, 'rgba(0,0,0,0.35)'); g.addColorStop(0.4, 'rgba(0,0,0,0.05)'); g.addColorStop(1, 'rgba(0,0,0,0.55)'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H) }
+    else { ctx.fillStyle = 'rgba(255,255,255,0.78)'; ctx.fillRect(0, 0, W, H) }
+  } else {
+    let name: string = sp.texture
+    if (name === 'auto') { name = T.dark ? { sound: 'leather', radio: 'oak-dark', studio: 'metal-night' }[sp.look] : 'paper'; if (sp.look === 'studio' && sp.colorway === 'white') name = 'paper' }
+    if (name !== 'paper') {
+      const t = await img(TEXTURE_FILES[name])
+      if (T.mono) { const c = document.createElement('canvas'); c.width = Math.round(W * k); c.height = Math.round(H * k); cover(c.getContext('2d')!, t, 0, 0, c.width, c.height); gray(c); ctx.drawImage(c, 0, 0, W, H) }
+      else { ctx.imageSmoothingEnabled = !name.startsWith('metal'); cover(ctx, t, 0, 0, W, H); ctx.imageSmoothingEnabled = true }
+      if (name === 'leather' && sp.look === 'sound') { ctx.fillStyle = 'rgba(8,8,8,0.62)'; ctx.fillRect(0, 0, W, H) }
+    } else { ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, W, H) }
+    if (LIGHT_TEXTURES.includes(name) && T.dark) { T.ink = INK; T.muted = '#3d3b35'; if (sp.look === 'studio') T.kicker = DKGREEN }
   }
 
-  // footer: the Babson Sound logo
-  const logo = await img(T.logo)
-  const lw = 230, lh = lw * logo.height / logo.width
-  const footerH = lh + 40
-  ctx.drawImage(logo, M, H - M - lh + 8, lw, lh)
+  // the content box (Radio sits on an inset panel over the wood)
+  let bx = 0, by = 0, bw = W, bh = H, padL = side, padR = side, padT = top, padB = bot
+  if (sp.look === 'radio') {
+    const pad = r(36), sf = sp.format === 'story'
+    bx = pad; by = pad + (sf ? top - 80 : 0); bw = W - 2 * pad; bh = H - by - (pad + (sf ? bot - 72 : 0))
+    padL = padR = side - pad; padT = r(56); padB = r(40)
+    if (T.dark) {
+      ctx.save(); ctx.shadowColor = 'rgba(20,10,0,0.7)'; ctx.shadowBlur = r(36); ctx.shadowOffsetY = r(18); ctx.fillStyle = '#000'; rrect(ctx, bx, by, bw, bh, r(28)); ctx.fill(); ctx.restore()
+      ctx.save(); rrect(ctx, bx, by, bw, bh, r(28)); ctx.clip()
+      if (sp.photo) { ctx.fillStyle = 'rgba(10,10,9,0.72)'; ctx.fillRect(bx, by, bw, bh) } else cover(ctx, await img('leather-black.jpg'), bx, by, bw, bh)
+      ctx.strokeStyle = 'rgba(255,255,255,0.06)'; ctx.lineWidth = Math.max(2, r(3)) * 2; rrect(ctx, bx, by, bw, bh, r(28)); ctx.stroke(); ctx.restore()
+    } else { ctx.strokeStyle = T.mono ? '#000000' : DKGREEN; ctx.lineWidth = Math.max(3, r(5)); rrect(ctx, bx, by, bw, bh, r(28)); ctx.stroke() }
+  }
+  const ix = bx + padL, iw = bw - padL - padR
+  const url = sp.qrUrl.trim() || (sp.look === 'sound' ? 'https://belong.babson.edu/bcr' : 'https://babsonradio.com')
+  const [logo, beaver] = await Promise.all([img(T.logo), sp.beaver ? img(T.beaver) : Promise.resolve(null)])
+  const cardImg = sp.card ? tinted(sp.card, sp.cardTint, sp.cardStrength, T.mono, 1240, 800) : null
+  const c: Cx = { ctx, sp, T, s, r, al: sp.layout === 'centered' ? 'center' : 'left', w: iw, assets: { beaver, logo, qr: sp.format === 'print' ? url : null } }
+
+  const foot = footer(c), eqOn = sp.look === 'radio' && sp.eq, gap = r(26)
+  const stackH = bh - padT - padB - (foot.h + gap + (eqOn ? eqHeight(c) + gap : 0)) - r(16)
+  const stackY = by + padT
 
   if (sp.layout === 'corners') {
-    const col = T.mono ? '#fff' : T.dark ? NEON : DKGREEN
-    const big = (t: string, x: number, y: number, px: number, al: CanvasTextAlign) => { ctx.font = `700 ${px}px ${BAR}`; ctx.fillStyle = col; ctx.textAlign = al; ctx.textBaseline = 'top'; ctx.fillText(t.toUpperCase(), x, y) }
-    const th = title(ctx, sp, T, M, M, IW * 0.55, 270, 'left', true)
-    const y = M + th + 22
-    if (sp.subtitle) { ctx.font = `500 34px ${BAR}`; ctx.fillStyle = col; ctx.textAlign = 'left'; ctx.fillText(sp.subtitle.toUpperCase(), M, y) }
-    let ry = M + 8
-    for (const t of [sp.corners.date, sp.corners.time]) for (const l of t ? t.split('\n') : []) { big(l, W - M, ry, 104, 'right'); ry += 104 * 0.95 }
-    ctx.font = `500 38px ${BAR}`; ctx.fillStyle = col; ctx.textBaseline = 'alphabetic'
-    ctx.textAlign = 'left'; ctx.fillText(sp.corners.bottomLeft.toUpperCase(), M, H - M)
-    ctx.textAlign = 'right'; ctx.fillText(sp.corners.bottomRight.toUpperCase(), W - M, H - M)
-    return finish(canvas, sp, warnings)
+    const col = T.mono ? '#ffffff' : T.dark ? NEON : DKGREEN, maxpx = r(sp.format === 'story' ? 250 : 270)
+    const tl = sp.title.split('\n').map(l => l.toUpperCase())
+    ctx.font = `700 100px ${BAR}`
+    const fit = Math.min(maxpx, Math.floor(100 * (iw * 0.5) / Math.max(...tl.map(l => ctx.measureText(l).width), 1)))
+    fnt(ctx, 700, fit); ctx.fillStyle = col; ctx.textAlign = 'left'; ctx.textBaseline = 'top'; setSpacing(ctx, -fit * 0.02)
+    tl.forEach((l, i) => ctx.fillText(l, ix, stackY + i * fit * 0.8)); setSpacing(ctx, 0)
+    if (sp.subtitle) { fnt(ctx, 500, Math.max(30, r(32))); ctx.fillText(sp.subtitle.toUpperCase(), ix, stackY + tl.length * fit * 0.8 + r(26)) }
+    let ry = stackY + r(8); const big = r(104)
+    for (const t2 of [sp.corners.date, sp.corners.time]) for (const l of t2 ? t2.split('\n') : []) { fnt(ctx, 700, big); setSpacing(ctx, -big * 0.02); ctx.fillStyle = col; ctx.textAlign = 'right'; ctx.fillText(l.toUpperCase(), ix + iw, ry); ry += big * 0.9 + r(14) }
+    setSpacing(ctx, 0); ctx.textBaseline = 'alphabetic'; fnt(ctx, 500, Math.max(30, r(38))); ctx.fillStyle = col
+    ctx.textAlign = 'left'; ctx.fillText(sp.corners.bottomLeft.toUpperCase(), ix, stackY + stackH); ctx.textAlign = 'right'; ctx.fillText(sp.corners.bottomRight.toUpperCase(), ix + iw, stackY + stackH)
+  } else {
+    const lcd = sp.look === 'studio' && sp.lcd.on ? lcdItem(c) : null
+    const maxpx = Math.round({ sound: 250, radio: 150, studio: 124 }[sp.look] * (sp.format === 'story' ? 1.15 : sp.format === 'print' ? 0.74 : 1))
+    const build = (cap: number | null) => {
+      const t = titleItem(c, maxpx, cap)
+      const head: Item[] = []
+      if (sp.kicker) head.push(textItem(c, sp.kicker, r(32), 700, T.kicker, 1.2, true, r(3)))
+      head.push(t.item)
+      if (sp.subtitle) head.push(textItem(c, sp.subtitle, r(46), 600, T.ink, 1.15))
+      if (sp.body) head.push(textItem(c, sp.body, r(34), 400, T.dark ? T.muted : T.ink, 1.35))
+      const mid: Item[] = []
+      if (cardImg) mid.push(cardItem(c, cardImg))
+      const b = sp.block
+      const blk = b.type === 'info' ? infoItem(c, b.info) : b.type === 'list' ? listItem(c, b.list) : b.type === 'steps' ? stepsItem(c, b.steps) : b.type === 'roles' ? rolesItem(c, b.roles) : null
+      if (blk) mid.push(blk)
+      const cta = ctaItem(c); if (cta) mid.push(cta)
+      if (sp.trainingLine) mid.push(textItem(c, TRAIN, r(30), 400, T.dark ? T.muted : T.ink, 1.3))
+      const headBox = stackItems(head, r(20)), midBox = mid.length ? stackItems(mid, r(30)) : null
+      const fixed = (lcd ? lcd.h + gap : 0) + headBox.h + (midBox ? gap + midBox.h : 0)
+      return { fixed, fit: t.fit, headBox, midBox }
+    }
+    let L = build(null)
+    const floor = Math.round(L.fit * 0.55)
+    for (let cap = L.fit; L.fixed > stackH && cap > floor; ) { cap -= 2; L = build(cap) }
+    if (L.fixed > stackH + 1) warnings.push(`There is too much on this poster (about ${Math.round(L.fixed - stackH)} px too tall). Cut text, use fewer boxes, or drop the subtitle or body.`)
+    const free = Math.max(0, stackH - L.fixed)
+    let y = stackY
+    if (lcd) { lcd.draw(ix, y); y += lcd.h + gap }
+    const bodyH = L.headBox.h + (L.midBox ? gap + L.midBox.h : 0)
+    if (sp.layout === 'bottom') y = stackY + stackH - bodyH
+    else if (sp.layout === 'centered') y += free / 2
+    L.headBox.draw(ix, y)
+    if (L.midBox) L.midBox.draw(ix, y + L.headBox.h + gap + (sp.layout === 'stack' ? free / 2 : 0))
   }
-
-  // the flow: kicker, title, subtitle and body, info boxes, call to action, training line
-  const align: CanvasTextAlign = sp.layout === 'centered' ? 'center' : 'left'
-  const ax = align === 'center' ? M + IW / 2 : M
-  const items: Item[] = []
-  if (sp.kicker) items.push({ h: 38, gap: 22, draw: y => { ctx.font = `700 32px ${BAR}`; ctx.fillStyle = T.kicker; ctx.textAlign = align; ctx.textBaseline = 'top'; if ('letterSpacing' in ctx) (ctx as unknown as { letterSpacing: string }).letterSpacing = '3px'; ctx.fillText(sp.kicker.toUpperCase(), ax, y); if ('letterSpacing' in ctx) (ctx as unknown as { letterSpacing: string }).letterSpacing = '0px' } })
-  const th = title(ctx, sp, T, M, 0, IW, sp.layout === 'stack' ? 230 : 260, align, false, false)
-  items.push({ h: th, gap: 34, draw: y => { title(ctx, sp, T, M, y, IW, sp.layout === 'stack' ? 230 : 260, align) } })
-  const textBlock = (t: string, px: number, wt: string, color: string, gap: number) => {
-    ctx.font = `${wt} ${px}px ${BAR}`
-    const lines = wrap(ctx, t, IW), lh = px * 1.25
-    items.push({ h: lines.length * lh, gap, draw: y => { ctx.font = `${wt} ${px}px ${BAR}`; ctx.fillStyle = color; ctx.textAlign = align; ctx.textBaseline = 'top'; lines.forEach((l, i) => ctx.fillText(l, ax, y + i * lh)) } })
-  }
-  if (sp.subtitle) textBlock(sp.subtitle, 46, '700', T.ink, 22)
-  if (sp.body) textBlock(sp.body.slice(0, 160), 34, '500', T.dark ? T.muted : T.ink, 34)
-  const info = sp.info.filter(i => i.label.trim() || i.value.trim()).slice(0, MAX_INFO)
-  if (info.length) {
-    const cols = info.length === 1 ? 1 : 2, gw = 22, cw = (IW - gw * (cols - 1)) / cols, bh = 124, rows = Math.ceil(info.length / cols)
-    items.push({ h: rows * bh + (rows - 1) * gw, gap: 34, draw: y => {
-      info.forEach((it, i) => {
-        const bx = M + (i % cols) * (cw + gw), by = y + Math.floor(i / cols) * (bh + gw)
-        boxFill(ctx, sp, T, bx, by, cw, bh)
-        ctx.textAlign = 'left'; ctx.textBaseline = 'top'
-        ctx.font = `700 26px ${BAR}`; ctx.fillStyle = labelInk(sp, T); ctx.fillText(it.label.toUpperCase(), bx + 24, by + 16)
-        let px = 42; ctx.font = `700 ${px}px ${BAR}`
-        while (px > 24 && ctx.measureText(it.value).width > cw - 48) { px -= 2; ctx.font = `700 ${px}px ${BAR}` }
-        ctx.fillStyle = boxInk(sp, T); ctx.fillText(it.value, bx + 24, by + 56)
-      })
-    } })
-  }
-  if (sp.cta.text.trim()) {
-    const bh = sp.cta.sub ? 128 : 92
-    items.push({ h: bh, gap: 30, draw: y => {
-      const band = sp.look === 'studio' && !T.mono ? (T.dark ? LCDG : NEON) : T.band
-      ctx.save(); if (sp.look === 'sound' || T.mono) { ctx.fillStyle = T.bandShadow; ctx.fillRect(M + 10, y + 10, IW, bh) }
-      ctx.fillStyle = band; rr(ctx, M, y, IW, bh, sp.look === 'sound' ? 0 : 12); ctx.fill(); ctx.restore()
-      ctx.textAlign = 'left'; ctx.textBaseline = 'top'; ctx.fillStyle = T.bandInk
-      ctx.font = `700 50px ${BAR}`; ctx.fillText(sp.cta.text.toUpperCase(), M + 30, y + 16)
-      if (sp.cta.sub) { ctx.font = `600 30px ${BAR}`; ctx.fillText(sp.cta.sub, M + 30, y + 74) }
-    } })
-  }
-  if (sp.trainingLine) textBlock(TRAIN, 30, '500', T.dark ? T.muted : T.ink, 0)
-
-  const total = items.reduce((a, i, k) => a + i.h + (k < items.length - 1 ? i.gap : 0), 0)
-  const room = H - 2 * M - footerH
-  if (total > room) warnings.push('There is too much text for this poster. Cut a line or switch to the story size.')
-  let y = sp.layout === 'bottom' ? H - M - footerH - total : sp.layout === 'centered' ? M + Math.max(0, (room - total) / 2) : M
-  for (const i of items) { i.draw(y); y += i.h + i.gap }
-  return finish(canvas, sp, warnings)
+  const fy = by + bh - padB - foot.h
+  if (eqOn) eqDraw(c, ix, fy - gap - eqHeight(c), iw)
+  foot.draw(ix, fy)
+  await effects(canvas, sp.effects)
+  return { warnings }
 }
 
-/** Rough effects: blur softens, compress adds low-res and JPEG blocks, noise adds grain. 0 is off, 1 is heavy. */
-async function finish(canvas: HTMLCanvasElement, sp: PosterSpec, warnings: string[]) {
-  const { blur, compress, noise } = sp.effects, W = canvas.width, H = canvas.height
-  const ctx = canvas.getContext('2d')!
-  if (blur > 0) {
-    const c = document.createElement('canvas'); c.width = W; c.height = H
-    c.getContext('2d')!.drawImage(canvas, 0, 0)
-    ctx.save(); ctx.filter = `blur(${(blur * 6).toFixed(1)}px)`; ctx.drawImage(c, 0, 0); ctx.restore()
-  }
-  if (compress > 0) {
-    const s = 1 - compress * 0.7, c = document.createElement('canvas'); c.width = Math.round(W * s); c.height = Math.round(H * s)
+// ---------------------------------------------------------------- rough effects
+/** blur softens, compress adds low-res and JPEG blocks, noise adds grain. 0 is off, 1 is heavy. Done without ctx.filter so it also works in Safari. */
+async function effects(canvas: HTMLCanvasElement, fx: PosterSpec['effects']) {
+  const { blur, compress, noise } = fx, W = canvas.width, H = canvas.height, ctx = canvas.getContext('2d')!
+  ctx.setTransform(1, 0, 0, 1, 0, 0)
+  const through = (scale: number, jpeg: number | null, smooth: boolean) => new Promise<void>(res => {
+    const c = document.createElement('canvas'); c.width = Math.max(8, Math.round(W * scale)); c.height = Math.max(8, Math.round(H * scale))
     c.getContext('2d')!.drawImage(canvas, 0, 0, c.width, c.height)
-    const url = c.toDataURL('image/jpeg', Math.max(0.05, 0.6 - compress * 0.5))
-    const back = await new Promise<HTMLImageElement>((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = url })
-    ctx.imageSmoothingEnabled = compress < 0.5; ctx.drawImage(back, 0, 0, W, H)
-  }
+    const done = (src: CanvasImageSource) => { ctx.imageSmoothingEnabled = smooth; ctx.drawImage(src, 0, 0, W, H); ctx.imageSmoothingEnabled = true; res() }
+    if (jpeg === null) return done(c)
+    const im = new Image(); im.onload = () => done(im); im.onerror = () => done(c); im.src = c.toDataURL('image/jpeg', jpeg)
+  })
+  if (blur > 0) { await through(1 / (1 + blur * 5), null, true); await through(1 / (1 + blur * 2), null, true) }
+  if (compress > 0) await through(1 - compress * 0.7, Math.max(0.05, 0.6 - compress * 0.5), compress < 0.5)
   if (noise > 0) {
     const d = ctx.getImageData(0, 0, W, H), a = d.data, amp = noise * 70
     for (let i = 0; i < a.length; i += 4) { const n = (Math.random() - 0.5) * amp; a[i] += n; a[i + 1] += n; a[i + 2] += n }
     ctx.putImageData(d, 0, 0)
   }
-  return { warnings }
+}
+export const EFFECT_PRESETS: Record<string, PosterSpec['effects']> = {
+  none: { blur: 0, compress: 0, noise: 0 }, rough: { blur: 0.3, compress: 0.55, noise: 0.4 }, photocopy: { blur: 0.2, compress: 0.8, noise: 0.7 }, screenshot: { blur: 0.15, compress: 0.35, noise: 0.1 },
 }
 
-export const EFFECT_PRESETS: Record<string, PosterSpec['effects']> = { none: { blur: 0, compress: 0, noise: 0 }, rough: { blur: 0.25, compress: 0.35, noise: 0.3 }, photocopy: { blur: 0.4, compress: 0.6, noise: 0.8 }, screenshot: { blur: 0.2, compress: 0.45, noise: 0.1 } }
-
+// ---------------------------------------------------------------- output
 export function canvasJpeg(canvas: HTMLCanvasElement, q = 0.88): Promise<Blob> {
   return new Promise((res, rej) => canvas.toBlob(b => (b ? res(b) : rej(new Error('Could not save the poster picture.'))), 'image/jpeg', q))
+}
+export function canvasPng(canvas: HTMLCanvasElement): Promise<Blob> {
+  return new Promise((res, rej) => canvas.toBlob(b => (b ? res(b) : rej(new Error('Could not save the poster picture.'))), 'image/png'))
+}
+/** A one-page US Letter PDF holding the poster picture (like the kit's print PDF, whose effects also make it an image). */
+export async function pdfFromCanvas(canvas: HTMLCanvasElement): Promise<Blob> {
+  const jpg = new Uint8Array(await (await canvasJpeg(canvas, 0.93)).arrayBuffer()), enc = new TextEncoder(), parts: Uint8Array[] = [], offs: number[] = []
+  let len = 0
+  const push = (b: Uint8Array | string) => { const u = typeof b === 'string' ? enc.encode(b) : b; parts.push(u); len += u.length }
+  const obj = (n: number, body: string) => { offs[n] = len; push(`${n} 0 obj\n${body}\nendobj\n`) }
+  push('%PDF-1.4\n')
+  obj(1, '<< /Type /Catalog /Pages 2 0 R >>')
+  obj(2, '<< /Type /Pages /Kids [3 0 R] /Count 1 >>')
+  obj(3, '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /XObject << /Im0 4 0 R >> >> /Contents 5 0 R >>')
+  offs[4] = len; push(`4 0 obj\n<< /Type /XObject /Subtype /Image /Width ${canvas.width} /Height ${canvas.height} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${jpg.length} >>\nstream\n`); push(jpg); push('\nendstream\nendobj\n')
+  const content = 'q 612 0 0 792 0 0 cm /Im0 Do Q'
+  obj(5, `<< /Length ${content.length} >>\nstream\n${content}\nendstream`)
+  const xref = len
+  push(`xref\n0 6\n0000000000 65535 f \n${[1, 2, 3, 4, 5].map(n => String(offs[n]).padStart(10, '0') + ' 00000 n \n').join('')}trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF`)
+  return new Blob(parts as BlobPart[], { type: 'application/pdf' })
 }

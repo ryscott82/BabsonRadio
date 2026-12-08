@@ -304,7 +304,7 @@ test('the standing flag on Users and request rows', () => {
 test('strikes: confirm or excuse a pending flag, take back a confirmed one, a manual add needs a member and a note', () => {
   assert.deepEqual(strikeActions('pending'), ['confirm', 'excuse']); assert.deepEqual(strikeActions('pending', false), ['confirm']); assert.deepEqual(strikeActions('confirmed'), ['excuse']); assert.deepEqual(strikeActions('excused'), [])
   assert.equal(actionLabel('confirmed', 'excuse'), 'Take back'); assert.equal(actionLabel('pending', 'excuse'), 'Excuse')
-  assert.match(manualAddProblem('', 'x'), /Pick a member/); assert.match(manualAddProblem('u:abc', ' '), /note/); assert.equal(manualAddProblem('u:abc', 'late'), '')
+  assert.match(manualAddProblem('', 'x'), /Pick a member/); assert.equal(manualAddProblem('u:abc', ' '), ''); assert.equal(manualAddProblem('u:abc', 'late'), '')
   assert.match(src('app/admin/notifications/page.tsx'), /<StrikesPanel pendingOnly/)
 })
 test('Strikes is in Users; Studio list and Club events are in Schedule, for E-board and Admin', () => {

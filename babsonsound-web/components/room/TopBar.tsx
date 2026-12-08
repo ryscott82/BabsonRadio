@@ -44,7 +44,7 @@ export default function TopBar({ fixed = false }: { fixed?: boolean }) {
   const live = useLiveBundle({ shared: false, sections: user && isBabson ? ['host'] : [] })
   const hosting = !!user && isBabson && !isGuest && !!live.me?.host?.hosting
   const links = linksFor({ isGuest, hosting, arts: isArts }).map(l => (l.href === '/' ? { ...l, label: 'Home' } : l))
-  const pm = profileMenu({ isStudent: isBabson, isGuest, staff: isAdmin || isDirector, ...(isDirector && !isAdmin ? { staffHref: '/eboard', staffLabel: 'E-board' } : {}) })
+  const pm = profileMenu({ isStudent: isBabson, isGuest, staff: isAdmin || isDirector, staffHref: '/eboard', staffLabel: isAdmin ? 'Settings' : 'E-board' })
   const canHost = isBabson && !isGuest
   const initials = (() => {
     const first = (userDoc?.firstName ?? userDoc?.displayName ?? user?.displayName ?? user?.email ?? 'U').trim()

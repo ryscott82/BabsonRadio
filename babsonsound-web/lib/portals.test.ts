@@ -10,7 +10,7 @@ test('who opens which portal', () => {
   assert.deepEqual(portalsFor('whatever'), [])
   assert.equal(canOpenPortal('director', 'admin'), false)
   assert.equal(canOpenPortal('arts', 'eboard'), false)
-  assert.equal(homeOf('director'), '/eboard'); assert.equal(homeOf('arts'), '/arts'); assert.equal(homeOf('admin'), '/admin'); assert.equal(homeOf('guest'), null)
+  assert.equal(homeOf('director'), '/eboard'); assert.equal(homeOf('arts'), '/arts'); assert.equal(homeOf('admin'), '/eboard'); assert.equal(homeOf('guest'), null)
   assert.equal(shellFor('director'), 'eboard'); assert.equal(backHome('student'), '/')
 })
 
@@ -33,7 +33,8 @@ test('bans are for BabsonARTS and Admins; E-board can issue plain strikes', () =
 test('E-board get the shared people tools plus shows, posters and events, but not server or password powers', () => {
   for (const p of ['permissions', 'trainings', 'strikes', 'histories', 'quietHours', 'notes', 'approveShows', 'posters', 'events', 'instagram'] as const) assert.equal(can('director', p), true, p)
   for (const p of ['server', 'passwords', 'expert', 'grantStaff', 'banStudio', 'excuseStrike'] as const) assert.equal(can('director', p), false, p)
-  assert.equal(can('arts', 'posters'), false)
+  assert.equal(can('arts', 'posters'), true) // both E-board and BabsonARTS use the poster maker
+  assert.equal(can('arts', 'approveShows'), false)
   assert.equal(can('admin', 'server'), true)
   assert.equal(isPeopleStaff('arts') && isPeopleStaff('director') && isPeopleStaff('admin'), true)
   assert.equal(isPeopleStaff('student'), false)

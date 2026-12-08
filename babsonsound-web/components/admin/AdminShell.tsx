@@ -68,7 +68,7 @@ export default function AdminShell({ children }: { children: ReactNode }) {
         <aside className="ops-side lg:self-stretch border-b lg:border-b-0 border-white/30">
           <nav aria-label="Admin sections" className="lg:sticky lg:top-0 lg:max-h-screen lg:overflow-y-auto py-4 lg:py-5 space-y-3">
             <div className="px-4">
-              <h2 className="text-2xl font-light mb-3">Settings</h2>
+              <h2 className="text-2xl font-light mb-3">Developer settings</h2>
               <input type="search" className="ops-field w-full min-h-11" value={query} onChange={e => setQuery(e.target.value)} placeholder={isAdmin ? 'Search pages and settings' : 'Search Settings'} aria-label={isAdmin ? 'Search pages and settings' : 'Search Settings'} />
             </div>
             {query.trim() && (
@@ -97,7 +97,7 @@ export default function AdminShell({ children }: { children: ReactNode }) {
               {isAdmin && (
                 <div className="flex flex-wrap lg:flex-col lg:mt-3 lg:border-t border-white/30">
                   <Link href="/eboard" className="ops-navitem lg:w-full w-auto">E-board pages</Link>
-                  <Link href="/arts" className="ops-navitem lg:w-full w-auto">BabsonARTS portal</Link>
+                  <Link href="/arts" className="ops-navitem lg:w-full w-auto">BabsonARTS Radio Portal</Link>
                 </div>
               )}
               <Link href="/" className="ops-navitem lg:w-full w-auto lg:mt-3 lg:border-t border-white/30">Back to site</Link>

@@ -16,7 +16,7 @@ export async function POST(req: Request) {
     const t = await requireStrikeStaff(req)
     const b = await readJson(req)
     const uid = str(b.uid, 128), note = str(b.note, 300)
-    if (!uid || !note) throw new HttpError(400, 'Pick a person and write a note.')
+    if (!uid) throw new HttpError(400, 'Pick a person.') // a note is optional
     const kind = b.kind === 'ban-studio' || b.kind === 'ban-semester' ? b.kind : 'manual'
     if (kind !== 'manual') await requireArts(req) // a ban is for BabsonARTS and Admins; E-board can add a plain strike only
     const db = adminDb()

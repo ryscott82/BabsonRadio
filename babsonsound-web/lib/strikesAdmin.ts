@@ -24,10 +24,10 @@ export const STATUS_WORD: Record<string, string> = { pending: 'Waiting for you',
 export const pendingStrikes = (rows: StrikeRow[]) => rows.filter(r => r.status === 'pending')
 export const decidedStrikes = (rows: StrikeRow[]) => rows.filter(r => r.status !== 'pending')
 
-/** A manual add needs a person (a member id from the suggestions, "u:<uid>") and a note. */
+/** A manual add needs a person (a member id from the suggestions, "u:<uid>"). The note is optional. */
 export function manualAddProblem(personId: string, note: string): string {
   if (!personId.startsWith('u:')) return 'Pick a member from the suggestions.'
-  if (!note.trim()) return 'Write a short note so the E-board remembers why.'
+  void note
   return ''
 }
 export const uidOfPerson = (personId: string) => personId.replace(/^u:/, '')

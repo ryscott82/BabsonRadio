@@ -34,7 +34,8 @@ const TINTS: [Tint, string][] = [['green', 'Green'], ['dark-green', 'Dark green'
 
 // Poster maker: E-board and Admins make an on-brand poster (the full poster kit) and publish it to the top left shelf of everyone's home page.
 export default function PosterMakerPage() {
-  const { user, isDirector, loading } = useAuth()
+  const { user, isDirector: isDir, isArts, loading } = useAuth()
+  const isDirector = isDir || isArts // E-board, BabsonARTS and Admins
   const router = useRouter()
   const [sp, setSp] = useState<PosterSpec>(START)
   const [warn, setWarn] = useState<string[]>([])

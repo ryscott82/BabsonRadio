@@ -8,7 +8,7 @@ import { ARTS_MENU } from '@/lib/portals'
 export default function ArtsHome() {
   return (
     <div className="px-5 lg:px-8 py-6 space-y-6 max-w-5xl">
-      <h1 className="text-4xl font-light leading-tight">BabsonARTS</h1>
+      <h1 className="text-4xl font-light leading-tight">BabsonARTS Radio Portal</h1>
       <p className="text-base">Everything for Babson Arts and Sound communications: who can do what, trainings, strikes and bans, histories, quiet hours and notes for the e-board.</p>
       <ImportantNotes href="/arts/notes" />
       {ARTS_MENU.map(g => (

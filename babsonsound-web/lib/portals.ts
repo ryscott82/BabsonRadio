@@ -14,12 +14,14 @@ export function portalsFor(level: unknown): Portal[] {
   return l === 'admin' ? ['admin', 'eboard', 'arts'] : l === 'director' ? ['eboard'] : l === 'arts' ? ['arts'] : []
 }
 export const canOpenPortal = (level: unknown, p: Portal) => portalsFor(level).includes(p)
-/** Where a person lands when they open their backend. */
+/** Where a person lands when they open their backend. Admins land on the E-board pages too; Developer settings (/admin) is one link away. */
 export const homeOf = (level: unknown): string | null => {
   const l = asLevel(level)
-  return l === 'admin' ? '/admin' : l === 'director' ? '/eboard' : l === 'arts' ? '/arts' : null
+  return l === 'admin' ? '/eboard' : l === 'director' ? '/eboard' : l === 'arts' ? '/arts' : null
 }
-export const PORTAL_NAME: Record<Portal, string> = { admin: 'Admin', eboard: 'E-board', arts: 'BabsonARTS' }
+export const PORTAL_NAME: Record<Portal, string> = { admin: 'Developer settings', eboard: 'E-board', arts: 'BabsonARTS' }
+/** The full title shown at the top of each portal. */
+export const PORTAL_TITLE: Record<Portal, string> = { admin: 'Developer settings', eboard: 'E-board', arts: 'BabsonARTS Radio Portal' }
 export const PORTAL_HREF: Record<Portal, string> = { admin: '/admin', eboard: '/eboard', arts: '/arts' }
 
 // ── what each role may do ──
@@ -35,7 +37,7 @@ export type Power =
 const SHARED: Power[] = ['permissions', 'trainings', 'strikes', 'histories', 'quietHours', 'notes']
 const POWERS: Record<StoredLevel, Power[]> = {
   guest: [], student: [],
-  arts: [...SHARED, 'grantStaff', 'banStudio'],
+  arts: [...SHARED, 'grantStaff', 'banStudio', 'posters'],
   director: [...SHARED, 'approveShows', 'posters', 'events', 'instagram'],
   admin: [...SHARED, 'grantStaff', 'banStudio', 'excuseStrike', 'approveShows', 'posters', 'events', 'instagram', 'server', 'passwords', 'expert'],
 }
@@ -94,6 +96,7 @@ export const EBOARD_MENU: PortalGroup[] = [
 
 export const ARTS_MENU: PortalGroup[] = [
   PEOPLE('/arts'),
+  { title: 'Posters', links: [{ href: '/admin/poster-maker', title: 'Poster maker', text: 'Make a poster and publish it to the home page' }] },
   { title: 'Studio access', links: [
     { href: '/arts/bans', title: 'Bans', text: 'Ban someone from the studio, or for the semester' },
     { href: '/arts/staff', title: 'Staff', text: 'Add BabsonARTS, E-board and Admin members' },

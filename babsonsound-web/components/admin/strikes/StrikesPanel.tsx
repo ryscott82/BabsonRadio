@@ -41,7 +41,7 @@ export default function StrikesPanel({ pendingOnly = false }: { pendingOnly?: bo
       <p className="text-base opacity-90">{when(r.at)} · {STATUS_WORD[r.status] ?? r.status}{r.note ? ` · ${r.note}` : ''}</p>
       {strikeActions(r.status, isAdmin).length > 0 && (excusing === r.id ? (
         <div className="space-y-2">
-          <label className="block text-base">Note (optional)
+          <label className="block text-base">Note
             <input className="ops-field w-full min-h-11 mt-1" value={note} onChange={e => setNote(e.target.value)} maxLength={300} />
           </label>
           <div className="flex flex-wrap gap-2">
@@ -133,7 +133,7 @@ function ManualAdd({ onAdded }: { onAdded: () => void }) {
             {BAN_OPTIONS.filter(o => kinds.includes(o.id)).map(o => <option key={o.id} value={o.id}>{o.label}</option>)}
           </select>
         </label>
-        <label className="block text-base">Note
+        <label className="block text-base">Note (optional)
           <input className="ops-field w-full min-h-11 mt-1" value={note} maxLength={300} onChange={e => setNote(e.target.value)} placeholder="What happened" />
         </label>
         <label className="flex items-center gap-3 text-base min-h-11"><input type="checkbox" className="w-5 h-5" checked={now2} onChange={e => setNow2(e.target.checked)} />Confirm it now (the person is emailed)</label>

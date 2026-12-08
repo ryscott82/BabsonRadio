@@ -1,5 +1,5 @@
 import { adminDb } from '@/lib/server/admin'
-import { HttpError, handle, readJson, requireDirector, str } from '@/lib/server/http'
+import { HttpError, handle, readJson, requirePeopleStaff, str } from '@/lib/server/http'
 import { checkImageRef, deleteImage } from '@/lib/server/images'
 import { cleanPosterInput, MAX_STATION_POSTERS, visibleStationPosters, type StationPoster } from '@/lib/stationPosters'
 
@@ -18,12 +18,12 @@ const list = async () => {
 }
 
 export async function GET(req: Request) {
-  return handle(async () => { await requireDirector(req); return list() })
+  return handle(async () => { await requirePeopleStaff(req); return list() })
 }
 
 export async function POST(req: Request) {
   return handle(async () => {
-    const t = await requireDirector(req)
+    const t = await requirePeopleStaff(req)
     const b = await readJson(req)
     const db = adminDb()
     if (b.action === 'remove') {

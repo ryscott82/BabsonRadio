@@ -488,7 +488,7 @@ html .hw-main .ops.ops-hub.ops-paper {
   --br-bg:#f6f1e6; --br-surface:#fff; --br-surface2:#ece5d3; --br-border:#d9d0b8; --br-border2:#bdb08a;
   --br-text:#1f2a24; --br-sub:#3b4a41; --br-muted:#5d6b62; --br-accent:#0f5233;
   --sk-field:#fff; --sk-btn-top:#0f5233; --sk-btn-bot:#0f5233; --sk-btn-edge:#0f5233; --sk-btn-ink:#f6f1e6;
-  background:#f6f1e6; color:#1f2a24; font-family: Georgia, 'Times New Roman', serif;
+  background:#f6f1e6; color:#1f2a24; font-family: var(--font-ops, system-ui), system-ui, -apple-system, 'Segoe UI', sans-serif; line-height:1.45;
 }
 html .hw-main .ops.ops-hub.ops-paper :where(p, label, li, span, input, select, textarea, button, a, td, th, dd, dt) { font-family: var(--font-ops, system-ui), system-ui, -apple-system, 'Segoe UI', sans-serif; }
 html .hw-main .ops.ops-hub.ops-paper :where(h1, h2) { font-family: Georgia, 'Times New Roman', serif; font-weight: 400; }
@@ -512,9 +512,16 @@ html .hw-main .ops.ops-hub.ops-paper input::placeholder, html .hw-main .ops.ops-
 html .hw-main .ops.ops-hub.ops-paper a:not(.ops-tile):not(.ops-btn):not(.ops-navitem):not(.pp) { color:#0f5233; text-decoration:underline; text-underline-offset:3px; }
 .ops-hub.ops-paper [class*="border-white"] { border-color:#d9d0b8; }
 .ops-hub.ops-paper [class*="divide-white"] > * + * { border-color:#d9d0b8; }
-.ops-hub.ops-paper .bg-white { border:1px solid #0f5233; }
+.ops-hub.ops-paper .bg-white.text-\[\#0f5233\] { border:1px solid #0f5233; } /* the small number badges only; cards keep their own borders */
+.ops-hub.ops-paper [class*="bg-white/"] { background: rgba(15,82,51,.12); } /* loading bars were white on white */
+.ops-hub.ops-paper .ops-card { min-width:0; }
+.ops-hub.ops-paper button, .ops-hub.ops-paper a { min-width:0; }
+.ops-hub.ops-paper img, .ops-hub.ops-paper canvas { max-width:100%; }
 html .hw-main .ops.ops-hub.ops-paper .sk-btn:hover:not(:disabled), html .hw-main .ops.ops-hub.ops-paper .sk-key:hover:not(:disabled) { background:#0a3a24; border-color:#0a3a24; }
 .ops-hub.ops-paper .text-white:not([class*="bg-red"]):not([class*="bg-[#b3261f]"]):not(.ops-btn) { color:#1f2a24; }
 .ops-hub.ops-paper [class*="bg-black"]:not(.fixed) { background: rgba(15,82,51,.1); color:#1f2a24; }
 .ops-hub.ops-paper .ops-portal-bar { background:#0f5233; color:#f6f1e6; border-bottom:0; }
 .ops-hub.ops-paper .ops-portal-bar a { color:#f6f1e6 !important; text-decoration:none; }
+[role="tooltip"] { background:#1f2a24 !important; color:#f6f1e6 !important; }
+.ops-hub.ops-paper [role="alert"].bg-white { background:#f6d9d6; color:#8f1d17; border-radius:10px; }
+.ops-hub.ops-paper .ops-card [class*="border-white"] { border-color:#d9d0b8; }

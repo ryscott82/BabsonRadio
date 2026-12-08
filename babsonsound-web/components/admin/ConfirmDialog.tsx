@@ -14,7 +14,7 @@ export default function ConfirmDialog({ title, body, action, busy = false, onNo,
   useEffect(() => { no.current?.focus() }, [])
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60" onKeyDown={e => { if (e.key === 'Escape') onNo() }}>
-      <div role="dialog" aria-modal="true" aria-labelledby={`${id}-t`} aria-describedby={body ? `${id}-b` : undefined} className="ops-card !bg-[#0f5233] p-5 w-full max-w-lg max-h-[90vh] overflow-y-auto space-y-4">
+      <div role="dialog" aria-modal="true" aria-labelledby={`${id}-t`} aria-describedby={body ? `${id}-b` : undefined} className="ops-card !bg-white !text-[#1f2a24] p-5 w-full max-w-lg max-h-[90vh] overflow-y-auto space-y-4">
         <h4 id={`${id}-t`} className="text-2xl font-light">{title}</h4>
         {body && <p id={`${id}-b`} className="text-base">{body}</p>}
         {children}

@@ -14,8 +14,8 @@ const MIN = 60_000
 
 // ── icon buttons ──
 test('the control row is the seven buttons from the design, plus More for Admins', () => {
-  assert.deepEqual(CONTROL_BUTTONS.map(b => b.label), ['Skip song', 'Emergency stop', 'Resume', 'ON AIR sign', 'Color mode', 'Announcement', 'Play a song next', 'More'])
-  assert.deepEqual(buttonsFor('director').map(b => b.label), ['Skip song', 'Emergency stop', 'Resume', 'ON AIR sign', 'Color mode', 'Announcement', 'Play a song next'])
+  assert.deepEqual(CONTROL_BUTTONS.map(b => b.label), ['Skip song', 'Emergency stop', 'Resume', 'On air sign', 'Color mode', 'Announcement', 'Play a song next', 'More'])
+  assert.deepEqual(buttonsFor('director').map(b => b.label), ['Skip song', 'Emergency stop', 'Resume', 'On air sign', 'Color mode', 'Announcement', 'Play a song next'])
   assert.equal(buttonsFor('admin').length, 8)
 })
 test('every icon button has a name and a tooltip line; only Emergency stop is red; the switches are marked as toggles', () => {

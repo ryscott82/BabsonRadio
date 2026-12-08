@@ -21,7 +21,7 @@ export const CONTROL_BUTTONS: ControlButton[] = [
   { id: 'skip', label: 'Skip song', tip: 'Go to the next song', icon: 'skip' },
   { id: 'emergency-stop', label: 'Emergency stop', tip: 'Take the station off air', icon: 'stop', red: true },
   { id: 'resume', label: 'Resume', tip: 'Bring the station back', icon: 'resume' },
-  { id: 'sign', label: 'ON AIR sign', tip: 'The light in the studio', icon: 'sign', toggle: true },
+  { id: 'sign', label: 'On air sign', tip: 'The light in the studio', icon: 'sign', toggle: true },
   { id: 'color', label: 'Color mode', tip: 'Album colors at night', icon: 'color', toggle: true },
   { id: 'announce', label: 'Announcement', tip: 'A message on every page', icon: 'announce', toggle: true },
   { id: 'next', label: 'Play a song next', tip: 'Pick the next song', icon: 'next' },

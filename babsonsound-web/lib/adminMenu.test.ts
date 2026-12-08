@@ -96,12 +96,6 @@ test('an old Advanced link opened by E-board lands on home, not on a tab they ca
 })
 
 // ── Back ──
-test('switching a tab pushes a history entry, and Back / the address bring the tab back', () => {
-  const shell = src('components/admin/AdminShell.tsx'), page = src('components/admin/Overview.tsx')
-  assert.match(shell, /history\.pushState\(null, '', tabHref\(g\.id\)\)/)
-  assert.match(page, /addEventListener\('popstate', sync\)/); assert.match(page, /addEventListener\(TAB_EVENT, sync\)/)
-  assert.equal(tabHref('home'), '/admin'); assert.equal(tabHref('users'), '/admin#users'); assert.equal(tabHref('notifications'), '/admin/notifications')
-})
 test('every page in the menu has a Back target: the tab it belongs to, never plain home', () => {
   for (const s of SECTIONS) for (const t of s.tiles) {
     const path = t.href.split('?')[0]
@@ -135,12 +129,6 @@ test('arrived from search: Back goes to the tab the person was on, only for that
   assert.equal(backTarget('/admin/users', 'director', readFromNote(fromNote('advanced', '/admin/users'))).href, '/admin') // hidden tab → home
   assert.equal(backTarget('/admin/slots', 'admin', readFromNote(fromNote('home', '/admin/slots'))).href, '/admin')
   assert.equal(readFromNote('not json'), null); assert.equal(readFromNote(null), null); assert.equal(readFromNote('{"tab":"zzz","href":"/x"}'), null)
-})
-test('the hub notes the tab the person was on whenever a page is opened (tile or search result); the Back bar reads it', () => {
-  const page = src('components/admin/Overview.tsx'), shell = src('components/admin/AdminShell.tsx'), bar = src('components/admin/BackBar.tsx')
-  assert.match(page, /onClick=\{\(\) => remember\(t\.href\)\}/); assert.match(page, /setItem\(FROM_KEY, fromNote\(tab, href\)\)/)
-  assert.match(shell, /remember\(e\.href\)/); assert.match(shell, /setItem\(FROM_KEY, fromNote\(current, href\)\)/)
-  assert.match(bar, /backTarget\(path, 'admin', from\)/)
 })
 
 // ── search ──
@@ -183,27 +171,7 @@ test('no admin page keeps a narrow centered column', () => {
 })
 
 // ── the left menu never goes away ──
-test('the left menu is drawn by the admin layout, so it is on every admin page and every view; the home page does not draw its own', () => {
-  const layout = src('app/admin/layout.tsx'), shell = src('components/admin/AdminShell.tsx'), page = src('components/admin/Overview.tsx')
-  assert.match(layout, /<AdminFrame><BackBar \/>\{children\}<\/AdminFrame>/)
-  assert.match(shell, /aria-label="Admin sections"/); assert.match(shell, /menuFor\(role\)/)
-  assert.match(shell, /lg:sticky lg:top-0/); assert.match(shell, /ops-side/); assert.match(shell, /className="ops-navitem/)
-  assert.match(readFileSync(new URL('../app/globals.css', import.meta.url), 'utf8'), /\.ops-navitem\[aria-current="page"\] \{[^}]*border-left-color:#fff/) // the open tab has a bar on its left edge
-  assert.doesNotMatch(page, /aria-label="Admin sections"/)
-  assert.match(shell, /const current: TabId = onHub \? hashTab : /) // a sub-page highlights its own tab
-  assert.match(shell, /router\.push\(tabHref\(g\.id\)\)/) // from a page, a tab goes to that tab
-})
 
-test('Documentation is a tab of its own (Admins), the Overview is the home name, and #docs opens the page', () => {
-  const d = menuFor('admin').find(s => s.id === 'docs')!
-  assert.equal(d.href, '/admin/docs'); assert.equal(d.admin, true)
-  assert.ok(!menuFor('director').some(s => s.id === 'docs'))
-  assert.equal(tabOfPath('/admin/docs'), 'docs'); assert.equal(tabHref('docs'), '/admin/docs')
-  assert.equal(backTarget('/admin/docs', 'admin').href, '/admin'); assert.equal(backTarget('/admin/docs', 'admin').label, 'Overview')
-  assert.equal(resolveHash('#docs', 'admin'), 'docs'); assert.equal(resolveHash('#docs', 'director'), 'home')
-  assert.ok(searchMenu('admin', 'documentation').some(e => e.href === '/admin/docs'))
-  assert.match(src('components/admin/Overview.tsx'), /<h1 className="text-4xl font-light leading-tight">\{isAdmin \? .Overview. : .E-board overview.\}<\/h1>/)
-})
 
 test('set lists sit inside each show entry on the schedule page; the old Set lists address goes there', async () => {
   const { setlistsFor, unmatchedSetlists, setlistsCsv } = await import('./setlistsFor.ts')

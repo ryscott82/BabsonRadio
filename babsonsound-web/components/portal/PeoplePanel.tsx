@@ -4,55 +4,60 @@ import Link from 'next/link'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { api, apiGet } from '@/lib/auth'
 import { roleLabel } from '@/lib/roleLabel'
+import { Avatar, Card, Chip, ErrorLine, Page, Skeleton, Tile, field, btn, btnGhost } from '@/components/paper/kit'
+import { SECTION_CARDS } from '@/lib/portals'
 
 interface Person { id: string; name: string; gradYear: string; level: string; studioTrained: boolean; radioTrained: boolean; standing: string }
 
 /**
- * People and permissions: every member with their training badges and standing. Set the studio and radio badges here, and open a person's history.
- * Staff roles (BabsonARTS, E-board, Admin) are NOT set here; BabsonARTS and Admins add those from the Staff page.
+ * People: search first. Each row is a person with their standing and two training switches; the name opens their page (shows, strikes, training).
+ * Staff roles (BabsonARTS, E-board, Admin) are not set here: BabsonARTS and Admins add those on the Staff page.
  */
-export default function PeoplePanel({ staffHref }: { staffHref?: string }) {
+export default function PeoplePanel({ home }: { home: 'eboard' | 'arts' }) {
   const [people, setPeople] = useState<Person[] | null>(null)
   const [q, setQ] = useState('')
   const [err, setErr] = useState('')
   const [busy, setBusy] = useState('')
   const load = useCallback(() => { apiGet<{ people: Person[] }>('/api/portal/people').then(r => setPeople(r.people)).catch(e => { setErr(e instanceof Error ? e.message : 'Could not load.'); setPeople([]) }) }, [])
   useEffect(() => { queueMicrotask(load) }, [load])
-  const shown = useMemo(() => (people ?? []).filter(p => p.name.toLowerCase().includes(q.trim().toLowerCase())).slice(0, 100), [people, q])
+  const shown = useMemo(() => (people ?? []).filter(p => p.name.toLowerCase().includes(q.trim().toLowerCase())).slice(0, 60), [people, q])
 
   async function toggle(p: Person, key: 'studioTrained' | 'radioTrained') {
     setErr(''); setBusy(`${p.id}${key}`)
     try { await api('/api/portal/people', { uid: p.id, [key]: !p[key] }); load() } catch (e) { setErr(e instanceof Error ? e.message : 'Could not save.') }
     setBusy('')
   }
+  const tools = home === 'eboard' ? SECTION_CARDS.people : []
 
   return (
-    <div className="px-5 lg:px-8 py-6 space-y-5 max-w-5xl">
-      <h1 className="text-4xl font-light leading-tight">People and permissions</h1>
-      <p className="text-base">Find a member, set their studio and radio training, and open their history. {staffHref ? <>To make someone BabsonARTS, E-board or Admin, use <Link href={staffHref} className="underline underline-offset-2">Staff</Link>.</> : 'Only Admins and BabsonARTS can make someone E-board or Admin.'}</p>
-      <label className="block text-base">Find a member
-        <input type="search" className="ops-field w-full min-h-11 mt-1" value={q} onChange={e => setQ(e.target.value)} placeholder="Start typing a name" />
-      </label>
-      {err && <p role="alert" className="text-base font-semibold">{err}</p>}
-      {!people ? <div className="ops-card min-h-[8rem] p-4" aria-busy="true" /> : (
-        <ul className="ops-card divide-y divide-white/25">
-          {shown.length === 0 && <li className="p-4 text-base">No one matches.</li>}
-          {shown.map(p => (
-            <li key={p.id} className="p-3 flex flex-wrap items-center gap-x-4 gap-y-2">
-              <div className="flex-1 min-w-[12rem]">
-                <Link href={`/admin/users/${p.id}`} className="text-xl underline underline-offset-2">{p.name}</Link>
-                <p className="text-base opacity-90">{roleLabel(p.level)}{p.gradYear ? ` · Class of ${p.gradYear}` : ''}{p.standing ? ` · ${p.standing}` : ''}</p>
-              </div>
-              {(['studioTrained', 'radioTrained'] as const).map(k => (
-                <label key={k} className="flex items-center gap-2 text-base min-h-11">
-                  <input type="checkbox" className="w-5 h-5" checked={p[k]} disabled={busy === `${p.id}${k}`} onChange={() => toggle(p, k)} />
-                  {k === 'studioTrained' ? 'Studio trained' : 'Radio trained'}
-                </label>
-              ))}
-            </li>
-          ))}
-        </ul>
+    <Page title="People" sub="Find a member, see their history, set their training">
+      <input type="search" className={field} value={q} onChange={e => setQ(e.target.value)} placeholder="Who are you looking for? Start typing a name" aria-label="Find a member" />
+      {err && <ErrorLine>{err}</ErrorLine>}
+      {!people ? <Skeleton h={200} /> : (
+        <Card>
+          {shown.length === 0 && <p className="text-lg">No one matches.</p>}
+          <ul className="divide-y divide-[#ece5d3]">
+            {shown.map(p => (
+              <li key={p.id} className="py-3 flex flex-wrap items-center gap-x-4 gap-y-2">
+                <Avatar name={p.name} />
+                <div className="flex-1 min-w-[12rem]">
+                  <Link href={`/admin/users/${p.id}`} className="pp text-xl text-[#1f2a24] hover:underline">{p.name}</Link>
+                  <p className="text-base opacity-75">{roleLabel(p.level)}{p.gradYear ? ` · Class of ${p.gradYear}` : ''}</p>
+                </div>
+                {p.standing && <Chip tone="bad">{p.standing}</Chip>}
+                {(['studioTrained', 'radioTrained'] as const).map(k => (
+                  <button key={k} type="button" aria-pressed={p[k]} disabled={busy === `${p.id}${k}`} onClick={() => toggle(p, k)} className={p[k] ? btn : btnGhost}>
+                    {k === 'studioTrained' ? 'Studio trained' : 'Radio trained'}
+                  </button>
+                ))}
+              </li>
+            ))}
+          </ul>
+        </Card>
       )}
-    </div>
+      {tools.length > 0 && (
+        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">{tools.map(l => <Tile key={l.href} href={l.href} title={l.title} text={l.text} />)}</div>
+      )}
+    </Page>
   )
 }

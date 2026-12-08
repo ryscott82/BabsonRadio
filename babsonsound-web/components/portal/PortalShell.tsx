@@ -4,13 +4,12 @@ import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
 import { useEffect, type ReactNode } from 'react'
 import { useAuth } from '@/contexts/AuthContext'
-import { PORTAL_HREF, PORTAL_TITLE, canOpenPortal, menuOf, type Portal } from '@/lib/portals'
+import { ARTS_NAV, DEVELOPER_NAV, EBOARD_NAV, PORTAL_HREF, PORTAL_TITLE, activeNav, canOpenPortal, type NavItem, type Portal } from '@/lib/portals'
 import { roleLabel } from '@/lib/roleLabel'
-import { developerLinks } from '@/lib/developerLinks'
 
 /**
- * The frame for the E-board and BabsonARTS pages: a green title bar, a short menu of pages grouped in plain words, and the way back to the site.
- * Both portals share this one paper look. Admins also see a link to Developer settings (the dense console) and to the other portal.
+ * The frame for the E-board and BabsonARTS pages: a green title bar, one short menu, and the way back to the site.
+ * Both portals share this one paper look. Admins get one more item, Developer settings, and a link to the BabsonARTS portal.
  */
 export default function PortalShell({ portal, children }: { portal: Exclude<Portal, 'admin'>; children: ReactNode }) {
   const { user, level, loading, isBabson, isAdmin, userDoc } = useAuth()
@@ -19,37 +18,36 @@ export default function PortalShell({ portal, children }: { portal: Exclude<Port
   const allowed = !!user && isBabson && canOpenPortal(level, portal)
   useEffect(() => { if (!loading && !allowed) router.replace(user ? '/' : '/auth') }, [loading, allowed, user, router])
   if (loading || !allowed) return <div className="min-h-[60vh]" />
-  const groups = menuOf(portal)
-  const home = PORTAL_HREF[portal]
-  const on = (href: string) => (href === home ? path === home : path === href || path.startsWith(`${href}/`))
+
+  const items: NavItem[] = portal === 'arts' ? ARTS_NAV : isAdmin ? [...EBOARD_NAV, DEVELOPER_NAV] : EBOARD_NAV
+  const here = activeNav(items, path)
   const first = (userDoc?.firstName ?? userDoc?.displayName ?? '').trim()
-  const devOpen = developerLinks().some(l => on(l.href)) // stays open while one of its pages is showing
+  const link = (it: NavItem) => (
+    <li key={it.href}>
+      <Link href={it.href} aria-current={here === it.href ? 'page' : undefined}
+        className={`pp flex items-center min-h-11 rounded-xl px-4 text-lg no-underline ${here === it.href ? 'bg-[#0f5233] text-[#f6f1e6]' : 'text-[#1f2a24] hover:bg-[#e1d9c2]'}`}>{it.title}</Link>
+    </li>
+  )
   return (
-    <div className="min-h-screen flex flex-col">
-      <header className="ops-portal-bar flex flex-wrap items-center gap-x-6 gap-y-2 px-5 lg:px-10 min-h-[68px] py-2">
-        <Link href={home} className="text-2xl" style={{ fontFamily: 'Georgia, serif' }}>{PORTAL_TITLE[portal]}</Link>
+    <div className="min-h-screen flex flex-col bg-[#f6f1e6] text-[#1f2a24]">
+      <header className="flex flex-wrap items-center gap-x-6 gap-y-2 px-5 lg:px-10 min-h-[68px] py-2 bg-[#0f5233] text-[#f6f1e6]">
+        <Link href={PORTAL_HREF[portal]} className="pp text-2xl no-underline text-[#f6f1e6]" style={{ fontFamily: 'Georgia, "Times New Roman", serif' }}>
+          {portal === 'arts' ? PORTAL_TITLE.arts : 'Babson Sound'}
+        </Link>
+        {portal === 'eboard' && <span className="text-lg opacity-85">E-board</span>}
         <span className="flex-1" />
         {first && <span className="text-base rounded-full bg-[#f6f1e6] text-[#0f5233] px-4 py-1.5">{first}, {roleLabel(level)}</span>}
-        <Link href="/" className="text-base">Back to site</Link>
+        <Link href="/" className="pp text-base text-[#f6f1e6] no-underline hover:underline">Back to site</Link>
       </header>
-      <div className="grid lg:grid-cols-[250px_minmax(0,1fr)] items-start flex-1">
-        <aside className="ops-side lg:self-stretch border-b lg:border-b-0">
-          <nav aria-label={`${PORTAL_TITLE[portal]} pages`} className="lg:sticky lg:top-0 lg:max-h-screen lg:overflow-y-auto py-4 lg:py-5 space-y-3">
-            <Link href={home} aria-current={on(home) ? 'page' : undefined} className="ops-navitem">{portal === 'eboard' ? 'Today' : 'Home'}</Link>
-            {groups.map(g => (
-              <div key={g.title}>
-                <p className="px-6 pt-2 pb-1 text-base opacity-70">{g.title}</p>
-                <ul>{g.links.map(l => <li key={l.href}><Link href={l.href} aria-current={on(l.href) ? 'page' : undefined} className="ops-navitem">{l.title}</Link></li>)}</ul>
-              </div>
-            ))}
+      <div className="flex-1 grid lg:grid-cols-[240px_minmax(0,1fr)] items-start">
+        <aside className="bg-[#ece5d3] border-b lg:border-b-0 lg:border-r border-[#d9d0b8] lg:self-stretch">
+          <nav aria-label={`${portal === 'arts' ? PORTAL_TITLE.arts : 'E-board'} menu`} className="p-4 lg:p-5 lg:sticky lg:top-0 space-y-4">
+            <ul className="flex flex-wrap lg:flex-col gap-1">{items.map(link)}</ul>
             {isAdmin && portal === 'eboard' && (
-              <div className="pt-3 mt-2 border-t border-white/30 space-y-1">
-                <Link href={PORTAL_HREF.arts} className="ops-navitem">{PORTAL_TITLE.arts}</Link>
-                <details open={devOpen}>
-                  <summary className="ops-navitem cursor-pointer list-none">Developer settings</summary>
-                  <ul>{developerLinks().map(l => <li key={l.href}><Link href={l.href} aria-current={on(l.href) ? 'page' : undefined} className="ops-navitem">{l.title}</Link></li>)}</ul>
-                </details>
-              </div>
+              <ul className="border-t border-[#d9d0b8] pt-3">{link({ href: PORTAL_HREF.arts, title: PORTAL_TITLE.arts })}</ul>
+            )}
+            {isAdmin && portal === 'arts' && (
+              <ul className="border-t border-[#d9d0b8] pt-3">{link({ href: PORTAL_HREF.eboard, title: 'E-board pages' })}</ul>
             )}
           </nav>
         </aside>

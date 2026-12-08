@@ -509,7 +509,7 @@ html .hw-main .ops.ops-hub.ops-paper input:not([type=checkbox]):not([type=radio]
   background:#fff; color:#1f2a24; border:1px solid #bdb08a; border-radius:10px;
 }
 html .hw-main .ops.ops-hub.ops-paper input::placeholder, html .hw-main .ops.ops-hub.ops-paper textarea::placeholder { color:#6b7a70; }
-html .hw-main .ops.ops-hub.ops-paper a:not(.ops-tile):not(.ops-btn):not(.ops-navitem) { color:#0f5233; text-decoration:underline; text-underline-offset:3px; }
+html .hw-main .ops.ops-hub.ops-paper a:not(.ops-tile):not(.ops-btn):not(.ops-navitem):not(.pp) { color:#0f5233; text-decoration:underline; text-underline-offset:3px; }
 .ops-hub.ops-paper [class*="border-white"] { border-color:#d9d0b8; }
 .ops-hub.ops-paper [class*="divide-white"] > * + * { border-color:#d9d0b8; }
 .ops-hub.ops-paper .bg-white { border:1px solid #0f5233; }

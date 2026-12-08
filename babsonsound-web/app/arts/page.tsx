@@ -2,28 +2,26 @@
 
 import Link from 'next/link'
 import ImportantNotes from '@/components/portal/ImportantNotes'
-import { ARTS_MENU } from '@/lib/portals'
+import { Card, Page, Tile, field } from '@/components/paper/kit'
 
-/** The BabsonARTS home: every page of the portal as a card, with the important notes on top. */
+/** The BabsonARTS Radio Portal home: find someone first, then the things you do most. */
 export default function ArtsHome() {
   return (
-    <div className="px-5 lg:px-8 py-6 space-y-6 max-w-5xl">
-      <h1 className="text-4xl font-light leading-tight">BabsonARTS Radio Portal</h1>
-      <p className="text-base">Everything for Babson Arts and Sound communications: who can do what, trainings, strikes and bans, histories, quiet hours and notes for the e-board.</p>
+    <Page title="Who are you looking for?" sub="BabsonARTS Radio Portal">
       <ImportantNotes href="/arts/notes" />
-      {ARTS_MENU.map(g => (
-        <section key={g.title} className="space-y-3" aria-label={g.title}>
-          <h2 className="text-2xl font-light border-b border-white/30 pb-1">{g.title}</h2>
-          <div className="grid sm:grid-cols-2 gap-x-6 gap-y-4">
-            {g.links.map(l => (
-              <Link key={l.href} href={l.href} className="ops-tile block p-2 -m-2">
-                <span className="block text-2xl font-light leading-tight">{l.title}</span>
-                <span className="block text-base leading-snug mt-1 opacity-95 max-w-[60ch]">{l.text}</span>
-              </Link>
-            ))}
-          </div>
-        </section>
-      ))}
-    </div>
+      <Link href="/arts/people" className={`pp block ${field} flex items-center text-[#6b7a70] no-underline`}>Search a name</Link>
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+        <Tile href="/arts/people" tone="green" title="People" text="Training, permissions and each person's page" />
+        <Tile href="/arts/bans" title="Strikes and bans" text="Give, confirm or review. No note needed" />
+        <Tile href="/arts/quiet-hours" title="Quiet hours" text="Edit the keep-it-low times" />
+        <Tile href="/arts/notes" title="Notes for the e-board" text="Write or pin a note" />
+        <Tile href="/admin/poster-maker" title="Poster maker" text="Make and publish a poster" />
+        <Tile href="/arts/staff" title="Staff" text="Add BabsonARTS, E-board or Admin" />
+      </div>
+      <Card title="Training and the quiz">
+        <p className="text-lg">Check people in and certify them, or edit the quiz questions.</p>
+        <div className="flex gap-4 pt-1"><Link href="/admin/training" className="pp underline text-[#0f5233] text-lg">Training</Link><Link href="/admin/quiz" className="pp underline text-[#0f5233] text-lg">Training quiz</Link></div>
+      </Card>
+    </Page>
   )
 }

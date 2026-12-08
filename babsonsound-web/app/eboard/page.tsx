@@ -1,4 +1,4 @@
-import Overview from '@/components/admin/Overview'
+import TodayHome from '@/components/portal/TodayHome'
 
-// The E-board home: controls, what needs approval and what is coming up. The pages are in the menu on the left.
-export default function EboardPage() { return <Overview /> }
+// The E-board home. Admins land here too; Developer settings is the last item in the menu.
+export default function EboardPage() { return <TodayHome /> }

@@ -113,3 +113,46 @@ export function shellFor(level: unknown): Portal | null {
 }
 /** Where Back goes from a shared page. */
 export const backHome = (level: unknown) => homeOf(level) ?? '/'
+
+// ── the simple menus: one short list per portal. A page that lives under another address still lights its section (`also`). ──
+export interface NavItem { href: string; title: string; also?: string[] }
+
+export const EBOARD_NAV: NavItem[] = [
+  { href: '/eboard', title: 'Today' },
+  { href: '/eboard/shows', title: 'Shows', also: ['/admin/slots', '/admin/schedule', '/admin/show-updates', '/admin/studio-list'] },
+  { href: '/eboard/posters', title: 'Posters and posts', also: ['/admin/poster-maker', '/eboard/instagram'] },
+  { href: '/eboard/events', title: 'Events', also: ['/admin/club-events'] },
+  { href: '/eboard/music', title: 'Music', also: ['/admin/library', '/admin/requests', '/admin/blocked-words', '/admin/autoschedule', '/admin/stats', '/admin/booth'] },
+  { href: '/eboard/people', title: 'People', also: ['/admin/training', '/admin/quiz', '/admin/strikes', '/admin/users/', '/eboard/quiet-hours', '/eboard/notes'] },
+]
+/** Admins only: one more item, with every developer page behind it. */
+export const DEVELOPER_NAV: NavItem = { href: '/eboard/developer', title: 'Developer settings', also: ['/admin/'] }
+
+export const ARTS_NAV: NavItem[] = [
+  { href: '/arts', title: 'Home' },
+  { href: '/arts/people', title: 'People', also: ['/admin/training', '/admin/quiz', '/admin/users/'] },
+  { href: '/arts/bans', title: 'Strikes and bans', also: ['/admin/strikes'] },
+  { href: '/arts/quiet-hours', title: 'Quiet hours' },
+  { href: '/arts/notes', title: 'Notes for the e-board' },
+  { href: '/admin/poster-maker', title: 'Poster maker' },
+  { href: '/arts/staff', title: 'Staff', also: ['/arts/studio-form'] },
+]
+
+/** Is this menu item the one for the current page? The most specific item wins, so Developer settings does not light up for pages E-board items own. */
+export function activeNav(items: NavItem[], path: string): string | null {
+  let best: { href: string; len: number } | null = null
+  for (const it of items) for (const h of [it.href, ...(it.also ?? [])]) {
+    const exact = path === h || (h.endsWith('/') ? path.startsWith(h) : path.startsWith(`${h}/`))
+    if (exact && (!best || h.length > best.len)) best = { href: it.href, len: h.length }
+  }
+  return best?.href ?? null
+}
+
+/** What each section page of the E-board shows: cards into the pages that used to be separate menu items. */
+export const SECTION_CARDS: Record<'shows' | 'posters' | 'events' | 'music' | 'people', PortalLink[]> = {
+  shows: EBOARD_MENU[0].links.filter(l => ['/admin/slots', '/admin/schedule', '/admin/show-updates', '/admin/studio-list'].includes(l.href)),
+  posters: EBOARD_MENU[1].links,
+  events: [EBOARD_MENU[0].links.find(l => l.href === '/admin/club-events')!, EBOARD_MENU[0].links.find(l => l.href === '/admin/schedule')!],
+  music: [...EBOARD_MENU[2].links, EBOARD_MENU[4].links[0]],
+  people: EBOARD_MENU[3].links.filter(l => !l.href.endsWith('/people')),
+}

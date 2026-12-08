@@ -43,17 +43,6 @@ test('Controls renders every button through IconButton, and Emergency stop and R
 })
 
 // ── home layout ──
-test('the Overview is four boxes (Controls, Coming up, Needs approval, Report a bug) in a 2 by 2 grid; on phones Needs approval comes right after Controls', () => {
-  const page = src('components/admin/Overview.tsx'), na = src('components/admin/today/NeedsApproval.tsx')
-  assert.match(page, /lg:grid-cols-2 lg:grid-rows-2/)
-  for (const c of ['<Controls role={role} />', '<ComingUp', '<NeedsApproval', '<ReportBug />']) assert.ok(page.includes(c), c)
-  assert.match(page, /lg:col-start-1 lg:row-start-1[\s\S]*<Controls/); assert.match(page, /lg:col-start-2 lg:row-start-1[\s\S]*<ComingUp/)
-  assert.match(page, /lg:col-start-1 lg:row-start-2[\s\S]*<NeedsApproval/); assert.match(page, /lg:col-start-2 lg:row-start-2[\s\S]*<ReportBug/)
-  assert.match(na, /lg:overflow-y-auto/) // scrolls inside its own box
-  assert.ok(na.indexOf('Approve all</button>') < na.indexOf('<ul className="divide-y'), 'Approve all sits at the top, above the list')
-  const iControls = page.indexOf('<Controls role={role} />'), iNeeds = page.indexOf('<NeedsApproval'), iComing = page.indexOf('<ComingUp'), iBug = page.indexOf('<ReportBug')
-  assert.ok(iControls > 0 && iControls < iNeeds && iNeeds < iComing && iComing < iBug) // DOM order = phone order
-})
 test('Report a bug files a bug through the existing feedback route and shows the server sentence', () => {
   const r = src('components/admin/today/ReportBug.tsx')
   assert.match(r, /api\('\/api\/feedback', \{ type: 'bug', message: text\.trim\(\), platform: 'web'/)

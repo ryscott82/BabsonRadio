@@ -617,7 +617,7 @@ function Console({ butt, buttRef, buttErr, browserSt, onExitPanel, night, bypass
             </div>
             <Btn id="sb3" disabled={!canEditShow} onClick={() => { setPop(''); setModal('show') }}>Show details</Btn>
             {/* Admins: the babsonradio.com Settings panel in this window (already signed in). "Back to the booth" brings them back. */}
-            <Btn id="sb4" disabled={!isAdmin || !idle} onClick={() => router.push('/admin')}>Developer settings</Btn>
+            <Btn id="sb4" disabled={!isAdmin || !idle} onClick={() => router.push('/eboard')}>Settings</Btn>
             <Btn id="sb5" disabled={!canExit || !idle} onClick={async () => { setPop(''); let tk = ''; try { tk = await token() } catch { /* the helper decides */ } void onExitPanel(tk) }}>Exit panel</Btn>
           </Pop>
         )}

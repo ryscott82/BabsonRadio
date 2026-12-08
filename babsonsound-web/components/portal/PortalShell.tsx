@@ -6,6 +6,7 @@ import { useEffect, type ReactNode } from 'react'
 import { useAuth } from '@/contexts/AuthContext'
 import { PORTAL_HREF, PORTAL_TITLE, canOpenPortal, menuOf, type Portal } from '@/lib/portals'
 import { roleLabel } from '@/lib/roleLabel'
+import { developerLinks } from '@/lib/developerLinks'
 
 /**
  * The frame for the E-board and BabsonARTS pages: a green title bar, a short menu of pages grouped in plain words, and the way back to the site.
@@ -22,7 +23,7 @@ export default function PortalShell({ portal, children }: { portal: Exclude<Port
   const home = PORTAL_HREF[portal]
   const on = (href: string) => (href === home ? path === home : path === href || path.startsWith(`${href}/`))
   const first = (userDoc?.firstName ?? userDoc?.displayName ?? '').trim()
-  const other: Exclude<Portal, 'admin'> = portal === 'eboard' ? 'arts' : 'eboard'
+  const devOpen = developerLinks().some(l => on(l.href)) // stays open while one of its pages is showing
   return (
     <div className="min-h-screen flex flex-col">
       <header className="ops-portal-bar flex flex-wrap items-center gap-x-6 gap-y-2 px-5 lg:px-10 min-h-[68px] py-2">
@@ -41,11 +42,13 @@ export default function PortalShell({ portal, children }: { portal: Exclude<Port
                 <ul>{g.links.map(l => <li key={l.href}><Link href={l.href} aria-current={on(l.href) ? 'page' : undefined} className="ops-navitem">{l.title}</Link></li>)}</ul>
               </div>
             ))}
-            {isAdmin && (
-              <div className="pt-3 mt-2 border-t border-white/30">
-                <p className="px-6 pb-1 text-base opacity-70">Admin</p>
-                <Link href={PORTAL_HREF[other]} className="ops-navitem">{other === 'arts' ? PORTAL_TITLE.arts : 'E-board pages'}</Link>
-                <Link href="/admin" className="ops-navitem">Developer settings</Link>
+            {isAdmin && portal === 'eboard' && (
+              <div className="pt-3 mt-2 border-t border-white/30 space-y-1">
+                <Link href={PORTAL_HREF.arts} className="ops-navitem">{PORTAL_TITLE.arts}</Link>
+                <details open={devOpen}>
+                  <summary className="ops-navitem cursor-pointer list-none">Developer settings</summary>
+                  <ul>{developerLinks().map(l => <li key={l.href}><Link href={l.href} aria-current={on(l.href) ? 'page' : undefined} className="ops-navitem">{l.title}</Link></li>)}</ul>
+                </details>
               </div>
             )}
           </nav>

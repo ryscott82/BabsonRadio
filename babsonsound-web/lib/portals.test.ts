@@ -79,3 +79,12 @@ test('server wiring: bans need BabsonARTS, staff roles need BabsonARTS, people t
   // quiet hours touch one setting only
   assert.match(src('app/api/portal/quiet-hours/route.ts'), /const KEY = 'studio\.quiet'/)
 })
+
+import { developerLinks } from './developerLinks.ts'
+test('Developer settings group: admin-only pages, none of the E-board pages, no duplicates', () => {
+  const hrefs = developerLinks().map(l => l.href)
+  for (const h of ['/admin/server-load', '/admin/expert', '/admin/users', '/admin/listening-limits', '/admin/launch-email']) assert.ok(hrefs.includes(h), h)
+  const eb = new Set(EBOARD_MENU.flatMap(g => g.links.map(l => l.href)))
+  for (const h of hrefs) assert.equal(eb.has(h), false, h)
+  assert.equal(new Set(hrefs).size, hrefs.length)
+})

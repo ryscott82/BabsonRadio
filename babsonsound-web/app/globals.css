@@ -456,7 +456,7 @@ html .hw-main .ops.ops-hub input:not([type=checkbox]):not([type=radio]):not([typ
   background:#fff; color:#10243f; border:1px solid #9db8dd; border-radius:0;
 }
 html .hw-main .ops.ops-hub input::placeholder, html .hw-main .ops.ops-hub textarea::placeholder { color:#3f7258; }
-html .hw-main .ops.ops-hub a:not(.ops-tile):not(.ops-btn):not(.ops-navitem) { color:#fff; text-decoration:underline; text-underline-offset:3px; }
+html .hw-main .ops.ops-hub a:not(.ops-tile):not(.ops-btn):not(.ops-navitem):not(.pp) { color:#fff; text-decoration:underline; text-underline-offset:3px; }
 html .hw-main .ops.ops-hub .sk-btn:hover:not(:disabled), html .hw-main .ops.ops-hub .sk-key:hover:not(:disabled) { background:#0a3f27; border-color:#fff; }
 html .hw-main .ops.ops-hub .sk-btn[aria-pressed="true"], html .hw-main .ops.ops-hub .sk-key[aria-pressed="true"] { outline:2px solid #fff; outline-offset:1px; }
 

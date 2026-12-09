@@ -128,7 +128,7 @@
 .room .tack { position: absolute; width: 12px; height: 12px; border-radius: 50%; z-index: 2; background: radial-gradient(circle at 35% 30%, #ffffff, #b7babd 50%, #5d6064); box-shadow: 1px 2px 2px rgba(0,0,0,.5); }
 .room .clipb { position: absolute; padding: 42px 12px 12px; border-radius: 9px; background: linear-gradient(140deg, rgba(255,255,255,.08), rgba(0,0,0,.14)), #7d5c3c url(/room/concrete.jpg) 0 0 / 260px auto; background-blend-mode: normal, multiply;
   box-shadow: inset 0 0 0 1px rgba(0,0,0,.4), inset 1px 1px 0 rgba(255,220,180,.2), 1px 2px 3px rgba(0,0,0,.4); }
-.room .clipb .clipm { position: absolute; left: 50%; top: 8px; width: 118px; height: 38px; margin-left: -59px; z-index: 2; border-radius: 6px 6px 3px 3px; }
+.room .clipb .clipm { position: absolute; left: 50%; top: 8px; width: 118px; height: 38px; margin-left: -59px; border-radius: 6px 6px 3px 3px; }
 .room .clipb .clipm::before { content: ''; position: absolute; left: 50%; top: -11px; width: 34px; height: 15px; margin-left: -17px; border: 4px solid #9ea1a5; border-bottom: 0; border-radius: 10px 10px 0 0; }
 .room .clipb .sheet { padding: 24px 14px 10px; border-radius: 1px; background: #f6f2e6 url(/room/paper.jpg) 0 0 / 300px auto; box-shadow: 0 1px 2px rgba(0,0,0,.3); }
 .room .ur { display: grid; grid-template-columns: 66px 1fr; gap: 6px; padding: 6px 1px; border-bottom: 1px solid rgba(27,25,20,.18); font-size: 15px; }
@@ -522,11 +522,12 @@ main.hw-main:has(.room-page) { padding-top: var(--setup-h, 0px); padding-bottom:
 .pshop ul { max-height: 60vh; overflow-y: auto; }
 
 /* the poster shop tote bag */
-.room .tote { position: absolute; z-index: 3; width: 92px; height: 112px; padding: 0; border: 0; background: none; cursor: pointer; transform-origin: 50% 100%; transition: transform .15s; }
+.room .tote { position: absolute; width: 92px; height: 112px; padding: 0; border: 0; background: none; cursor: pointer; transform-origin: 50% 100%; transition: transform .15s; }
 .room .tote:hover { transform: rotate(-3deg) translateY(-3px); }
-.room .tote .th { position: absolute; left: 20px; top: 0; width: 52px; height: 46px; border: 5px solid #a98c5c; border-bottom: 0; border-radius: 26px 26px 0 0; box-sizing: border-box; }
-.room .tote .tb { position: absolute; left: 0; right: 0; top: 26px; bottom: 0; display: grid; place-content: center; border-radius: 3px 3px 6px 6px; background: linear-gradient(90deg, rgba(0,0,0,.14), rgba(255,255,255,.1) 30%, rgba(0,0,0,.06) 70%, rgba(0,0,0,.22)), #d8c79a; box-shadow: 2px 4px 7px rgba(0,0,0,.45); }
-.room .tote .tb b { font: 800 20px/1 'Barlow Semi Condensed', sans-serif; color: #0c5a3c; text-align: center; letter-spacing: .02em; }
+.room .tote .th { position: absolute; left: 20px; top: 0; width: 52px; height: 46px; border: 6px solid #b39a68; border-bottom: 0; border-radius: 26px 26px 0 0; box-sizing: border-box; border-image: none; filter: drop-shadow(1px 2px 1px rgba(0,0,0,.35)); }
+.room .tote .tb { position: absolute; left: 0; right: 0; top: 26px; bottom: 0; display: grid; place-content: center; border-radius: 3px 3px 6px 6px; background: linear-gradient(90deg, rgba(0,0,0,.2), rgba(255,255,255,.1) 28%, rgba(0,0,0,.05) 68%, rgba(0,0,0,.26)), linear-gradient(rgba(255,255,255,.12), rgba(0,0,0,0) 30%, rgba(0,0,0,.18)), #e3d3a6 url(/room/canvas.jpg) 0 0 / 120px auto; background-blend-mode: normal, normal, multiply; box-shadow: 2px 4px 7px rgba(0,0,0,.45), inset 0 5px 0 -2px rgba(0,0,0,.12); }
+.room .tote .tb::before { content: ''; position: absolute; left: 3px; right: 3px; top: 7px; border-top: 1.5px dashed rgba(70,55,30,.45); }
+.room .tote .tb b { font: 800 20px/1 'Barlow Semi Condensed', sans-serif; color: #0c5a3c; opacity: .92; mix-blend-mode: multiply; text-align: center; letter-spacing: .02em; }
 
 /* editing like a phone's home screen: posters wobble, each has an x in its corner */
 .room .wposter { -webkit-touch-callout: none; user-select: none; -webkit-user-select: none; }

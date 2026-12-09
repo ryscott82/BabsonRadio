@@ -61,7 +61,7 @@ async function start() {
   const p = spawn(process.execPath, [join(here, '..', 'helper.mjs')], {
     env: {
       ...process.env, STUDIO_PC_SECRET: SECRET, HELPER_PORT: String(port), ALLOW_LOCALHOST: '1', BUTT_PATH: join(here, 'fake-butt.mjs'),
-      FAKE_BUTT_STATE: join(dir, 'butt.json'), FAKE_BUTT_DIR: dir, FAKE_BUTT_RATELIMIT: '1', RECORDINGS_DIR: join(dir, 'recordings'), BOOTH_BROWSER_FILE: join(dir, 'browser.json'), BOOTH_EXIT_FLAG: join(dir, 'booth-exit.flag'), MAINTENANCE_FLAG: join(dir, 'maintenance.flag'),
+      FAKE_BUTT_STATE: join(dir, 'butt.json'), FAKE_BUTT_DIR: dir, FAKE_BUTT_RATELIMIT: '1', RECORDINGS_DIR: join(dir, 'recordings'), BOOTH_BROWSER_FILE: join(dir, 'browser.json'), BOOTH_EXIT_FLAG: join(dir, 'booth-exit.flag'), BUTT_KEEPER: '0', MAINTENANCE_FLAG: join(dir, 'maintenance.flag'),
       FFMPEG_PATH: join(here, 'fake-ffmpeg.mjs'), FFPROBE_PATH: join(here, 'fake-ffmpeg.mjs'),
       AZURACAST_URL: `http://127.0.0.1:${azSrv.address().port}`, AZURACAST_API_KEY: 'k', AZURACAST_STATION_ID: '1', AZURACAST_STATION: 'babson_radio', // the short name must win over the number
       SITE_URL: `http://127.0.0.1:${siteSrv.address().port}`, ARCHIVE_MIN_SECONDS: '5',

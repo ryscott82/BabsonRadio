@@ -18,6 +18,7 @@ import { createBrowser } from './lib/browser.mjs'
 import { createDoorWatch } from './lib/doorwatch.mjs'
 import { createUpdates, CHECK_MS } from './lib/updates.mjs'
 import { createButtRestart } from './lib/buttrestart.mjs'
+import { createButtKeeper } from './lib/buttkeeper.mjs'
 import { fileURLToPath } from 'node:url'
 import { createRequire } from 'node:module'
 import { createMicVolume } from './lib/micvolume.mjs'
@@ -68,6 +69,7 @@ const TOOLS_DIR = process.env.TOOLS_DIR || join(here, '..')
 // Auto level: BUTT's Master Gain can be moved by a MIDI CC (BUTT: Settings → MIDI). The helper sends that CC through a
 // virtual MIDI cable (loopMIDI on Windows). Optional: without it, the page just shows the level.
 const MIDI_PORT = (process.env.MIDI_PORT || 'loopMIDI').toLowerCase()
+const LOOPMIDI = process.env.LOOPMIDI_PATH || 'C:\\Program Files (x86)\\Tobias Erichsen\\loopMIDI\\loopMIDI.exe'
 const MIDI_CHANNEL = Math.min(16, Math.max(1, Number(process.env.MIDI_CHANNEL) || 1))
 const MIDI_GAIN_CC = Math.min(127, Math.max(0, Number(process.env.MIDI_GAIN_CC) || 7))
 let midiOut = null, midiError = '', gainDb = 0
@@ -88,7 +90,12 @@ const gainToCc = db => Math.round(((Math.max(-24, Math.min(24, db)) + 24) / 48) 
 function setGain(db) {
   const out = midi()
   if (!out) throw new Error(midiError)
-  out.sendMessage([0xB0 | (MIDI_CHANNEL - 1), MIDI_GAIN_CC, gainToCc(db)])
+  try { out.sendMessage([0xB0 | (MIDI_CHANNEL - 1), MIDI_GAIN_CC, gainToCc(db)]) } catch (e) {
+    // loopMIDI was closed or its port went away: open the port again next time instead of failing on the old one for good.
+    try { out.closePort() } catch { /* already gone */ }
+    midiOut = null
+    throw new Error(`Could not send to loopMIDI (${String(e?.message || e).slice(0, 80)}). Is loopMIDI open?`)
+  }
   gainDb = Math.round(Math.max(-24, Math.min(24, db)) * 10) / 10
   return gainDb
 }
@@ -279,13 +286,34 @@ const buttRestart = createButtRestart({
   isRunning: () => (process.platform === 'win32'
     ? run('tasklist', ['/FI', 'IMAGENAME eq butt.exe', '/NH'], 15_000).then(out => /butt\.exe/i.test(out))
     : run('pgrep', ['-x', 'butt'], 15_000).then(() => true, () => false)),
-  launch: () => {
+  launch: async () => {
+    // BUTT finds its MIDI device (for Auto level) only when it starts, so loopMIDI has to be open first. On Dec 8 both were closed.
+    if (process.platform === 'win32' && existsSync(LOOPMIDI)) {
+      const open = await run('tasklist', ['/FI', 'IMAGENAME eq loopMIDI.exe', '/NH'], 15_000).then(out => /loopmidi\.exe/i.test(out), () => true)
+      if (!open) {
+        log('BUTT RESTART: loopMIDI was closed, opening it first')
+        const l = spawn(LOOPMIDI, [], { detached: true, stdio: 'ignore', windowsHide: false, cwd: dirname(LOOPMIDI) })
+        l.on('error', e => log('BUTT RESTART could not open loopMIDI:', e.message)); l.unref()
+        await new Promise(r => setTimeout(r, 3000))
+        if (midiOut) { try { midiOut.closePort() } catch { /* gone */ } midiOut = null } // the helper's own MIDI connection reopens too
+      }
+    }
     const c = spawn(BUTT, [], { detached: true, stdio: 'ignore', windowsHide: false, ...(BUTT.includes('\\') || BUTT.includes('/') ? { cwd: dirname(BUTT) } : {}) })
     c.on('error', e => log('BUTT RESTART could not start BUTT:', e.message))
     c.unref()
   },
   recorderActive: () => recorder.state().state !== 'idle',
 })
+// Keep BUTT open: if it stops answering for 45 s (closed, crashed or frozen), start it again. BUTT_KEEPER=0 turns it off. See lib/buttkeeper.mjs.
+const EXIT_FLAG = process.env.BOOTH_EXIT_FLAG || 'C:\\BabsonRadio\\booth-exit.flag'
+const buttKeeper = createButtKeeper({
+  status, now: Date.now, log, restart: () => buttRestart.request(), restarting: () => buttRestart.restarting(),
+  standDown: () => {
+    if (existsSync(process.env.MAINTENANCE_FLAG || 'C:\\BabsonRadio\\maintenance.flag')) return true
+    try { return Date.now() - Date.parse(readFileSync(EXIT_FLAG, 'utf8').trim()) < 30 * 60_000 } catch { return false }
+  },
+})
+if (process.env.BUTT_KEEPER !== '0') setInterval(() => { void buttKeeper.tick() }, 15_000).unref?.()
 // ── Studio browser (a Chrome window beside the booth: split screen or full) ──
 const browserFile = process.env.BOOTH_BROWSER_FILE || 'C:\\BabsonRadio\\browser.json'
 const browser = createBrowser({
@@ -502,7 +530,7 @@ const server = createServer(async (req, res) => {
       // for maintenance there is BR-stop-kiosk.cmd on the Desktop.
       const ex = verifyToken((await readBody(req)).token)
       if (!ex || ex.x !== true) return send(res, 403, { error: 'Only admins and E-board can close the booth panel.', code: 'BR-BTH-002' }, origin)
-      const flag = process.env.BOOTH_EXIT_FLAG || 'C:\\BabsonRadio\\booth-exit.flag'
+      const flag = EXIT_FLAG
       try { writeFileSync(flag, new Date().toISOString()) } catch (e) { return send(res, 500, { error: `Could not write ${flag}: ${e.message}` }, origin) }
       execFile('powershell', ['-NoProfile', '-Command',
         "Get-CimInstance Win32_Process -Filter \"name='chrome.exe'\" | Where-Object { $_.CommandLine -like '*BabsonRadioKiosk*' } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force }"], { windowsHide: true }, () => {})

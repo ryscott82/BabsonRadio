@@ -178,6 +178,15 @@ async function build(): Promise<Built> {
       value.album = ''; value.art = ''; value.bpm = 0; value.beatOffset = 0; value.duration = 0; value.elapsed = 0; value.next = null
       value.showOnly = true
     }
+    // A live DJ with no scheduled show (or a show the scheduler did not match): the stream's own song info is the auto DJ's last song or
+    // whatever the encoder sent, so it may be wrong. Name the show (or "Live on Babson Radio") large and the host small, same as above.
+    // A booth Music show below still replaces this with the real song.
+    if (value.isLive && !value.showOnly) {
+      value.title = value.showTitle || value.blockTitle || 'Live on Babson Radio'
+      value.artist = value.hostNames?.length ? value.hostNames.join(', ') : value.streamer
+      value.album = ''; value.art = ''; value.bpm = 0; value.beatOffset = 0; value.duration = 0; value.elapsed = 0; value.next = null
+      value.showOnly = true
+    }
     // What the booth says it is playing (a library song, a bed, or a title the host typed) and its mode (Talk or Music), while they are live.
     // Music show: the song replaces the show name in title/artist/art (older apps show it too); between songs the show name stays.
     // Talk show: title/artist stay the show and host names, and the track goes in `track` for the small now-playing line.

@@ -1,18 +1,18 @@
 'use client'
 
 import { useEffect, useRef, useState, type MutableRefObject } from 'react'
-import { CLIP_DBFS, LONG_WINDOW_MS, SILENT_DBFS, dbOf, gatedLufs, levelState, lufsOf, newLoudTracker, newQuietTracker, stepLoud, stepQuiet, type LevelState } from '@/lib/booth'
+import { CLIP_DBFS, LONG_WINDOW_MS, QUIET_WARMUP_MS, SILENT_DBFS, dbOf, gatedLufs, levelState, lufsOf, newClipTracker, stepClip, type LevelState } from '@/lib/booth'
 
 // Reads the studio input (the mixer feed BUTT streams) in the browser and measures it: peak and RMS per channel, and
-// approximate BS.1770 loudness (K-weighted) over 400 ms (momentary), 3 s (short-term) and a gated 10 s average (long: what the word, the advice
+// approximate BS.1770 loudness (K-weighted) over 400 ms (momentary), 3 s (short-term) and a gated 1-minute average (long: what the word, the advice
 // and "Too quiet" are judged on). Nothing is played back.
 
 export interface MeterFrame {
   peak: [number, number]; rms: [number, number]; hold: [number, number]
   momentary: number; short: number; long: number; clipAt: number
-  history: number[] // gated 10 s loudness (without BUTT's gain), one value per 500 ms, last 2 minutes
+  history: number[] // gated 1-minute loudness (without BUTT's gain), one value per 500 ms, last 2 minutes
 }
-export interface MeterStats { state: LevelState; short: number; /** Gated loudness of the last 10 s with BUTT's gain: what the word and the advice are about. */ mid: number; peak: number; silentFor: number; clipping: boolean; on: boolean }
+export interface MeterStats { state: LevelState; short: number; /** Gated loudness of the last minute with BUTT's gain: what the right-hand column, the word and the advice are about. */ mid: number; peak: number; silentFor: number; clipping: boolean; on: boolean }
 
 const OFF: MeterStats = { state: 'off', short: -Infinity, mid: -Infinity, peak: -Infinity, silentFor: 0, clipping: false, on: false }
 const HOLD_MS = 1500
@@ -63,10 +63,10 @@ export function useInputMeter(deviceId: string, enabled: boolean, warmKey: strin
       const buf = new Float32Array(2048)
       const ms: { t: number; v: number }[] = []
       const holdAt = [0, 0]
-      const blocks: { t: number; v: number }[] = [] // 400 ms block mean squares, last LONG_WINDOW_MS (10 s)
+      const blocks: { t: number; v: number }[] = [] // 400 ms block mean squares, last LONG_WINDOW_MS (1 minute)
       let blk = { start: 0, sum: 0, n: 0 }
-      let quietTrack = newQuietTracker(Date.now())
-      let loudTrack = newLoudTracker()
+      let warmFrom = Date.now(), prevState: LevelState = 'good'
+      let clipTrack = newClipTracker()
       let lastHist = 0, silentSince = 0
 
       const tick = () => {
@@ -105,16 +105,17 @@ export function useInputMeter(deviceId: string, enabled: boolean, warmKey: strin
       timer = window.setInterval(() => {
         const f = frame.current
         const peak = Math.max(f.hold[0], f.hold[1])
-        const clipping = Date.now() - f.clipAt < 2000
         const g = gainRef.current
-        if (restart.current) { restart.current = false; blocks.length = 0; f.long = -Infinity; quietTrack = stepQuiet(quietTrack, Date.now(), f.long, true) }
-        else quietTrack = stepQuiet(quietTrack, Date.now(), f.long + g)
+        if (restart.current) { restart.current = false; blocks.length = 0; f.long = -Infinity; warmFrom = Date.now() }
         const silent = !Number.isFinite(peak) || peak < SILENT_DBFS // silence is judged on the raw input
+        // The same number the right-hand column draws (the last minute, with BUTT's gain), so the word matches the column.
         const mid = Number.isFinite(f.long) ? f.long + g : -Infinity
-        loudTrack = stepLoud(loudTrack, Date.now(), { midLufs: mid, peakDb: peak + g })
-        const state = ctx?.state !== 'running' ? 'off' : silent ? 'silent' : levelState({ peakDb: peak + g, quiet: quietTrack.quiet, loud: loudTrack.level })
+        clipTrack = stepClip(clipTrack, Date.now(), peak + g)
+        const state: LevelState = ctx?.state !== 'running' ? 'off' : silent ? 'silent'
+          : levelState({ peakDb: peak + g, lufs: mid, prev: prevState, warm: Date.now() - warmFrom >= QUIET_WARMUP_MS })
+        if (state !== 'off' && state !== 'silent') prevState = state
         if (state === 'silent') silentSince ||= Date.now(); else silentSince = 0
-        setStats({ state, short: f.short, mid, peak, clipping, silentFor: silentSince ? (Date.now() - silentSince) / 1000 : 0, on: ctx?.state === 'running' })
+        setStats({ state, short: f.short, mid, peak, clipping: clipTrack.clipping, silentFor: silentSince ? (Date.now() - silentSince) / 1000 : 0, on: ctx?.state === 'running' })
       }, 250)
     })()
 

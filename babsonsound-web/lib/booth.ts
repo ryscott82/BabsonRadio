@@ -78,62 +78,65 @@ export const liveWindowOpen = (s: { startAt: number; endAt: number }, now: numbe
   now >= s.startAt - LIVE_EARLY_MS && now <= s.endAt + LIVE_LATE_MS
 
 // ── Level meter targets ──────────────────────────────────────
-// Three colours on a segmented bar, one shade each: green at the bottom, yellow near the top (the sweet spot: aim for the top of green into yellow), red at
-// the very top (clipping, or loud for a sustained time). Too quiet is just the bar sitting low in green, with a line of advice. No blue.
-// Nothing here is quick: a host should only ever be told something when it is really so.
+// One set of lines for everything: the colours on the bar, the labels beside it (Too loud, Sweet spot, Good, Too quiet), the word under it
+// and the advice all come from the loudness of the last minute (the right-hand column). So the word always matches where the column sits.
+// Peaks that clip are a separate note ("Peaks are clipping"); they don't change the word, because the column can be in the sweet spot while
+// a few hits clip.
 /** The station's music is normalized to -14 LUFS (tools/normalize_loudness.py), so live shows aim for the same. */
 export const TARGET_LUFS = -14
-/** The green zone on the gauge, in LUFS of the last 10 s: from where "Too quiet" starts to where "Getting loud" starts. */
-export const GOOD_LUFS: [number, number] = [-19, -10]
-/** Yellow above this (10 s loudness), red above LOUD_LUFS. A loud part of a song for a few seconds is not red. */
-export const NEAR_LUFS = -10
+/** The right-hand column, the word and the advice: gated loudness of the last minute. */
+export const LONG_WINDOW_MS = 60_000
+/** Red ("Too loud") above LOUD_LUFS, yellow ("Sweet spot") from YELLOW_FROM_LUFS, green ("Good") from QUIET_LUFS, below that "Too quiet". */
 export const LOUD_LUFS = -7
-/** "Too quiet" is judged on the gated loudness of the last 10 s (LONG_WINDOW_MS): pauses in speech do not drag it down. It must stay below
- *  QUIET_LUFS for a full QUIET_HOLD_MS (45 s) before the meter leaves "Good", and clears once it is back above QUIET_CLEAR_LUFS. */
+export const YELLOW_FROM_LUFS = -16
 export const QUIET_LUFS = -19
-export const QUIET_CLEAR_LUFS = -17.5
-export const LONG_WINDOW_MS = 10_000
-export const QUIET_HOLD_MS = 45_000
-/** No "Too quiet" this long after going live, after a track change, or when the meter starts (the 10 s window is still filling). */
+/** Once in a zone, the word stays until the level is this far past the line, so it doesn't flicker on a line. */
+export const ZONE_HYSTERESIS_LU = 0.5
+/** No "Too quiet" this long after going live, after a track change, or when the meter starts (the minute is still filling). */
 export const QUIET_WARMUP_MS = 12_000
-/** Peaks: yellow when the peak is within 1.5 dB of full scale in at least 5 of the last 10 seconds, red when it is clipping (within 0.5 dB)
- *  in at least 5 of the last 10 seconds. Either one lasts at least a few seconds once it shows, so it never flickers. */
-export const NEAR_PEAK_DBFS = -1.5
+/** Clipping: the peak within 0.5 dB of full scale in at least 5 of the last 10 seconds. The note stays a few seconds once it shows. */
 export const CLIP_DBFS = -0.5
 export const PEAK_SECONDS = 5
 export const PEAK_WINDOW_MS = 10_000
-export const NEAR_HOLD_MS = 10_000
-export const LOUD_HOLD_MS = 5_000
+export const CLIP_HOLD_MS = 5_000
 /** Below this peak the input counts as silent. */
 export const SILENT_DBFS = -55
 /** BS.1770 gating: blocks below -70 LUFS are ignored, then blocks more than 10 LU under the running average. */
 export const ABS_GATE_LUFS = -70
 export const REL_GATE_LU = 10
 
+/** quiet = Too quiet, good = Good, near = Sweet spot, loud = Too loud: the four labels beside the bar. */
 export type LevelState = 'off' | 'silent' | 'quiet' | 'good' | 'near' | 'loud'
-export type LoudLevel = 'ok' | 'near' | 'loud'
+type Zone = 'quiet' | 'good' | 'near' | 'loud'
+const ZONE_ORDER: Zone[] = ['quiet', 'good', 'near', 'loud']
+const ZONE_FLOOR: Record<Zone, number> = { quiet: -Infinity, good: QUIET_LUFS, near: YELLOW_FROM_LUFS, loud: LOUD_LUFS }
 
-/** One word for the host. Silent is judged on the raw input; red and yellow come from stepLoud, blue from stepQuiet (both slow on purpose). */
-export function levelState(i: { peakDb: number; quiet: boolean; loud: LoudLevel }): LevelState {
-  if (!Number.isFinite(i.peakDb) || i.peakDb < SILENT_DBFS) return 'silent'
-  if (i.loud === 'loud') return 'loud'
-  if (i.loud === 'near') return 'near'
-  if (i.quiet) return 'quiet'
-  return 'good'
+/** Which label the minute's loudness sits against. With `prev`, it only moves to another zone once the level is ZONE_HYSTERESIS_LU past the line. */
+export function zoneOf(lufs: number, prev?: LevelState): Zone {
+  const raw: Zone = lufs > LOUD_LUFS ? 'loud' : lufs >= YELLOW_FROM_LUFS ? 'near' : lufs >= QUIET_LUFS ? 'good' : 'quiet'
+  if (!prev || !ZONE_ORDER.includes(prev as Zone) || raw === prev) return raw
+  const p = prev as Zone, up = ZONE_ORDER.indexOf(raw) > ZONE_ORDER.indexOf(p)
+  // Moving up: must clear the floor of the next zone up by the margin. Moving down: must drop the margin under the current zone's floor.
+  if (up) { const next = ZONE_ORDER[ZONE_ORDER.indexOf(p) + 1]; return lufs >= ZONE_FLOOR[next] + ZONE_HYSTERESIS_LU ? raw : p }
+  return lufs < ZONE_FLOOR[p] - ZONE_HYSTERESIS_LU ? raw : p
 }
 
-export interface LoudTracker { nearUntil: number; loudUntil: number; nearSecs: number[]; clipSecs: number[]; level: LoudLevel }
-export const newLoudTracker = (): LoudTracker => ({ nearUntil: 0, loudUntil: 0, nearSecs: [], clipSecs: [], level: 'ok' })
+/** The word: silent on the raw input; otherwise the zone of the last minute (no "Too quiet" while it warms up). */
+export function levelState(i: { peakDb: number; lufs: number; prev?: LevelState; warm: boolean }): LevelState {
+  if (!Number.isFinite(i.peakDb) || i.peakDb < SILENT_DBFS) return 'silent'
+  if (!Number.isFinite(i.lufs)) return 'good'
+  const z = zoneOf(i.lufs, i.prev)
+  return z === 'quiet' && !i.warm ? 'good' : z
+}
 
-/** Advance the loud tracker. `midLufs` is the gated 10 s loudness with BUTT's gain, `peakDb` the recent peak with BUTT's gain. */
-export function stepLoud(t: LoudTracker, now: number, i: { midLufs: number; peakDb: number }): LoudTracker {
+export interface ClipTracker { secs: number[]; until: number; clipping: boolean }
+export const newClipTracker = (): ClipTracker => ({ secs: [], until: 0, clipping: false })
+/** Advance the clipping note. `peakDb` is the recent peak with BUTT's gain. */
+export function stepClip(t: ClipTracker, now: number, peakDb: number): ClipTracker {
   const sec = Math.floor(now / 1000), oldest = Math.floor((now - PEAK_WINDOW_MS) / 1000)
-  const add = (xs: number[], hit: boolean) => (hit && xs[xs.length - 1] !== sec ? [...xs, sec] : xs).filter(x => x > oldest)
-  const nearSecs = add(t.nearSecs, i.peakDb >= NEAR_PEAK_DBFS), clipSecs = add(t.clipSecs, i.peakDb >= CLIP_DBFS)
-  let { nearUntil, loudUntil } = t
-  if (clipSecs.length >= PEAK_SECONDS || (Number.isFinite(i.midLufs) && i.midLufs > LOUD_LUFS)) loudUntil = now + LOUD_HOLD_MS
-  if (nearSecs.length >= PEAK_SECONDS || (Number.isFinite(i.midLufs) && i.midLufs > NEAR_LUFS)) nearUntil = now + NEAR_HOLD_MS
-  return { nearUntil, loudUntil, nearSecs, clipSecs, level: now < loudUntil ? 'loud' : now < nearUntil ? 'near' : 'ok' }
+  const secs = (peakDb >= CLIP_DBFS && t.secs[t.secs.length - 1] !== sec ? [...t.secs, sec] : t.secs).filter(x => x > oldest)
+  const until = secs.length >= PEAK_SECONDS ? now + CLIP_HOLD_MS : t.until
+  return { secs, until, clipping: now < until }
 }
 
 /** What the big word says, and its colour tone. */
@@ -142,23 +145,24 @@ export function levelWord(state: LevelState): { word: string; tone: Tone } {
   switch (state) {
     case 'off': return { word: 'Meter off', tone: 'off' }
     case 'silent': return { word: 'No sound', tone: 'warn' }
-    case 'quiet': return { word: 'Too quiet', tone: 'ok' }
-    case 'near': return { word: 'Strong level', tone: 'caution' }
+    case 'quiet': return { word: 'Too quiet', tone: 'caution' }
+    case 'near': return { word: 'Sweet spot', tone: 'ok' }
     case 'loud': return { word: 'Too loud', tone: 'warn' }
     default: return { word: 'Good', tone: 'ok' }
   }
 }
 
-/** Which way to move the mixer and roughly how far. Hosts don't think in LUFS, so the size is in words. Only given for too quiet and too loud (yellow is the sweet spot, so no advice there). */
-export function levelAdvice(midLufs: number, state: LevelState): { dir: 'up' | 'down' | 'ok'; amount: string; db: number } {
+/** Which way to move the mixer and roughly how far, to reach the middle of the sweet spot. Hosts don't think in LUFS, so the size is in
+ *  words. Only for Too quiet and Too loud: the advice never disagrees with the label the column sits against. */
+export function levelAdvice(lufs: number, state: LevelState): { dir: 'up' | 'down' | 'ok'; amount: string; db: number } {
   if (state === 'loud') {
-    if (!Number.isFinite(midLufs)) return { dir: 'down', amount: 'now', db: 6 }
-    const db = Math.max(3, Math.round(midLufs - TARGET_LUFS))
+    if (!Number.isFinite(lufs)) return { dir: 'down', amount: 'now', db: 6 }
+    const db = Math.max(3, Math.round(lufs - TARGET_LUFS))
     return { dir: 'down', amount: db < 6 ? 'a little' : db < 10 ? 'some' : 'a lot', db }
   }
-  if (state === 'quiet' && Number.isFinite(midLufs)) {
-    const db = Math.round(TARGET_LUFS - midLufs)
-    return { dir: 'up', amount: db < 6 ? 'a little' : db < 11 ? 'some' : 'a lot', db }
+  if (state === 'quiet' && Number.isFinite(lufs)) {
+    const db = Math.round(TARGET_LUFS - lufs)
+    return { dir: 'up', amount: db < 8 ? 'a little' : db < 13 ? 'some' : 'a lot', db }
   }
   return { dir: 'ok', amount: '', db: 0 }
 }
@@ -177,20 +181,6 @@ export function gatedLufs(blocks: number[]): number {
   return kept.length ? lufsOf(mean(kept)) : -Infinity
 }
 
-/** The slow "Too quiet" decision. `belowSince` is when the long average first dropped under QUIET_LUFS; `warmFrom` is when the
- *  warm-up started (going live, a track change, or the meter starting). */
-export interface QuietTracker { belowSince: number | null; quiet: boolean; warmFrom: number }
-export const newQuietTracker = (now: number): QuietTracker => ({ belowSince: null, quiet: false, warmFrom: now })
-
-/** Advance the tracker. `longLufs` is the gated 30 s loudness (with BUTT's gain added). Pass restart on going live or a new track. */
-export function stepQuiet(t: QuietTracker, now: number, longLufs: number, restart = false): QuietTracker {
-  if (restart) return newQuietTracker(now)
-  if (now - t.warmFrom < QUIET_WARMUP_MS) return { ...t, belowSince: null, quiet: false }
-  if (t.quiet) return longLufs > QUIET_CLEAR_LUFS ? { ...t, belowSince: null, quiet: false } : t
-  if (!Number.isFinite(longLufs) || longLufs >= QUIET_LUFS) return t.belowSince === null ? t : { ...t, belowSince: null }
-  const since = t.belowSince ?? now
-  return { ...t, belowSince: since, quiet: now - since >= QUIET_HOLD_MS }
-}
 export const dbOf = (amp: number) => (amp > 0 ? 20 * Math.log10(amp) : -Infinity)
 
 // ── Ad breaks ───────────────────────────────────────────────
@@ -363,12 +353,12 @@ export function countdownText(ms: number): string {
 export const METER_MIN = -36
 export const METER_MAX = -4
 export const METER_CELLS = 32
-export const YELLOW_FROM_LUFS = -16
 export type CellZone = 'green' | 'yellow' | 'red'
-/** How many cells are lit for a loudness (0 to METER_CELLS). Silence and NaN light none. */
+/** How many cells are lit for a loudness (0 to METER_CELLS): up to and including the cell the level is in, so the top lit cell's colour is
+ *  the zone the word names (see zoneOf). Silence, NaN and anything at or below the bottom light none. */
 export function cellsLit(lufs: number, cells = METER_CELLS): number {
-  if (!Number.isFinite(lufs)) return 0
-  return Math.max(0, Math.min(cells, Math.floor(((lufs - METER_MIN) / (METER_MAX - METER_MIN)) * cells + 1e-9)))
+  if (!Number.isFinite(lufs) || lufs <= METER_MIN) return 0
+  return Math.max(0, Math.min(cells, Math.floor(((lufs - METER_MIN) / (METER_MAX - METER_MIN)) * cells + 1e-9) + 1))
 }
 /** The colour of cell `i` (0 is the bottom one), by where its middle sits. */
 export function cellZone(i: number, cells = METER_CELLS): CellZone {

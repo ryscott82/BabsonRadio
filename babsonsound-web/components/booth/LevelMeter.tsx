@@ -6,16 +6,16 @@ import type { MeterFrame, MeterStats } from './useInputMeter'
 import { Led, Sw } from './es2/Stage'
 
 // Level read-out on the left pane of the panel: what goes to the station (the mixer input plus BUTT's gain) as two columns of lit cells,
-// "Now" (the last moment) and "10 s" (the last 10 seconds), so a few quiet words show even when the 10-second column barely moves.
-// Green at the bottom, yellow near the top (the sweet spot), orange at the very top (clipping or sustained loudness).
-// Too quiet is the column sitting low, with a line saying what to do. Dead air takes it over.
+// "Now" (the last moment) and "1 min" (the last minute), so a few quiet words show even when the minute column barely moves.
+// The word under the bar (Too quiet, Good, Sweet spot, Too loud) is the label beside the top of the "1 min" column, and the advice only
+// appears for Too quiet and Too loud, so the two never disagree. Clipping peaks are a separate note. Dead air takes it over.
 
 const TIP: Record<LevelState, string> = {
   off: 'Tap anywhere to start it.',
   silent: 'Check the mics and the mixer.',
   quiet: '',
-  good: 'Right where it should be.',
-  near: 'Nice and strong. Keep it here.',
+  good: 'Fine. A little louder is the sweet spot.',
+  near: 'Right where it should be.',
   loud: '',
 }
 const PEAK_HOLD_MS = 1500
@@ -37,15 +37,16 @@ export default function LevelMeter({ frame, stats, error, deadAir, auto, staff =
   const adv = levelAdvice(stats.mid, state)
   const action = adv.dir === 'up' ? `Turn the mixer up ${adv.amount}` : adv.dir === 'down' ? (adv.amount === 'now' ? 'Turn it down now' : `Turn the mixer down ${adv.amount}`) : ''
   const autoNote = auto.on && Math.abs(auto.db) >= 3 ? `Auto level is ${auto.db > 0 ? 'adding' : 'cutting'} ${Math.abs(Math.round(auto.db))} dB.` : ''
-  const tip = error || (deadAir > 0 ? `${deadAir} seconds of silence on air.` : action || TIP[state] || autoNote)
-  const alert = deadAir > 0 || tone === 'warn' || !!error
+  const clipNote = stats.clipping && stats.on && state !== 'silent' ? 'Peaks are clipping. Turn down a little.' : ''
+  const tip = error || (deadAir > 0 ? `${deadAir} seconds of silence on air.` : action || clipNote || TIP[state] || autoNote)
+  const alert = deadAir > 0 || tone === 'warn' || !!error || !!clipNote
   return (
     <div className="g hf">
       <div className="eng h" style={{ left: 24, top: 64 }}>Loudness</div>
       <div className="eng s" style={{ left: 100, top: 66 }}>Mic in</div>
       <Led c={stats.on ? (alert ? 'orange' : 'green') : ''} style={{ left: 128, top: 64 }} />
       <div id="meterbox" className="lw"><Bar frame={frame} gain={gain} night={night} /></div>
-      <div id="metercap" className="eng" aria-hidden><span>Now</span><span>10 s</span></div>
+      <div id="metercap" className="eng" aria-hidden><span>Now</span><span>1 min</span></div>
       <div className="zone eng" id="zone0"><b>Too loud</b><small>Turn down</small></div>
       <div className="zone eng" id="zone1"><b>Sweet spot</b><small>Aim here</small></div>
       <div className="zone eng" id="zone2"><b>Good</b></div>
@@ -63,8 +64,8 @@ export default function LevelMeter({ frame, stats, error, deadAir, auto, staff =
 }
 
 /** The gauge, two columns of cells lit from the bottom. Left, "Now": the loudness of the last moment (0.4 s), so a few words show
- *  straight away, with one cell that holds the latest high point for a moment. Right, "10 s": the loudness of the last 10 seconds,
- *  which is what the word and the advice are about. Drawn from the cells sprite, and only when something changed. */
+ *  straight away, with one cell that holds the latest high point for a moment. Right, "1 min": the loudness of the last minute,
+ *  which is what the word and the advice are about (the same number, so they always agree). Drawn from the cells sprite, and only when something changed. */
 export function Bar({ frame, gain, night }: { frame: RefObject<MeterFrame>; gain: number; night: boolean }) {
   const canvas = useRef<HTMLCanvasElement>(null)
   const g = useRef(gain)
@@ -97,5 +98,5 @@ export function Bar({ frame, gain, night }: { frame: RefObject<MeterFrame>; gain
     raf = requestAnimationFrame(draw)
     return () => cancelAnimationFrame(raf)
   }, [frame, night])
-  return <canvas ref={canvas} id="meter" width={CELL_W * 2} height={METER_CELLS * CELL_H + 2} role="img" aria-label="Level: now on the left, last 10 seconds on the right" />
+  return <canvas ref={canvas} id="meter" width={CELL_W * 2} height={METER_CELLS * CELL_H + 2} role="img" aria-label="Level: now on the left, last minute on the right" />
 }

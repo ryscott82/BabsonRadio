@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { ENDING_MS, RETURN_TO_BOOTH_MS, shouldReturnToBooth, micHeard, claimDoorPing, METER_CELLS, cellZone, cellsLit, WELCOME_MS, countdownText, heroMode, BYPASS_UID, IDLE_OUT_MS, IDLE_WARN_MS, QUIET_REMIND_MS, idleStep, canGoLiveOpenFloor, quietReminderDue, nextThemeSwitch, pinMatches, themeNow, type QuietTracker, QUIET_BANNER, QUIET_CLEAR_LUFS, QUIET_HOLD_MS, QUIET_LUFS, QUIET_WARMUP_MS, LONG_WINDOW_MS, levelWord, levelAdvice, newLoudTracker, stepLoud, TARGET_LUFS, gatedLufs, newQuietTracker, stepQuiet, adBreak, attestSig, bookingLines, quietBanner, readToken, nextGain, autoStep, cleanAdPlan, dbOf, levelState, liveWindowOpen, lufsOf, signToken, verifyAttest, verifyToken, updateKind } from './booth.ts'
+import { ENDING_MS, RETURN_TO_BOOTH_MS, shouldReturnToBooth, micHeard, claimDoorPing, METER_CELLS, cellZone, cellsLit, WELCOME_MS, countdownText, heroMode, BYPASS_UID, IDLE_OUT_MS, IDLE_WARN_MS, QUIET_REMIND_MS, idleStep, canGoLiveOpenFloor, quietReminderDue, nextThemeSwitch, pinMatches, themeNow, QUIET_BANNER, QUIET_LUFS, LOUD_LUFS, YELLOW_FROM_LUFS, LONG_WINDOW_MS, levelWord, levelAdvice, newClipTracker, stepClip, zoneOf, TARGET_LUFS, gatedLufs, adBreak, attestSig, bookingLines, quietBanner, readToken, nextGain, autoStep, cleanAdPlan, dbOf, levelState, liveWindowOpen, lufsOf, signToken, verifyAttest, verifyToken, updateKind } from './booth.ts'
 
 const S = 'test-secret-123'
 
@@ -45,16 +45,39 @@ test('live window opens 30 minutes early and closes 30 minutes late', () => {
   assert.equal(liveWindowOpen(s, s.endAt + 31 * 60_000), false)
 })
 
-test('level words: good, loud, clip, silent respond at once; quiet only comes from the slow tracker', () => {
-  const ok = { quiet: false, loud: 'ok' as const }
-  assert.equal(levelState({ peakDb: -6, ...ok }), 'good')
-  assert.equal(levelState({ peakDb: -20, quiet: true, loud: 'ok' }), 'quiet')
-  assert.equal(levelState({ peakDb: -3, quiet: false, loud: 'near' }), 'near')
-  assert.equal(levelState({ peakDb: -0.2, quiet: false, loud: 'loud' }), 'loud')
-  assert.equal(levelState({ peakDb: -60, ...ok }), 'silent')
-  assert.equal(levelState({ peakDb: -Infinity, ...ok }), 'silent')
-  assert.equal(levelState({ peakDb: -1, quiet: true, loud: 'loud' }), 'loud') // loud wins over a stale quiet flag
+test('the word is the zone of the last minute: Too quiet, Good, Sweet spot, Too loud', () => {
+  assert.equal(LONG_WINDOW_MS, 60_000)
+  const st = (lufs: number, prev?: Parameters<typeof levelState>[0]['prev']) => levelState({ peakDb: -6, lufs, prev, warm: true })
+  assert.equal(st(-25), 'quiet'); assert.equal(st(-18), 'good'); assert.equal(st(-14), 'near'); assert.equal(st(-10), 'near'); assert.equal(st(-5), 'loud')
+  assert.equal(levelState({ peakDb: -60, lufs: -14, warm: true }), 'silent')
+  assert.equal(levelState({ peakDb: -6, lufs: -25, warm: false }), 'good') // no Too quiet while the minute is still filling
   assert.equal(TARGET_LUFS, -14)
+})
+
+test('a level sitting on a line does not flicker between two words', () => {
+  assert.equal(zoneOf(YELLOW_FROM_LUFS - 0.2, 'near'), 'near') // just under the line: still Sweet spot
+  assert.equal(zoneOf(YELLOW_FROM_LUFS - 0.6, 'near'), 'good')
+  assert.equal(zoneOf(YELLOW_FROM_LUFS + 0.2, 'good'), 'good') // just over: still Good
+  assert.equal(zoneOf(YELLOW_FROM_LUFS + 0.6, 'good'), 'near')
+  assert.equal(zoneOf(QUIET_LUFS - 3, 'near'), 'quiet') // a big drop goes straight there
+})
+
+test('the word always matches the colour of the top lit cell and the label beside it', () => {
+  const zoneColour = { quiet: 'green', good: 'green', near: 'yellow', loud: 'red' } as const
+  for (let l = -35.9; l < -4.1; l += 0.1) {
+    const top = cellsLit(l) - 1
+    assert.equal(cellZone(top), zoneColour[zoneOf(l)], `at ${l.toFixed(1)} LUFS`)
+  }
+  assert.equal(zoneOf(LOUD_LUFS + 0.1), 'loud'); assert.equal(zoneOf(QUIET_LUFS - 0.1), 'quiet')
+})
+
+test('clipping is a note of its own: 5 clipped seconds in 10, and it holds a few seconds', () => {
+  let t = newClipTracker()
+  for (let s = 0; s < 4; s++) t = stepClip(t, s * 1000, -0.1)
+  assert.equal(t.clipping, false)
+  t = stepClip(t, 4000, -0.1); assert.equal(t.clipping, true)
+  t = stepClip(t, 8000, -6); assert.equal(t.clipping, true)
+  t = stepClip(t, 20_000, -6); assert.equal(t.clipping, false)
 })
 
 const ms = (lufs: number) => Math.pow(10, (lufs + 0.691) / 10)
@@ -69,89 +92,20 @@ test('gated loudness ignores silence and quiet passages', () => {
   assert.equal(gatedLufs(Array(10).fill(ms(-90))), -Infinity)
 })
 
-test('too quiet needs 45 s below the limit, after a short warm-up', () => {
-  let t = newQuietTracker(0)
-  // in the warm-up nothing shows, however quiet
-  for (let s = 0; s < QUIET_WARMUP_MS; s += 1000) { t = stepQuiet(t, s, -30); assert.equal(t.quiet, false) }
-  // then it has to stay below for the full hold
-  const start = QUIET_WARMUP_MS
-  for (let s = 0; s < QUIET_HOLD_MS; s += 1000) { t = stepQuiet(t, start + s, -30); assert.equal(t.quiet, false) }
-  t = stepQuiet(t, start + QUIET_HOLD_MS, -30)
-  assert.equal(t.quiet, true)
-  assert.equal(levelState({ peakDb: -20, quiet: t.quiet, loud: 'ok' }), 'quiet')
-  assert.ok(QUIET_HOLD_MS >= 45_000, 'it never leaves Good for quiet in under 45 s')
-})
-
-test('too quiet: a recovery resets the timer, and healthy speech never triggers it', () => {
-  let t = newQuietTracker(0)
-  t = stepQuiet(t, 20_000, -30)
-  t = stepQuiet(t, 50_000, QUIET_LUFS + 0.5) // back above the limit before the hold is over
-  assert.equal(t.belowSince, null)
-  t = stepQuiet(t, 51_000, -30)
-  t = stepQuiet(t, 90_000, -30)
-  assert.equal(t.quiet, false) // only 39 s since it dropped again
-  let h = newQuietTracker(0)
-  for (let s = QUIET_WARMUP_MS; s < 600_000; s += 1000) h = stepQuiet(h, s, -17) // speech at -17 LUFS
-  assert.equal(h.quiet, false)
-})
-
-test('the word and the advice: four colours, advice only for blue, yellow and red', () => {
+test('the word and the advice: advice only for Too quiet and Too loud', () => {
   assert.deepEqual(levelWord('good'), { word: 'Good', tone: 'ok' })
-  assert.deepEqual(levelWord('quiet'), { word: 'Too quiet', tone: 'ok' })
-  assert.deepEqual(levelWord('near'), { word: 'Strong level', tone: 'caution' })
+  assert.deepEqual(levelWord('quiet'), { word: 'Too quiet', tone: 'caution' })
+  assert.deepEqual(levelWord('near'), { word: 'Sweet spot', tone: 'ok' })
   assert.deepEqual(levelWord('loud'), { word: 'Too loud', tone: 'warn' })
   assert.equal(levelWord('silent').word, 'No sound')
   assert.deepEqual(levelAdvice(-14, 'good'), { dir: 'ok', amount: '', db: 0 })
-  assert.deepEqual(levelAdvice(-20, 'quiet'), { dir: 'up', amount: 'some', db: 6 })
-  assert.deepEqual(levelAdvice(-30, 'quiet'), { dir: 'up', amount: 'a lot', db: 16 })
   assert.equal(levelAdvice(-9, 'near').dir, 'ok')
+  assert.deepEqual(levelAdvice(-20, 'quiet'), { dir: 'up', amount: 'a little', db: 6 })
+  assert.deepEqual(levelAdvice(-30, 'quiet'), { dir: 'up', amount: 'a lot', db: 16 })
   assert.deepEqual(levelAdvice(-5, 'loud'), { dir: 'down', amount: 'some', db: 9 })
   assert.equal(levelAdvice(-Infinity, 'loud').amount, 'now'); assert.equal(levelAdvice(-Infinity, 'silent').dir, 'ok')
 })
 
-test('red means really too loud: a loud part of a song is not red, sustained loudness or clipping is', () => {
-  // 30 s at -9 LUFS (a bit over the goal): yellow, never red
-  let t = newLoudTracker()
-  for (let s = 0; s < 30_000; s += 250) { t = stepLoud(t, 1_000_000 + s, { midLufs: -9, peakDb: -4 }); assert.notEqual(t.level, 'loud') }
-  assert.equal(t.level, 'near')
-  // 30 s at -6 LUFS: red
-  t = newLoudTracker()
-  t = stepLoud(t, 2_000_000, { midLufs: -6, peakDb: -3 })
-  assert.equal(t.level, 'loud')
-  // a couple of peaks at the top is nothing; clipping in 5 of 10 seconds is red
-  t = newLoudTracker()
-  for (const s of [0, 3_000]) t = stepLoud(t, 3_000_000 + s, { midLufs: -14, peakDb: -0.2 })
-  assert.equal(t.level, 'ok')
-  for (const s of [4_000, 5_000, 6_000]) t = stepLoud(t, 3_000_000 + s, { midLufs: -14, peakDb: -0.2 })
-  assert.equal(t.level, 'loud')
-  // yellow clears about 10 s after the last trigger, not before
-  t = newLoudTracker(); t = stepLoud(t, 4_000_000, { midLufs: -9, peakDb: -4 })
-  assert.equal(stepLoud(t, 4_005_000, { midLufs: -14, peakDb: -10 }).level, 'near')
-  assert.equal(stepLoud(t, 4_011_000, { midLufs: -14, peakDb: -10 }).level, 'ok')
-  // normal levels never trigger
-  t = newLoudTracker()
-  for (let s = 0; s < 60_000; s += 250) t = stepLoud(t, 5_000_000 + s, { midLufs: -14, peakDb: -6 })
-  assert.equal(t.level, 'ok')
-})
-
-test('too quiet has hysteresis: it clears only above the clear level', () => {
-  let t: QuietTracker = { belowSince: 0, quiet: true, warmFrom: 0 }
-  t = stepQuiet(t, 200_000, QUIET_LUFS + 0.5) // just over the enter limit, still under the clear level
-  assert.equal(t.quiet, true)
-  t = stepQuiet(t, 201_000, QUIET_CLEAR_LUFS + 0.5)
-  assert.equal(t.quiet, false)
-  t = stepQuiet(t, 202_000, QUIET_LUFS + 0.5) // and it does not flip straight back
-  assert.equal(t.quiet, false)
-})
-
-test('going live or a track change restarts the warm-up and hides Too quiet', () => {
-  let t: QuietTracker = { belowSince: 0, quiet: true, warmFrom: 0 }
-  t = stepQuiet(t, 500_000, -30, true)
-  assert.equal(t.quiet, false)
-  t = stepQuiet(t, 500_000 + QUIET_WARMUP_MS - 1000, -30)
-  assert.equal(t.quiet, false)
-  assert.equal(t.belowSince, null)
-})
 
 test('a full-scale sine reads about -3 LUFS and -0 dBFS peak', () => {
   // mean square of a sine with amplitude 1 is 0.5
@@ -317,7 +271,7 @@ test('segmented bar: green low, yellow near the top, red at the very top, no blu
   assert.equal(zones[0], 'green'); assert.equal(zones[19], 'green'); assert.equal(zones[20], 'yellow'); assert.equal(zones[28], 'yellow'); assert.equal(zones[29], 'red'); assert.equal(zones[31], 'red')
   assert.deepEqual([...new Set(zones)], ['green', 'yellow', 'red'])
   assert.equal(cellsLit(-Infinity), 0); assert.equal(cellsLit(NaN), 0); assert.equal(cellsLit(-60), 0); assert.equal(cellsLit(-36), 0)
-  assert.equal(cellsLit(-35), 1); assert.equal(cellsLit(-14), 22); assert.equal(cellsLit(0), METER_CELLS)
+  assert.equal(cellsLit(-35.5), 1); assert.equal(cellsLit(-14), 23); assert.equal(cellsLit(0), METER_CELLS)
   // the sweet spot (-14 LUFS) lights green and the first yellow cells; "too quiet" (-25) stays in green
   assert.equal(zones[cellsLit(-14) - 1], 'yellow'); assert.equal(zones[cellsLit(-25) - 1], 'green')
 })

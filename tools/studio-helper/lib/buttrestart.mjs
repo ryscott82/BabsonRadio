@@ -11,7 +11,7 @@
 /**
  * deps: {
  *   status() -> Promise<{ connected, connecting, recording }> (rejects when BUTT does not answer),
- *   quit() -> Promise (butt -q), forceKill() -> Promise (taskkill /im butt.exe /f), launch() -> void (start BUTT detached, no arguments),
+ *   quit() -> Promise (butt -q), forceKill() -> Promise (taskkill /im butt.exe /f), launch() -> void or Promise (start BUTT detached, no arguments; loopMIDI first if it is closed),
  *   isRunning() -> Promise<boolean> (is a butt.exe process running), recorderActive() -> boolean,
  *   sleep(ms), now(), log?,
  *   delayMs?=3000, quitWaitMs?=15000, startWaitMs?=30000, cooldownMs?=20000, pollMs?=1100, killWaitMs?=5000
@@ -63,7 +63,7 @@ export function createButtRestart(deps) {
     }
 
     if (await o.isRunning()) { closed = false; log('BUTT RESTART: a BUTT is already running, not starting another'); return 'already' }
-    o.launch()
+    await o.launch()
     lastAt = o.now()
     const up = await waitUntil(async () => !!(await answers()), o.startWaitMs)
     closed = false

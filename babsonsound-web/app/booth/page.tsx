@@ -288,6 +288,15 @@ function Console({ butt, buttRef, buttErr, browserSt, onExitPanel, night, bypass
   const [quietAck, setQuietAck] = useState('')
   const ackQuiet = () => { setQuietAck(quietKey); report('quiet_ack').catch(() => {}) }
 
+  // Tell the site the show name and hosts typed in Show info while live, so listeners see them instead of the schedule's or the playlist's name.
+  const showSent = info.show ? `${info.show.title}|${info.show.hosts.join(',')}` : ''
+  useEffect(() => {
+    if (!live || !info.show?.title) return
+    const t = setTimeout(() => { report('show', { title: info.show!.title, hosts: info.show!.hosts }).catch(() => {}) }, 1200)
+    return () => clearTimeout(t)
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [live, showSent, report, s?.sessionId])
+
   const act = async (label: string, fn: () => Promise<unknown>) => {
     setBusy(label); setError('')
     try { await fn() } catch (e) { setError(errText(e)) } finally { setBusy('') }

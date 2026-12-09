@@ -192,6 +192,11 @@ async function build(): Promise<Built> {
     // Talk show: title/artist stay the show and host names, and the track goes in `track` for the small now-playing line.
     if (value.isLive) {
       const b = await boothNow(adminDb()).catch(() => null)
+      // A show name typed in the booth's Show info outranks the schedule and the stream's playlist name ("Pop Hits").
+      if (b?.showName) {
+        value.showTitle = b.showName; if (b.hosts.length) value.hostNames = b.hosts
+        value.title = b.showName; value.artist = b.hosts.length ? b.hosts.join(', ') : value.streamer
+      }
       value.mode = b?.mode || 'talk'
       value.track = b?.track ?? null
       if (b?.track && value.mode === 'music') {

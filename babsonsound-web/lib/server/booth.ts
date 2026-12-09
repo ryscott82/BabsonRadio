@@ -78,7 +78,7 @@ export async function touchSession(db: Firestore, sessionId: string, info: Sessi
 }
 
 /** gap = the music stopped, mode = the host switched between Talk and Music, rating = the show was marked Clean or Explicit. */
-export const EVENT_KINDS = ['live_start', 'live_stop', 'song', 'music', 'gap', 'mode', 'rating', 'sign_out', 'idle_out', 'quiet_ack'] as const
+export const EVENT_KINDS = ['live_start', 'live_stop', 'song', 'music', 'gap', 'mode', 'rating', 'show', 'sign_out', 'idle_out', 'quiet_ack'] as const
 /** Logged by other routes, not sent by the page. */
 type OtherKind = 'note' | 'crew_join' | 'handoff' | 'live_request' | 'live_allowed' | 'live_refused'
 export type EventKind = (typeof EVENT_KINDS)[number] | OtherKind | 'sign_in'
@@ -108,7 +108,7 @@ export async function recordEvent(db: Firestore, sessionId: string, uid: string,
       patch.musicCount = FieldValue.increment(1)
     } else if (kind === 'rating') {
       patch.rating = text // the session keeps the latest Clean or Explicit mark
-    } else if (kind === 'note' || kind === 'quiet_ack' || kind === 'gap' || kind === 'mode') {
+    } else if (kind === 'note' || kind === 'quiet_ack' || kind === 'gap' || kind === 'mode' || kind === 'show') {
       // nothing to count
     } else {
       stopClock()
@@ -133,7 +133,7 @@ export async function recordEvent(db: Firestore, sessionId: string, uid: string,
 // One document, boothNowPlaying/current, until the host goes off air or signs out.
 const NOW_MAX_AGE_MS = 3 * 3_600_000
 
-export interface BoothNow { mode: LiveMode | ''; track: BoothTrack | null }
+export interface BoothNow { mode: LiveMode | ''; track: BoothTrack | null; /** The show name and hosts typed in the booth's Show info (what listeners should see first). */ showName: string; hosts: string[] }
 
 const nowRef = (db: Firestore) => db.collection('boothNowPlaying').doc('current')
 
@@ -160,6 +160,11 @@ export async function setBoothGap(db: Firestore, sessionId: string, now = Date.n
   await writeNow(db, sessionId, { title: '', artist: '', art: '', bed: false }, now)
 }
 
+/** The show name and hosts typed in the booth's Show info. */
+export async function setBoothShow(db: Firestore, sessionId: string, showName: string, hosts: string[], now = Date.now()) {
+  await writeNow(db, sessionId, { showName, hosts }, now)
+}
+
 export async function setBoothMode(db: Firestore, sessionId: string, mode: LiveMode, now = Date.now()) {
   await writeNow(db, sessionId, { mode }, now)
 }
@@ -177,6 +182,8 @@ export async function boothNow(db: Firestore, now = Date.now()): Promise<BoothNo
   const title = String(d.get('title') ?? '')
   return {
     mode: cleanMode(d.get('mode')),
+    showName: String(d.get('showName') ?? ''),
+    hosts: ((d.get('hosts') as unknown[] | undefined) ?? []).map(String).filter(Boolean),
     track: title ? { title, artist: String(d.get('artist') ?? ''), art: String(d.get('art') ?? ''), bed: d.get('bed') === true } : null,
   }
 }

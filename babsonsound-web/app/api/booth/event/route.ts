@@ -2,7 +2,7 @@ import { after } from 'next/server'
 import { adminDb } from '@/lib/server/admin'
 import { HttpError, handle, readJson, requireUser, str } from '@/lib/server/http'
 import { BYPASS_UID, cleanSig, songText, verifyAttest } from '@/lib/booth'
-import { EVENT_KINDS, boothSecret, clearBoothSong, logTimeline, recordEvent, setBoothGap, setBoothMode, setBoothSong, setBoothTrack } from '@/lib/server/booth'
+import { EVENT_KINDS, boothSecret, clearBoothSong, logTimeline, recordEvent, setBoothGap, setBoothMode, setBoothShow, setBoothSong, setBoothTrack } from '@/lib/server/booth'
 import { assertClean } from '@/lib/server/wordFilter'
 import { refreshNowPlaying } from '@/lib/server/nowplaying'
 import { allowedArtUrl } from '@/lib/artProxy'
@@ -47,6 +47,14 @@ export async function POST(req: Request) {
     const refresh = () => after(() => refreshNowPlaying().catch(() => {}))
 
     if (kind === 'quiet_ack' || kind === 'rating') return { ok: true }
+    if (kind === 'show') {
+      // The show name and hosts typed in Show info; they outrank the schedule and the stream's playlist name on the site.
+      const hosts = Array.isArray(b.hosts) ? b.hosts.slice(0, 8).map(h => str(h, 60)).filter(Boolean) : []
+      await assertClean(db, title, ...hosts)
+      await setBoothShow(db, sessionId, title, hosts, now)
+      refresh()
+      return { ok: true }
+    }
     if (kind === 'music') {
       const bed = b.bed === true
       await setBoothTrack(db, sessionId, { title, artist, art, bed }, now)

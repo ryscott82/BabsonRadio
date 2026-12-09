@@ -419,9 +419,11 @@ function Turntable({ a, art, x, y, h, armOn }: { a: LiveAudio; art: string; x: n
     let raf = 0, prev = performance.now()
     const loop = (t: number) => {
       const dt = t - prev; prev = t
-      if (!held.current && playing) angle.current = (angle.current + dt * 360 / 1800) % 360
-      if (rec.current) rec.current.style.transform = `rotate(${angle.current}deg)`
       raf = requestAnimationFrame(loop)
+      // Nothing to draw while the tab is hidden, the record is stopped, or a finger is scratching it (the drag draws itself): skip the style write (it was every frame, forever).
+      if (document.hidden || !playing || held.current) return
+      angle.current = (angle.current + dt * 360 / 1800) % 360
+      if (rec.current) rec.current.style.transform = `rotate(${angle.current}deg)`
     }
     raf = requestAnimationFrame(loop)
     return () => cancelAnimationFrame(raf)

@@ -41,7 +41,7 @@ export interface PosterSpec {
   moves: Partial<Record<LayerId, LayerMove>>
 }
 export const MAX_INFO = 4
-export const TEXTURES: [TextureName, string][] = [['auto', 'The look\'s own'], ['leather', 'Leather'], ['leather-green', 'Green leather'], ['oak-dark', 'Dark oak'], ['oak-light', 'Light oak'], ['metal-night', 'Metal (night)'], ['metal-day', 'Metal (day)'], ['ceramic', 'Ceramic'], ['paper', 'Paper']]
+export const TEXTURES: [TextureName, string][] = [['auto', 'The look\'s own'], ['leather', 'Leather'], ['oak-dark', 'Dark oak'], ['oak-light', 'Light oak'], ['metal-night', 'Metal (night)'], ['metal-day', 'Metal (day)'], ['ceramic', 'Ceramic'], ['paper', 'Paper']]
 /** w, h, scale, side, top, bottom (the kit's FORMATS). Print is drawn at 300 dpi: 2550 x 3300. */
 const FORMATS: Record<Format, [number, number, number, number, number, number]> = { post: [1080, 1350, 1.0, 88, 80, 72], story: [1080, 1920, 1.15, 88, 270, 350], print: [816, 1056, 0.74, 60, 56, 50] }
 export const sizeOf = (f: Format) => ({ w: FORMATS[f][0], h: FORMATS[f][1] })
@@ -144,7 +144,7 @@ function tilted(ctx: Ctx, x: number, y: number, w: number, h: number, deg: numbe
   ctx.save(); if (deg) { ctx.translate(x + w / 2, y + h / 2); ctx.rotate(deg * Math.PI / 180); ctx.translate(-(x + w / 2), -(y + h / 2)) } fn(); ctx.restore()
 }
 
-interface Item { h: number; draw: (x: number, y: number) => void }
+interface Item { h: number; w?: number; draw: (x: number, y: number) => void }
 const stackItems = (items: Item[], gap: number): Item => ({
   h: items.reduce((a, i, k) => a + i.h + (k ? gap : 0), 0),
   draw: (x, y) => { let yy = y; for (const i of items) { i.draw(x, yy); yy += i.h + gap } },
@@ -351,37 +351,32 @@ function cardItem(c: Cx, card: HTMLCanvasElement): Item {
   } }
 }
 
+/** The On Air sticker (Studio look): a small tilted LCD window like the studio PC's On Air sign, drawn over the poster. It takes no room in the layout and can be dragged. */
 function lcdItem(c: Cx): Item {
   const { ctx, sp, T, r } = c, L = sp.lcd, mono = T.mono
-  const txt = mono ? '#ffffff' : LCDG, big = mono ? '#ffffff' : L.bigLive ? ONAIR : LCDG
-  const padX = r(32), padY = r(24), gap = r(16)
-  const h = padY * 2 + r(36) + gap + r(160) * 0.8 + gap + Math.max(1, r(2)) + r(12) + r(44)
-  return { h, draw: (x, y) => {
-    const w = c.w
+  const lit = mono ? '#ffffff' : L.bigLive ? ONAIR : LCDG, small = L.topRight.trim(), word = L.big.trim() || 'On air'
+  const w = r(340), h = small ? r(118) : r(88), pad = r(26)
+  return { h, w, draw: (x, y) => tilted(ctx, x, y, w, h, sp.tilt ? 3 : 0, () => {
+    ctx.save()
+    if (!mono) { ctx.fillStyle = T.dark ? '#3a3d42' : '#b9bdc3'; ctx.shadowColor = 'rgba(0,0,0,0.5)'; ctx.shadowBlur = r(18); ctx.shadowOffsetX = r(6); ctx.shadowOffsetY = r(10) }
+    else ctx.fillStyle = '#ffffff'
+    rrect(ctx, x - r(8), y - r(8), w + r(16), h + r(16), r(18)); ctx.fill(); ctx.restore()
+    if (mono) { ctx.strokeStyle = '#000000'; ctx.lineWidth = Math.max(2, r(3)); rrect(ctx, x - r(8), y - r(8), w + r(16), h + r(16), r(18)); ctx.stroke() }
+    ctx.fillStyle = mono ? '#000000' : '#07100b'; rrect(ctx, x, y, w, h, r(12)); ctx.fill()
     if (!mono) {
-      ctx.save(); ctx.fillStyle = T.dark ? '#3a3d42' : '#b9bdc3'; ctx.shadowColor = 'rgba(0,0,0,0.45)'; ctx.shadowBlur = r(28); ctx.shadowOffsetX = r(12); ctx.shadowOffsetY = r(16)
-      rrect(ctx, x - r(10), y - r(10), w + r(20), h + r(20), r(26)); ctx.fill(); ctx.restore()
-    }
-    ctx.fillStyle = mono ? '#000000' : '#07100b'; rrect(ctx, x, y, w, h, r(18)); ctx.fill()
-    if (!mono) {
-      ctx.save(); rrect(ctx, x, y, w, h, r(18)); ctx.clip(); ctx.fillStyle = 'rgba(0,0,0,0.25)'
+      ctx.save(); rrect(ctx, x, y, w, h, r(12)); ctx.clip(); ctx.fillStyle = 'rgba(0,0,0,0.25)'
       const st = Math.max(2, r(4)); for (let gy = y; gy < y + h; gy += st) ctx.fillRect(x, gy, w, 1); for (let gx = x; gx < x + w; gx += st) ctx.fillRect(gx, y, 1, h)
-      const g = ctx.createLinearGradient(0, y, 0, y + h * 0.45); g.addColorStop(0, 'rgba(255,255,255,0.07)'); g.addColorStop(1, 'rgba(255,255,255,0)'); ctx.fillStyle = g; ctx.fillRect(x, y, w, h * 0.45); ctx.restore()
-    } else { ctx.strokeStyle = '#ffffff'; ctx.lineWidth = Math.max(2, r(3)); rrect(ctx, x, y, w, h, r(18)); ctx.stroke() }
-    ctx.textBaseline = 'top'
-    const put = (t: string, px: number, ax: number, ay: number, al: CanvasTextAlign, col: string, a = 1, gl = LCDG) => {
-      ctx.save(); ctx.globalAlpha = a; if (!mono) { ctx.shadowColor = gl; ctx.shadowBlur = r(10) } fnt(ctx, 400, px, VT); ctx.fillStyle = col; ctx.textAlign = al; ctx.fillText(t, ax, ay); ctx.restore()
+      const g = ctx.createLinearGradient(0, y, 0, y + h * 0.5); g.addColorStop(0, 'rgba(255,255,255,0.09)'); g.addColorStop(1, 'rgba(255,255,255,0)'); ctx.fillStyle = g; ctx.fillRect(x, y, w, h * 0.5); ctx.restore()
     }
-    let yy = y + padY
-    put(L.topLeft, r(36), x + padX, yy, 'left', txt, 0.75); put(L.topRight, r(36), x + w - padX, yy, 'right', txt)
-    yy += r(36) + gap
-    put(L.big, r(160), x + padX, yy - r(160) * 0.1, 'left', big, 1, L.bigLive ? ONAIR : LCDG)
-    if (L.sideValue) { put(L.sideLabel, r(32), x + w - padX, yy, 'right', txt, 0.75); put(L.sideValue, r(100), x + w - padX, yy + r(32) + 2, 'right', txt) }
-    yy += r(160) * 0.8 + gap
-    ctx.fillStyle = txt + '55'; ctx.fillRect(x + padX, yy, w - 2 * padX, Math.max(1, r(2)))
-    yy += Math.max(1, r(2)) + r(12)
-    put(L.bottomLeft, r(44), x + padX, yy, 'left', txt); put(L.bottomRight, r(44), x + w - padX, yy, 'right', txt)
-  } }
+    const put = (t: string, px: number, ax: number, ay: number, a: number) => {
+      ctx.save(); ctx.globalAlpha = a; if (!mono) { ctx.shadowColor = lit; ctx.shadowBlur = r(12) } fnt(ctx, 400, px, VT); ctx.fillStyle = lit; ctx.textAlign = 'left'; ctx.textBaseline = 'top'; ctx.fillText(t, ax, ay); ctx.restore()
+    }
+    const bigPx = small ? r(74) : r(66), top = y + (small ? r(8) : (h - bigPx * 0.8) / 2 - r(6))
+    ctx.save(); if (!mono) { ctx.shadowColor = lit; ctx.shadowBlur = r(14) } ctx.fillStyle = lit
+    ctx.beginPath(); ctx.arc(x + pad, top + bigPx * 0.42, r(11), 0, Math.PI * 2); ctx.fill(); ctx.restore()
+    put(word, bigPx, x + pad + r(28), top, 1)
+    if (small) put(small, r(36), x + pad, y + h - r(46), 0.8)
+  }) }
 }
 
 const eqHeight = (c: Cx) => 2 * c.r(12) + 9 * c.r(7) + 8 * Math.max(1, c.r(3))
@@ -421,7 +416,7 @@ function footer(c: Cx): Item {
   return { h, draw: (x, y) => {
     ctx.textAlign = 'left'; ctx.textBaseline = 'top'
     if (print && assets.qr) {
-      const label = sp.qrLabel || (radio ? 'Scan to listen' : 'Scan to join'), bw = qrBox, by = y + (h - bw) / 2
+      const label = sp.qrLabel || 'Scan to listen', bw = qrBox, by = y + (h - bw) / 2
       tilted(ctx, x, by, bw, bw, sp.tilt ? -6 : 0, () => {
         ctx.fillStyle = T.dark ? 'rgba(0,0,0,0.6)' : T.mono ? '#000000' : sp.look === 'studio' ? ONAIR : NEON; ctx.fillRect(x + r(8), by + r(8), bw, bw)
         ctx.fillStyle = '#ffffff'; ctx.fillRect(x, by, bw, bw)
@@ -430,11 +425,11 @@ function footer(c: Cx): Item {
       })
       ctx.textAlign = 'left'; ctx.textBaseline = 'top'
       fnt(ctx, 700, r(34)); ctx.fillStyle = ink; ctx.fillText(label, x + bw + r(22), by + r(10))
-      fnt(ctx, 400, r(28)); ctx.fillStyle = T.muted; ctx.fillText('visit belong.babson.edu/bcr', x + bw + r(22), by + r(10) + r(34) * 1.25); ctx.fillText('for more', x + bw + r(22), by + r(10) + r(34) * 1.25 + r(28) * 1.25)
+      fnt(ctx, 400, r(28)); ctx.fillStyle = T.muted; ctx.fillText('visit babsonradio.com', x + bw + r(22), by + r(10) + r(34) * 1.25); ctx.fillText('for more', x + bw + r(22), by + r(10) + r(34) * 1.25 + r(28) * 1.25)
     } else if (!print) {
       const ty = y + (h - textH) / 2
       fnt(ctx, 700, r(44)); ctx.fillStyle = ink; ctx.fillText('Link in bio', x, ty)
-      fnt(ctx, 400, r(30)); ctx.fillStyle = T.muted; ctx.fillText('learn more at belong.babson.edu/bcr', x, ty + r(44) * 1.2 + r(4))
+      fnt(ctx, 400, r(30)); ctx.fillStyle = T.muted; ctx.fillText('learn more at babsonradio.com', x, ty + r(44) * 1.2 + r(4))
     }
     const right = x + c.w
     if (radio) {
@@ -496,17 +491,17 @@ export async function renderPoster(canvas: HTMLCanvasElement, spIn: PosterSpec):
     } else { ctx.strokeStyle = T.mono ? '#000000' : DKGREEN; ctx.lineWidth = Math.max(3, r(5)); rrect(ctx, bx, by, bw, bh, r(28)); ctx.stroke() }
   }
   const ix = bx + padL, iw = bw - padL - padR
-  const url = sp.qrUrl.trim() || (sp.look === 'sound' ? 'https://belong.babson.edu/bcr' : 'https://babsonradio.com')
+  const url = sp.qrUrl.trim() || 'https://babsonradio.com'
   const [logo, beaver] = await Promise.all([img(T.logo), sp.beaver ? img(T.beaver) : Promise.resolve(null)])
   const cardImg = sp.card ? tinted(sp.card, sp.cardTint, sp.cardStrength, T.mono, 1240, 800) : null
   const c: Cx = { ctx, sp, T, s, r, al: sp.layout === 'centered' ? 'center' : 'left', w: iw, assets: { beaver, logo, qr: sp.format === 'print' ? url : null } }
 
   /** Wraps one thing on the poster so it can be moved and resized by the editor, and records where it is drawn. */
-  const lay = (id: LayerId, it: Item | null): Item | null => it && ({ h: it.h, draw: (x, y) => {
+  const lay = (id: LayerId, it: Item | null): Item | null => it && ({ h: it.h, w: it.w, draw: (x, y) => {
     const m = sp.moves[id], sc = m?.scale ?? 1, dx = (m?.dx ?? 0) * W, dy = (m?.dy ?? 0) * H
     ctx.save(); ctx.translate(dx, dy); ctx.translate(x, y); ctx.scale(sc, sc); ctx.translate(-x, -y)
     it.draw(x, y); ctx.restore()
-    hits.push({ id, x: x + dx, y: y + dy, w: c.w * sc, h: it.h * sc })
+    hits.push({ id, x: x + dx, y: y + dy, w: (it.w ?? c.w) * sc, h: it.h * sc })
   } })
   const foot = lay('footer', footer(c))!, eqOn = sp.look === 'radio' && sp.eq, gap = r(26)
   const stackH = bh - padT - padB - (foot.h + gap + (eqOn ? eqHeight(c) + gap : 0)) - r(16)
@@ -542,7 +537,7 @@ export async function renderPoster(canvas: HTMLCanvasElement, spIn: PosterSpec):
       const cta = lay('cta', ctaItem(c)); if (cta) mid.push(cta)
       if (sp.trainingLine) mid.push(lay('training', textItem(c, TRAIN, r(30), 400, T.dark ? T.muted : T.ink, 1.3))!)
       const headBox = stackItems(head, r(20)), midBox = mid.length ? stackItems(mid, r(30)) : null
-      const fixed = (lcd ? lcd.h + gap : 0) + headBox.h + (midBox ? gap + midBox.h : 0)
+      const fixed = headBox.h + (midBox ? gap + midBox.h : 0)
       return { fixed, fit: t.fit, headBox, midBox }
     }
     let L = build(null)
@@ -551,12 +546,12 @@ export async function renderPoster(canvas: HTMLCanvasElement, spIn: PosterSpec):
     if (L.fixed > stackH + 1) warnings.push(`There is too much on this poster (about ${Math.round(L.fixed - stackH)} px too tall). Cut text, use fewer boxes, or drop the subtitle or body.`)
     const free = Math.max(0, stackH - L.fixed)
     let y = stackY
-    if (lcd) { lcd.draw(ix, y); y += lcd.h + gap }
     const bodyH = L.headBox.h + (L.midBox ? gap + L.midBox.h : 0)
     if (sp.layout === 'bottom') y = stackY + stackH - bodyH
     else if (sp.layout === 'centered') y += free / 2
     L.headBox.draw(ix, y)
     if (L.midBox) L.midBox.draw(ix, y + L.headBox.h + gap + (sp.layout === 'stack' ? free / 2 : 0))
+    if (lcd) lcd.draw(ix + iw - lcd.w!, Math.max(by + r(28), stackY - r(54)))
   }
   const fy = by + bh - padB - foot.h
   if (eqOn) eqDraw(c, ix, fy - gap - eqHeight(c), iw)

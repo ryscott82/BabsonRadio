@@ -26,7 +26,7 @@ const weighted = <T,>(rng: () => number, a: readonly [T, number][]): T => {
 const range = (rng: () => number, lo: number, hi: number) => lo + (hi - lo) * rng()
 const round = (n: number) => Math.round(n * 1000) / 1000
 
-const TEXTURES: TextureName[] = ['leather', 'leather-green', 'oak-dark', 'oak-light', 'metal-night', 'metal-day', 'ceramic', 'paper']
+const TEXTURES: TextureName[] = ['leather', 'oak-dark', 'oak-light', 'metal-night', 'metal-day', 'ceramic', 'paper']
 const FONTS: FontChoice[] = ['auto', 'barlow', 'casey', 'mixed']
 const LAYOUTS: Layout[] = ['stack', 'centered', 'bottom']
 const TINTS: Tint[] = ['green', 'dark-green', 'black', 'neon', 'onair', 'mono']

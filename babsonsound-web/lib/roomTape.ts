@@ -1,0 +1,91 @@
+'use client'
+
+import { useSyncExternalStore } from 'react'
+import { apiGet } from '@/lib/auth'
+import { applyVolume, sharedAudio } from '@/lib/spectrum'
+import { clampTime, positionKey, resumeAt } from '@/lib/episodePlayer'
+
+// A recorded show playing in the listening room: the record player and the receiver play it instead of the live stream, from AzuraCast
+// (the same audio address the episode page uses). One recording at a time; starting it stops the live stream, and starting the live stream
+// (or "Back to live" on the receiver) stops it. State lives here, outside React, so it keeps playing while you move between pages.
+
+export interface TapeEp { id: string; title: string; showName: string; art: string; duration: number }
+export interface Tape { ep: TapeEp | null; playing: boolean; buffering: boolean; cur: number; len: number; err: string }
+
+let state: Tape = { ep: null, playing: false, buffering: false, cur: 0, len: 0, err: '' }
+let audio: HTMLAudioElement | null = null
+let level = 1 // volume 0 to 1, set from the receiver's knob
+let lastSaved = 0
+const subs = new Set<() => void>()
+const set = (p: Partial<Tape>) => { state = { ...state, ...p }; subs.forEach(f => f()) }
+const subscribe = (f: () => void) => { subs.add(f); return () => { subs.delete(f) } }
+const snap = () => state
+const serverSnap = (): Tape => ({ ep: null, playing: false, buffering: false, cur: 0, len: 0, err: '' })
+const SERVER = serverSnap()
+
+export const useTape = (): Tape => useSyncExternalStore(subscribe, snap, () => SERVER)
+
+function stopLive() {
+  const live = sharedAudio()
+  if (live) { live.pause(); live.src = '' }
+}
+
+function remember(t: number) {
+  if (!state.ep || Math.abs(t - lastSaved) < 5) return
+  lastSaved = t
+  try { localStorage.setItem(positionKey(state.ep.id), String(Math.floor(t))) } catch { /* nothing remembered */ }
+}
+
+function element(): HTMLAudioElement {
+  if (audio) return audio
+  const el = new Audio()
+  el.preload = 'metadata'
+  el.addEventListener('playing', () => set({ playing: true, buffering: false }))
+  el.addEventListener('waiting', () => set({ buffering: true }))
+  el.addEventListener('pause', () => set({ playing: false, buffering: false }))
+  el.addEventListener('timeupdate', () => { set({ cur: el.currentTime }); remember(el.currentTime) })
+  el.addEventListener('durationchange', () => { if (Number.isFinite(el.duration)) set({ len: el.duration }) })
+  el.addEventListener('ended', () => { set({ playing: false }); if (state.ep) try { localStorage.removeItem(positionKey(state.ep.id)) } catch { /* nothing remembered */ } })
+  el.addEventListener('error', () => set({ playing: false, buffering: false, err: 'This recording could not be played. Try again in a moment.' }))
+  el.volume = level
+  audio = el
+  return el
+}
+
+/** Put a recording on the turntable and start it (from where this device stopped last time). Call it from a tap, so the browser allows sound. */
+export async function playEpisode(ep: TapeEp) {
+  const el = element()
+  stopLive()
+  set({ ep, playing: false, buffering: true, cur: 0, len: ep.duration || 0, err: '' })
+  try {
+    const { url } = await apiGet<{ url: string }>(`/api/episodes/${encodeURIComponent(ep.id)}/audio`)
+    if (state.ep?.id !== ep.id) return // something else was chosen meanwhile
+    el.src = url
+    let at = 0
+    try { at = Number(localStorage.getItem(positionKey(ep.id))) } catch { /* none */ }
+    const start = () => {
+      el.removeEventListener('loadedmetadata', start)
+      const d = Number.isFinite(el.duration) ? el.duration : ep.duration
+      const t = resumeAt(at, d)
+      if (t > 0) el.currentTime = clampTime(t, d)
+    }
+    el.addEventListener('loadedmetadata', start)
+    await el.play()
+  } catch (e) {
+    if (state.ep?.id === ep.id) set({ buffering: false, playing: false, err: (e as Error).message || 'Could not play this.' })
+  }
+}
+
+export function toggleTape() {
+  if (!audio || !state.ep) return
+  if (audio.paused) audio.play().catch(() => set({ err: 'Your browser could not play this.' }))
+  else audio.pause()
+}
+export function seekTape(t: number) { if (audio) { audio.currentTime = clampTime(t, state.len); set({ cur: audio.currentTime }) } }
+export function setTapeVolume(v: number) { level = Math.min(1, Math.max(0, v)); if (audio) applyVolume(audio, level) }
+
+/** Take the recording off and go back to the live stream (which then waits for Play). */
+export function backToLive() {
+  if (audio) { audio.pause(); audio.removeAttribute('src'); audio.load() }
+  set({ ep: null, playing: false, buffering: false, cur: 0, len: 0, err: '' })
+}

@@ -13,7 +13,9 @@ import EmojiGlyph from '@/components/EmojiGlyph'
 import { useSkip } from '@/components/SkipButton'
 import { useLiveBundle, useOverlay, noteMine } from '@/lib/liveStore'
 import { voteView, type VoteView } from '@/lib/liveBundle'
-import { UNITY, labelOf } from '@/lib/volume'
+import { UNITY, labelOf, gainOf } from '@/lib/volume'
+import { useTape, toggleTape, seekTape, backToLive, setTapeVolume } from '@/lib/roomTape'
+import { BACK_SEC, FORWARD_SEC } from '@/lib/episodePlayer'
 import { useLedSpectrum } from '@/lib/spectrum'
 import type { NowPlaying } from '@/lib/nowplaying'
 import RoomShell, { type RoomShow } from './RoomShell'
@@ -63,11 +65,15 @@ function useHome() {
     const t = setInterval(() => { if (!document.hidden) load() }, 10 * 60_000)
     return () => clearInterval(t)
   }, [])
-  return { a, cue, setCue, items, art: a.np?.art || COVER }
+  // A recorded show on the turntable takes over from the live stream: its picture, its arm, its volume.
+  const tape = useTape()
+  useEffect(() => { setTapeVolume(gainOf(Math.min(a.level, UNITY))) }, [a.level])
+  const armOn = a.isPlaying || a.isBuffering || cue || tape.playing || tape.buffering
+  return { a, cue, setCue, items, art: tape.ep?.art || a.np?.art || COVER, armOn }
 }
 
 function HomeLive({ shows }: { shows: RoomShow[] }) {
-  const { a, cue, setCue, items, art } = useHome()
+  const { a, cue, setCue, items, art, armOn } = useHome()
   const L = useMemo(() => roomLayout('home'), [])
   const P = useMemo(() => homeSpots(L), [L])
   const np = a.np
@@ -92,7 +98,7 @@ function HomeLive({ shows }: { shows: RoomShow[] }) {
         </>}>
         <div className="rlid" style={{ left: P.lid.x, top: P.lid.y, height: P.lid.h }} />
         <Receiver a={a} x={P.rcv.x} y={P.rcv.y} cue={cue} onCue={setCue} />
-        <Turntable a={a} art={art} x={P.tt.x} y={P.tt.y} h={P.tt.h} armOn={a.isPlaying || a.isBuffering || cue} />
+        <Turntable a={a} art={art} x={P.tt.x} y={P.tt.y} h={P.tt.h} armOn={armOn} />
         <div className="pot" style={{ left: P.pot1.x, top: P.pot1.y, width: 124, height: 96, borderRadius: '4px 4px 36% 36% / 4px 4px 26% 26%' }}><span className="rim" /></div>
       </RoomShell>
       <PlayerDialogs a={a} />
@@ -102,7 +108,7 @@ function HomeLive({ shows }: { shows: RoomShow[] }) {
 
 /** Home on phones and tablets: the record player on the receiver, the poster and clipboard, the calendar, the featured shows. */
 function HomeColumn({ shows }: { shows: RoomShow[] }) {
-  const { a, cue, setCue, items, art } = useHome()
+  const { a, cue, setCue, items, art, armOn } = useHome()
   const feat = featuredItems(shows, 6)
   return (
     <>
@@ -115,7 +121,7 @@ function HomeColumn({ shows }: { shows: RoomShow[] }) {
             </div>
             <div className="rigbox">
               <Scaled w={580} h={264}>
-                <Turntable a={a} art={art} x={70} y={0} h={133} armOn={a.isPlaying || a.isBuffering || cue} />
+                <Turntable a={a} art={art} x={70} y={0} h={133} armOn={armOn} />
                 <div className="rlid" style={{ left: 0, top: 133, height: 12 }} />
                 <Receiver a={a} x={0} y={145} cue={cue} onCue={setCue} />
               </Scaled>
@@ -176,16 +182,19 @@ function nowLines(np: NowPlaying | null) {
 
 function Poster({ np, a, x = 0, y = 0, flow = false }: { np: NowPlaying | null; a: LiveAudio; x?: number; y?: number; flow?: boolean }) {
   const ex = useLiveExtras()
-  const t = nowLines(np)
+  const tape = useTape()
+  const tp = tape.ep
+  const t = tp ? { hasSong: false, onAir: false, title: tp.title, artist: tp.showName || 'Babson Radio', album: '', showLine: 'Recorded show' } : nowLines(np)
   const [now, setNow] = useState(0)
   useEffect(() => { const tick = () => setNow(Date.now()); tick(); const i = setInterval(tick, 1000); return () => clearInterval(i) }, [])
-  const el = np && np.duration > 0 && now ? Math.min(np.duration, np.elapsed + Math.max(0, now - np.receivedAt) / 1000) : 0
-  const pct = np && np.duration > 0 ? (el / np.duration) * 100 : 0
+  const dur = tp ? tape.len : np?.duration ?? 0
+  const el = tp ? tape.cur : np && np.duration > 0 && now ? Math.min(np.duration, np.elapsed + Math.max(0, now - np.receivedAt) / 1000) : 0
+  const pct = dur > 0 ? Math.min(100, (el / dur) * 100) : 0
   const [hit, setHit] = useState(-1)
   const ht = useRef<ReturnType<typeof setTimeout> | null>(null)
   const size = t.title.length <= 12 ? 46 : t.title.length <= 22 ? 36 : 28
   const q = encodeURIComponent([np?.title, np?.artist].filter(Boolean).join(' '))
-  const links = t.hasSong && !np?.showOnly && !np?.isLive
+  const links = !tp && t.hasSong && !np?.showOnly && !np?.isLive
   const emojis = ex.invisible ? [] : ex.emojis.slice(0, 4)
   return (
     <div className={`poster${flow ? ' flow' : ''}`} style={flow ? { width: '100%', transform: 'rotate(0.4deg)' } : { left: x, top: y, width: 296, transform: 'rotate(0.5deg)' }} aria-live="polite">
@@ -198,16 +207,24 @@ function Poster({ np, a, x = 0, y = 0, flow = false }: { np: NowPlaying | null; 
         <div style={{ fontSize: 21, fontWeight: 700, lineHeight: 1.1 }}>{t.artist}</div>
         {t.album && <div style={{ fontSize: 15, color: '#45403a', marginTop: 2 }}>{t.album}</div>}
         <div style={{ fontSize: 15, marginTop: 8, padding: '6px 0', borderTop: '1px solid rgba(27,25,20,.25)', borderBottom: '1px solid rgba(27,25,20,.25)' }}>{t.showLine}</div>
-        <div className="prog" style={{ marginTop: 12, height: 7, visibility: np && np.duration > 0 ? 'visible' : 'hidden' }}><i style={{ width: `${pct}%` }} /></div>
-        <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: 3, fontSize: 12, fontWeight: 600, color: '#45403a', visibility: np && np.duration > 0 ? 'visible' : 'hidden' }}><span>{mmss(el)}</span><span>{mmss(np?.duration ?? 0)}</span></div>
-        {np?.next && t.hasSong && <div className="note">Next: {np.next.title}{np.next.artist ? ` · ${np.next.artist}` : ''}</div>}
+        <div className="prog" style={{ marginTop: 12, height: tp ? 12 : 7, visibility: dur > 0 ? 'visible' : 'hidden', cursor: tp ? 'pointer' : undefined }}
+             onClick={tp ? e => { const r = e.currentTarget.getBoundingClientRect(); seekTape(((e.clientX - r.left) / r.width) * tape.len) } : undefined}><i style={{ width: `${pct}%` }} /></div>
+        <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: 3, fontSize: 12, fontWeight: 600, color: '#45403a', visibility: dur > 0 ? 'visible' : 'hidden' }}><span>{mmss(el)}</span><span>{mmss(dur)}</span></div>
+        {tp && (
+          <div style={{ display: 'flex', gap: 14, marginTop: 6, fontSize: 15 }}>
+            <button type="button" className="ink" style={{ background: 'none', border: 0, padding: 0, cursor: 'pointer', font: 'inherit' }} onClick={() => seekTape(tape.cur - BACK_SEC)}>Back {BACK_SEC}</button>
+            <button type="button" className="ink" style={{ background: 'none', border: 0, padding: 0, cursor: 'pointer', font: 'inherit' }} onClick={() => seekTape(tape.cur + FORWARD_SEC)}>Forward {FORWARD_SEC}</button>
+            <button type="button" className="ink" style={{ background: 'none', border: 0, padding: 0, cursor: 'pointer', font: 'inherit', marginLeft: 'auto' }} onClick={backToLive}>Back to live</button>
+          </div>
+        )}
+        {!tp && np?.next && t.hasSong && <div className="note">Next: {np.next.title}{np.next.artist ? ` · ${np.next.artist}` : ''}</div>}
         {links && (
           <div style={{ display: 'flex', gap: 12, marginTop: 8 }}>
             <a className="ink" href={`https://music.apple.com/us/search?term=${q}`} target="_blank" rel="noopener noreferrer">Apple Music</a>
             <a className="ink" href={`https://open.spotify.com/search/${q}`} target="_blank" rel="noopener noreferrer">Spotify</a>
           </div>
         )}
-        {a.previewing && <div className="note"><Link href="/auth" className="ink2">Sign in</Link> for reminders and friends.</div>}
+        {!tp && a.previewing && <div className="note"><Link href="/auth" className="ink2">Sign in</Link> for reminders and friends.</div>}
         {!a.loading && !a.canListenLive && <div className="note">{a.user ? (a.isGuest ? 'Listening is unavailable. Try again.' : <>Verify your email to listen. <Link href="/auth" className="ink2">Continue</Link></>) : <>Sign in or <Link href="/auth?mode=create" className="ink2">create an account</Link> to listen.</>}</div>}
         {ex.invisible
           ? <div className="note">Reactions are off in Invisible mode.</div>
@@ -337,11 +354,14 @@ function WallCalendar({ items, x = 0, y = 0, flow = false }: { items: SchedItem[
 /** The black receiver: volume knob in dB, the green screen with the equalizer, Play and Skip. */
 function Receiver({ a, x, y, cue, onCue }: { a: LiveAudio; x: number; y: number; cue: boolean; onCue: (v: boolean) => void }) {
   const sk = useSkip(a.np)
+  const tape = useTape()
+  const taped = !!tape.ep
+  const on = taped ? tape.playing : a.isPlaying
   const live = useLiveBundle({ sections: ['presence'] })
   const tuned = live.shared?.presence.count ?? 0
   const eqRef = useRef<HTMLDivElement | null>(null)
-  useLedSpectrum(eqRef, a.isPlaying && a.showEq)
-  useSimEq(eqRef, a.isPlaying)
+  useLedSpectrum(eqRef, !taped && a.isPlaying && a.showEq)
+  useSimEq(eqRef, on)
   const max = a.canBoost && a.fxOn ? 1 : UNITY
   const pos = a.level
   const drag = useRef<{ y: number; p: number } | null>(null)
@@ -354,8 +374,8 @@ function Receiver({ a, x, y, cue, onCue }: { a: LiveAudio; x: number; y: number;
     a.setVolume(v)
   }
   const np = a.np
-  const left = np?.isLive && (np.showTitle || np.streamer) ? `Live · ${np.showTitle || np.streamer}` : 'Babson Radio · live'
-  const playLabel = a.isBuffering ? 'Loading' : a.isPlaying ? 'Pause' : 'Play'
+  const left = taped ? [tape.ep!.showName, tape.ep!.title].filter(Boolean).join(' · ') : np?.isLive && (np.showTitle || np.streamer) ? `Live · ${np.showTitle || np.streamer}` : 'Babson Radio · live'
+  const playLabel = (taped ? tape.buffering : a.isBuffering) ? 'Loading' : on ? 'Pause' : 'Play'
   const skipLabel = sk.mode === 'on' && sk.skip ? (sk.skip.votes >= sk.skip.needed ? 'Skipping' : `Skip ${sk.skip.votes}/${sk.skip.needed}`) : 'Skip'
   const bars = useMemo(() => Array.from({ length: 16 }, (_, i) => i), [])
   return (
@@ -385,24 +405,24 @@ function Receiver({ a, x, y, cue, onCue }: { a: LiveAudio; x: number; y: number;
           </div>
         </div>
         <div style={{ display: 'grid', gridTemplateColumns: 'auto auto', gap: '8px 10px', justifyItems: 'center' }}>
-          <span className={`led g${a.isPlaying ? ' on' : ''}`} /><span className={`led${sk.skip?.mine ? ' on' : ''}`} />
-          <button type="button" className={`pkey${a.isPlaying ? ' on' : ''}`} aria-label={a.isPlaying ? 'Pause' : 'Play'} aria-pressed={a.isPlaying} disabled={!a.canListenLive}
-                  onClick={() => { click('clunk'); onCue(!a.isPlaying && !cue); void a.togglePlay() }} style={!a.canListenLive ? { opacity: 0.5 } : undefined}>
-            {a.isPlaying
+          <span className={`led g${on ? ' on' : ''}`} /><span className={`led${sk.skip?.mine ? ' on' : ''}`} />
+          <button type="button" className={`pkey${on ? ' on' : ''}`} aria-label={on ? 'Pause' : 'Play'} aria-pressed={on} disabled={!taped && !a.canListenLive}
+                  onClick={() => { click('clunk'); if (taped) { toggleTape(); return } onCue(!a.isPlaying && !cue); void a.togglePlay() }} style={!taped && !a.canListenLive ? { opacity: 0.5 } : undefined}>
+            {on
               ? <svg viewBox="0 0 24 24" aria-hidden><rect x="6" y="5" width="4" height="14" rx="1" fill="currentColor" /><rect x="14" y="5" width="4" height="14" rx="1" fill="currentColor" /></svg>
               : <svg viewBox="0 0 24 24" aria-hidden><path d="M8 5.5v13l11-6.5z" fill="currentColor" /></svg>}
           </button>
-          <button type="button" className={`pkey${sk.skip?.mine ? ' on' : ''}`} disabled={sk.mode === 'off' || !!sk.skip?.mine}
-                  aria-label={sk.mode === 'signin' ? (sk.isGuest ? 'Sign in to ask to skip this song' : 'Sign up to ask to skip this song') : sk.mode === 'off' ? 'Skipping is not available right now' : sk.skip?.mine ? 'You asked to skip this song' : 'Ask to skip this song'}
-                  onClick={() => { click('clunk'); if (sk.mode === 'signin') sk.signIn(); else void sk.ask() }} style={sk.mode === 'off' ? { opacity: 0.5 } : undefined}>
+          <button type="button" className={`pkey${sk.skip?.mine && !taped ? ' on' : ''}`} disabled={!taped && (sk.mode === 'off' || !!sk.skip?.mine)}
+                  aria-label={taped ? 'Back to the live radio' : sk.mode === 'signin' ? (sk.isGuest ? 'Sign in to ask to skip this song' : 'Sign up to ask to skip this song') : sk.mode === 'off' ? 'Skipping is not available right now' : sk.skip?.mine ? 'You asked to skip this song' : 'Ask to skip this song'}
+                  onClick={() => { click('clunk'); if (taped) { backToLive(); return } if (sk.mode === 'signin') sk.signIn(); else void sk.ask() }} style={!taped && sk.mode === 'off' ? { opacity: 0.5 } : undefined}>
             <svg viewBox="0 0 24 24" aria-hidden><path d="M6 6v12l8.5-6z" fill="currentColor" /><rect x="15.5" y="6" width="2.6" height="12" rx="1" fill="currentColor" /></svg>
           </button>
-          <span className="eng">{playLabel}</span><span className="eng">{skipLabel}</span>
+          <span className="eng">{playLabel}</span><span className="eng">{taped ? 'Live' : skipLabel}</span>
         </div>
         <span className="screw" style={{ left: 4, top: 4 }} /><span className="screw" style={{ right: 4, top: 4, '--sr': '80deg' } as CSSProperties} />
         <span className="screw" style={{ left: 4, bottom: 4, '--sr': '120deg' } as CSSProperties} /><span className="screw" style={{ right: 4, bottom: 4 }} />
       </div>
-      {(a.guard.notice || sk.err) && <span className="held" style={{ top: -34 }} role="status">{sk.err || a.guard.notice}</span>}
+      {(tape.err || a.guard.notice || sk.err) && <span className="held" style={{ top: -34 }} role="status">{tape.err || sk.err || a.guard.notice}</span>}
     </div>
   )
 }
@@ -414,7 +434,8 @@ function Turntable({ a, art, x, y, h, armOn }: { a: LiveAudio; art: string; x: n
   const held = useRef(false)
   const last = useRef({ a: 0, t: 0, s: 0 })
   const [hold, setHold] = useState(false)
-  const playing = a.isPlaying
+  const tape = useTape()
+  const playing = a.isPlaying || tape.playing
   useEffect(() => {
     let raf = 0, prev = performance.now()
     const loop = (t: number) => {

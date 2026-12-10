@@ -4,20 +4,23 @@ import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { useAuth } from '@/contexts/AuthContext'
 import { getEpisodesByShow } from '@/lib/firestore'
+import { usePathname } from 'next/navigation'
+import { playEpisode } from '@/lib/roomTape'
 import { useRoom, type Pulled } from './RoomShell'
 
-interface Ep { id: string; title: string }
+interface Ep { id: string; title: string; audio: boolean; duration: number }
 
 /** The record taken off the shelf: the sleeve with the disc sliding out, and a card with the show's episodes (or how to host a show, for a blank one). */
 export default function PulledCard({ pop }: { pop: Pulled }) {
   const { drop } = useRoom()
   const { user, isBabson, isGuest } = useAuth()
   const show = pop.show
+  const onHome = usePathname() === '/' // only the home page has the record player to play it on
   const [eps, setEps] = useState<{ id: string; list: Ep[] } | null>(null)
   useEffect(() => {
     if (!show) return
     let live = true
-    getEpisodesByShow(show.id).then(r => { if (live) setEps({ id: show.id, list: r.map(e => ({ id: e.id, title: String(e.title ?? 'Episode') })) }) })
+    getEpisodesByShow(show.id).then(r => { if (live) setEps({ id: show.id, list: r.map(e => ({ id: e.id, title: String(e.title ?? 'Episode'), audio: !!e.audio, duration: Number(e.duration ?? 0) })) }) })
     return () => { live = false }
   }, [show])
   const list = show && eps?.id === show.id ? eps.list : null
@@ -49,7 +52,10 @@ export default function PulledCard({ pop }: { pop: Pulled }) {
                 <div key={e.id} style={{ display: 'grid', gridTemplateColumns: '22px 1fr auto', gap: 8, padding: '6px 0', borderTop: '1px solid rgba(27,25,20,.18)', fontSize: 15 }}>
                   <span style={{ color: '#4f4a42' }}>{i + 1}</span>
                   <span style={{ fontWeight: 600 }}>{e.title}</span>
-                  <Link href={`/shows/${show.slug}#${e.id}`} className="ink2">Play</Link>
+                  {onHome && e.audio
+                    ? <button type="button" className="ink2" style={{ background: 'none', border: 0, padding: 0, cursor: 'pointer', font: 'inherit' }}
+                              onClick={() => { void playEpisode({ id: e.id, title: e.title, showName: show.name, art: show.artworkURL || '', duration: e.duration }); drop() }}>Play</button>
+                    : <Link href={e.audio ? `/episode/${e.id}` : `/shows/${show.slug}#${e.id}`} className="ink2">Play</Link>}
                 </div>
               ))}
             </div>

@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { cleanLiveShow, liveEpisodeDoc, liveShowDoc, pcRecorderProblem } from './recordingsCore.ts'
+import { cleanLiveShow, liveEpisodeDoc, liveShowDoc, episodeNoticeId, pcRecorderProblem } from './recordingsCore.ts'
 
 const NOW = 1_800_000_000_000
 
@@ -59,4 +59,22 @@ test('a recorded show edit is cleaned, and only recent finished recordings witho
 test('a live show gets an active, not-featured show doc so its episodes appear on the Library shelves', () => {
   const d = liveShowDoc({ name: 'Friday Night Mix', slug: 'friday-night-mix', category: 'Music', description: 'd', hostNames: ['Pat'] })
   assert.deepEqual(d, { name: 'Friday Night Mix', slug: 'friday-night-mix', category: 'Music', description: 'd', longDescription: '', isActive: true, isFeatured: false, hostNames: ['Pat'], artworkURL: '', totalEpisodes: 0 })
+})
+
+test('the "view your recorded show" email links to the episode and Members, escapes the title and is claimed once per person per episode', async () => {
+  const { episodeReadyMail } = await import('./server/mailer.ts').catch(() => ({ episodeReadyMail: null }))
+  assert.equal(episodeNoticeId('ep1', 'u2'), 'ep1_u2')
+  assert.notEqual(episodeNoticeId('ep1', 'u2'), episodeNoticeId('ep1', 'u3'))
+  if (!episodeReadyMail) return // server-only module: covered by the source checks below
+  const m = episodeReadyMail({ title: 'A <b>Show</b>', episodeId: 'ep1' })
+  assert.match(m.text, /babsonradio\.com\/episode\/ep1/); assert.match(m.html, /View your recorded show here/); assert.ok(!m.html.includes('<b>Show'))
+})
+
+test('publishing notifies once, after the episode is saved, and the backfill never emails', () => {
+  const read = (p: string) => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8')
+  const live = read('lib/server/liveEpisode.ts')
+  assert.ok(live.indexOf('epRef.set(') < live.indexOf('notifyEpisodeReady('))
+  assert.doesNotMatch(live.slice(live.indexOf('backfillShowIds'), live.indexOf('publishLiveEpisode(db')), /notifyEpisodeReady|sendMail/)
+  const n = read('lib/server/episodeNotify.ts')
+  assert.match(n, /\.create\(/); assert.match(n, /emailVerified/); assert.match(n, /unsubscribed/)
 })

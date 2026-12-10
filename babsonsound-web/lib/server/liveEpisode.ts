@@ -5,6 +5,7 @@ import { azFindMedia, azPlaylistList, azSetPlaylists } from './azuraMedia'
 import { liveEpisodeDoc, liveShowDoc, type LiveShowInfo } from '../recordingsCore'
 import { buildTimeline, defaultMode, readTimeline, recordingStart } from '../trackLog'
 import { timelineRows } from './booth'
+import { notifyEpisodeReady } from './episodeNotify'
 
 // A live show the studio PC archived becomes an audio episode in the Babson Sound library, played straight from AzuraCast.
 // The file goes into an "on-demand" playlist (named ARCHIVE_PLAYLIST) that is switched off for the radio, so it never airs; AzuraCast serves
@@ -86,5 +87,7 @@ export async function publishLiveEpisode(db: Firestore, recId: string, tries = 5
   if (showId) await db.collection('shows').doc(showId).update({ totalEpisodes: FieldValue.increment(1) }).catch(() => {})
   // A live show is done once it is in the library; a recorded show may still be waiting for its slot on the air, so its status stays.
   await rec.ref.update(isLive ? { status: 'aired', episodeId: recId } : { episodeId: recId })
+  // Tell the people connected to the show it is in the library (once each; never blocks or fails the publish).
+  await notifyEpisodeReady(db, recId, doc.title, doc.hostUids).catch(e => console.error('[episode mail]', e))
   return 'published'
 }

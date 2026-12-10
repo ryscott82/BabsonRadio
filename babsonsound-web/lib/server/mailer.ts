@@ -194,3 +194,20 @@ export function trainingLapsedMail(title: string) {
   const html = `<div style="font-family:-apple-system,Segoe UI,Helvetica,Arial,sans-serif;max-width:480px;margin:0 auto;padding:24px;color:#1a1710;line-height:1.5"><p>Hi,</p><p>Your request for “${escapeHtml(title)}” was cancelled because the training was not taken within 48 hours.</p><p><a href="https://babsonradio.com/training">Take the training</a>, then <a href="https://babsonradio.com/slots">request a time again</a>.</p><p>Babson Radio</p></div>`
   return { subject, text, html }
 }
+
+/** Your recorded show is in the library: a link to it and to Members > Recordings. */
+export function episodeReadyMail(o: { title: string; episodeId: string }) {
+  const link = `https://babsonradio.com/episode/${encodeURIComponent(o.episodeId)}`
+  const members = 'https://babsonradio.com/members'
+  const subject = `View your recorded show “${o.title}”`
+  const lines = [
+    `Your recorded show “${o.title}” is ready in the Babson Sound library.`,
+    'Sign in with your Babson Sound account to listen. It is private (students only) until a host makes it public.',
+  ]
+  const text = ['Hi,', '', ...lines, '', `View your recorded show here: ${link}`, '', `You can also find it, edit it or share it under Recordings at ${members}.`, '', 'Babson Radio'].join('\n')
+  const html = `<div style="font-family:-apple-system,Segoe UI,Helvetica,Arial,sans-serif;max-width:480px;margin:0 auto;padding:24px;color:#1a1710;line-height:1.5">
+<p>Hi,</p>${lines.map(l => `<p>${escapeHtml(l)}</p>`).join('')}
+<p style="margin:28px 0"><a href="${escapeHtml(link)}" style="background:#006644;color:#ffffff;text-decoration:none;padding:12px 24px;border-radius:8px;display:inline-block;font-weight:600">View your recorded show here</a></p>
+<p>You can also find it, edit it or share it under Recordings on your <a href="${members}" style="color:#006644">Members page</a>.</p><p>Babson Radio</p></div>`
+  return { subject, text, html }
+}

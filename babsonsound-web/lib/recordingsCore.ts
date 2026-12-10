@@ -71,6 +71,9 @@ export function liveShowDoc(r: { name: string; slug: string; category: string; d
   }
 }
 
+/** The id of the "your show is ready" email claim: one per person per episode. */
+export const episodeNoticeId = (episodeId: string, uid: string) => `${episodeId}_${uid}`
+
 /** What a host may change on a recorded show, made safe: a title (required), a short description and one of the show types. Pure so the tests cover it. */
 export function cleanEpisodeEdit(b: Record<string, unknown>): { title: string; description: string; category: string } | { error: string } {
   const title = oneLine(b.title, 80)

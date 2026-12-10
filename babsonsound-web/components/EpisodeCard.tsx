@@ -14,6 +14,8 @@ interface Episode {
   episodeNumber?: number
   semester?: string
   category?: string
+  /** A recorded show played from the station's own audio: it opens on its own episode page. */
+  audio?: boolean
 }
 
 interface EpisodeCardProps {
@@ -61,7 +63,7 @@ export default function EpisodeCard({ episode, layout = 'card' }: EpisodeCardPro
 
   if (layout === 'wide') {
     return (
-      <Link href={`/shows/${episode.showSlug}#${episode.id}`} className="group block">
+      <Link href={episode.audio ? `/episode/${encodeURIComponent(episode.id)}` : `/shows/${episode.showSlug}#${episode.id}`} className="group block">
         <div className="relative w-full aspect-video rounded-xl overflow-hidden shadow-[0_8px_14px_rgba(24,16,8,.35)]">
           {thumbnail}
           <span aria-hidden className="absolute top-3 right-3 w-9 h-9 rounded-full bg-[#f4efe2]/95 text-[#1a1710] flex items-center justify-center shadow-md group-hover:scale-105 transition-transform">
@@ -86,7 +88,7 @@ export default function EpisodeCard({ episode, layout = 'card' }: EpisodeCardPro
   if (layout === 'row') {
     return (
       <Link
-        href={`/shows/${episode.showSlug}#${episode.id}`}
+        href={episode.audio ? `/episode/${encodeURIComponent(episode.id)}` : `/shows/${episode.showSlug}#${episode.id}`}
         className="flex items-center gap-4 p-4 rounded-xl sk-raised group"
       >
         <div className="relative shrink-0 w-16 h-16 rounded-lg overflow-hidden">
@@ -116,7 +118,7 @@ export default function EpisodeCard({ episode, layout = 'card' }: EpisodeCardPro
 
   return (
     <Link
-      href={`/shows/${episode.showSlug}#${episode.id}`}
+      href={episode.audio ? `/episode/${encodeURIComponent(episode.id)}` : `/shows/${episode.showSlug}#${episode.id}`}
       className="group block"
     >
       <div className="relative w-full aspect-square rounded-xl overflow-hidden mb-3">

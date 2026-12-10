@@ -1,7 +1,7 @@
 import { getShowBySlug, getEpisodesByShow } from '@/lib/firestore'
 import EpisodeCard from '@/components/EpisodeCard'
 type EpisodeProps = React.ComponentProps<typeof EpisodeCard>['episode']
-import { LikesProvider, LikeBar } from '@/components/Likes'
+import ShowEpisodes from '@/components/ShowEpisodes'
 import { notFound } from 'next/navigation'
 import type { Metadata } from 'next'
 
@@ -52,7 +52,7 @@ export default async function ShowPage({ params }: Props) {
           <p className="text-br-dk-sub text-sm max-w-xl mb-4">{show.longDescription || show.description}</p>
 
           <div className="flex items-center gap-4 flex-wrap">
-            <span className="text-br-dk-muted text-sm">{episodes.length} episodes</span>
+            <span className="text-br-dk-muted text-sm">{Math.max(episodes.length, Number(show.totalEpisodes ?? 0))} episodes</span>
 
             {/* RSS link */}
             <a
@@ -75,20 +75,7 @@ export default async function ShowPage({ params }: Props) {
         <div className="flex-1 h-px bg-br-dk-border" />
       </div>
 
-      {episodes.length === 0 ? (
-        <p className="text-br-dk-muted text-sm py-12 text-center">No episodes published yet.</p>
-      ) : (
-        <LikesProvider ids={episodes.map(ep => ep.id)}>
-          <div className="space-y-3">
-            {episodes.map(ep => (
-              <div key={ep.id}>
-                <EpisodeCard episode={ep as EpisodeProps} layout="row" />
-                <LikeBar episodeId={ep.id} />
-              </div>
-            ))}
-          </div>
-        </LikesProvider>
-      )}
+      <ShowEpisodes showId={show.id} initial={episodes.map(e => ({ ...e, publishedAt: { seconds: Number((e.publishedAt as { seconds?: number } | undefined)?.seconds ?? 0) } })) as unknown as EpisodeProps[]} />
     </div>
   )
 }

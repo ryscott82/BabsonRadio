@@ -12,7 +12,8 @@ import { auth, db } from './firebase'
 
 /** A Firestore document with its id. Fields are loosely typed on purpose; the pages read the ones they need. */
 export type Doc = { id: string } & DocumentData
-const toDoc = (d: QueryDocumentSnapshot): Doc => ({ id: d.id, ...d.data() })
+// A recorded show (played from the station's own audio) has azUniqueId; the pages read that as `audio`, as the server's toEpisode does.
+const toDoc = (d: QueryDocumentSnapshot): Doc => ({ id: d.id, ...d.data(), ...(d.get('azUniqueId') ? { audio: true } : {}) })
 
 // ── Shows ──────────────────────────────────────────────────────
 

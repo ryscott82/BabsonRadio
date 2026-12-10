@@ -87,3 +87,11 @@ test('the Library lists students-only episodes for a signed-in member, and staff
   const route = read('app/api/admin/episodes/backfill-shows/route.ts')
   assert.match(route, /requireStaff/); assert.doesNotMatch(route, /sendMail|notifyEpisodeReady/)
 })
+
+test('the show page keeps the public list for the server, then lists students-only episodes for a signed-in member, and recorded shows open on their episode page', () => {
+  const read = (p: string) => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8')
+  assert.match(read('app/shows/[slug]/page.tsx'), /<ShowEpisodes showId=\{show\.id\}/)
+  assert.match(read('components/ShowEpisodes.tsx'), /getEpisodesByShow\(showId\)/)
+  assert.match(read('components/EpisodeCard.tsx'), /episode\.audio \? `\/episode\//)
+  assert.match(read('lib/firestore.ts'), /azUniqueId/)
+})

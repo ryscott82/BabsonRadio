@@ -76,6 +76,7 @@ export const EBOARD_MENU: PortalGroup[] = [
     { href: '/admin/slots', title: 'Show requests', text: 'Approve or decline shows one by one' },
     { href: '/admin/schedule', title: 'On-air schedule', text: 'Add and edit shows and one-time events' },
     { href: '/admin/show-updates', title: 'Show changes', text: 'Review edits hosts made' },
+    { href: '/admin/recording-deletions', title: 'Recording deletions', text: 'Approve or decline requests to delete a recorded show' },
     { href: '/admin/studio-list', title: 'Studio list', text: 'Who is coming to the studio, with a CSV' },
     { href: '/admin/club-events', title: 'Club events', text: 'Add and edit events shown on the Members page' },
   ] },
@@ -119,7 +120,7 @@ export interface NavItem { href: string; title: string; also?: string[] }
 
 export const EBOARD_NAV: NavItem[] = [
   { href: '/eboard', title: 'Today' },
-  { href: '/eboard/shows', title: 'Shows', also: ['/admin/slots', '/admin/schedule', '/admin/show-updates', '/admin/studio-list'] },
+  { href: '/eboard/shows', title: 'Shows', also: ['/admin/slots', '/admin/schedule', '/admin/show-updates', '/admin/recording-deletions', '/admin/studio-list'] },
   { href: '/eboard/posters', title: 'Posters and posts', also: ['/admin/poster-maker', '/eboard/instagram'] },
   { href: '/eboard/events', title: 'Events', also: ['/admin/club-events'] },
   { href: '/eboard/music', title: 'Music', also: ['/admin/library', '/admin/requests', '/admin/blocked-words', '/admin/autoschedule', '/admin/stats', '/admin/booth'] },
@@ -150,7 +151,7 @@ export function activeNav(items: NavItem[], path: string): string | null {
 
 /** What each section page of the E-board shows: cards into the pages that used to be separate menu items. */
 export const SECTION_CARDS: Record<'shows' | 'posters' | 'events' | 'music' | 'people', PortalLink[]> = {
-  shows: EBOARD_MENU[0].links.filter(l => ['/admin/slots', '/admin/schedule', '/admin/show-updates', '/admin/studio-list'].includes(l.href)),
+  shows: EBOARD_MENU[0].links.filter(l => ['/admin/slots', '/admin/schedule', '/admin/show-updates', '/admin/recording-deletions', '/admin/studio-list'].includes(l.href)),
   posters: EBOARD_MENU[1].links,
   events: [EBOARD_MENU[0].links.find(l => l.href === '/admin/club-events')!, EBOARD_MENU[0].links.find(l => l.href === '/admin/schedule')!],
   music: [...EBOARD_MENU[2].links, EBOARD_MENU[4].links[0]],

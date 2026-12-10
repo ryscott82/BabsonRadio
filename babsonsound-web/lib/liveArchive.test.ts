@@ -43,3 +43,15 @@ test('the site wires it together: live recordings skip the show-attach flow, are
   assert.match(audio, /ondemand\/download/); assert.match(audio, /requireLibrary\(req\)/); assert.match(audio, /visibility'\) !== 'public'/)
   assert.match(read('lib/server/liveEpisode.ts'), /include_in_on_demand: true/)
 })
+
+test('a recorded show edit is cleaned, and only recent finished recordings without an episode are healed', async () => {
+  const { cleanEpisodeEdit, needsEpisode } = await import('./recordingsCore.ts')
+  assert.deepEqual(cleanEpisodeEdit({ title: '  My\n show ', description: 'x'.repeat(600), category: 'podcast' }), { title: 'My show', description: 'x'.repeat(500), category: 'Podcast' })
+  assert.ok('error' in cleanEpisodeEdit({ title: '   ' }))
+  const r = { status: 'uploaded', azuracastPath: 'a.mp3', episodeId: '', createdAt: NOW - 86_400_000 }
+  assert.equal(needsEpisode(r, NOW), true)
+  assert.equal(needsEpisode({ ...r, episodeId: 'x' }, NOW), false)
+  assert.equal(needsEpisode({ ...r, status: 'recording' }, NOW), false)
+  assert.equal(needsEpisode({ ...r, createdAt: NOW - 60 * 86_400_000 }, NOW), false)
+  assert.equal(liveEpisodeDoc({ title: 'T', uid: 'u', durationSec: 1, azuracastPath: 'a', mediaId: 1, uniqueId: 'x', recordingId: 'r', source: 'recording', live: { hosts: [], description: '', category: '', rating: '', startedAt: 0, endedAt: 0 } }).source, 'recording')
+})

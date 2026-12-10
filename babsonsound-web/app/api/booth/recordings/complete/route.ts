@@ -39,6 +39,9 @@ export async function POST(req: Request) {
       catch (e) { warning = e instanceof Error ? `Saved, but not attached to the show: ${e.message}` : 'Saved, but not attached to the show.' }
     }
     if (r.first && who.email) { const m = recordingReadyMail({ title: r.title }); after(() => sendMail(who.email, m.subject, m.text, m.html)) }
+    // A recorded show goes into the library too (students only until a host makes it public), so everyone who was there finds it on the Members page.
+    // If that fails the recording is still safe; the Members page tries again when the owner opens it.
+    try { await publishLiveEpisode(db, id, 2) } catch (e) { console.error('[recording episode]', e) }
     return { ok: true, attached, ...(warning ? { warning } : {}) }
   })
 }

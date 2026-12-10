@@ -46,7 +46,7 @@ export async function airRecording(db: Firestore, requestId: string): Promise<'s
       include_in_requests: false, include_in_on_demand: false, backend_options: ['interrupt'], schedule_items: items,
     }),
   })
-  await azSetPlaylists(media.id, [pl.id])
+  await azSetPlaylists(media.id, [...new Set([...media.playlists.map(p => p.id).filter(Boolean), pl.id])]) // keeps the library (on-demand) playlist
   await recRef.update({ playlistId: pl.id, mediaId: media.id, scheduledAt: Timestamp.now(), airError: FieldValue.delete() })
   return 'scheduled'
 }
@@ -124,4 +124,19 @@ export async function deleteRecording(db: Firestore, id: string, actor: { uid: s
   }
   await ref.delete()
   return { ok: true }
+}
+
+/** Everyone besides the owner who was at the recording: the studio crew of the sign-in session, and the guests (with accounts) of the booking. */
+export async function crewForRecording(db: Firestore, o: { uid: string; sessionId?: string; bookingId?: string }): Promise<string[]> {
+  const out = new Set<string>()
+  if (o.sessionId) {
+    const ss = await db.collection('boothSessions').doc(o.sessionId).get()
+    if (ss.exists && ss.get('uid') === o.uid) for (const u of (ss.get('crewUids') as unknown[] | undefined) ?? []) out.add(String(u))
+  }
+  if (o.bookingId) {
+    const bk = await db.collection('studioBookings').doc(o.bookingId).get()
+    if (bk.exists && bk.get('uid') === o.uid) for (const g of (bk.get('guests') as { uid?: string }[] | undefined) ?? []) if (g.uid) out.add(String(g.uid))
+  }
+  out.delete(o.uid); out.delete('')
+  return [...out].slice(0, 8)
 }

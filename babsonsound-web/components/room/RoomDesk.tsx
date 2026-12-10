@@ -21,6 +21,7 @@ import { flipTheme } from '@/components/ThemeToggle'
 import { FooterPlate, RoomHeader, Stage, useEvening } from './RoomShell'
 import ColumnShell, { Bay } from './ColumnShell'
 import { click } from './sound'
+import RecordedShows from './RecordedShows'
 
 interface MeTraining { studioExpiresAt?: number | null; radioExpiresAt?: number | null; studioExpired?: boolean; radioExpired?: boolean }
 interface MineShow { title: string; startAt: number; status: string }
@@ -331,7 +332,9 @@ function Screen({ m, compact = false }: { m: Member; compact?: boolean }) {
   const onAir = !!(np?.isLive || np?.isShow || np?.onAirManual)
   const clock = m.now ? new Date(m.now).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', timeZone: 'America/New_York' }) : ''
   const [week, setWeek] = useState(0)
-  const ready = m.student && m.studioTrained && !m.banned
+  const [tab, setTab] = useState<'book' | 'recorded'>('book')
+  const recorded = tab === 'recorded' && m.student
+  const ready = !recorded && m.student && m.studioTrained && !m.banned
   const base = m.now
   const weekDays = useMemo(() => (base ? buildDays(base, 7 * (week + 1)).slice(week * 7) : []), [base, week])
   const [lookAhead, setLookAhead] = useState(30)
@@ -342,7 +345,12 @@ function Screen({ m, compact = false }: { m: Member; compact?: boolean }) {
       <div className="k-bar">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img className="k-icon" src={BEAVER} alt="" />
-        <span className="k-ttl">Book the studio</span>
+        <span className="k-ttl">{recorded ? 'My recorded shows' : 'Book the studio'}</span>
+        {m.student && (
+          <span className="k-seg" role="radiogroup" aria-label="Screen">
+            {([['book', 'Book'], ['recorded', 'Recordings']] as const).map(([k, l]) => <button key={k} type="button" role="radio" aria-checked={tab === k} className={tab === k ? 'k-on' : ''} style={{ height: 28 }} onClick={() => { click('tick'); setTab(k) }}>{l}</button>)}
+          </span>
+        )}
         {!compact && <span className={`k-onair${onAir ? ' on' : ''}`}>On air</span>}
         {!compact && <span className="lcd2" style={{ padding: '2px 10px', fontSize: 20 }}>{clock}</span>}
         {ready && weekDays.length > 0 && (
@@ -353,7 +361,7 @@ function Screen({ m, compact = false }: { m: Member; compact?: boolean }) {
           </span>
         )}
       </div>
-      {m.loading ? <div className="k-body" /> : !m.student ? (
+      {recorded ? <RecordedShows /> : m.loading ? <div className="k-body" /> : !m.student ? (
         <Message title="Book the studio">{signInPrompt(m.viewer)}{m.viewer === 'signed-out' && <div style={{ marginTop: 12 }}><Link href="/auth" className="ekey go" style={{ display: 'inline-grid', placeItems: 'center', textDecoration: 'none' }}>Sign in</Link></div>}</Message>
       ) : !m.studioTrained ? (
         <Message title="Get trained first">Booking needs the training: a short video, a quiz and the agreement.

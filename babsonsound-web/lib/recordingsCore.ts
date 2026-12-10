@@ -53,12 +53,25 @@ export function cleanLiveShow(v: unknown): LiveShowInfo | null {
 }
 
 /** The library episode for a finished live recording. Pure so the tests cover it. Private (Babson students only) until an admin makes it public. */
-export function liveEpisodeDoc(r: { title: string; uid: string; durationSec: number; azuracastPath: string; mediaId: number; uniqueId: string; live: LiveShowInfo; recordingId: string; crewUids?: string[] }) {
+export function liveEpisodeDoc(r: { title: string; uid: string; durationSec: number; azuracastPath: string; mediaId: number; uniqueId: string; live: LiveShowInfo; recordingId: string; crewUids?: string[]; source?: 'live' | 'recording' }) {
   const slug = r.title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60)
   return {
     title: r.title, showName: r.title, showSlug: slug, category: r.live.category, description: r.live.description, ...(r.live.rating ? { rating: r.live.rating } : {}),
     youtubeID: '', thumbnailURL: '', duration: r.durationSec, isNew: true, visibility: 'private' as const,
-    hostUids: [...new Set([r.uid, ...(r.crewUids ?? [])].filter(Boolean))].slice(0, 9), contributors: r.live.hosts, source: 'live', recordingId: r.recordingId,
+    hostUids: [...new Set([r.uid, ...(r.crewUids ?? [])].filter(Boolean))].slice(0, 9), contributors: r.live.hosts, source: r.source ?? 'live', recordingId: r.recordingId,
     audioPath: r.azuracastPath, azMediaId: r.mediaId, azUniqueId: r.uniqueId,
   }
 }
+
+/** What a host may change on a recorded show, made safe: a title (required), a short description and one of the show types. Pure so the tests cover it. */
+export function cleanEpisodeEdit(b: Record<string, unknown>): { title: string; description: string; category: string } | { error: string } {
+  const title = oneLine(b.title, 80)
+  if (!title) return { error: 'Give the show a title.' }
+  const cat = SHOW_CATEGORIES.find(c => c.toLowerCase() === oneLine(b.category, 30).toLowerCase()) ?? ''
+  return { title, description: oneLine(b.description, 500), category: cat }
+}
+
+/** The recordings the members page heals: finished, from the last 30 days, not in the library yet. Older ones are left alone. */
+export const HEAL_WINDOW_MS = 30 * 86_400_000
+export const needsEpisode = (r: { status: string; azuracastPath: string; episodeId: string; createdAt: number }, now: number) =>
+  (r.status === 'uploaded' || r.status === 'attached' || r.status === 'aired') && !!r.azuracastPath && !r.episodeId && r.createdAt > now - HEAL_WINDOW_MS

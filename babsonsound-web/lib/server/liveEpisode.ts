@@ -37,8 +37,9 @@ export async function ensureShow(db: Firestore, r: { name: string; slug: string;
 }
 
 /** Gives audio episodes made before shows were created (no showId) a show, and counts them. A few at a time; never throws. */
-export async function backfillShowIds(db: Firestore, docs: { id: string; ref: FirebaseFirestore.DocumentReference; get: (f: string) => unknown }[]): Promise<void> {
-  const todo = docs.filter(d => !d.get('showId') && !!d.get('audioPath') && !!d.get('showSlug')).slice(0, 5)
+export async function backfillShowIds(db: Firestore, docs: { id: string; ref: FirebaseFirestore.DocumentReference; get: (f: string) => unknown }[], max = 5): Promise<number> {
+  const todo = docs.filter(d => !d.get('showId') && !!d.get('audioPath') && !!d.get('showSlug')).slice(0, max)
+  let done = 0
   for (const d of todo) {
     try {
       const hosts = d.get('contributors')
@@ -49,8 +50,10 @@ export async function backfillShowIds(db: Firestore, docs: { id: string; ref: Fi
       if (!showId) continue
       await d.ref.update({ showId })
       await db.collection('shows').doc(showId).update({ totalEpisodes: FieldValue.increment(1) })
+      done++
     } catch (e) { console.error('[show backfill]', d.id, e) }
   }
+  return done
 }
 
 /** Makes the library episode for a finished recording, live or "Record a show" (id = the recording's id, so calling it again changes nothing). It starts private (students only). */

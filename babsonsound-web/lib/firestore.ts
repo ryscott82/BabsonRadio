@@ -8,7 +8,7 @@ import {
   type DocumentData,
   type QueryDocumentSnapshot,
 } from 'firebase/firestore'
-import { db } from './firebase'
+import { auth, db } from './firebase'
 
 /** A Firestore document with its id. Fields are loosely typed on purpose; the pages read the ones they need. */
 export type Doc = { id: string } & DocumentData
@@ -49,6 +49,17 @@ async function _getRecentEpisodes(count = 10) {
 }
 
 async function _getEpisodesByShow(showId: string) {
+  // A signed-in member may read students-only episodes too (live-show archives start that way), so the shelves list them. The rules refuse this query for
+  // everyone else (and on the server, where nobody is signed in), which falls back to the public list below. Sorted here: it needs no extra index.
+  if (typeof window !== 'undefined') {
+    try {
+      await auth.authStateReady?.()
+      if (auth.currentUser) {
+        const all = await getDocs(query(collection(db, 'episodes'), where('showId', '==', showId)))
+        return all.docs.map(toDoc).sort((a, b) => Number(b.publishedAt?.seconds ?? 0) - Number(a.publishedAt?.seconds ?? 0))
+      }
+    } catch { /* not a member: public episodes only */ }
+  }
   const snap = await getDocs(
     query(
       collection(db, 'episodes'),

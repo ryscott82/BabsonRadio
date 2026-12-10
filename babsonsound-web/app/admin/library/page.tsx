@@ -40,6 +40,11 @@ export default function AdminLibrary() {
     try { const r = await api<{ sent: number; people: number }>('/api/admin/episodes/notify', { id }); setMsg(`Emailed ${r.sent} of ${r.people} people (others were already emailed, unverified or opted out).`) } catch (e2) { setErr((e2 as Error).message) }
   }
 
+  async function fixShelves() {
+    setErr(''); setMsg('')
+    try { const r = await api<{ checked: number; fixed: number }>('/api/admin/episodes/backfill-shows', {}); setMsg(`Checked ${r.checked} recorded shows; put ${r.fixed} on the Library shelves.`) } catch (e2) { setErr((e2 as Error).message) }
+  }
+
   return (
     <div className="px-5 lg:px-8 py-8 space-y-6">
       <h1 className="font-display text-br-dk-text text-3xl tracking-[0.1em]">Library content</h1>
@@ -60,6 +65,10 @@ export default function AdminLibrary() {
         {msg && <p role="status" className="text-sm text-br-gold">{msg}</p>}
         {err && <p className="text-sm text-red-400">{err}</p>}
       </form>
+      <div className="sk-raised rounded-2xl p-4 flex items-center gap-3">
+        <p className="text-xs text-br-dk-sub flex-1">Recorded and live shows that are missing from the Library shelves: tap to give each one a show. Safe to tap again; it sends no email.</p>
+        <button onClick={fixShelves} className="sk-key rounded-lg px-4 h-9 text-xs font-display tracking-widest text-br-gold">Fix Library shelves</button>
+      </div>
       <FilterBar f={f} total={items.length} shown={list.length} placeholder="Search title, show, category">
         <Pick value={catF} onChange={setCatF} label="Category" options={[['', 'All categories'], ...cats.map(c => [c, c] as [string, string])]} />
       </FilterBar>

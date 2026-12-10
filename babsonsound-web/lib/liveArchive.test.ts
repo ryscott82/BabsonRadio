@@ -78,3 +78,12 @@ test('publishing notifies once, after the episode is saved, and the backfill nev
   const n = read('lib/server/episodeNotify.ts')
   assert.match(n, /\.create\(/); assert.match(n, /emailVerified/); assert.match(n, /unsubscribed/)
 })
+
+test('the Library lists students-only episodes for a signed-in member, and staff can put every recorded show on the shelves in one tap', () => {
+  const read = (p: string) => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8')
+  const fs = read('lib/firestore.ts')
+  const fn = fs.slice(fs.indexOf('async function _getEpisodesByShow'), fs.indexOf('async function _getFeaturedEpisodes'))
+  assert.match(fn, /auth\.currentUser/); assert.match(fn, /where\('showId', '==', showId\)\)\)/); assert.match(fn, /visibility', '==', 'public'/) // public fallback stays
+  const route = read('app/api/admin/episodes/backfill-shows/route.ts')
+  assert.match(route, /requireStaff/); assert.doesNotMatch(route, /sendMail|notifyEpisodeReady/)
+})

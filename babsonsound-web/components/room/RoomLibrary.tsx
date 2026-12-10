@@ -196,7 +196,7 @@ function ShowSheet({ show, onClose }: { show: RoomShow; onClose: () => void }) {
         {eps?.map((e, i) => (
           <div key={e.id} style={{ display: 'grid', gridTemplateColumns: '24px 1fr auto', gap: 8, padding: '8px 0', borderTop: '1px solid rgba(27,25,20,.18)' }}>
             <span style={{ color: '#4f4a42' }}>{i + 1}</span><span style={{ fontWeight: 600 }}>{e.title}</span>
-            <Link href={`/shows/${show.slug}#${e.id}`} className="ink2">Play</Link>
+            <Link href={`/episode/${e.id}`} className="ink2">Play</Link>
           </div>
         ))}
         <Link href={`/shows/${show.slug}`} className="holder alu" style={{ display: 'inline-grid', marginTop: 12 }}><span>See the show</span></Link>

@@ -443,7 +443,7 @@
 
 /* ---------- the stage: the 1600 px room, zoomed to the window. Below 1200 px the room is one column (column.css). ---------- */
 .room-stage { container-type: inline-size; width: 100%; overflow: hidden; background: #1c120b; }
-.room-stage > .room-zoom { width: 1600px; margin: 0 auto; zoom: var(--rz, clamp(.72, tan(atan2(100cqw, 1600px)), 1.35)); }
+.room-stage > .room-zoom { width: 1600px; margin: 0 0 0 var(--ml, auto); margin-right: auto; zoom: var(--rz, clamp(.72, tan(atan2(100cqw, 1600px)), 1.35)); }
 @media (max-width: 1199.98px) { .room-stage { display: none !important; } }
 /* room pages bring their own top bar and footer */
 body:has(.room-page) > header.hw-bar, body:has(.room-page) footer.sitefoot { display: none !important; }
@@ -495,7 +495,7 @@ main.hw-main:has(.room-page) { padding-top: var(--setup-h, 0px); padding-bottom:
 .room .aframe.sm h2 { font-size: 20px; margin: 0 0 8px; }
 .room .aframe.sm ul { font-size: 14px; line-height: 1.4; padding-left: 16px; }
 .room .aframe.sm li.small { font-size: 12px; margin-left: -16px; }
-.room-stage.fit { background: linear-gradient(rgba(0,0,0,.45), rgba(0,0,0,.45)), #3a2216 url(/room/walnut-v.jpg) 0 0 / auto 900px; }
+.room-stage.fit, main.hw-main:has(.room-stage.fit) { background: linear-gradient(rgba(0,0,0,.45), rgba(0,0,0,.45)), #3a2216 url(/room/walnut-v.jpg) 0 0 / auto 900px; }
 /* club lights on the beat (useClubBeat sets --bs strips, --bp plant, --b2 lamp, --b3 pictures, 0..1): one group lights per beat, then fades slowly */
 .room.club[data-beat] .lmap .l-strip { opacity: calc(.35 + .65 * var(--bs, 0)); animation: club-chase 14s linear infinite; }
 .room.club[data-beat] .lmap .l-lamp { animation: none; opacity: calc(.3 + .7 * var(--b2, 0)); }

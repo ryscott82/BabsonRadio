@@ -185,9 +185,16 @@ export function Stage({ children, fit }: { children: ReactNode; fit?: number }) 
     const fitIt = () => {
       const w = el.clientWidth
       if (w <= 0) return
-      let z = Math.min(1.35, Math.max(0.72, w / 1600))
-      if (fit) z = Math.max(0.55, Math.min(z, window.innerHeight / fit))
+      const zw = Math.min(1.35, Math.max(0.72, w / 1600))
+      let z = zw
+      if (fit) {
+        // Fill the window's height. When the window is tall for its width, zoom in a little more than the width allows (up to 12 percent wider than the window,
+        // so the room's edges are trimmed a bit evenly) instead of leaving a band of bare wood under the room.
+        const zh = window.innerHeight / fit
+        z = zh <= zw ? Math.max(0.55, zh) : Math.min(zh, zw * 1.12, 1.35)
+      }
       el.style.setProperty('--rz', String(z))
+      el.style.setProperty('--ml', z * 1600 > w ? `${(w / z - 1600) / 2}px` : 'auto')
       if (fit) el.style.height = `${Math.ceil(fit * z)}px` // the zoomed room's height (some browsers size the box from the unzoomed overflow)
     }
     fitIt()

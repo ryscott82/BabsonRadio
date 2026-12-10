@@ -270,7 +270,12 @@
 .room .divider.on { transform: translateY(-16px); }
 .room .divider.on .card { box-shadow: inset 0 0 0 3px var(--c), 2px 3px 5px rgba(0,0,0,.35); }
 .room .searchcard { position: absolute; padding: 18px 20px; background: #f6f1e4 url(/room/paper.jpg) 0 0/300px auto; box-shadow: 1px 2px 4px rgba(0,0,0,.35); }
-.room .searchcard input { width: 100%; height: 46px; border: 0; border-bottom: 2px solid #1b1914; background: transparent; font: 600 20px 'Barlow Semi Condensed', sans-serif; color: #1b1914; outline: none; }
+.room .sbar { display: flex; align-items: center; gap: 8px; height: 44px; padding: 0 8px 0 12px; border-radius: 12px; background: rgba(27,25,20,.1); box-shadow: inset 0 1px 2px rgba(27,25,20,.25); }
+.room .sbar:focus-within { background: rgba(27,25,20,.14); box-shadow: inset 0 1px 2px rgba(27,25,20,.25), 0 0 0 2px #0b4a30; }
+.room .sbar svg { flex: none; width: 18px; height: 18px; color: #57524a; }
+.room .sbar input { flex: 1; min-width: 0; height: 100%; border: 0; background: transparent; font: 600 19px 'Barlow Semi Condensed', sans-serif; color: #1b1914; outline: none; }
+.room .sbar .clr { flex: none; width: 26px; height: 26px; border: 0; border-radius: 50%; padding: 0; cursor: pointer; background: rgba(27,25,20,.35); color: #f6f1e4; display: grid; place-items: center; }
+.room .sbar .clr svg { width: 12px; height: 12px; color: inherit; }
 .room .searchcard input::placeholder { color: #57524a; }
 .room .lean2.dim { opacity: .3; }
 .room .arm { transition: transform 1.2s cubic-bezier(.45,.05,.3,1); }

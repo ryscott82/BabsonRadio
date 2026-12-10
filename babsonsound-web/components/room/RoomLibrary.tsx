@@ -55,6 +55,17 @@ function useEpisodeSearch(q: string) {
   return { hasLibraryAccess, found }
 }
 
+/** The search box: a soft rounded container with a magnifier and a clear button, like an iOS search bar. */
+function SearchField({ id, q, setQ }: { id: string; q: string; setQ: (v: string) => void }) {
+  return (
+    <div className="sbar">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden><circle cx="10.5" cy="10.5" r="6.5" /><path d="M15.5 15.5 21 21" /></svg>
+      <input id={id} type="search" value={q} onChange={e => setQ(e.target.value)} placeholder="Search the shelf" autoComplete="off" enterKeyHint="search" style={{ WebkitAppearance: 'none' }} />
+      {q && <button type="button" className="clr" aria-label="Clear the search" onClick={() => setQ('')}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" aria-hidden><path d="M6 6l12 12M18 6 6 18" /></svg></button>}
+    </div>
+  )
+}
+
 function Search({ q, setQ, cat, shows, count, onPlay }: { q: string; setQ: (v: string) => void; cat: string; shows: RoomShow[]; count: number; onPlay: (e: Ep) => void }) {
   const { L } = useRoom()
   const { hasLibraryAccess, found } = useEpisodeSearch(q)
@@ -63,7 +74,7 @@ function Search({ q, setQ, cat, shows, count, onPlay }: { q: string; setQ: (v: s
   return (
     <div className="searchcard" style={{ left: x, top: y, width: 330, zIndex: 20 }}>
       <label style={{ display: 'block', fontSize: 15, fontWeight: 700, marginBottom: 4 }} htmlFor="libsearch">{hasLibraryAccess ? 'Find a show or episode' : 'Find a show'}</label>
-      <input id="libsearch" value={q} onChange={e => setQ(e.target.value)} placeholder="Search the shelf" autoComplete="off" />
+      <SearchField id="libsearch" q={q} setQ={setQ} />
       <div style={{ marginTop: 10, fontSize: 14, fontWeight: 600, color: '#45403a' }}>{line}</div>
       {found && (
         <div style={{ marginTop: 8, maxHeight: 180, overflowY: 'auto', borderTop: '1px solid rgba(27,25,20,.2)' }}>
@@ -111,7 +122,7 @@ function LibraryColumn({ shows, q, setQ, cat, setCat, match, onPlay }: { shows: 
       <Bay>
         <div className="searchcard flow" style={{ width: '100%' }}>
           <label style={{ display: 'block', fontSize: 16, fontWeight: 700, marginBottom: 4 }} htmlFor="libsearch-m">{hasLibraryAccess ? 'Find a show or episode' : 'Find a show'}</label>
-          <input id="libsearch-m" value={q} onChange={e => setQ(e.target.value)} placeholder="Search the shelf" autoComplete="off" />
+          <SearchField id="libsearch-m" q={q} setQ={setQ} />
           <div style={{ marginTop: 8, fontSize: 14, fontWeight: 600, color: '#45403a' }}>{list.length} {list.length === 1 ? 'show' : 'shows'}{cat ? ` in ${cat}` : ''}</div>
           {found && (
             <div style={{ marginTop: 8, maxHeight: 220, overflowY: 'auto', borderTop: '1px solid rgba(27,25,20,.2)' }}>

@@ -100,8 +100,12 @@ export function sleeveSpots(L: RoomLayout, n: number, firstRow: number) {
   const jit = [[8, 6, -0.8], [-6, 4, 0.9], [4, 7, -0.4], [-4, 5, 0.6], [10, 4, -1.1], [-8, 6, 0.5]]
   return Array.from({ length: n }, (_, i) => {
     const j = jit[i % 6], row = firstRow + Math.floor(i / 3)
-    const x = L.pX(L.cx0 + g3 + (i % 3) * (314 + g3) + j[0], 12), y = L.baseY(L.fy(row), 12) - 314
-    return { x, y, lean: j[1], rot: j[2], row }
+    // Below eye height each shelf shows its floor, which leaves less back wall to stand against (the board above hides what rises past it),
+    // so the lower the shelf the smaller the sleeve, always leaving a little air under the board above. The slot stays 314 wide, so the sleeve is centred in it.
+    const fy = L.fy(row), floorSeen = Math.max(0, fy - L.baseY(fy, 0))
+    const s = Math.round(Math.min(314, L.rowsC[row][1] - floorSeen - 14))
+    const x = L.pX(L.cx0 + g3 + (i % 3) * (314 + g3) + j[0] + (314 - s) / 2, 12), y = L.baseY(fy, 12) - s
+    return { x, y, s, lean: j[1], rot: j[2], row }
   })
 }
 

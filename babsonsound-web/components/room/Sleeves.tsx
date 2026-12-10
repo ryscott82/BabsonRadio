@@ -26,7 +26,7 @@ export default function Sleeves({ items, firstRow, dim }: { items: SleeveItem[];
         const white = !s && !it.blank
         return (
           <div key={it.key} className={`lean2${pop?.key === it.key ? ' gone' : ''}${dim?.(it) ? ' dim' : ''}`}
-               style={{ left: p.x, top: p.y, width: 314, height: 314, transform: `perspective(1400px) rotateX(${p.lean}deg) rotate(${p.rot}deg)` }}>
+               style={{ left: p.x, top: p.y, width: p.s, height: p.s, transform: `perspective(1400px) rotateX(${p.lean}deg) rotate(${p.rot}deg)` }}>
             <button type="button" className="cover" style={{ background: it.bg }}
                     aria-label={s ? `${s.name}: take it off the shelf` : 'Your show here: how to host a show'}
                     onClick={() => take({ key: it.key, show: s, bg: s ? it.bg : '#ece6d6', x: p.x + 40, y: p.y - 30 })}>

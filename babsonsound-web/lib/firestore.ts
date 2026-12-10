@@ -9,6 +9,7 @@ import {
   type QueryDocumentSnapshot,
 } from 'firebase/firestore'
 import { auth, db } from './firebase'
+import { apiGet } from './auth'
 
 /** A Firestore document with its id. Fields are loosely typed on purpose; the pages read the ones they need. */
 export type Doc = { id: string } & DocumentData
@@ -50,14 +51,15 @@ async function _getRecentEpisodes(count = 10) {
 }
 
 async function _getEpisodesByShow(showId: string) {
-  // A signed-in member may read students-only episodes too (live-show archives start that way), so the shelves list them. The rules refuse this query for
-  // everyone else (and on the server, where nobody is signed in), which falls back to the public list below. Sorted here: it needs no extra index.
+  // A signed-in member also sees students-only episodes (live-show archives start that way). The site's own server decides who is a member (the same
+  // check as the rest of the Library), so ask it; the browser's database rules do not know every kind of member. A failed ask, a signed-out visitor
+  // and the server (no browser) get the public list below.
   if (typeof window !== 'undefined') {
     try {
       await auth.authStateReady?.()
       if (auth.currentUser) {
-        const all = await getDocs(query(collection(db, 'episodes'), where('showId', '==', showId)))
-        return all.docs.map(toDoc).sort((a, b) => Number(b.publishedAt?.seconds ?? 0) - Number(a.publishedAt?.seconds ?? 0))
+        const r = await apiGet<{ items: Doc[] }>(`/api/episodes?showId=${encodeURIComponent(showId)}`)
+        return r.items.map(e => ({ ...e, publishedAt: { seconds: Math.floor(Number(e.publishedAt ?? 0) / 1000) } })) as Doc[]
       }
     } catch { /* not a member: public episodes only */ }
   }

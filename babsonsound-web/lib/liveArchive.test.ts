@@ -83,7 +83,7 @@ test('the Library lists students-only episodes for a signed-in member, and staff
   const read = (p: string) => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8')
   const fs = read('lib/firestore.ts')
   const fn = fs.slice(fs.indexOf('async function _getEpisodesByShow'), fs.indexOf('async function _getFeaturedEpisodes'))
-  assert.match(fn, /auth\.currentUser/); assert.match(fn, /where\('showId', '==', showId\)\)\)/); assert.match(fn, /visibility', '==', 'public'/) // public fallback stays
+  assert.match(fn, /auth\.currentUser/); assert.match(fn, /api\/episodes\?showId=/); assert.match(fn, /visibility', '==', 'public'/) // public fallback stays
   const route = read('app/api/admin/episodes/backfill-shows/route.ts')
   assert.match(route, /requireStaff/); assert.doesNotMatch(route, /sendMail|notifyEpisodeReady/)
 })
@@ -94,4 +94,10 @@ test('the show page keeps the public list for the server, then lists students-on
   assert.match(read('components/ShowEpisodes.tsx'), /getEpisodesByShow\(showId\)/)
   assert.match(read('components/EpisodeCard.tsx'), /episode\.audio \? `\/episode\//)
   assert.match(read('lib/firestore.ts'), /azUniqueId/)
+})
+
+test('the server lists every episode of a show for a library member, with the same access check as the rest of the Library', () => {
+  const route = readFileSync(new URL('../app/api/episodes/route.ts', import.meta.url), 'utf8')
+  assert.ok(route.indexOf('requireLibrary(req)') < route.indexOf("searchParams.get('showId')"))
+  assert.match(route, /where\('showId', '==', showId\)/)
 })

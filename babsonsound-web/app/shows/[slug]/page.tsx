@@ -2,6 +2,7 @@ import { getShowBySlug, getEpisodesByShow } from '@/lib/firestore'
 import EpisodeCard from '@/components/EpisodeCard'
 type EpisodeProps = React.ComponentProps<typeof EpisodeCard>['episode']
 import ShowEpisodes from '@/components/ShowEpisodes'
+import { rssEnabled } from '@/lib/server/siteFeatures'
 import { notFound } from 'next/navigation'
 import type { Metadata } from 'next'
 
@@ -27,6 +28,7 @@ export default async function ShowPage({ params }: Props) {
   const { slug } = await params
   const show = await getShowBySlug(slug)
   const episodes = show ? await getEpisodesByShow(show.id) : []
+  const showRss = await rssEnabled() // developer switch; the page is rebuilt every two minutes
 
   if (!show) notFound()
 
@@ -54,8 +56,7 @@ export default async function ShowPage({ params }: Props) {
           <div className="flex items-center gap-4 flex-wrap">
             <span className="text-br-dk-muted text-sm">{Math.max(episodes.length, Number(show.totalEpisodes ?? 0))} episodes</span>
 
-            {/* RSS link */}
-            <a
+            {showRss && <a
               href={`/api/rss/${show.slug}`}
               className="flex items-center gap-1.5 text-br-gold text-sm font-display hover:text-br-gold/80"
               target="_blank"
@@ -64,7 +65,7 @@ export default async function ShowPage({ params }: Props) {
                 <path d="M6.18 15.64a2.18 2.18 0 012.18 2.18C8.36 19.01 7.38 20 6.18 20C4.98 20 4 19.01 4 17.82a2.18 2.18 0 012.18-2.18M4 4.44A15.56 15.56 0 0119.56 20h-2.83A12.73 12.73 0 004 7.27V4.44m0 5.66a9.9 9.9 0 019.9 9.9h-2.83A7.07 7.07 0 004 12.93V10.1z"/>
               </svg>
               RSS feed
-            </a>
+            </a>}
           </div>
         </div>
       </div>

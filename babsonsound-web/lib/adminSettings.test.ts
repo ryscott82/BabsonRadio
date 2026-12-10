@@ -133,3 +133,15 @@ test('every setting the page words (SETTING_UI) exists in this table, and the pa
     if (d.kind === 'int' || d.kind === 'num') { assert.equal(def.min, d.min); assert.equal(def.max, d.max) }
   }
 })
+
+test('the RSS feed is a developer switch that is off until an Admin turns it on', async () => {
+  const { rssFeedOn } = await import('./siteFeatures.ts')
+  const def = BY_KEY.get('site.rssFeed')!
+  assert.equal(def.store, 'site'); assert.equal(def.default, false)
+  assert.equal(rssFeedOn(undefined), false); assert.equal(rssFeedOn({}), false)
+  assert.equal(rssFeedOn({ rssFeed: 'true' }), false) // only a real true counts
+  assert.equal(rssFeedOn({ rssFeed: true }), true)
+  const on = planPatch(defaultsOf(), { 'site.rssFeed': true })
+  assert.deepEqual(on.errors, []); assert.deepEqual(on.changes, [{ key: 'site.rssFeed', old: false, new: true }])
+  assert.equal(planPatch(defaultsOf(), { 'site.rssFeed': 'yes' }).errors.length, 1)
+})

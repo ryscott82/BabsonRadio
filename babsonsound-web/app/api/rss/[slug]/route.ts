@@ -1,11 +1,14 @@
 import { NextResponse } from 'next/server'
 import { getShowBySlug, getEpisodesByShow } from '@/lib/firestore'
+import { rssEnabled } from '@/lib/server/siteFeatures'
 import { cdata, escXml, intOr0, safeUrl } from '@/lib/xml'
 
 export async function GET(
   _req: Request,
   { params }: { params: Promise<{ slug: string }> }
 ) {
+  // Developer switch (Admin > Expert settings > Developer): while the feed is off it does not exist.
+  if (!(await rssEnabled())) return new NextResponse('Not found', { status: 404 })
   const { slug } = await params
   const show = await getShowBySlug(slug)
   if (!show) return new NextResponse('Show not found', { status: 404 })

@@ -9,7 +9,7 @@ import { DEFAULT_STUDIO, STUDIO_RANGE, checkQuietSpec, isIsoDate } from './studi
 // and the tests share it. Each key points at the field the existing endpoint already stores (limits = usage/limits, cpu = usage/cpuConfig,
 // auto = config/autoScheduler, slots = config/slotRules), so nothing about what is stored changes.
 
-export type Store = 'limits' | 'cpu' | 'auto' | 'slots' | 'studio'
+export type Store = 'limits' | 'cpu' | 'auto' | 'slots' | 'studio' | 'site'
 export type Kind = 'bool' | 'int' | 'num' | 'enum' | 'date' | 'text'
 /** 1 = Everyday, 2 = Customize, 3 = Defaults and safety (the page asks before saving these). */
 export type Level = 1 | 2 | 3
@@ -95,6 +95,8 @@ const RAW: readonly RawDef[] = [
   { key: 'strikes.studioNoShow', label: 'A missed studio booking flags a strike for review', store: 'studio', path: ['studioNoShow'], kind: 'bool', default: DEFAULT_STUDIO.studioNoShow, level: 3 },
   { key: 'strikes.semesterEnd', label: 'Strikes expire at the end of the semester (date)', store: 'studio', path: ['semesterEnd'], kind: 'date', default: DEFAULT_STUDIO.semesterEnd, level: 3 },
   { key: 'strikes.lateCancelHours', label: 'Cancelling a show less than this many hours ahead is flagged', store: 'studio', path: ['lateCancelHours'], kind: 'int', min: STUDIO_RANGE.lateCancelHours[0], max: STUDIO_RANGE.lateCancelHours[1], default: DEFAULT_STUDIO.lateCancelHours, level: 3 },
+  // Developer switches (config/siteFeatures): off by default, so nothing here is public until an Admin turns it on.
+  { key: 'site.rssFeed', label: 'Podcast RSS feed', store: 'site', path: ['rssFeed'], kind: 'bool', default: false, level: 3 },
   { key: 'auto.enabled', label: 'Auto DJ schedule on', store: 'auto', path: ['enabled'], kind: 'bool', default: true, level: 1 },
   { key: 'auto.horizonHours', label: 'Plan ahead (hours)', store: 'auto', path: ['horizonHours'], kind: 'int', min: 6, max: 168, default: 48, level: 2 },
   { key: 'auto.stepMinutes', label: 'Planning step (minutes)', store: 'auto', path: ['stepMinutes'], kind: 'enum', options: [15, 30, 60], default: 30, level: 3 },

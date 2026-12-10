@@ -1,4 +1,4 @@
-import Section from '@/components/portal/Section'
-import { SECTION_CARDS } from '@/lib/portals'
+import { redirect } from 'next/navigation'
 
-export default function Page() { return <Section title="Posters and posts" sub="Make something and get it out" links={SECTION_CARDS.posters} /> }
+// Posters and posts are one page now: the poster maker.
+export default function Page() { redirect('/admin/poster-maker') }

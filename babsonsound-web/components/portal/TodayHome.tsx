@@ -72,7 +72,7 @@ export default function TodayHome() {
         <Tile href="/admin/slots" tone="green" mark={dash ? String(waiting) : '…'} title={waiting === 1 ? 'show waiting for you' : 'shows waiting for you'} text="Review them" />
         <Tile href="/admin/poster-maker" mark="+" title="Make a poster" text="Pick a show, get a poster" />
         <Tile href="/admin/club-events" mark="+" title="Add an event" text="One time or weekly" />
-        <Tile href="/eboard/instagram" mark="+" title="Post to Instagram" text="Coming soon" />
+        <Tile href="/admin/poster-maker" mark="+" title="Post to Instagram" text="Make it, then publish" />
       </div>
 
       <div className="grid gap-5 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] items-start">

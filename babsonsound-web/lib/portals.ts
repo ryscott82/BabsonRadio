@@ -81,8 +81,7 @@ export const EBOARD_MENU: PortalGroup[] = [
     { href: '/admin/club-events', title: 'Club events', text: 'Add and edit events shown on the Members page' },
   ] },
   { title: 'Marketing', links: [
-    { href: '/admin/poster-maker', title: 'Poster maker', text: 'Make a poster and publish it to the home page' },
-    { href: '/eboard/instagram', title: 'Instagram', text: 'Post to Instagram and Stories (coming soon)' },
+    { href: '/admin/poster-maker', title: 'Poster maker', text: 'Make posters, posts and stories, publish to the home page or Instagram' },
   ] },
   { title: 'Music and content', links: [
     { href: '/admin/library', title: 'Episodes', text: 'Add and remove episodes' },
@@ -121,7 +120,7 @@ export interface NavItem { href: string; title: string; also?: string[] }
 export const EBOARD_NAV: NavItem[] = [
   { href: '/eboard', title: 'Today' },
   { href: '/eboard/shows', title: 'Shows', also: ['/admin/slots', '/admin/schedule', '/admin/show-updates', '/admin/recording-deletions', '/admin/studio-list'] },
-  { href: '/eboard/posters', title: 'Posters and posts', also: ['/admin/poster-maker', '/eboard/instagram'] },
+  { href: '/admin/poster-maker', title: 'Posters and posts', also: ['/eboard/posters', '/eboard/instagram'] },
   { href: '/eboard/events', title: 'Events', also: ['/admin/club-events'] },
   { href: '/eboard/music', title: 'Music', also: ['/admin/library', '/admin/requests', '/admin/blocked-words', '/admin/autoschedule', '/admin/stats', '/admin/booth'] },
   { href: '/eboard/people', title: 'People', also: ['/admin/training', '/admin/quiz', '/admin/strikes', '/admin/users/', '/eboard/quiet-hours', '/eboard/notes'] },

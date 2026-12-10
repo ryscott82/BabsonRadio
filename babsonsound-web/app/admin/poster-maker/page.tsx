@@ -428,9 +428,9 @@ export default function PosterMakerPage() {
         <button type="button" onClick={async () => cv.current && save(await canvasPng(cv.current), 'png')} className={btn}>Download picture</button>
         {sp.format === 'print' && <button type="button" onClick={async () => cv.current && save(await pdfFromCanvas(cv.current), 'pdf')} className={btn}>Download PDF</button>}
         <button type="button" disabled={busy} onClick={publish} className={btn}>{busy ? 'Publishing…' : 'Publish to home page'}</button>
-        <button type="button" onClick={openInstagram} className={btnPrimary + ' text-lg px-6'}>Publish to Instagram</button>
+        {isDir && <button type="button" onClick={openInstagram} className={btnPrimary + ' text-lg px-6'}>Publish to Instagram</button>}
       </div>
-      <p className="text-sm opacity-75">Publish to Instagram is for the e-board. It shows a preview and asks you to confirm first.</p>
+      <p className="text-sm opacity-75">The e-board can also publish to Instagram, with a preview and a confirmation first.</p>
     </div>
   )
 

@@ -1,3 +1,4 @@
-import InstagramPanel from '@/components/portal/InstagramPanel'
+import { redirect } from 'next/navigation'
 
-export default function Page() { return <InstagramPanel /> }
+// Posters and posts are one page now: the poster maker.
+export default function Page() { redirect('/admin/poster-maker') }

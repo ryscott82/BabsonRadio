@@ -7,12 +7,11 @@ import { PlayerDialog, type Ep } from '@/components/EpisodeRow'
 import RoomShell, { useRoom, type RoomShow } from './RoomShell'
 import ColumnShell, { Bay } from './ColumnShell'
 import { useRoomWide } from '@/lib/useRoomWide'
-import Link from 'next/link'
-import { getEpisodesByShow } from '@/lib/firestore'
 import { catColor } from './geometry'
 import Sleeves, { featuredItems, type SleeveItem } from './Sleeves'
 import { CATEGORY_COLORS } from './geometry'
 import { click } from './sound'
+import Gatefold from './Gatefold'
 
 const SHELF = 15 // five shelves of three; the lighting is baked for this many
 
@@ -167,40 +166,5 @@ function LibraryColumn({ shows, q, setQ, cat, setCat, match, onPlay }: { shows: 
 }
 
 function ShowSheet({ show, onClose }: { show: RoomShow; onClose: () => void }) {
-  const [eps, setEps] = useState<{ id: string; title: string }[] | null>(null)
-  useEffect(() => {
-    let live = true
-    getEpisodesByShow(show.id).then(r => { if (live) setEps(r.map(e => ({ id: e.id, title: String(e.title ?? 'Episode') }))) })
-    return () => { live = false }
-  }, [show.id])
-  useEffect(() => {
-    const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose() }
-    window.addEventListener('keydown', esc)
-    return () => window.removeEventListener('keydown', esc)
-  }, [onClose])
-  return (
-    <div className="sheetm" onClick={onClose}>
-      <div className="paper" role="dialog" aria-modal="true" aria-label={show.name} onClick={e => e.stopPropagation()}>
-        <div style={{ display: 'flex', gap: 14, alignItems: 'flex-start' }}>
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          {show.artworkURL && <img src={show.artworkURL} alt="" style={{ width: 96, height: 96, objectFit: 'cover', borderRadius: 2 }} />}
-          <div style={{ flex: 1 }}>
-            <h2>{show.name}</h2>
-            <div style={{ fontSize: 15, color: '#45403a' }}>{[show.hostNames?.join(' and '), show.category].filter(Boolean).join(' · ') || 'Babson Radio'}</div>
-          </div>
-          <button type="button" className="ink2" onClick={onClose} aria-label="Close">Close</button>
-        </div>
-        {show.description && <p style={{ margin: '10px 0' }}>{show.description}</p>}
-        {eps === null && <p style={{ color: '#45403a' }}>Loading the episodes…</p>}
-        {eps?.length === 0 && <p style={{ color: '#45403a' }}>No episodes yet.</p>}
-        {eps?.map((e, i) => (
-          <div key={e.id} style={{ display: 'grid', gridTemplateColumns: '24px 1fr auto', gap: 8, padding: '8px 0', borderTop: '1px solid rgba(27,25,20,.18)' }}>
-            <span style={{ color: '#4f4a42' }}>{i + 1}</span><span style={{ fontWeight: 600 }}>{e.title}</span>
-            <Link href={`/episode/${e.id}`} className="ink2">Play</Link>
-          </div>
-        ))}
-        <Link href={`/shows/${show.slug}`} className="holder alu" style={{ display: 'inline-grid', marginTop: 12 }}><span>See the show</span></Link>
-      </div>
-    </div>
-  )
+  return <Gatefold show={show} bg={show.category ? catColor(show.category) : '#1d6b4a'} onClose={onClose} />
 }

@@ -546,3 +546,43 @@ main.hw-main:has(.room-page) { padding-top: var(--setup-h, 0px); padding-bottom:
 .pbig { position: fixed; inset: 0; z-index: 90; display: grid; place-items: center; border: 0; padding: 24px; background: rgba(0,0,0,.75); cursor: zoom-out; }
 .pbig img { max-width: min(92vw, 640px); max-height: 92vh; border: 4px solid #efe9d8; box-shadow: 0 20px 50px rgba(0,0,0,.6); }
 @media (prefers-reduced-motion: reduce) { .room .wposter.jig, .room .phit.jig { animation: none; } }
+
+/* ---------- the open sleeve (Gatefold.tsx): two square cardboard panels in the show's color, the record sliding out of the right edge ---------- */
+.gfold-scrim { position: fixed; inset: 0; z-index: 80; display: grid; place-items: center; padding: 20px; background: rgba(8,5,3,.72); font-family: 'Barlow Semi Condensed', 'Arial Narrow', sans-serif; animation: gfin .25s ease-out; }
+@keyframes gfin { from { opacity: 0 } to { opacity: 1 } }
+.gfold { --gc: #0b4a30; position: relative; width: min(1040px, 92vw, 150dvh); aspect-ratio: 2 / 1; display: grid; grid-template-columns: 1fr 1fr; perspective: 2400px; filter: drop-shadow(0 22px 28px rgba(0,0,0,.75)); color: #f6f2e6; container-type: inline-size; }
+.gf-pn { position: relative; z-index: 2; overflow: hidden; padding: 4cqw 3.4cqw; background: var(--gc); display: flex; flex-direction: column; min-height: 0; }
+.gf-pn::before { content: ''; position: absolute; inset: 0; pointer-events: none; background: radial-gradient(circle, transparent 0 58%, rgba(255,255,255,.07) 58.5%, transparent 59.5%), linear-gradient(135deg, rgba(255,255,255,.1), transparent 40%, rgba(0,0,0,.2)); }
+.gf-pn::after { content: ''; position: absolute; inset: 0; pointer-events: none; box-shadow: inset 0 0 0 3px rgba(0,0,0,.25), inset 0 0 0 5px rgba(255,255,255,.08); }
+.gf-r { background: color-mix(in srgb, var(--gc) 78%, #000); }
+.gf-crease { position: absolute; left: 50%; top: 0; bottom: 0; width: 4px; margin-left: -2px; z-index: 3; background: linear-gradient(90deg, rgba(0,0,0,.5), rgba(255,255,255,.18), rgba(0,0,0,.35)); }
+.gf-disc { position: absolute; z-index: 0; right: -11cqw; top: 5%; width: 41cqw; height: 41cqw; max-height: 90%; border-radius: 50%; background: repeating-radial-gradient(circle, #0b0b0c 0 2px, #17171a 2px 3px); box-shadow: 0 6px 16px rgba(0,0,0,.7); }
+.gf-disc::before { content: ''; position: absolute; inset: 0; border-radius: 50%; background: conic-gradient(from 30deg, transparent 0 10%, rgba(255,255,255,.14) 14%, transparent 20% 60%, rgba(255,255,255,.1) 64%, transparent 70%); }
+.gf-disc i { position: absolute; left: 33%; top: 33%; width: 34%; height: 34%; border-radius: 50%; overflow: hidden; background: #f6f2e6; display: grid; place-items: center; font: 700 1.5cqw/1.05 'Barlow Semi Condensed', sans-serif; color: #083d28; text-align: center; font-style: normal; }
+.gf-disc i img { width: 100%; height: 100%; object-fit: cover; }
+.gf-x { position: absolute; z-index: 5; right: 1.6cqw; top: 1.2cqw; border: 0; border-radius: 6px; padding: 4px 14px; font: 700 16px 'Barlow Semi Condensed', sans-serif; color: #f6f2e6; background: rgba(0,0,0,.4); cursor: pointer; }
+.gf-art { width: 22cqw; max-width: 46%; aspect-ratio: 1; flex: none; display: grid; place-items: center; overflow: hidden; text-align: center; padding: 1.4cqw; background: #f6f2e6; color: #083d28; font: 700 2.6cqw/1 'Barlow Semi Condensed', sans-serif; box-shadow: 4px 8px 14px rgba(0,0,0,.55); }
+.gf-art img { width: 100%; height: 100%; object-fit: cover; margin: -1.4cqw; padding: 0; }
+.gf-l h2 { margin: 1.6cqw 0 .3cqw; font-size: 3.6cqw; line-height: .95; }
+.gf-meta { font-size: 1.8cqw; opacity: .88; }
+.gf-l p { font-size: 1.7cqw; line-height: 1.35; margin: 1.2cqw 0; display: -webkit-box; -webkit-line-clamp: 5; -webkit-box-orient: vertical; overflow: hidden; }
+.gf-facts { margin-top: auto; display: flex; gap: 2.4cqw; font-size: 1.5cqw; border-top: 2px solid rgba(246,242,230,.35); padding-top: 1cqw; }
+.gf-facts b { display: block; font-size: 2.3cqw; }
+.gf-side { font-size: 1.6cqw; font-weight: 700; opacity: .85; border-bottom: 2px solid rgba(246,242,230,.35); padding-bottom: .6cqw; margin-bottom: .4cqw; }
+.gf-r ol { list-style: none; margin: 0; padding: 0; overflow-y: auto; min-height: 0; }
+.gf-note { font-size: 1.8cqw; opacity: .85; }
+.gf-tr { display: grid; grid-template-columns: 2.4cqw 1fr auto 4.4cqw; gap: 1cqw; align-items: center; padding: 1cqw 0; border-bottom: 1px solid rgba(246,242,230,.25); font-size: 1.9cqw; }
+.gf-tr small { display: block; font-size: 1.45cqw; opacity: .78; font-weight: 500; }
+.gf-n { opacity: .7; }
+.gf-pl { width: 4.4cqw; height: 3.6cqw; min-width: 44px; min-height: 40px; border: 0; border-radius: 8px; cursor: pointer; display: grid; place-items: center; text-decoration: none; color: #1b1914; font-size: 1.6cqw; background: linear-gradient(#e6e8ea, #a2a7ac); box-shadow: 0 3px 0 #3b3e42, inset 0 1px 0 #fff; }
+.gf-pl:hover { background: linear-gradient(#f4d98a, #d0a93a); }
+.gf-cover { position: absolute; z-index: 6; left: 50%; top: 0; width: 50%; height: 100%; transform-origin: 0 50%; transform: rotateY(-180deg); backface-visibility: hidden; animation: gfopen .9s ease-in-out backwards; display: grid; place-items: center; text-align: center; padding: 2cqw; background: var(--gc); font: 700 5cqw/.95 'Barlow Semi Condensed', sans-serif; pointer-events: none; overflow: hidden; }
+.gf-cover img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+@keyframes gfopen { from { transform: rotateY(0) } to { transform: rotateY(-180deg) } }
+@media (max-width: 760px) {
+  .gfold { width: min(560px, 94vw); aspect-ratio: auto; max-height: 92dvh; grid-template-columns: 1fr; grid-template-rows: auto minmax(0, 1fr); overflow-y: auto; container-type: normal; perspective: none; }
+  .gf-pn { padding: 18px; } .gf-l { display: block; } .gf-art { float: left; width: 96px; max-width: none; margin-right: 14px; font-size: 16px; padding: 8px; }
+  .gf-l h2 { font-size: 28px; margin: 0; } .gf-meta { font-size: 16px; } .gf-l p { font-size: 16px; clear: both; padding-top: 6px; margin: 0; -webkit-line-clamp: 4; }
+  .gf-facts { display: none; } .gf-side { font-size: 16px; } .gf-tr { grid-template-columns: 22px 1fr 44px; font-size: 18px; padding: 10px 0; } .gf-tr small { font-size: 15px; } .gf-d { display: none; }
+  .gf-pl { width: 44px; height: 40px; font-size: 16px; } .gf-note { font-size: 16px; } .gf-cover, .gf-disc, .gf-crease { display: none; } .gf-x { top: 8px; right: 8px; }
+}

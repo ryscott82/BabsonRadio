@@ -9,7 +9,13 @@ export type Look = 'sound' | 'radio' | 'studio'
 export type Colorway = 'dark' | 'white' | 'mono'
 export type Layout = 'stack' | 'centered' | 'bottom' | 'corners'
 export type Format = 'post' | 'story' | 'print'
-export type Tint = 'none' | 'green' | 'dark-green' | 'black' | 'neon' | 'mono'
+export type Tint = 'none' | 'green' | 'dark-green' | 'black' | 'neon' | 'mono' | 'onair'
+/** Font choice: the look's own, Barlow everywhere, Casey everywhere, or a Casey title over Barlow text. */
+export type FontChoice = 'auto' | 'barlow' | 'casey' | 'mixed'
+/** The things on a poster that can be dragged and resized on the canvas. */
+export type LayerId = 'kicker' | 'title' | 'subtitle' | 'body' | 'block' | 'cta' | 'card' | 'lcd' | 'training' | 'footer'
+export interface LayerMove { dx: number; dy: number; scale: number }
+export interface Hit { id: LayerId; x: number; y: number; w: number; h: number }
 export type BlockType = 'none' | 'info' | 'list' | 'steps' | 'roles'
 export type TextureName = 'auto' | 'leather' | 'leather-green' | 'oak-dark' | 'oak-light' | 'metal-night' | 'metal-day' | 'ceramic' | 'paper'
 export interface InfoBox { label: string; value: string }
@@ -28,6 +34,11 @@ export interface PosterSpec {
   corners: { date: string; time: string; bottomLeft: string; bottomRight: string }
   effects: { blur: number; compress: number; noise: number }
   qrUrl: string; qrLabel: string
+  font: FontChoice
+  /** Text color and accent (bands, shadows, labels) overrides; null keeps the look's own. */
+  inkColor: string | null; accentColor: string | null
+  /** Drag and resize on the canvas: dx and dy are fractions of the poster width and height. */
+  moves: Partial<Record<LayerId, LayerMove>>
 }
 export const MAX_INFO = 4
 export const TEXTURES: [TextureName, string][] = [['auto', 'The look\'s own'], ['leather', 'Leather'], ['leather-green', 'Green leather'], ['oak-dark', 'Dark oak'], ['oak-light', 'Light oak'], ['metal-night', 'Metal (night)'], ['metal-day', 'Metal (day)'], ['ceramic', 'Ceramic'], ['paper', 'Paper']]
@@ -42,7 +53,7 @@ const CASEY = "'Casey Neistat', 'Barlow Semi Condensed', Arial, sans-serif"
 const VT = "'VT323', 'Courier New', monospace"
 const TRAIN = 'Training is required before using the studio equipment. Sign up on Instagram or the Radio App.'
 const BASE = '/poster-kit/'
-const TEXTURE_FILES: Record<string, string> = { leather: 'leather-black.jpg', 'leather-green': 'leather-green.jpg', 'oak-dark': 'oak-dark.jpg', 'oak-light': 'oak-light.jpg', 'metal-night': 'metal-night.png', 'metal-day': 'metal-day.png', ceramic: 'cface.jpg' }
+export const TEXTURE_FILES: Record<string, string> = { leather: 'leather-black.jpg', 'leather-green': 'leather-green.jpg', 'oak-dark': 'oak-dark.jpg', 'oak-light': 'oak-light.jpg', 'metal-night': 'metal-night.png', 'metal-day': 'metal-day.png', ceramic: 'cface.jpg' }
 const LIGHT_TEXTURES = ['oak-light', 'metal-day', 'ceramic', 'paper']
 
 let loaded: Promise<void> | null = null
@@ -69,8 +80,9 @@ export function theme(look: Look, cw: Colorway): Theme {
 }
 
 // ---------------------------------------------------------------- pictures
+const lum = (h: string) => { const [r, g, b] = [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255); return 0.299 * r + 0.587 * g + 0.114 * b }
 const hex = (h: string) => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16))
-const DUO: Record<string, [string, string]> = { green: ['#08140b', NEON], 'dark-green': ['#050b06', '#3f8a55'], neon: ['#000000', LTGREEN] }
+const DUO: Record<string, [string, string]> = { green: ['#08140b', NEON], 'dark-green': ['#050b06', '#3f8a55'], neon: ['#000000', LTGREEN], onair: ['#1a0805', ONAIR] }
 
 /** A photo cropped to cover w x h, tinted like the kit's tint_image (duotone, blended with the original by strength). */
 function tinted(bmp: ImageBitmap, tintIn: Tint, strength: number, mono: boolean, w: number, h: number): HTMLCanvasElement {
@@ -112,7 +124,9 @@ function gray(c: HTMLCanvasElement) {
 // ---------------------------------------------------------------- drawing helpers
 type Ctx = CanvasRenderingContext2D
 const setSpacing = (ctx: Ctx, px: number) => { if ('letterSpacing' in ctx) (ctx as unknown as { letterSpacing: string }).letterSpacing = `${px}px` }
-const fnt = (ctx: Ctx, wt: number | string, px: number, fam = BAR) => { ctx.font = `${wt} ${px}px ${fam}` }
+let FONT: FontChoice = 'auto'
+const bodyFam = () => (FONT === 'casey' ? CASEY : BAR)
+const fnt = (ctx: Ctx, wt: number | string, px: number, fam = bodyFam()) => { ctx.font = `${fam === CASEY ? 400 : wt} ${px}px ${fam}` }
 function wrap(ctx: Ctx, text: string, maxW: number): string[] {
   const out: string[] = []
   for (const para of text.split('\n')) {
@@ -178,7 +192,7 @@ function titleItem(c: Cx, maxPx: number, cap: number | null, maxWFactor = 1): { 
   const { ctx, sp, T, r } = c, sound = sp.look === 'sound'
   const lines = (sound ? sp.title.toLowerCase() : sp.title).split('\n')
   const beaverPad = sp.beaver && sp.look !== 'sound' ? r(96) : 0
-  const fam = sound ? CASEY : BAR, wt = sound ? 400 : 700
+  const fam = FONT === 'barlow' ? BAR : FONT === 'casey' || FONT === 'mixed' || sound ? CASEY : BAR, wt = fam === CASEY ? 400 : 700
   fnt(ctx, wt, 100, fam)
   const widest = Math.max(...lines.map(l => ctx.measureText(l || ' ').width), 1)
   const avail = (c.w - beaverPad) * (sound ? 0.94 : 0.99) * maxWFactor
@@ -197,8 +211,8 @@ function titleItem(c: Cx, maxPx: number, cap: number | null, maxWFactor = 1): { 
         const o = Math.max(3, size * 0.03), d = size * 0.055
         ctx.lineJoin = 'round'; ctx.strokeStyle = '#000'; ctx.lineWidth = o * 2
         ctx.fillStyle = T.shadow; ctx.strokeText(l, tx + d, ty + d); ctx.fillText(l, tx + d, ty + d)
-        ctx.strokeText(l, tx, ty); ctx.fillStyle = '#ffffff'; ctx.fillText(l, tx, ty)
-      } else { ctx.fillStyle = sp.look === 'radio' && sp.colorway === 'dark' ? IVORY : T.ink; ctx.fillText(l, tx, ty) }
+        ctx.strokeText(l, tx, ty); ctx.fillStyle = sp.inkColor ?? '#ffffff'; ctx.fillText(l, tx, ty)
+      } else { ctx.fillStyle = sp.inkColor ?? (sp.look === 'radio' && sp.colorway === 'dark' ? IVORY : T.ink); ctx.fillText(l, tx, ty) }
     })
   } } }
 }
@@ -432,14 +446,17 @@ function footer(c: Cx): Item {
 }
 
 // ---------------------------------------------------------------- the poster
-export async function renderPoster(canvas: HTMLCanvasElement, spIn: PosterSpec): Promise<{ warnings: string[] }> {
+export async function renderPoster(canvas: HTMLCanvasElement, spIn: PosterSpec): Promise<{ warnings: string[]; hits: Hit[]; w: number; h: number }> {
   await loadAssets()
+  FONT = spIn.font ?? 'auto'
   const sp: PosterSpec = spIn.look === 'sound' && spIn.beaver ? { ...spIn, beaver: false } : spIn // the beaver is Radio and Studio only
   const [W, H, s, side, top, bot] = FORMATS[sp.format], k = sp.format === 'print' ? 2550 / W : 1
   canvas.width = Math.round(W * k); canvas.height = Math.round(H * k)
   const ctx = canvas.getContext('2d')!
   ctx.setTransform(k, 0, 0, k, 0, 0)
-  const T = theme(sp.look, sp.colorway), warnings: string[] = []
+  const T = theme(sp.look, sp.colorway), warnings: string[] = [], hits: Hit[] = []
+  if (sp.inkColor) { T.ink = sp.inkColor; T.kicker = sp.inkColor }
+  if (sp.accentColor) { T.bandInk = lum(sp.accentColor) > 0.45 ? INK : IVORY; T.shadow = sp.accentColor; T.band = sp.accentColor; T.label = sp.accentColor; if (!sp.inkColor) T.kicker = sp.accentColor }
   const r = (v: number) => Math.round(v * s)
   if (sp.title.replace(/\n/g, ' ').split(/\s+/).filter(Boolean).length > 5) warnings.push('The title is more than 5 words. The hook should read in under 2 seconds: aim for 4 words or fewer.')
   if (sp.body.length > 160) warnings.push('The body text is long for a poster (over 160 characters). Cut it, or put the detail in the caption.')
@@ -462,6 +479,7 @@ export async function renderPoster(canvas: HTMLCanvasElement, spIn: PosterSpec):
       if (name === 'leather' && sp.look === 'sound') { ctx.fillStyle = 'rgba(8,8,8,0.62)'; ctx.fillRect(0, 0, W, H) }
     } else { ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, W, H) }
     if (LIGHT_TEXTURES.includes(name) && T.dark) { T.ink = INK; T.muted = '#3d3b35'; if (sp.look === 'studio') T.kicker = DKGREEN }
+    if (sp.inkColor) { T.ink = sp.inkColor; T.kicker = sp.inkColor }
   }
 
   // the content box (Radio sits on an inset panel over the wood)
@@ -483,7 +501,14 @@ export async function renderPoster(canvas: HTMLCanvasElement, spIn: PosterSpec):
   const cardImg = sp.card ? tinted(sp.card, sp.cardTint, sp.cardStrength, T.mono, 1240, 800) : null
   const c: Cx = { ctx, sp, T, s, r, al: sp.layout === 'centered' ? 'center' : 'left', w: iw, assets: { beaver, logo, qr: sp.format === 'print' ? url : null } }
 
-  const foot = footer(c), eqOn = sp.look === 'radio' && sp.eq, gap = r(26)
+  /** Wraps one thing on the poster so it can be moved and resized by the editor, and records where it is drawn. */
+  const lay = (id: LayerId, it: Item | null): Item | null => it && ({ h: it.h, draw: (x, y) => {
+    const m = sp.moves[id], sc = m?.scale ?? 1, dx = (m?.dx ?? 0) * W, dy = (m?.dy ?? 0) * H
+    ctx.save(); ctx.translate(dx, dy); ctx.translate(x, y); ctx.scale(sc, sc); ctx.translate(-x, -y)
+    it.draw(x, y); ctx.restore()
+    hits.push({ id, x: x + dx, y: y + dy, w: c.w * sc, h: it.h * sc })
+  } })
+  const foot = lay('footer', footer(c))!, eqOn = sp.look === 'radio' && sp.eq, gap = r(26)
   const stackH = bh - padT - padB - (foot.h + gap + (eqOn ? eqHeight(c) + gap : 0)) - r(16)
   const stackY = by + padT
 
@@ -500,22 +525,22 @@ export async function renderPoster(canvas: HTMLCanvasElement, spIn: PosterSpec):
     setSpacing(ctx, 0); ctx.textBaseline = 'alphabetic'; fnt(ctx, 500, Math.max(30, r(38))); ctx.fillStyle = col
     ctx.textAlign = 'left'; ctx.fillText(sp.corners.bottomLeft.toUpperCase(), ix, stackY + stackH); ctx.textAlign = 'right'; ctx.fillText(sp.corners.bottomRight.toUpperCase(), ix + iw, stackY + stackH)
   } else {
-    const lcd = sp.look === 'studio' && sp.lcd.on ? lcdItem(c) : null
+    const lcd = sp.look === 'studio' && sp.lcd.on ? lay('lcd', lcdItem(c)) : null
     const maxpx = Math.round({ sound: 250, radio: 150, studio: 124 }[sp.look] * (sp.format === 'story' ? 1.15 : sp.format === 'print' ? 0.74 : 1))
     const build = (cap: number | null) => {
       const t = titleItem(c, maxpx, cap)
       const head: Item[] = []
-      if (sp.kicker) head.push(textItem(c, sp.kicker, r(32), 700, T.kicker, 1.2, true, r(3)))
-      head.push(t.item)
-      if (sp.subtitle) head.push(textItem(c, sp.subtitle, r(46), 600, T.ink, 1.15))
-      if (sp.body) head.push(textItem(c, sp.body, r(34), 400, T.dark ? T.muted : T.ink, 1.35))
+      if (sp.kicker) head.push(lay('kicker', textItem(c, sp.kicker, r(32), 700, T.kicker, 1.2, true, r(3)))!)
+      head.push(lay('title', t.item)!)
+      if (sp.subtitle) head.push(lay('subtitle', textItem(c, sp.subtitle, r(46), 600, T.ink, 1.15))!)
+      if (sp.body) head.push(lay('body', textItem(c, sp.body, r(34), 400, T.dark ? T.muted : T.ink, 1.35))!)
       const mid: Item[] = []
-      if (cardImg) mid.push(cardItem(c, cardImg))
+      if (cardImg) mid.push(lay('card', cardItem(c, cardImg))!)
       const b = sp.block
       const blk = b.type === 'info' ? infoItem(c, b.info) : b.type === 'list' ? listItem(c, b.list) : b.type === 'steps' ? stepsItem(c, b.steps) : b.type === 'roles' ? rolesItem(c, b.roles) : null
-      if (blk) mid.push(blk)
-      const cta = ctaItem(c); if (cta) mid.push(cta)
-      if (sp.trainingLine) mid.push(textItem(c, TRAIN, r(30), 400, T.dark ? T.muted : T.ink, 1.3))
+      if (blk) mid.push(lay('block', blk)!)
+      const cta = lay('cta', ctaItem(c)); if (cta) mid.push(cta)
+      if (sp.trainingLine) mid.push(lay('training', textItem(c, TRAIN, r(30), 400, T.dark ? T.muted : T.ink, 1.3))!)
       const headBox = stackItems(head, r(20)), midBox = mid.length ? stackItems(mid, r(30)) : null
       const fixed = (lcd ? lcd.h + gap : 0) + headBox.h + (midBox ? gap + midBox.h : 0)
       return { fixed, fit: t.fit, headBox, midBox }
@@ -537,7 +562,7 @@ export async function renderPoster(canvas: HTMLCanvasElement, spIn: PosterSpec):
   if (eqOn) eqDraw(c, ix, fy - gap - eqHeight(c), iw)
   foot.draw(ix, fy)
   await effects(canvas, sp.effects)
-  return { warnings }
+  return { warnings, hits: hits.slice(-12), w: W, h: H }
 }
 
 // ---------------------------------------------------------------- rough effects

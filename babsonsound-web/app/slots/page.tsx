@@ -1,4 +1,9 @@
-import HostShow from '@/components/HostShow'
+import { redirect } from 'next/navigation'
 
-// Host a show: three steps (time, the show, send), then My shows. The route stays /slots so old links keep working.
-export default function SlotsPage() { return <HostShow /> }
+// Host a show lives on the profile desk (Bookings). The old address, with the start time and length it was given, still works.
+export default async function SlotsPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+  const q = new URLSearchParams()
+  for (const [k, v] of Object.entries(await searchParams)) { const val = Array.isArray(v) ? v[0] : v; if (val) q.set(k, val) }
+  q.set('host', '1')
+  redirect(`/profile?${q.toString()}`)
+}

@@ -138,7 +138,7 @@ function HomeColumn({ shows }: { shows: RoomShow[] }) {
         <Bay label="Featured shows">
           <div className="sleeves">
             {feat.map((f, i) => (
-              <Link key={f.key} href={f.show ? `/shows/${f.show.slug}` : '/members'} className="lean2" style={{ transform: `perspective(900px) rotateX(${[6, 4, 7, 5, 4, 6][i % 6]}deg) rotate(${[-0.8, 0.9, -0.4, 0.6, -1.1, 0.5][i % 6]}deg)` }}
+              <Link key={f.key} href={f.show ? `/shows/${f.show.slug}` : '/profile'} className="lean2" style={{ transform: `perspective(900px) rotateX(${[6, 4, 7, 5, 4, 6][i % 6]}deg) rotate(${[-0.8, 0.9, -0.4, 0.6, -1.1, 0.5][i % 6]}deg)` }}
                     aria-label={f.show ? f.show.name : 'Your show here: how to host a show'}>
                 <span className="cover" style={{ background: f.bg }}>
                   {/* eslint-disable-next-line @next/next/no-img-element */}

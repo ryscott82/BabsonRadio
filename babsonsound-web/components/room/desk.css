@@ -187,3 +187,12 @@
 .room.dk .k-sheet2{padding:18px 18px 14px;font-size:14px}
 .room.dk.k-night .k-glow{opacity:1}
 .room.dk.k-night .k-app .k-ink{color:#70ee86}
+
+/* Bookings: the two big choices, and the thank-you screen */
+.room.dk .k-big{border:0;border-radius:14px;padding:26px;text-align:left;cursor:pointer;font-family:inherit;color:#1b1914;background:linear-gradient(#eef0f2,#c4c7cb);box-shadow:0 5px 0 #6b6f74,0 10px 14px rgba(0,0,0,.35),inset 0 1px 0 #fff}
+.room.dk .k-big:active{transform:translateY(3px);box-shadow:0 2px 0 #6b6f74,inset 0 1px 0 #fff}
+.room.dk .k-big b{display:block;font-size:30px;margin-bottom:6px}
+.room.dk .k-big span{font-size:18px;font-weight:600;color:#3a3d40}
+.room.dk .k-big.k-live{background:linear-gradient(#f0846a,#d4452b);color:#fff}
+.room.dk .k-big.k-live span{color:#fff1ed}
+.room.dk .k-tick{width:84px;height:84px;margin:0 auto 14px;border-radius:50%;background:#70ee86;color:#0a2a12;font-size:52px;display:grid;place-items:center;box-shadow:0 0 18px rgba(112,238,134,.8)}

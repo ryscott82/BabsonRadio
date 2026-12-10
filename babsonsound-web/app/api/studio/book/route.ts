@@ -6,7 +6,7 @@ import { bookingKind, cleanGuests } from '@/lib/studioBookCore'
 
 export const runtime = 'nodejs'
 
-// Book the studio: { startAt (ms), durationMin, guests: [{ name, email } | { id }], justMe, policyAck: true, kind?: 'live' | 'record' | 'studio', strikeAck? }.
+// Book the studio: { startAt (ms), durationMin, guests: [{ name, email } | { id }], justMe, policyAck: true, kind?: 'live' | 'record' | 'studio', strikeAck?, reason? (what it is for, up to 200 characters) }.
 // Members with the Studio badge. Confirms at once. policyAck is "I have entered all people that will be attending with me"; a live show also needs strikeAck
 // ("I understand missed shows can cause a strike or being sent to community standards").
 // Rules (opening hours, 30-minute steps, 30 to 90 minutes, holds, look-ahead, capacity) come from Admin > Settings. Quiet hours never block: the reply says
@@ -24,6 +24,6 @@ export async function POST(req: Request) {
     const g = cleanGuests(b.guests, b.justMe, rules.capacity)
     if (!g.ok) throw new HttpError(400, g.error, 'BR-BKG-004')
     const guests = await resolveGuests(db, t.uid, g.guests)
-    return bookStudio(db, t, { startMs: Number(b.startAt), durationMin: Number(b.durationMin), guests, justMe: g.justMe, kind })
+    return bookStudio(db, t, { startMs: Number(b.startAt), durationMin: Number(b.durationMin), guests, justMe: g.justMe, kind, reason: typeof b.reason === 'string' ? b.reason.trim().slice(0, 200) : '' })
   })
 }

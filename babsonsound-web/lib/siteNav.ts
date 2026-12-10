@@ -2,18 +2,17 @@
 
 export interface NavLink { href: string; label: string }
 
-/** The bar everyone sees: Live, Events (the calendar of events and live shows), Library, Members, About. */
+/** The bar everyone sees: Live, Events (the calendar of events and live shows), Library, About. Members became the profile desk (click your picture). */
 export const NAV_LINKS: NavLink[] = [
   { href: '/', label: 'Live' },
   { href: '/events', label: 'Events' },
   { href: '/library', label: 'Library' },
-  { href: '/members', label: 'Members' },
   { href: '/about', label: 'About' },
 ]
 
-/** Guests (not a Babson, Olin or Wellesley email) only have Live, Events and Members (info). */
+/** Guests (not a Babson, Olin or Wellesley email) only have Live and Events. */
 export function linksFor(o: { isGuest: boolean; hosting: boolean; arts?: boolean }): NavLink[] {
-  if (o.isGuest) return NAV_LINKS.filter(l => l.href === '/' || l.href === '/events' || l.href === '/members')
+  if (o.isGuest) return NAV_LINKS.filter(l => l.href === '/' || l.href === '/events')
   // BabsonARTS staff (signed in) also get a BabsonARTS tab: their communications portal.
   const base = o.hosting ? [...NAV_LINKS, { href: '/host', label: 'Host' }] : NAV_LINKS
   return o.arts ? [...base, { href: '/arts', label: 'BabsonARTS' }] : base
@@ -36,7 +35,6 @@ export function activeHref(pathname: string, href: string): boolean {
   if (href === '/eboard') return pathname === '/eboard' || pathname.startsWith('/eboard/')
   if (href === '/') return pathname === '/'
   if (href === '/library') return pathname === '/library' || pathname.startsWith('/library/') || pathname === '/shows' || pathname.startsWith('/shows/')
-  if (href === '/members') return pathname === '/members' || pathname.startsWith('/members/') || pathname === '/slots' || pathname === '/training' || pathname.startsWith('/training/')
   return pathname.startsWith(href)
 }
 

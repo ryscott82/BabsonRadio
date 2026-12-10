@@ -233,7 +233,8 @@ export default function HostShow() {
 
       {sent && (
         <section role="status" className="sk-raised rounded-2xl p-5 space-y-3">
-          <h2 className="font-display text-br-green text-2xl font-bold">Request sent</h2>
+          <h2 className="font-display text-br-green text-2xl font-bold">Thank you</h2>
+          <p className="text-xl font-semibold text-br-dk-text">{sent.auto && (opts?.rules.autoApproveHours ?? 24) <= 0 ? "You're approved." : `You'll be approved in the next ${opts?.rules.autoApproveHours || 24} hours.`}</p>
           <p className="text-lg text-br-dk-text">{sent.title}, {fmtWhen(sent.startAt)} to {timeLabel(sent.endAt)}</p>
           <p className="text-base text-br-dk-text">{sent.line}</p>
           {sent.count > 1 && <p className="text-base text-br-dk-sub">{sent.count} weeks requested{sent.skipped ? `, ${sent.skipped} skipped` : ''}.</p>}

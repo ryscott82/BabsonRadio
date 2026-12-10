@@ -83,11 +83,15 @@ export default function TopBar({ fixed = false }: { fixed?: boolean }) {
               ? <><circle cx="12" cy="12" r="4" /><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" /></>
               : <path d="M21 12.8A9 9 0 1111.2 3a7 7 0 009.8 9.8z" />}</svg></span>
           </button>
-          {canHost && <Link href="/slots" className="holder alu wide-only"><span>Host a show</span></Link>}
+          {canHost && <Link href="/profile?host=1" className="holder alu wide-only"><span>Host a show</span></Link>}
           <a href={LINKS.join} target="_blank" rel="noopener noreferrer" className="holder alu wide-only"><span>Join Babson Sound</span></a>
           {user ? (
-            <button type="button" className="avatar" style={{ '--c': color } as CSSProperties} aria-label="Profile menu" aria-expanded={profile}
-                    onClick={() => { click('switch'); setProfile(p => !p); setMenu(false) }}>{initials}</button>
+            isAdmin || isDirector ? (
+              <button type="button" className="avatar" style={{ '--c': color } as CSSProperties} aria-label="Profile menu" aria-expanded={profile}
+                      onClick={() => { click('switch'); setProfile(p => !p); setMenu(false) }}>{initials}</button>
+            ) : (
+              <Link href="/profile" className="avatar" style={{ '--c': color } as CSSProperties} aria-label="Your profile" onClick={() => click('switch')}>{initials}</Link>
+            )
           ) : (
             <Link href="/auth" className="holder alu"><span>Sign in</span></Link>
           )}
@@ -105,7 +109,7 @@ export default function TopBar({ fixed = false }: { fixed?: boolean }) {
       {menu && (
         <div className="room tdrawer" role="menu" aria-label="Pages">
           {links.map(l => <Link key={l.href} href={l.href} role="menuitem" className={`holder alu${activeHref(pathname, l.href) ? ' on' : ''}`}><span>{l.label}</span></Link>)}
-          {canHost && <Link href="/slots" role="menuitem" className="holder alu"><span>Host a show</span></Link>}
+          {canHost && <Link href="/profile?host=1" role="menuitem" className="holder alu"><span>Host a show</span></Link>}
           <a href={LINKS.join} target="_blank" rel="noopener noreferrer" role="menuitem" className="holder alu"><span>Join Babson Sound</span></a>
           <button type="button" role="menuitem" className="holder alu" onClick={() => { click('switch'); flipTheme() }}><span>{lights}</span></button>
         </div>

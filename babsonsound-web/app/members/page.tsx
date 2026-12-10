@@ -1,12 +1,4 @@
-import type { Metadata } from 'next'
-import RoomDesk from '@/components/room/RoomDesk'
+import { redirect } from 'next/navigation'
 
-export const metadata: Metadata = {
-  title: 'Members | Babson Radio',
-  description: 'Book the studio, host a show, studio rules and resources for Babson Radio members.',
-}
-
-/** Members: the studio desk. The scheduler is on the computer screen; the pass, rules, resources and the damage report are on the wall. */
-export default function MembersPage() {
-  return <RoomDesk />
-}
+/** Members became the profile desk (click your picture). The old address still works. */
+export default function MembersPage() { redirect('/profile') }

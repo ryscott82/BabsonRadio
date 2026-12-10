@@ -4,7 +4,6 @@ import './room.css'
 import './desk.css'
 import { useCallback, useEffect, useMemo, useState, type CSSProperties, type FormEvent, type ReactNode } from 'react'
 import Link from 'next/link'
-import { useRouter } from 'next/navigation'
 import { useAuth } from '@/contexts/AuthContext'
 import { api, apiGet } from '@/lib/auth'
 import { useNowPlaying } from '@/lib/nowplaying'
@@ -12,7 +11,7 @@ import GuestPicker from '@/components/GuestPicker'
 import { guestsProblem, toPayload, untrained as untrainedGuests, type GuestChip } from '@/lib/guestPicker'
 import { blockState, blocksOfDay, cancelInfo, days as buildDays, holdState, longestFrom, quietWarning, timeLabel, touchesQuiet, type Range } from '@/lib/studioGrid'
 import { badgeRows, bannedNotice, fmtWhen, needsTraining, signInPrompt, standingView, viewerOf, type Standing } from '@/lib/membersPage'
-import { BOOKING_KIND_LABEL, GUESTS_ACK_TEXT, STRIKE_ACK_TEXT, bookingKind, type BookingKind } from '@/lib/studioBookCore'
+import { BOOKING_KIND_LABEL, GUESTS_ACK_TEXT, bookingKind, type BookingKind } from '@/lib/studioBookCore'
 import { GUIDES, TOOLS } from '@/lib/memberResources'
 import { nyParts, nyToMs } from '@/lib/slotAuto'
 import { avatarHex } from '@/lib/profile'
@@ -22,6 +21,8 @@ import { FooterPlate, RoomHeader, Stage, useEvening } from './RoomShell'
 import ColumnShell, { Bay } from './ColumnShell'
 import { click } from './sound'
 import RecordedShows from './RecordedShows'
+import ProfileSettings from '@/components/ProfileSettings'
+import HostShow from '@/components/HostShow'
 
 interface MeTraining { studioExpiresAt?: number | null; radioExpiresAt?: number | null; studioExpired?: boolean; radioExpired?: boolean }
 interface MineShow { title: string; startAt: number; status: string }
@@ -33,12 +34,6 @@ interface Booked { id: string; startAt: number; endAt: number; durationMin: numb
 
 const BEAVER = '/beaver.png'
 const STEP = 30 * 60_000
-const TIP = [
-  ['Live show:', 'For hosting a live show during this time'],
-  ['Record a Show:', 'Record a show for future playback'],
-  ['Studio Booking:', 'Just reserving a time to use a studio. No radio show.'],
-] as const
-const TIP_RULES = 'All people in the studio must be trained. Studio bookings can be cancelled 12 hours in advance without incurring a strike. No food or drink in the studio except for water. Report all equipment damage immediately.'
 const DAMAGE_ITEMS = ['Microphone', 'Headphones', 'Mixer or controller', 'Turntable', 'Speakers', 'Computer or screen', 'Cables', 'Furniture or room', 'Something else']
 
 // the desk room: 1600 wide, the monitor in the middle of the wall, the desk under it
@@ -115,10 +110,6 @@ function DeskRoom({ m }: { m: Member }) {
         <span className="k-lanyard" style={{ left: 150, top: 96, height: 46, transform: 'rotate(-22deg)', transformOrigin: '50% 0' }} />
         <span className="k-lanyard" style={{ left: 152, top: 96, height: 46, transform: 'rotate(18deg)', transformOrigin: '50% 0' }} />
         <div className="k-pass" style={{ left: 64, top: 132, transform: 'rotate(-2.5deg)' }}><Pass m={m} /></div>
-        <div className="k-sheet2" style={{ left: 40, top: 392, width: 244, transform: 'rotate(-0.8deg)' }}>
-          <span className="tack" style={{ left: 114, top: 6 }} />
-          <Resources m={m} />
-        </div>
 
         {/* on the wall, right: the studio rules and the damage report */}
         <div className="k-sheet2 k-rules" style={{ left: 1296, top: 96, width: 280, transform: 'rotate(0.8deg)' }}>
@@ -186,7 +177,6 @@ function DeskColumn({ m }: { m: Member }) {
       <Bay>
         <div className={`room dk dkcol dkwall${n}`}>
           <div className="k-pass"><Pass m={m} /></div>
-          <div className="note-card"><HostCard m={m} /></div>
         </div>
       </Bay>
       <Bay>
@@ -194,9 +184,6 @@ function DeskColumn({ m }: { m: Member }) {
           <div className="clipb"><span className="clipm clipm2" /><div className="sheet k-dmg"><Damage m={m} /></div></div>
           <div className="k-sheet2"><Rules /></div>
         </div>
-      </Bay>
-      <Bay>
-        <div className={`room dk dkcol dkwall${n}`}><div className="k-sheet2"><Resources m={m} /></div></div>
       </Bay>
     </ColumnShell>
   )
@@ -231,25 +218,6 @@ function Pass({ m }: { m: Member }) {
       </div>
       <div className="k-foot2"><span className={`k-stamp${ok ? '' : ' no'}`}>{stamp}</span><span className="k-bars" aria-hidden="true" /></div>
       {m.untrained && <div style={{ padding: '0 12px 12px' }}><Link href="/training" className="holder alu" style={{ display: 'inline-grid' }}><span>{m.badges.some(b => b.expired) ? 'Retake the training' : 'Take the training'}</span></Link></div>}
-    </>
-  )
-}
-
-function HostCard({ m }: { m: Member }) {
-  return (
-    <>
-      <div style={{ fontSize: 20, fontWeight: 700, marginBottom: 4 }}>Host a show</div>
-      {m.banned ? <div style={{ fontSize: 15, fontWeight: 600, lineHeight: 1.35 }}>{m.banned}</div> : (
-        <>
-          <div style={{ fontSize: 15, fontWeight: 600, lineHeight: 1.35 }}>
-            Next show: {m.next ? `${m.next.title}, ${fmtWhen(m.next.startAt)}${m.next.status === 'pending' ? ' (pending)' : ''}` : 'none yet'}.
-          </div>
-          <div style={{ display: 'flex', gap: 8, marginTop: 10, flexWrap: 'wrap' }}>
-            <Link href="/slots" className="holder alu" style={{ display: 'inline-grid' }}><span>Host a show</span></Link>
-            {m.student && <Link href="/slots#mine" className="holder alu" style={{ display: 'inline-grid' }}><span>My shows</span></Link>}
-          </div>
-        </>
-      )}
     </>
   )
 }
@@ -306,7 +274,7 @@ function Damage({ m }: { m: Member }) {
     if (what.trim().length < 5) { setMsg({ ok: false, text: 'Say what happened in a few words.' }); return }
     setBusy(true)
     try {
-      await api('/api/feedback', { type: 'report', message: what.trim(), page: '/members', platform: 'web', target: { kind: 'other', label: `Studio damage: ${item}` } })
+      await api('/api/feedback', { type: 'report', message: what.trim(), page: '/profile', platform: 'web', target: { kind: 'other', label: `Studio damage: ${item}` } })
       click('clunk'); setWhat(''); setMsg({ ok: true, text: 'Sent. Thank you, the E-board has it.' })
     } catch (error) { setMsg({ ok: false, text: error instanceof Error ? error.message : 'Could not send the report.' }) }
     setBusy(false)
@@ -332,28 +300,37 @@ function Screen({ m, compact = false }: { m: Member; compact?: boolean }) {
   const onAir = !!(np?.isLive || np?.isShow || np?.onAirManual)
   const clock = m.now ? new Date(m.now).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', timeZone: 'America/New_York' }) : ''
   const [week, setWeek] = useState(0)
-  const [tab, setTab] = useState<'book' | 'recorded'>('book')
-  const recorded = tab === 'recorded' && m.student
-  const ready = !recorded && m.student && m.studioTrained && !m.banned
+  const [tab, setTab] = useState<DeskTab>('book')
+  const [mode, setMode] = useState<'' | 'host' | 'studio'>('')
+  // Old Host a show and Members addresses land here: /profile?host=1 (plus the start time it was given) opens the host flow, ?tab=recordings or ?tab=account the others.
+  useEffect(() => {
+    const q = new URLSearchParams(window.location.search)
+    queueMicrotask(() => {
+      if (q.get('host')) { setTab('book'); setMode('host') }
+      else if (q.get('tab') === 'recordings') setTab('recorded')
+      else if (q.get('tab') === 'account') setTab('account')
+    })
+  }, [])
   const base = m.now
   const weekDays = useMemo(() => (base ? buildDays(base, 7 * (week + 1)).slice(week * 7) : []), [base, week])
   const [lookAhead, setLookAhead] = useState(30)
   const lastWeek = Math.max(0, Math.ceil(lookAhead / 7) - 1)
+  const picking = tab === 'book' && mode === 'studio' && m.student && m.studioTrained && !m.banned && weekDays.length > 0
+  const title = tab === 'book' ? (mode === 'host' ? 'Host a show' : mode === 'studio' ? 'Book the studio' : 'Bookings') : tab === 'recorded' ? 'Recordings' : 'Account settings'
+  const go = (t: DeskTab) => { click('tick'); setTab(t); if (t === 'book') setMode('') }
 
   return (
     <div className="k-app">
       <div className="k-bar">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img className="k-icon" src={BEAVER} alt="" />
-        <span className="k-ttl">{recorded ? 'My recorded shows' : 'Book the studio'}</span>
-        {m.student && (
-          <span className="k-seg" role="radiogroup" aria-label="Screen">
-            {([['book', 'Book'], ['recorded', 'Recordings']] as const).map(([k, l]) => <button key={k} type="button" role="radio" aria-checked={tab === k} className={tab === k ? 'k-on' : ''} style={{ height: 28 }} onClick={() => { click('tick'); setTab(k) }}>{l}</button>)}
-          </span>
-        )}
+        <span className="k-ttl">{title}</span>
+        <span className="k-seg" role="radiogroup" aria-label="Screen">
+          {([['book', 'Bookings'], ['recorded', 'Recordings'], ['account', 'Account settings']] as const).map(([k, l]) => <button key={k} type="button" role="radio" aria-checked={tab === k} className={tab === k ? 'k-on' : ''} style={{ height: 28 }} onClick={() => go(k)}>{l}</button>)}
+        </span>
         {!compact && <span className={`k-onair${onAir ? ' on' : ''}`}>On air</span>}
         {!compact && <span className="lcd2" style={{ padding: '2px 10px', fontSize: 20 }}>{clock}</span>}
-        {ready && weekDays.length > 0 && (
+        {picking && (
           <span style={{ marginLeft: 'auto', display: 'flex', gap: 8, alignItems: 'center' }}>
             <button type="button" className="ekey" style={{ height: 30, padding: '0 12px' }} aria-label="Last week" disabled={week === 0} onClick={() => { click('tick'); setWeek(w => w - 1) }}>‹</button>
             <span className="lcd2" style={{ padding: '2px 10px', fontSize: compact ? 18 : 20, whiteSpace: 'nowrap' }}>{weekDays[0].short} – {weekDays[6].short}</span>
@@ -361,16 +338,50 @@ function Screen({ m, compact = false }: { m: Member; compact?: boolean }) {
           </span>
         )}
       </div>
-      {recorded ? <RecordedShows /> : m.loading ? <div className="k-body" /> : !m.student ? (
-        <Message title="Book the studio">{signInPrompt(m.viewer)}{m.viewer === 'signed-out' && <div style={{ marginTop: 12 }}><Link href="/auth" className="ekey go" style={{ display: 'inline-grid', placeItems: 'center', textDecoration: 'none' }}>Sign in</Link></div>}</Message>
+      {tab === 'account' ? (
+        <Themed><ProfileSettings /><div style={{ marginTop: 18 }}><Resources m={m} /></div></Themed>
+      ) : m.loading ? <div className="k-body" /> : !m.student ? (
+        <Message title={tab === 'recorded' ? 'Recordings' : 'Bookings'}>{signInPrompt(m.viewer)}{m.viewer === 'signed-out' && <div style={{ marginTop: 12 }}><Link href="/auth" className="ekey go" style={{ display: 'inline-grid', placeItems: 'center', textDecoration: 'none' }}>Sign in</Link></div>}</Message>
+      ) : tab === 'recorded' ? <RecordedShows /> : m.banned ? (
+        <Message title="Studio paused">{m.banned}</Message>
+      ) : mode === '' ? (
+        <Choice onPick={setMode} />
+      ) : mode === 'host' ? (
+        <Themed back={() => setMode('')}><HostShow /></Themed>
       ) : !m.studioTrained ? (
         <Message title="Get trained first">Booking needs the training: a short video, a quiz and the agreement.
           <div style={{ marginTop: 12 }}><Link href="/training" className="ekey go" style={{ display: 'inline-grid', placeItems: 'center', textDecoration: 'none' }}>Get trained</Link></div></Message>
-      ) : m.banned ? (
-        <Message title="Studio paused">{m.banned}</Message>
       ) : (
-        <Scheduler m={m} week={week} weekDays={weekDays} compact={compact} onLookAhead={setLookAhead} />
+        <Scheduler m={m} week={week} weekDays={weekDays} compact={compact} onLookAhead={setLookAhead} onBack={() => setMode('')} />
       )}
+    </div>
+  )
+}
+
+type DeskTab = 'book' | 'recorded' | 'account'
+
+/** A scrolling page on the screen that follows the site's colors (the screen itself is light metal, so the web pages put on it get their own surface). */
+function Themed({ children, back }: { children: ReactNode; back?: () => void }) {
+  return (
+    <div className="k-body" style={{ display: 'block', overflowY: 'auto' }}>
+      {back && <button type="button" className="ekey" style={{ marginBottom: 10, height: 32, padding: '0 14px' }} onClick={() => { click('tick'); back() }}>Back</button>}
+      <div style={{ background: 'var(--br-surface)', color: 'var(--br-text)', borderRadius: 10, padding: 12 }}>{children}</div>
+    </div>
+  )
+}
+
+/** The first thing on Bookings: host a show, or just book the studio. */
+function Choice({ onPick }: { onPick: (m: 'host' | 'studio') => void }) {
+  return (
+    <div className="k-body" style={{ gridTemplateColumns: '1fr', alignContent: 'start' }}>
+      <div>
+        <h3 style={{ margin: '4px 0 2px', fontSize: 26 }}>What would you like to do?</h3>
+        <p style={{ margin: '0 0 14px', fontSize: 16, fontWeight: 600, color: '#45403a' }}>Pick one. You choose a time next.</p>
+      </div>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: 18 }}>
+        <button type="button" className="k-big k-live" onClick={() => { click('clunk'); onPick('host') }}><b>Host a show</b><span>Put your show on the air. Pick a time, then tell us about it.</span></button>
+        <button type="button" className="k-big" onClick={() => { click('clunk'); onPick('studio') }}><b>Book the studio</b><span>Reserve the room to practice, record or hang out.</span></button>
+      </div>
     </div>
   )
 }
@@ -386,18 +397,16 @@ function Message({ title, children }: { title: string; children: ReactNode }) {
   )
 }
 
-function Scheduler({ m, week, weekDays, compact, onLookAhead }: { m: Member; week: number; weekDays: ReturnType<typeof buildDays>; compact: boolean; onLookAhead: (d: number) => void }) {
-  const router = useRouter()
+function Scheduler({ m, week, weekDays, compact, onLookAhead, onBack }: { m: Member; week: number; weekDays: ReturnType<typeof buildDays>; compact: boolean; onLookAhead: (d: number) => void; onBack: () => void }) {
   const base = m.now
   const [grids, setGrids] = useState<Record<number, Grid>>({})
-  const [kind, setKind] = useState<BookingKind>('live')
-  const [tip, setTip] = useState(false)
+  const kind: BookingKind = 'studio' // hosting a show has its own flow (Bookings > Host a show)
+  const [reason, setReason] = useState('')
   const [a, setA] = useState<number | null>(null)
   const [b, setB] = useState<number | null>(null) // the last half hour picked (the booking ends half an hour after it)
   const [chips, setChips] = useState<GuestChip[]>([])
   const [justMe, setJustMe] = useState(false)
   const [ack, setAck] = useState(false)
-  const [strike, setStrike] = useState(false)
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState('')
   const [done, setDone] = useState<Booked | null>(null)
@@ -454,16 +463,12 @@ function Scheduler({ m, week, weekDays, compact, onLookAhead }: { m: Member; wee
     if (p) { setErr(p); return }
     if (others.length) return // the note under the guests already says who is not trained
     if (!ack) { setErr('Tick the box to say you entered everyone coming with you.'); return }
-    if (kind === 'live' && !strike) { setErr('Tick the box about missed shows to book a live show.'); return }
+    if (!reason.trim()) { setErr('Say what the booking is for.'); return }
     setBusy(true)
     try {
-      const r = await api<Booked>('/api/studio/book', { startAt: a, durationMin: length, guests: toPayload(chips), justMe, policyAck: true, kind, strikeAck: kind === 'live' ? true : undefined })
+      const r = await api<Booked>('/api/studio/book', { startAt: a, durationMin: length, guests: toPayload(chips), justMe, policyAck: true, kind, reason: reason.trim() })
       click('clunk')
-      if (kind !== 'studio') {
-        router.push(`/slots?start=${r.startAt}&len=${Math.min(r.durationMin, 90)}&type=${kind === 'live' ? 'live' : 'prerecorded'}`)
-        return
-      }
-      setDone(r); setA(null); setB(null); setChips([]); setJustMe(false); setAck(false); setStrike(false)
+      setDone(r); setA(null); setB(null); setChips([]); setJustMe(false); setAck(false); setReason('')
       await Promise.all([loadGrid(week, true), m.loadMine()])
     } catch (error) { setErr(error instanceof Error ? error.message : 'Could not book the studio.') }
     setBusy(false)
@@ -479,22 +484,12 @@ function Scheduler({ m, week, weekDays, compact, onLookAhead }: { m: Member; wee
   const firstDay = weekDays[0]
   const rowStarts = firstDay && rules ? blocksOfDay(firstDay.startMs, rules.openHour, rules.closeHour) : []
 
+  if (done) return <ThankYou line="You're approved." detail={`Studio booking, ${fmtWhen(done.startAt)} to ${timeLabel(done.endAt)}.${done.warning ? ` ${done.warning}` : ''}`} onDone={() => { setDone(null); onBack() }} />
   return (
     <div className="k-body">
       <div className="k-well" style={{ display: 'flex', flexDirection: 'column', minHeight: 0 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 10, position: 'relative', flexWrap: compact ? 'wrap' : 'nowrap' }}>
-          <div className="k-seg" role="radiogroup" aria-label="What is this booking for">
-            {(['live', 'record', 'studio'] as const).map(k => (
-              <button key={k} type="button" role="radio" aria-checked={kind === k} className={kind === k ? 'k-on' : ''} onClick={() => { click('tick'); setKind(k); setErr('') }}>{BOOKING_KIND_LABEL[k]}</button>
-            ))}
-          </div>
-          <button type="button" className="k-ibtn" aria-label="What these mean" aria-expanded={tip} onClick={() => setTip(t => !t)}>i</button>
-          {tip && (
-            <div className="k-tip" role="note" style={{ left: compact ? 0 : 300, top: compact ? 84 : 34 }} onClick={() => setTip(false)}>
-              {TIP.map(([t, d], i) => <div key={t} style={i === 2 ? { marginBottom: 8 } : undefined}><b>{t}</b> {d}</div>)}
-              <div>{TIP_RULES}</div>
-            </div>
-          )}
+          <button type="button" className="ekey" style={{ height: 30, padding: '0 14px' }} onClick={() => { click('tick'); onBack() }}>Back</button>
           <span style={{ marginLeft: 'auto', fontSize: 13, fontWeight: 700 }}>{a === null ? 'Click a start, then an end' : b === null ? 'Now click the end' : 'Click again to start over'}</span>
         </div>
         {!grid ? <p style={{ fontSize: 14, fontWeight: 600 }}>{err || 'Loading the studio times…'}</p> : (
@@ -528,14 +523,11 @@ function Scheduler({ m, week, weekDays, compact, onLookAhead }: { m: Member; wee
         <form className="k-well" onSubmit={book}>
           <h4>{BOOKING_KIND_LABEL[kind]}</h4>
           {err && <p className="k-err" role="alert">{err}</p>}
-          {done && (
-            <p className="k-ok2" role="status">Booked: {fmtWhen(done.startAt)} to {timeLabel(done.endAt)}.{done.warning ? ` ${done.warning}` : ''}</p>
-          )}
           {a === null || end === null ? (
             <div className="k-lcd">Pick a time<br /><span className="dim">{hold.full ? hold.line : 'click a start, then an end'}</span></div>
           ) : (
             <>
-              <div className="k-lcd">{fmtWhen(a)} – {timeLabel(end)}<br /><span className="dim">{length} min{kind === 'live' ? ' · on air' : kind === 'record' ? ' · for later' : ''}</span></div>
+              <div className="k-lcd">{fmtWhen(a)} – {timeLabel(end)}<br /><span className="dim">{length} min</span></div>
               {tooShort && <p className="k-err" style={{ marginTop: 6 }}>At least {rules!.minMinutes} minutes. Click an end.</p>}
               {warn && <p style={{ margin: '6px 0 0', fontSize: 12, fontWeight: 600 }}>{warn}</p>}
               <div className="k-guests" style={{ marginTop: 10 }}>
@@ -544,10 +536,12 @@ function Scheduler({ m, week, weekDays, compact, onLookAhead }: { m: Member; wee
               {others.length > 0 && (
                 <p className="k-err" style={{ marginTop: 6 }}>{others.map(c => c.name).join(' and ')} {others.length === 1 ? 'has' : 'have'} not done the training. Everyone in the studio must be trained.</p>
               )}
+              <label className="k-lbl" style={{ display: 'block', marginTop: 10, fontSize: 14, fontWeight: 700 }}>Reason for booking
+                <input value={reason} onChange={e => setReason(e.target.value)} maxLength={200} placeholder="Practice for my show" style={{ display: 'block', width: '100%', height: 34, marginTop: 4, borderRadius: 6, border: 0, padding: '0 10px', font: '600 15px Barlow Semi Condensed, sans-serif', background: '#f4f5f6', boxShadow: 'inset 0 1px 3px rgba(0,0,0,.35)' }} />
+              </label>
               <Tick checked={ack} onChange={setAck} text={GUESTS_ACK_TEXT} />
-              {kind === 'live' && <Tick checked={strike} onChange={setStrike} text={STRIKE_ACK_TEXT} />}
               <div style={{ display: 'flex', gap: 8, marginTop: 12, flexWrap: 'wrap' }}>
-                <button type="submit" className="ekey go" disabled={busy}>{busy ? 'Booking…' : kind === 'studio' ? 'Book the studio' : 'Book, then add the show'}</button>
+                <button type="submit" className="ekey go" disabled={busy}>{busy ? 'Booking…' : 'Book the studio'}</button>
                 <button type="button" className="ekey" onClick={clear}>Clear</button>
               </div>
             </>
@@ -555,7 +549,7 @@ function Scheduler({ m, week, weekDays, compact, onLookAhead }: { m: Member; wee
         </form>
         <div className="k-well" style={{ flex: 1 }}>
           <h4>My bookings</h4>
-          <p style={{ margin: '0 0 6px', fontSize: 12, fontWeight: 600 }}>{hold.line} Next show: {m.next ? `${m.next.title}, ${fmtWhen(m.next.startAt)}${m.next.status === 'pending' ? ' (pending)' : ''}` : 'none'}. <Link href="/slots#mine" className="k-ink">My shows</Link></p>
+          <p style={{ margin: '0 0 6px', fontSize: 12, fontWeight: 600 }}>{hold.line} Next show: {m.next ? `${m.next.title}, ${fmtWhen(m.next.startAt)}${m.next.status === 'pending' ? ' (pending)' : ''}` : 'none'}. <Link href="/profile?host=1" className="k-ink">My shows</Link></p>
           {m.mine && m.mine.upcoming.length === 0 && <p style={{ margin: 0, fontSize: 14, fontWeight: 600 }}>Nothing booked.</p>}
           {m.mine?.upcoming.map(x => {
             const c = cancelInfo(x.startAt, base, rules?.cancelHours ?? 12)
@@ -571,6 +565,21 @@ function Scheduler({ m, week, weekDays, compact, onLookAhead }: { m: Member; wee
             )
           })}
         </div>
+      </div>
+    </div>
+  )
+}
+
+/** The end of a booking: thanks, and whether it is approved or will be. */
+function ThankYou({ line, detail, onDone }: { line: string; detail: string; onDone: () => void }) {
+  return (
+    <div className="k-body" style={{ gridTemplateColumns: '1fr', alignContent: 'center', textAlign: 'center' }} role="status">
+      <div>
+        <div className="k-tick" aria-hidden>✓</div>
+        <h3 style={{ margin: '0 0 6px', fontSize: 38 }}>Thank you</h3>
+        <p style={{ margin: '0 0 6px', fontSize: 24, fontWeight: 700 }}>{line}</p>
+        <p style={{ margin: '0 0 16px', fontSize: 17, fontWeight: 600, color: '#45403a' }}>{detail}</p>
+        <button type="button" className="ekey go" onClick={() => { click('clunk'); onDone() }}>Done</button>
       </div>
     </div>
   )

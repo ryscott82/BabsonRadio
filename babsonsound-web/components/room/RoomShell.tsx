@@ -291,7 +291,7 @@ export function RoomHeader() {
         })}
       </nav>
       <div style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: 14, position: 'relative' }}>
-        {isBabson && !isGuest && <Link href="/slots" className="holder alu"><span>Host a show</span></Link>}
+        {isBabson && !isGuest && <Link href="/profile?host=1" className="holder alu"><span>Host a show</span></Link>}
         <a href={LINKS.join} target="_blank" rel="noopener noreferrer" className="holder alu"><span>Join Babson Sound</span></a>
         {user ? (
           <>

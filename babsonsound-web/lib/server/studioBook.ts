@@ -103,7 +103,7 @@ export async function rememberGuests(db: Firestore, uid: string, guests: Guest[]
 export { ghash, maskEmail, nameLower }
 
 // ── booking ────────────────────────────────────────────────
-export async function bookStudio(db: Firestore, t: DecodedIdToken, i: { startMs: number; durationMin: number; guests: Guest[]; justMe: boolean; kind?: BookingKind; now?: number }) {
+export async function bookStudio(db: Firestore, t: DecodedIdToken, i: { startMs: number; durationMin: number; guests: Guest[]; justMe: boolean; kind?: BookingKind; reason?: string; now?: number }) {
   const now = i.now ?? Date.now()
   const rules = await loadStudioRules(db)
   const bad = checkBookingTime({ startMs: i.startMs, durationMin: i.durationMin, now, rules })
@@ -135,6 +135,7 @@ export async function bookStudio(db: Firestore, t: DecodedIdToken, i: { startMs:
       startAt: Timestamp.fromMillis(start), endAt: Timestamp.fromMillis(end), durationMin: i.durationMin, guests: i.guests, justMe: i.justMe,
       status: 'booked', policyAck: true, policyVersion: POLICY_VERSION, quiet: info.quiet, createdAt: Timestamp.fromMillis(now), kind: i.kind ?? 'studio',
       ...(i.kind === 'live' ? { strikeAck: true } : {}),
+      ...(i.reason ? { reason: i.reason } : {}),
       ...(i.guests.length ? { purgeAt: Timestamp.fromMillis(purgeAtMs(start)) } : {}),
     })
   })

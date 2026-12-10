@@ -17,15 +17,15 @@ const src = (p: string) => readFileSync(new URL(`../${p}`, import.meta.url), 'ut
 const MIN = 60_000, HOUR = 3_600_000
 
 // ── navigation ──
-test('the main bar is Live, Events, Library, Members, About (Schedule became Events)', () => {
-  assert.deepEqual(NAV_LINKS.map(l => l.label), ['Live', 'Events', 'Library', 'Members', 'About'])
+test('the main bar is Live, Events, Library, About (Schedule became Events; Members became the profile desk)', () => {
+  assert.deepEqual(NAV_LINKS.map(l => l.label), ['Live', 'Events', 'Library', 'About'])
   assert.deepEqual(LEGACY_REDIRECTS.find(r => r.source === '/schedule'), { source: '/schedule', destination: '/events' })
   assert.ok(!NAV_LINKS.some(l => l.href === '/shows'))
 })
-test('guests only get Live, Events and Members; hosting adds Host', () => {
-  assert.deepEqual(linksFor({ isGuest: true, hosting: false }).map(l => l.label), ['Live', 'Events', 'Members'])
+test('guests only get Live and Events; hosting adds Host', () => {
+  assert.deepEqual(linksFor({ isGuest: true, hosting: false }).map(l => l.label), ['Live', 'Events'])
   assert.equal(linksFor({ isGuest: false, hosting: true }).at(-1)?.label, 'Host')
-  assert.equal(linksFor({ isGuest: false, hosting: false }).length, 5)
+  assert.equal(linksFor({ isGuest: false, hosting: false }).length, 4)
 })
 test('old addresses keep working: /shows goes to the Library, /browse too, show pages are untouched', () => {
   assert.deepEqual(LEGACY_REDIRECTS.find(r => r.source === '/shows'), { source: '/shows', destination: '/library#shows' })
@@ -36,11 +36,10 @@ test('old addresses keep working: /shows goes to the Library, /browse too, show 
   assert.match(src('app/browse/page.tsx'), /redirect\('\/library'\)/)
   assert.equal(src('app/shows/[slug]/page.tsx').includes('export default'), true)
 })
-test('Library is lit on show pages; Members on its sub pages; guests may open Members', () => {
+test('Library is lit on show pages; guests may open the profile desk', () => {
   assert.equal(activeHref('/shows/jazz-hour', '/library'), true)
-  assert.equal(activeHref('/slots', '/members'), true)
   assert.equal(activeHref('/schedule', '/library'), false)
-  assert.match(src('components/GuestFence.tsx'), /'\/members'\]/)
+  assert.match(src('components/GuestFence.tsx'), /'\/profile'\]/)
 })
 test('the Library is the record shelf: shows on the shelves, episode search for students, a column on phones', () => {
   assert.match(src('app/library/page.tsx'), /<RoomLibrary/)
@@ -56,9 +55,9 @@ test('Host a show is first in the profile menu for students, and absent for gues
 test('Host a show appears on Events (Host here), Members, after training, My shows and the booking screen', () => {
   assert.match(src('components/room/RoomSchedule.tsx'), /Add to my calendar/)
   assert.match(src('components/room/RoomSchedule.tsx'), /Host here/)
-  assert.match(src('app/members/page.tsx'), /<RoomDesk/)
-  assert.match(src('components/room/RoomDesk.tsx'), /href="\/slots"/)
-  assert.match(src('components/room/RoomDesk.tsx'), /\/slots\?start=/)
+  assert.match(src('app/profile/page.tsx'), /<RoomDesk/); assert.match(src('app/members/page.tsx'), /redirect\('\/profile'\)/); assert.match(src('app/slots/page.tsx'), /\/profile\?/)
+  assert.match(src('components/room/RoomDesk.tsx'), /<HostShow \/>/)
+  assert.match(src('components/room/RoomDesk.tsx'), /host=1/)
   assert.match(src('components/HostMyShows.tsx'), /Same time next week/)
   assert.match(src('components/HostMyShows.tsx'), /Pick another time/)
   assert.match(src('components/StudioBooking.tsx'), /Schedule this to air/)
@@ -76,7 +75,7 @@ test('students see four quadrants: Studio access, Host a show, Resources, Info (
   assert.deepEqual(sectionsFor('student'), ['access', 'host', 'resources', 'info'])
   // On the site they are the studio desk: the scheduler on the screen, the pass, Host a show, resources and the rules on the wall.
   const p = src('components/room/RoomDesk.tsx')
-  for (const k of ['<Pass m={m}', '<HostCard m={m}', '<Resources m={m}', '<Rules />', '<Damage m={m}', '<Screen m={m}']) assert.ok(p.includes(k), k)
+  for (const k of ['<Pass m={m}', '<Resources m={m}', '<Rules />', '<Damage m={m}', '<Screen m={m}']) assert.ok(p.includes(k), k)
   assert.match(p, /function DeskColumn/) // one scrolling column on a phone
 })
 test('booking needs the Studio badge: without it there is a Get trained button, not an error', () => {
@@ -351,7 +350,7 @@ test('settings: studio capacity is a main setting, the other studio and strike s
 test('new screens use text of 16 px or larger and no polling', () => {
   const files = ['components/TimeGrid.tsx', 'components/GuestPicker.tsx', 'components/StudioBooking.tsx', 'components/HostShow.tsx', 'components/HostMyShows.tsx', 'components/HostShowCard.tsx',
     'components/PolicyBox.tsx', 'components/ShowsGrid.tsx', 'components/members/TrainingCard.tsx', 'components/members/ClubEvents.tsx', 'components/members/InfoCard.tsx',
-    'components/members/StandingCard.tsx', 'app/members/page.tsx', 'app/library/page.tsx', 'components/admin/strikes/StrikesPanel.tsx', 'components/admin/EverythingOnAir.tsx',
+    'components/members/StandingCard.tsx', 'app/library/page.tsx', 'components/admin/strikes/StrikesPanel.tsx', 'components/admin/EverythingOnAir.tsx',
     'app/admin/strikes/page.tsx', 'app/admin/studio-list/page.tsx', 'app/admin/club-events/page.tsx']
   for (const f of files) {
     const t = src(f)

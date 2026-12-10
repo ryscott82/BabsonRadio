@@ -21,7 +21,7 @@ export default async function GuidePage({ params }: { params: Promise<{ slug: st
   const text = readFileSync(join(process.cwd(), 'content', 'guides', `${g.slug}.md`), 'utf8')
   return (
     <div className="max-w-2xl mx-auto px-4 py-10 space-y-6">
-      <Link href="/members#resources" className="text-base text-br-gold underline underline-offset-4">Back to Resources</Link>
+      <Link href="/profile?tab=account" className="text-base text-br-gold underline underline-offset-4">Back to Resources</Link>
       <GuideView text={text} />
     </div>
   )

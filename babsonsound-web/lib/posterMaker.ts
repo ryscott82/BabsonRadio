@@ -13,7 +13,7 @@ export type Tint = 'none' | 'green' | 'dark-green' | 'black' | 'neon' | 'mono' |
 /** Font choice: the look's own, Barlow everywhere, Casey everywhere, or a Casey title over Barlow text. */
 export type FontChoice = 'auto' | 'barlow' | 'casey' | 'mixed'
 /** The things on a poster that can be dragged and resized on the canvas. */
-export type LayerId = 'kicker' | 'title' | 'subtitle' | 'body' | 'block' | 'cta' | 'card' | 'lcd' | 'training' | 'footer'
+export type LayerId = 'kicker' | 'title' | 'subtitle' | 'body' | 'block' | 'cta' | 'card' | 'lcd' | 'training' | 'footer' | 'beaver' | 'eq'
 export interface LayerMove { dx: number; dy: number; scale: number }
 export interface Hit { id: LayerId; x: number; y: number; w: number; h: number }
 export type BlockType = 'none' | 'info' | 'list' | 'steps' | 'roles'
@@ -39,6 +39,10 @@ export interface PosterSpec {
   inkColor: string | null; accentColor: string | null
   /** Drag and resize on the canvas: dx and dy are fractions of the poster width and height. */
   moves: Partial<Record<LayerId, LayerMove>>
+  /** Items taken off the poster (deleted); they can be put back. */
+  hidden: Partial<Record<LayerId, boolean>>
+  /** Photo adjustments, from -1 to 1 (0 leaves it alone). */
+  brightness: number; contrast: number
 }
 export const MAX_INFO = 4
 export const TEXTURES: [TextureName, string][] = [['auto', 'The look\'s own'], ['leather', 'Leather'], ['oak-dark', 'Dark oak'], ['oak-light', 'Light oak'], ['metal-night', 'Metal (night)'], ['metal-day', 'Metal (day)'], ['ceramic', 'Ceramic'], ['paper', 'Paper']]
@@ -85,16 +89,17 @@ const hex = (h: string) => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16))
 const DUO: Record<string, [string, string]> = { green: ['#08140b', NEON], 'dark-green': ['#050b06', '#3f8a55'], neon: ['#000000', LTGREEN], onair: ['#1a0805', ONAIR] }
 
 /** A photo cropped to cover w x h, tinted like the kit's tint_image (duotone, blended with the original by strength). */
-function tinted(bmp: ImageBitmap, tintIn: Tint, strength: number, mono: boolean, w: number, h: number): HTMLCanvasElement {
+function tinted(bmp: ImageBitmap, tintIn: Tint, strength: number, mono: boolean, w: number, h: number, adj?: { brightness: number; contrast: number }): HTMLCanvasElement {
   const c = document.createElement('canvas'); c.width = Math.round(w); c.height = Math.round(h)
   const x = c.getContext('2d', { willReadFrequently: true })!
   cover(x, bmp, 0, 0, c.width, c.height)
   const tint: Tint = mono && tintIn !== 'mono' && tintIn !== 'black' ? 'mono' : tintIn
-  if (tint === 'none' && !mono) return c
+  const bri = adj?.brightness ?? 0, con = adj?.contrast ?? 0, adjust = bri !== 0 || con !== 0
+  if (tint === 'none' && !mono && !adjust) return c
   const d = x.getImageData(0, 0, c.width, c.height), a = d.data, s = Math.max(0, Math.min(1, strength))
   const duo = DUO[tint] ? [hex(DUO[tint][0]), hex(DUO[tint][1])] : null
   for (let i = 0; i < a.length; i += 4) {
-    const px = [a[i], a[i + 1], a[i + 2]], gr = px[0] * 0.299 + px[1] * 0.587 + px[2] * 0.114
+    const px = adjust ? [a[i], a[i + 1], a[i + 2]].map(v => Math.max(0, Math.min(255, (v - 128) * (1 + con) + 128 + bri * 255))) : [a[i], a[i + 1], a[i + 2]], gr = px[0] * 0.299 + px[1] * 0.587 + px[2] * 0.114
     let t: number[]
     if (duo) { const l = gr / 255; t = [0, 1, 2].map(k => duo[0][k] + (duo[1][k] - duo[0][k]) * l) }
     else if (tint === 'black') t = px.map(v => (gr + (v - gr) * 0.4) * 0.38)
@@ -191,7 +196,7 @@ function textItem(c: Cx, text: string, px: number, wt: number, color: string, lh
 function titleItem(c: Cx, maxPx: number, cap: number | null, maxWFactor = 1): { item: Item; fit: number } {
   const { ctx, sp, T, r } = c, sound = sp.look === 'sound'
   const lines = (sound ? sp.title.toLowerCase() : sp.title).split('\n')
-  const beaverPad = sp.beaver && sp.look !== 'sound' ? r(96) : 0
+  const beaverPad = sp.beaver && !sp.hidden?.beaver && sp.look !== 'sound' ? r(96) : 0
   const fam = FONT === 'barlow' ? BAR : FONT === 'casey' || FONT === 'mixed' || sound ? CASEY : BAR, wt = fam === CASEY ? 400 : 700
   fnt(ctx, wt, 100, fam)
   const widest = Math.max(...lines.map(l => ctx.measureText(l || ' ').width), 1)
@@ -200,10 +205,6 @@ function titleItem(c: Cx, maxPx: number, cap: number | null, maxWFactor = 1): { 
   const size = Math.max(24, cap === null ? fit : Math.min(fit, cap)), lh = size * (sound ? 0.95 : 1.0), top = sound ? r(10) : 0
   return { fit, item: { h: lines.length * lh + top, draw: (x, y) => {
     const tx = c.al === 'center' ? x + beaverPad + (c.w - beaverPad) / 2 : x + beaverPad
-    if (beaverPad && c.assets.beaver) {
-      const bw = r(124), bh = r(148)
-      tilted(ctx, x - r(18), y - r(14), bw, bh, sp.tilt ? -12 : 0, () => contain(ctx, c.assets.beaver!, x - r(18), y - r(14), bw, bh))
-    }
     fnt(ctx, wt, size, fam); ctx.textAlign = c.al === 'center' ? 'center' : 'left'; ctx.textBaseline = 'top'
     lines.forEach((l, i) => {
       const ty = y + top + i * lh
@@ -461,7 +462,7 @@ export async function renderPoster(canvas: HTMLCanvasElement, spIn: PosterSpec):
   // background
   ctx.fillStyle = T.dark ? BLACK : '#ffffff'; ctx.fillRect(0, 0, W, H)
   if (sp.photo) {
-    ctx.drawImage(tinted(sp.photo, sp.tint, sp.strength, T.mono, W * k, H * k), 0, 0, W, H)
+    ctx.drawImage(tinted(sp.photo, sp.tint, sp.strength, T.mono, W * k, H * k, { brightness: sp.brightness ?? 0, contrast: sp.contrast ?? 0 }), 0, 0, W, H)
     if (T.dark) { const g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, 'rgba(0,0,0,0.35)'); g.addColorStop(0.4, 'rgba(0,0,0,0.05)'); g.addColorStop(1, 'rgba(0,0,0,0.55)'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H) }
     else { ctx.fillStyle = 'rgba(255,255,255,0.78)'; ctx.fillRect(0, 0, W, H) }
   } else {
@@ -497,14 +498,15 @@ export async function renderPoster(canvas: HTMLCanvasElement, spIn: PosterSpec):
   const c: Cx = { ctx, sp, T, s, r, al: sp.layout === 'centered' ? 'center' : 'left', w: iw, assets: { beaver, logo, qr: sp.format === 'print' ? url : null } }
 
   /** Wraps one thing on the poster so it can be moved and resized by the editor, and records where it is drawn. */
-  const lay = (id: LayerId, it: Item | null): Item | null => it && ({ h: it.h, w: it.w, draw: (x, y) => {
+  const lay = (id: LayerId, it: Item | null): Item | null => !it || sp.hidden?.[id] ? null : ({ h: it.h, w: it.w, draw: (x, y) => {
     const m = sp.moves[id], sc = m?.scale ?? 1, dx = (m?.dx ?? 0) * W, dy = (m?.dy ?? 0) * H
     ctx.save(); ctx.translate(dx, dy); ctx.translate(x, y); ctx.scale(sc, sc); ctx.translate(-x, -y)
     it.draw(x, y); ctx.restore()
     hits.push({ id, x: x + dx, y: y + dy, w: (it.w ?? c.w) * sc, h: it.h * sc })
   } })
-  const foot = lay('footer', footer(c))!, eqOn = sp.look === 'radio' && sp.eq, gap = r(26)
-  const stackH = bh - padT - padB - (foot.h + gap + (eqOn ? eqHeight(c) + gap : 0)) - r(16)
+  const foot = lay('footer', footer(c)), gap = r(26)
+  const eqItem = sp.look === 'radio' && sp.eq ? lay('eq', { h: eqHeight(c), draw: (x, y) => eqDraw(c, x, y, iw) }) : null
+  const stackH = bh - padT - padB - ((foot ? foot.h : 0) + gap + (eqItem ? eqHeight(c) + gap : 0)) - r(16)
   const stackY = by + padT
 
   if (sp.layout === 'corners') {
@@ -525,17 +527,18 @@ export async function renderPoster(canvas: HTMLCanvasElement, spIn: PosterSpec):
     const build = (cap: number | null) => {
       const t = titleItem(c, maxpx, cap)
       const head: Item[] = []
-      if (sp.kicker) head.push(lay('kicker', textItem(c, sp.kicker, r(32), 700, T.kicker, 1.2, true, r(3)))!)
-      head.push(lay('title', t.item)!)
-      if (sp.subtitle) head.push(lay('subtitle', textItem(c, sp.subtitle, r(46), 600, T.ink, 1.15))!)
-      if (sp.body) head.push(lay('body', textItem(c, sp.body, r(34), 400, T.dark ? T.muted : T.ink, 1.35))!)
+      const add = (list: Item[], it: Item | null) => { if (it) list.push(it) }
+      if (sp.kicker) add(head, lay('kicker', textItem(c, sp.kicker, r(32), 700, T.kicker, 1.2, true, r(3))))
+      add(head, lay('title', t.item))
+      if (sp.subtitle) add(head, lay('subtitle', textItem(c, sp.subtitle, r(46), 600, T.ink, 1.15)))
+      if (sp.body) add(head, lay('body', textItem(c, sp.body, r(34), 400, T.dark ? T.muted : T.ink, 1.35)))
       const mid: Item[] = []
-      if (cardImg) mid.push(lay('card', cardItem(c, cardImg))!)
+      if (cardImg) add(mid, lay('card', cardItem(c, cardImg)))
       const b = sp.block
       const blk = b.type === 'info' ? infoItem(c, b.info) : b.type === 'list' ? listItem(c, b.list) : b.type === 'steps' ? stepsItem(c, b.steps) : b.type === 'roles' ? rolesItem(c, b.roles) : null
-      if (blk) mid.push(lay('block', blk)!)
-      const cta = lay('cta', ctaItem(c)); if (cta) mid.push(cta)
-      if (sp.trainingLine) mid.push(lay('training', textItem(c, TRAIN, r(30), 400, T.dark ? T.muted : T.ink, 1.3))!)
+      add(mid, lay('block', blk))
+      add(mid, lay('cta', ctaItem(c)))
+      if (sp.trainingLine) add(mid, lay('training', textItem(c, TRAIN, r(30), 400, T.dark ? T.muted : T.ink, 1.3)))
       const headBox = stackItems(head, r(20)), midBox = mid.length ? stackItems(mid, r(30)) : null
       const fixed = headBox.h + (midBox ? gap + midBox.h : 0)
       return { fixed, fit: t.fit, headBox, midBox }
@@ -552,12 +555,16 @@ export async function renderPoster(canvas: HTMLCanvasElement, spIn: PosterSpec):
     L.headBox.draw(ix, y)
     if (L.midBox) L.midBox.draw(ix, y + L.headBox.h + gap + (sp.layout === 'stack' ? free / 2 : 0))
     if (lcd) lcd.draw(ix + iw - lcd.w!, Math.max(by + r(28), stackY - r(54)))
+    // the beaver sticker sits on the title's top left corner wherever the title is
+    const bw = r(124), bh2 = r(148), th = hits.find(x => x.id === 'title')
+    const beaverItem = sp.beaver && sp.look !== 'sound' && c.assets.beaver ? lay('beaver', { h: bh2, w: bw, draw: (x, y) => tilted(ctx, x, y, bw, bh2, sp.tilt ? -12 : 0, () => contain(ctx, c.assets.beaver!, x, y, bw, bh2)) }) : null
+    if (beaverItem && th) beaverItem.draw(th.x - r(18), th.y - r(14))
   }
-  const fy = by + bh - padB - foot.h
-  if (eqOn) eqDraw(c, ix, fy - gap - eqHeight(c), iw)
-  foot.draw(ix, fy)
+  const fy = by + bh - padB - (foot ? foot.h : 0)
+  if (eqItem) eqItem.draw(ix, fy - gap - eqHeight(c))
+  if (foot) foot.draw(ix, fy)
   await effects(canvas, sp.effects)
-  return { warnings, hits: hits.slice(-12), w: W, h: H }
+  return { warnings, hits, w: W, h: H }
 }
 
 // ---------------------------------------------------------------- rough effects

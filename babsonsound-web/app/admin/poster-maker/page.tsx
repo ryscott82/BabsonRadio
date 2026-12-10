@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useRouter } from 'next/navigation'
 import { useAuth } from '@/contexts/AuthContext'
 import { api, apiGet } from '@/lib/auth'
@@ -9,7 +9,10 @@ import {
   canvasJpeg, canvasPng, EFFECT_PRESETS, MAX_INFO, pdfFromCanvas, renderPoster, sizeOf, TEXTURE_FILES, TEXTURES,
   type BlockType, type Colorway, type FontChoice, type Format, type Hit, type LayerId, type Layout, type Look, type PosterSpec, type Tint,
 } from '@/lib/posterMaker'
-import { loadStockPhotos, type StockPhoto } from '@/lib/posterBackdrops'
+import { loadStockPhotos, type StockPhoto } from '@/lib/posterStock'
+import { eventBoxes, eventCorners, type PosterEvent } from '@/lib/posterEvent'
+import { suggest, type Suggestion } from '@/lib/posterSuggest'
+import { eventProblem, toInput } from '@/lib/strikesAdmin'
 import { BRAND_COLORS, shuffleSpec, type Background } from '@/lib/posterShuffle'
 
 interface Pub { id: string; title: string; imageUrl: string; ar: number; createdAt: number; expiresAt: number; active: boolean; showing: boolean }
@@ -25,10 +28,11 @@ const START: PosterSpec = {
   beaver: true, eq: true, tilt: true,
   lcd: { on: true, big: 'On air', bigLive: true, topLeft: 'Studio booth', topRight: 'Studio booth', bottomLeft: 'Your show', bottomRight: 'with you', sideLabel: 'Time remaining', sideValue: '50:00' },
   corners: { date: '', time: '', bottomLeft: '', bottomRight: '' }, effects: EFFECT_PRESETS.none, qrUrl: '', qrLabel: '',
-  font: 'auto', inkColor: null, accentColor: null, moves: {},
+  font: 'auto', inkColor: null, accentColor: null, moves: {}, hidden: {}, brightness: 0, contrast: 0,
 }
+const COLS = 12, ROWS = 16 // the layout grid that moving and resizing snaps to
 
-const LAYER_NAMES: Record<LayerId, string> = { kicker: 'Small line', title: 'Title', subtitle: 'What it is', body: 'More words', block: 'Boxes', cta: 'Button line', card: 'Photo card', lcd: 'On Air sticker', training: 'Training line', footer: 'Logo and footer' }
+const LAYER_NAMES: Record<LayerId, string> = { kicker: 'Small line', title: 'Title', subtitle: 'What it is', body: 'More words', block: 'Boxes', cta: 'Button line', card: 'Photo card', lcd: 'On Air sticker', training: 'Training line', footer: 'Logo and footer', beaver: 'Beaver sticker', eq: 'Level meter' }
 const TINTS: [Tint, string][] = [['green', 'Green'], ['dark-green', 'Dark green'], ['black', 'Black'], ['neon', 'Light green'], ['onair', 'On Air red'], ['mono', 'Mono'], ['none', 'None']]
 const FORMAT_NAMES: [Format, string][] = [['post', 'Instagram post (4:5)'], ['story', 'Story (9:16)'], ['print', 'Print poster (8.5 x 11)']]
 
@@ -58,6 +62,23 @@ function Colors({ value, set, allowNone }: { value: string | null; set: (v: stri
     </div>
   )
 }
+/** The middle brightness (0 to 1, WCAG relative luminance) of the picture behind a piece of text, read from the drawn poster. Text covers less than half of its box, so the middle value is the background. */
+function lumBehind(c: HTMLCanvasElement, hit?: Hit): number | undefined {
+  if (!hit || hit.w < 4 || hit.h < 4) return undefined
+  const t = document.createElement('canvas'), k = Math.min(1, 48 / hit.w); t.width = Math.max(2, Math.round(hit.w * k)); t.height = Math.max(2, Math.round(hit.h * k))
+  const x = t.getContext('2d', { willReadFrequently: true }); if (!x) return undefined
+  x.drawImage(c, hit.x, hit.y, hit.w, hit.h, 0, 0, t.width, t.height)
+  const a = x.getImageData(0, 0, t.width, t.height).data, ls: number[] = []
+  const lin = (v: number) => { const q = v / 255; return q <= 0.03928 ? q / 12.92 : ((q + 0.055) / 1.055) ** 2.4 }
+  for (let i = 0; i < a.length; i += 4) ls.push(0.2126 * lin(a[i]) + 0.7152 * lin(a[i + 1]) + 0.0722 * lin(a[i + 2]))
+  ls.sort((p, q) => p - q); return ls[Math.floor(ls.length / 2)]
+}
+/** Nearest grid line for any of the edges within a small reach: how far to move, and which line (in poster pixels) it landed on. */
+function snapTo(edges: number[], n: number, size: number, reach = 0.015): { adj: number; line: number | null } {
+  let best = size * reach, adj = 0, line: number | null = null
+  for (const e of edges) for (let k = 0; k <= n; k++) { const t = k * size / n, d = Math.abs(e - t); if (d < best) { best = d; adj = t - e; line = t } }
+  return { adj, line }
+}
 function Slider({ v, set, label }: { v: number; set: (v: number) => void; label: string }) {
   return <label className="block text-sm">{label}<input type="range" className="w-full" min={0} max={1} step={0.05} value={v} onChange={e => set(Number(e.target.value))} /></label>
 }
@@ -77,10 +98,18 @@ export default function PosterMakerPage() {
   const [warn, setWarn] = useState<string[]>([])
   const [hits, setHits] = useState<{ hits: Hit[]; w: number; h: number }>({ hits: [], w: 1080, h: 1350 })
   const [sel, setSel] = useState<LayerId | null>(null)
-  const [guides, setGuides] = useState<{ x: boolean; y: boolean }>({ x: false, y: false })
+  const [guides, setGuides] = useState<{ x: number[]; y: number[] }>({ x: [], y: [] })
+  const [snap, setSnap] = useState(true)
+  const [dragging, setDragging] = useState(false)
   const [stock, setStock] = useState<StockPhoto[]>([])
-  const [name, setName] = useState('')
-  const [until, setUntil] = useState('')
+  const [ev, setEv] = useState<PosterEvent | null>(null)
+  const [evOpen, setEvOpen] = useState(false)
+  const [evList, setEvList] = useState<PosterEvent[] | null>(null)
+  const [nd, setNd] = useState({ title: '', start: '', end: '', place: '' })
+  const [evErr, setEvErr] = useState('')
+  const [sugOpen, setSugOpen] = useState(false)
+  const [bgLum, setBgLum] = useState<{ title?: number; subtitle?: number }>({})
+  const [all, setAll] = useState<{ open: boolean; imgs: { f: Format; url: string }[] }>({ open: false, imgs: [] })
   const [pubs, setPubs] = useState<Pub[]>([])
   const [busy, setBusy] = useState(false)
   const [msg, setMsg] = useState('')
@@ -115,7 +144,10 @@ export default function PosterMakerPage() {
     if (rendering.current) { again.current = true; return }
     rendering.current = true
     try {
-      do { again.current = false; const r = await renderPoster(cv.current, specRef.current); setWarn(r.warnings); setHits({ hits: r.hits, w: r.w, h: r.h }) } while (again.current)
+      do {
+        again.current = false; const r = await renderPoster(cv.current, specRef.current); setWarn(r.warnings); setHits({ hits: r.hits, w: r.w, h: r.h })
+        setBgLum({ title: lumBehind(cv.current, r.hits.find(x => x.id === 'title')), subtitle: lumBehind(cv.current, r.hits.find(x => x.id === 'subtitle')) })
+      } while (again.current)
     } catch { setWarn(['The poster could not be drawn.']) }
     rendering.current = false
   }, [])
@@ -133,6 +165,8 @@ export default function PosterMakerPage() {
     const m = s.sp.moves[id] ?? { dx: 0, dy: 0, scale: 1 }
     return { ...s, sp: { ...s.sp, moves: { ...s.sp.moves, [id]: { ...m, scale: Math.min(2, Math.max(0.3, m.scale * f)) } } } }
   })
+  const hideLayer = (id: LayerId) => { commit(s => ({ ...s, sp: { ...s.sp, hidden: { ...s.sp.hidden, [id]: true } } })); setSel(null) }
+  const showLayer = (id: LayerId) => commit(s => { const hd = { ...s.sp.hidden }; delete hd[id]; return { ...s, sp: { ...s.sp, hidden: hd } } })
   const resetLayer = (id: LayerId) => commit(s => { const mv = { ...s.sp.moves }; delete mv[id]; return { ...s, sp: { ...s.sp, moves: mv } } })
 
   useEffect(() => {
@@ -143,6 +177,7 @@ export default function PosterMakerPage() {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'y') { e.preventDefault(); redo(); return }
       const d = e.key === 'ArrowLeft' ? [-1, 0] : e.key === 'ArrowRight' ? [1, 0] : e.key === 'ArrowUp' ? [0, -1] : e.key === 'ArrowDown' ? [0, 1] : null
       if (d && sel) { e.preventDefault(); const st = e.shiftKey ? 0.01 : 0.002; moveBy(sel, d[0] * st, d[1] * st) }
+      if ((e.key === 'Delete' || e.key === 'Backspace') && sel) { e.preventDefault(); hideLayer(sel) }
       if (e.key === 'Escape') setSel(null)
     }
     window.addEventListener('keydown', k); return () => window.removeEventListener('keydown', k)
@@ -161,7 +196,7 @@ export default function PosterMakerPage() {
     try { const bmp = await createImageBitmap(f); commit(s => ({ sp: { ...s.sp, [key]: bmp }, bg: key === 'photo' ? { kind: 'none' } : s.bg })) } catch { setErr('That picture could not be read. Try a JPEG or PNG.') }
   }
   const shuffle = async () => {
-    const r = shuffleSpec(sp, { backdrops: [], stock: stock.map(s => s.id) })
+    const r = shuffleSpec(sp, { stock: stock.map(s => s.id) })
     try {
       const photo = await bitmapFor(r.background)
       commit(s => ({ sp: { ...s.sp, ...r.patch, photo }, bg: photo ? r.background : { kind: 'none' } })); setSel(null)
@@ -179,49 +214,77 @@ export default function PosterMakerPage() {
     const m = sp.moves[hit.id] ?? { dx: 0, dy: 0, scale: 1 }
     setSel(hit.id)
     drag.current = { mode: 'move', id: hit.id, px: p.x, py: p.y, start, box: hit, scale0: m.scale, dx0: m.dx, dy0: m.dy }
-    wrap.current?.setPointerCapture(e.pointerId)
+    wrap.current?.setPointerCapture(e.pointerId); setDragging(true)
   }
   const onHandleDown = (e: React.PointerEvent) => {
     if (!selHit || !sel) return
     e.stopPropagation()
     const p = toPoster(e), m = sp.moves[sel] ?? { dx: 0, dy: 0, scale: 1 }
     drag.current = { mode: 'size', id: sel, px: p.x, py: p.y, start: h.cur, box: selHit, scale0: m.scale, dx0: m.dx, dy0: m.dy }
-    wrap.current?.setPointerCapture(e.pointerId)
+    wrap.current?.setPointerCapture(e.pointerId); setDragging(true)
   }
   const onMove = (e: React.PointerEvent) => {
     const d = drag.current; if (!d) return
     const p = toPoster(e)
     if (d.mode === 'move') {
       let dx = d.dx0 + (p.x - d.px) / hits.w, dy = d.dy0 + (p.y - d.py) / hits.h
-      // snap the middle of the thing to the middle of the poster
-      const cx = d.box.x + d.box.w / 2 + (dx - d.dx0) * hits.w, cy = d.box.y + d.box.h / 2 + (dy - d.dy0) * hits.h
-      const sx = Math.abs(cx - hits.w / 2) < hits.w * 0.012, sy = Math.abs(cy - hits.h / 2) < hits.h * 0.012
-      if (sx) dx += (hits.w / 2 - cx) / hits.w
-      if (sy) dy += (hits.h / 2 - cy) / hits.h
-      setGuides({ x: sx, y: sy })
+      let gx: number[] = [], gy: number[] = []
+      if (snap) {
+        // the left, middle and right of the thing snap to the column lines, and the top, middle and bottom to the row lines
+        const bx = d.box.x + (dx - d.dx0) * hits.w, by = d.box.y + (dy - d.dy0) * hits.h
+        const ax = snapTo([bx, bx + d.box.w / 2, bx + d.box.w], COLS, hits.w), ay = snapTo([by, by + d.box.h / 2, by + d.box.h], ROWS, hits.h)
+        dx += ax.adj / hits.w; dy += ay.adj / hits.h; gx = ax.line === null ? [] : [ax.line]; gy = ay.line === null ? [] : [ay.line]
+      }
+      setGuides({ x: gx, y: gy })
       live(s => ({ ...s, sp: { ...s.sp, moves: { ...s.sp.moves, [d.id]: { dx, dy, scale: d.scale0 } } } }))
     } else {
-      const wNew = Math.max(hits.w * 0.06, p.x - d.box.x), scale = Math.min(2, Math.max(0.3, d.scale0 * wNew / d.box.w))
+      // the right edge snaps to a column line, so sizes line up with the grid
+      let right = p.x
+      if (snap) { const a = snapTo([right], COLS, hits.w, 0.03); right += a.adj; setGuides({ x: a.line === null ? [] : [a.line], y: [] }) }
+      const wNew = Math.max(hits.w * 0.06, right - d.box.x), scale = Math.min(2, Math.max(0.3, d.scale0 * wNew / d.box.w))
       live(s => ({ ...s, sp: { ...s.sp, moves: { ...s.sp.moves, [d.id]: { dx: d.dx0, dy: d.dy0, scale } } } }))
     }
   }
   const onUp = () => {
-    const d = drag.current; drag.current = null; setGuides({ x: false, y: false })
+    const d = drag.current; drag.current = null; setGuides({ x: [], y: [] }); setDragging(false)
     if (d) setH(p => ({ past: [...p.past.slice(-60), d.start], cur: p.cur, future: [] }))
   }
 
-  const save = (b: Blob, ext: string) => { const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = `${(name || sp.title || 'poster').replace(/\W+/g, '-')}.${ext}`; a.click() }
+  const save = (b: Blob, ext: string) => { const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = `${(ev?.title || sp.title || 'poster').replace(/\W+/g, '-')}.${ext}`; a.click() }
+
+  // Every poster is for an event. Choosing one fills the title and the when, time and where boxes; a new one is saved as an event when the poster is published.
+  const openEvents = () => {
+    setEvOpen(true); setEvErr('')
+    if (!evList) fetch('/api/events/club').then(r => r.json()).then((r: { events: PosterEvent[] }) => setEvList(r.events)).catch(() => { setEvList([]); setEvErr('Could not load the events.') })
+  }
+  const applyEvent = (e: PosterEvent) => {
+    const c = eventCorners(e)
+    commit(s => ({ ...s, sp: { ...s.sp, title: e.title.slice(0, 60), block: { ...s.sp.block, type: 'info', info: eventBoxes(e) }, corners: { ...s.sp.corners, date: c.date, time: c.time } } }))
+    setEv(e); setEvOpen(false)
+  }
+  const makeEvent = () => {
+    const e: PosterEvent = { id: null, title: nd.title.trim(), startAt: new Date(nd.start).getTime(), endAt: new Date(nd.end).getTime(), place: nd.place.trim() }
+    const problem = eventProblem({ ...e, details: '' })
+    if (problem) { setEvErr(problem); return }
+    applyEvent(e)
+  }
+  /** The chosen event, saved first if it is new. */
+  async function ensureEvent(): Promise<PosterEvent | null> {
+    if (!ev) { setErr('Choose the event this poster is for first.'); openEvents(); return null }
+    if (ev.id) return ev
+    const r = await api<{ id: string }>('/api/events/club', { title: ev.title, startAt: ev.startAt, endAt: ev.endAt, place: ev.place, details: '' })
+    const saved = { ...ev, id: r.id }; setEv(saved); setEvList(null); return saved
+  }
   async function publish() {
     if (!cv.current) return
     setBusy(true); setErr(''); setMsg('')
     try {
+      const e = await ensureEvent(); if (!e) { setBusy(false); return }
+      if (e.endAt <= Date.now()) throw new Error('That event has already ended. Pick an upcoming one.')
       const up = await uploadImage(new File([await canvasJpeg(cv.current, 0.9)], 'poster.jpg', { type: 'image/jpeg' }), 'slot')
       const size = sizeOf(sp.format)
-      const r = await api<{ posters: Pub[] }>('/api/admin/posters', {
-        action: 'publish', title: name || sp.title.replace(/\n/g, ' '), ar: size.h / size.w, imageUrl: up.url, imagePath: up.path,
-        expiresAt: until ? new Date(until + 'T23:59:00').getTime() : 0,
-      })
-      setPubs(r.posters); setMsg('Published. It shows on the top left shelf of the home page within a few minutes.')
+      const r = await api<{ posters: Pub[] }>('/api/admin/posters', { action: 'publish', title: e.title, ar: size.h / size.w, imageUrl: up.url, imagePath: up.path, expiresAt: e.endAt })
+      setPubs(r.posters); setMsg('Published. It shows on the top left shelf of the home page until the event ends.')
     } catch (e) { setErr(e instanceof Error ? e.message : 'Could not publish.') }
     setBusy(false)
   }
@@ -234,6 +297,7 @@ export default function PosterMakerPage() {
   const igKind = sp.format === 'story' ? 'story' : sp.format === 'post' ? 'post' : null
   async function openInstagram() {
     if (!cv.current) return
+    if (!ev) { setErr('Choose the event this poster is for first.'); openEvents(); return }
     setIg({ open: true, ready: null, caption: ig.caption, busy: false, note: '', preview: cv.current.toDataURL('image/jpeg', 0.7) })
     try { const r = await apiGet<{ ready: boolean }>('/api/admin/instagram-post'); setIg(x => ({ ...x, ready: r.ready })) } catch { setIg(x => ({ ...x, ready: false, note: 'Could not check the Instagram connection.' })) }
   }
@@ -241,12 +305,32 @@ export default function PosterMakerPage() {
     if (!cv.current || !igKind) return
     setIg(x => ({ ...x, busy: true, note: '' }))
     try {
+      if (!(await ensureEvent())) { setIg(x => ({ ...x, busy: false })); return }
       const up = await uploadImage(new File([await canvasJpeg(cv.current, 0.92)], 'poster.jpg', { type: 'image/jpeg' }), 'slot')
       const r = await api<{ ok: boolean; reason?: string }>('/api/admin/instagram-post', { kind: igKind, imageUrl: up.url, imagePath: up.path, caption: ig.caption })
       setIg(x => ({ ...x, busy: false, note: r.ok ? 'Sent to Instagram.' : 'Instagram is not connected yet, so nothing was posted.' }))
     } catch (e) { setIg(x => ({ ...x, busy: false, note: e instanceof Error ? e.message : 'Could not post.' })) }
   }
 
+  const suggestions: Suggestion[] = useMemo(() => suggest({
+    look: sp.look, colorway: sp.colorway, format: sp.format, layout: sp.layout, hasPhoto: !!sp.photo, tint: sp.tint, inkColor: sp.inkColor, accentColor: sp.accentColor,
+    title: sp.title, body: sp.body, blockType: sp.block.type, infoLabels: sp.block.info.map(x => x.label), cornersFilled: !!(sp.corners.date || sp.corners.time), hasEvent: !!ev, bgLum,
+  }), [sp, ev, bgLum])
+  async function openAll() {
+    setAll({ open: true, imgs: [] })
+    while (rendering.current) await new Promise(r => setTimeout(r, 40))
+    rendering.current = true
+    try {
+      const imgs: { f: Format; url: string }[] = []
+      for (const [f] of FORMAT_NAMES) {
+        const c = document.createElement('canvas'); await renderPoster(c, { ...specRef.current, format: f })
+        const t = document.createElement('canvas'), k = 520 / Math.max(c.width, c.height); t.width = Math.round(c.width * k); t.height = Math.round(c.height * k)
+        t.getContext('2d')!.drawImage(c, 0, 0, t.width, t.height); imgs.push({ f, url: t.toDataURL('image/jpeg', 0.8) })
+      }
+      setAll({ open: true, imgs })
+    } catch { setErr('Could not draw the other sizes.') }
+    rendering.current = false; again.current = true; draw()
+  }
   if (loading || !isDirector) return null
   const b = sp.block, m = sel ? sp.moves[sel] : undefined
   const size = sizeOf(sp.format)
@@ -261,6 +345,11 @@ export default function PosterMakerPage() {
       {hasPhoto && <>
         <Group title="Tint on the photo"><Pick<Tint> v={sp.tint} set={v => set('tint', v)} opts={TINTS} /></Group>
         <Group title="Tint strength"><Slider label="" v={sp.strength} set={v => set('strength', v)} /></Group>
+        <Group title="Photo light">
+          <label className="block text-sm">Brightness<input type="range" className="w-full" min={-0.5} max={0.5} step={0.05} value={sp.brightness} onChange={e => set('brightness', Number(e.target.value))} /></label>
+          <label className="block text-sm">Contrast<input type="range" className="w-full" min={-0.5} max={0.5} step={0.05} value={sp.contrast} onChange={e => set('contrast', Number(e.target.value))} /></label>
+          {(sp.brightness !== 0 || sp.contrast !== 0) && <button type="button" className={btn} onClick={() => commit(s => ({ ...s, sp: { ...s.sp, brightness: 0, contrast: 0 } }))}>Reset the light</button>}
+        </Group>
       </>}
     </>
   )
@@ -307,8 +396,22 @@ export default function PosterMakerPage() {
       {(['blur', 'compress', 'noise'] as const).map(k => <Slider key={k} label={k === 'blur' ? 'Blur' : k === 'compress' ? 'Compression' : 'Noise'} v={sp.effects[k]} set={v => set('effects', { ...sp.effects, [k]: v })} />)}
     </Group>
   )
+  const itemIds = (Object.keys(LAYER_NAMES) as LayerId[]).filter(id => hits.hits.some(x => x.id === id) || sp.hidden[id])
   const extras = (
     <>
+      <Group title="Items on the poster (click the eye to hide one)">
+        <ul className="space-y-1">
+          {itemIds.map(id => (
+            <li key={id} className="flex items-center gap-2 min-h-8 text-sm">
+              <button type="button" aria-pressed={!sp.hidden[id]} aria-label={`${sp.hidden[id] ? 'Show' : 'Hide'} ${LAYER_NAMES[id]}`} onClick={() => (sp.hidden[id] ? showLayer(id) : hideLayer(id))} className={`pp w-9 min-h-8 rounded-[8px] border border-[#12121155] ${sp.hidden[id] ? 'bg-white opacity-60' : 'bg-[#173d1c] text-[#f7f4ed]'}`}>
+                <svg className="mx-auto" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={sp.hidden[id] ? 'M3 3l18 18M10.6 6.2A9.6 9.6 0 0112 6c5 0 8.5 4 9.5 6a14 14 0 01-2.7 3.4M6.4 7.5C4.4 9 3 11 2.5 12c1 2 4.5 6 9.5 6 1.3 0 2.5-.3 3.6-.8M9.9 9.9a3 3 0 004.2 4.2' : 'M2.5 12C3.5 10 7 6 12 6s8.5 4 9.5 6c-1 2-4.5 6-9.5 6s-8.5-4-9.5-6zM12 9a3 3 0 100 6 3 3 0 000-6z'} /></svg>
+              </button>
+              <button type="button" className={`pp flex-1 text-left ${sp.hidden[id] ? 'opacity-60 line-through' : ''}`} onClick={() => !sp.hidden[id] && setSel(id)}>{LAYER_NAMES[id]}</button>
+            </li>
+          ))}
+        </ul>
+        {itemIds.some(id => sp.hidden[id]) && <button type="button" className={btn} onClick={() => commit(s => ({ ...s, sp: { ...s.sp, hidden: {} } }))}>Bring everything back</button>}
+      </Group>
       <Group title="Stickers and bits">
         <Check on={sp.tilt} set={v => set('tilt', v)}>Tilt cards, bands and stickers a little</Check>
         {(radio || studio) && <Check on={sp.beaver} set={v => set('beaver', v)}>Beaver sticker over the title</Check>}
@@ -409,8 +512,7 @@ export default function PosterMakerPage() {
   const sizePicker = <Pick<Format> v={sp.format} set={v => set('format', v)} opts={FORMAT_NAMES} />
   const finish = (
     <div className="flex flex-wrap items-end gap-2">
-      <label className="block text-xs opacity-80 w-44">Name<input className={field} maxLength={80} value={name} onChange={e => setName(e.target.value)} placeholder={sp.title.replace(/\n/g, ' ')} /></label>
-      <label className="block text-xs opacity-80 w-40">Take down on (optional)<input type="date" className={field} value={until} onChange={e => setUntil(e.target.value)} /></label>
+      <button type="button" onClick={openEvents} className={btn + ' max-w-[18rem] truncate'}>{ev ? `Event: ${ev.title}${ev.id ? '' : ' (new)'}` : 'Choose the event'}</button>
       <button type="button" onClick={async () => cv.current && save(await canvasPng(cv.current), 'png')} className={btn}>Download picture</button>
       {sp.format === 'print' && <button type="button" onClick={async () => cv.current && save(await pdfFromCanvas(cv.current), 'pdf')} className={btn}>Download PDF</button>}
       <button type="button" disabled={busy} onClick={publish} className={btn}>{busy ? 'Publishing…' : 'Publish to home page'}</button>
@@ -440,6 +542,23 @@ export default function PosterMakerPage() {
         <button type="button" onClick={undo} disabled={!h.past.length} className={btn}>Undo</button>
         <button type="button" onClick={redo} disabled={!h.future.length} className={btn}>Redo</button>
         <button type="button" onClick={shuffle} className="pp inline-flex items-center justify-center min-h-10 px-5 rounded-[10px] text-base font-semibold text-white whitespace-nowrap" style={{ background: GREEN }}>Shuffle everything</button>
+        <button type="button" onClick={openEvents} className={btn + ' max-w-[16rem] truncate'} title={ev ? ev.title : 'Choose the event'}>{ev ? `Event: ${ev.title}` : 'Choose the event'}</button>
+        <div className="relative">
+          <button type="button" onClick={() => setSugOpen(o => !o)} aria-expanded={sugOpen} className={btn}>Suggestions ({suggestions.length})</button>
+          {sugOpen && (
+            <div className="absolute left-0 top-full mt-1 z-50 w-80 max-w-[90vw] bg-white border border-[#12121144] rounded-xl shadow-lg p-3 space-y-2">
+              {suggestions.length === 0 && <p className="text-sm">Nothing to suggest. Looks good.</p>}
+              {suggestions.map(x => (
+                <div key={x.id} className="text-sm space-y-1.5 pb-2 border-b border-[#12121122] last:border-0 last:pb-0">
+                  <p>{x.text}</p>
+                  {x.apply && <button type="button" className={btn} onClick={() => { commit(s => ({ ...s, sp: { ...s.sp, ...x.apply } })); setSugOpen(false) }}>Do it</button>}
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+        <button type="button" onClick={openAll} className={btn}>View all sizes</button>
+        <label className="flex items-center gap-1.5 text-sm whitespace-nowrap"><input type="checkbox" className="w-4 h-4" checked={snap} onChange={e => setSnap(e.target.checked)} />Snap to grid</label>
         <span className="flex-1" />
         {(err || msg) && <span role={err ? 'alert' : 'status'} className="text-sm max-w-xs truncate" title={err || msg}>{err || msg}</span>}
         <select aria-label="Size" style={{ width: 'auto' }} className={field + ' hidden lg:block'} value={sp.format} onChange={e => set('format', e.target.value as Format)}>{FORMAT_NAMES.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>
@@ -457,8 +576,12 @@ export default function PosterMakerPage() {
                 <span role="button" aria-label="Resize" onPointerDown={onHandleDown} className="pointer-events-auto absolute -right-3 -bottom-3 w-6 h-6 rounded-full bg-white cursor-nwse-resize" style={{ border: `3px solid ${GREEN}` }} />
               </div>
             )}
-            {guides.x && <div className="absolute top-0 bottom-0 left-1/2 w-px pointer-events-none" style={{ background: GREEN }} />}
-            {guides.y && <div className="absolute left-0 right-0 top-1/2 h-px pointer-events-none" style={{ background: GREEN }} />}
+            {snap && dragging && <>
+              {Array.from({ length: COLS + 1 }, (_, k) => <div key={`c${k}`} className="absolute top-0 bottom-0 w-px pointer-events-none" style={{ left: `${k / COLS * 100}%`, background: '#ffffff55' }} />)}
+              {Array.from({ length: ROWS + 1 }, (_, k) => <div key={`r${k}`} className="absolute left-0 right-0 h-px pointer-events-none" style={{ top: `${k / ROWS * 100}%`, background: '#ffffff55' }} />)}
+            </>}
+            {guides.x.map(x => <div key={`gx${x}`} className="absolute top-0 bottom-0 w-px pointer-events-none" style={{ left: `${x / hits.w * 100}%`, background: GREEN, boxShadow: '0 0 0 1px #fff8' }} />)}
+            {guides.y.map(y => <div key={`gy${y}`} className="absolute left-0 right-0 h-px pointer-events-none" style={{ top: `${y / hits.h * 100}%`, background: GREEN, boxShadow: '0 0 0 1px #fff8' }} />)}
           </div>
           {sel && (
             <div className="absolute bottom-3 left-1/2 -translate-x-1/2 flex items-center gap-2 bg-white border border-[#12121133] rounded-xl px-3 py-2 shadow">
@@ -466,6 +589,7 @@ export default function PosterMakerPage() {
               <button type="button" className={btn} onClick={() => scaleBy(sel, 1 / 1.1)}>Smaller</button>
               <button type="button" className={btn} onClick={() => scaleBy(sel, 1.1)}>Larger</button>
               <button type="button" className={btn} disabled={!m} onClick={() => resetLayer(sel)}>Reset</button>
+              <button type="button" className={btn} onClick={() => hideLayer(sel)}>Delete</button>
               <button type="button" className={btn} onClick={() => setSel(null)}>Done</button>
             </div>
           )}
@@ -494,6 +618,55 @@ export default function PosterMakerPage() {
       <nav className="lg:hidden shrink-0 grid grid-cols-4 bg-white border-t border-[#12121133]" aria-label="Poster maker sections">
         {mobTabs.map(([k, l]) => <button key={k} type="button" onClick={() => setPane(k)} aria-pressed={pane === k} className={`pp min-h-12 text-base ${pane === k ? 'font-bold text-[#173d1c]' : ''}`}>{l}</button>)}
       </nav>
+
+      {evOpen && (
+        <div role="dialog" aria-modal="true" aria-label="Choose the event" className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
+          <div className="bg-[#f7f4ed] rounded-2xl p-5 max-w-2xl w-full max-h-[90vh] overflow-y-auto space-y-4">
+            <div className="flex items-center"><h2 className="text-xl font-semibold">What is this poster for?</h2><span className="flex-1" /><button type="button" className={btn} onClick={() => setEvOpen(false)}>Close</button></div>
+            <p className="text-sm opacity-80">Pick an event, or type a new one. The title, date, time and place on the poster come from it, and the poster comes down when the event ends.</p>
+            {evErr && <p role="alert" className="text-sm font-semibold">{evErr}</p>}
+            <div className="space-y-2">
+              <p className="text-sm font-semibold">Upcoming events</p>
+              {evList === null && <p className="text-sm opacity-80">Loading…</p>}
+              {evList?.length === 0 && <p className="text-sm opacity-80">No upcoming events yet. Add one below.</p>}
+              <ul className="space-y-1.5">
+                {evList?.map(e => (
+                  <li key={e.id}><button type="button" onClick={() => applyEvent(e)} className="pp w-full text-left bg-white border border-[#12121133] rounded-xl px-3 py-2 min-h-12 text-sm"><b className="text-base font-semibold">{e.title}</b><br />{new Date(e.startAt).toLocaleString('en-US', { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}{e.place ? ` · ${e.place}` : ''}</button></li>
+                ))}
+              </ul>
+            </div>
+            <div className="space-y-2 border-t border-[#12121133] pt-4">
+              <p className="text-sm font-semibold">A new event</p>
+              <label className="block text-xs opacity-80">Name<input className={field} maxLength={100} value={nd.title} onChange={e => setNd({ ...nd, title: e.target.value })} /></label>
+              <div className="grid grid-cols-2 gap-2">
+                <label className="text-xs opacity-80">Starts<input type="datetime-local" className={field} value={nd.start} onChange={e => setNd({ ...nd, start: e.target.value, end: nd.end || toInput(new Date(e.target.value).getTime() + 3600_000) })} /></label>
+                <label className="text-xs opacity-80">Ends<input type="datetime-local" className={field} value={nd.end} onChange={e => setNd({ ...nd, end: e.target.value })} /></label>
+              </div>
+              <label className="block text-xs opacity-80">Where (optional)<input className={field} maxLength={120} value={nd.place} onChange={e => setNd({ ...nd, place: e.target.value })} /></label>
+              <button type="button" className={btnPrimary} onClick={makeEvent}>Use this event</button>
+              <p className="text-xs opacity-70">A new event is added to the events page when you publish the poster.</p>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {all.open && (
+        <div role="dialog" aria-modal="true" aria-label="All sizes" className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
+          <div className="bg-[#f7f4ed] rounded-2xl p-5 max-w-5xl w-full max-h-[92vh] overflow-y-auto space-y-3">
+            <div className="flex items-center"><h2 className="text-xl font-semibold">All sizes</h2><span className="flex-1" /><button type="button" className={btn} onClick={() => setAll({ open: false, imgs: [] })}>Close</button></div>
+            {all.imgs.length === 0 && <p className="text-sm opacity-80">Drawing…</p>}
+            <div className="grid gap-4 sm:grid-cols-3 items-end">
+              {all.imgs.map(i => (
+                <figure key={i.f} className="space-y-1.5">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={i.url} alt="" className="w-full rounded shadow bg-white" />
+                  <figcaption className="text-sm text-center">{FORMAT_NAMES.find(f => f[0] === i.f)?.[1]}</figcaption>
+                </figure>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
 
       {pubOpen && (
         <div role="dialog" aria-modal="true" aria-label="Published posters" className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">

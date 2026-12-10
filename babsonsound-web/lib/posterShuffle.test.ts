@@ -8,10 +8,10 @@ const seeded = (seed: number) => () => { seed = (seed * 1664525 + 1013904223) >>
 
 test('shuffle stays inside the brand rules over many draws', () => {
   for (let i = 0; i < 300; i++) {
-    const { patch, background } = shuffleSpec(base, { backdrops: ['a', 'b'], stock: [], rng: seeded(i + 1) })
+    const { patch, background } = shuffleSpec(base, { stock: [], rng: seeded(i + 1) })
     assert.ok(['sound', 'radio', 'studio'].includes(patch.look!))
     assert.ok(patch.layout !== 'corners', 'corners needs corner text')
-    assert.notEqual(background.kind, 'stock')
+    assert.equal(background.kind, 'none')
     if (patch.look === 'sound') assert.equal(patch.beaver, false)
     if (patch.colorway === 'mono') assert.equal(patch.accentColor, null)
     for (const m of Object.values(patch.moves!)) { assert.ok(m.scale <= 1 && m.scale >= 0.88); assert.ok(Math.abs(m.dx) <= 0.03 && Math.abs(m.dy) <= 0.02) }
@@ -22,7 +22,7 @@ test('corners only with a photo and corner text; stock only when there is some',
   const sp = { corners: { date: 'Dec 11', time: '', bottomLeft: '', bottomRight: '' } } as unknown as PosterSpec
   let sawCorners = false, sawStock = false
   for (let i = 0; i < 400; i++) {
-    const { patch, background } = shuffleSpec(sp, { backdrops: ['a'], stock: ['s1'], rng: seeded(i + 7) })
+    const { patch, background } = shuffleSpec(sp, { stock: ['s1'], rng: seeded(i + 7) })
     if (patch.layout === 'corners') { sawCorners = true; assert.notEqual(background.kind, 'none') }
     if (background.kind === 'stock') { sawStock = true; assert.equal(background.id, 's1') }
   }

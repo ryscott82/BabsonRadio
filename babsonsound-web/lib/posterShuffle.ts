@@ -14,7 +14,7 @@ export const BRAND_COLORS: { name: string; hex: string }[] = [
   { name: 'Green', hex: BRAND_GREEN }, { name: 'Light green', hex: BRAND_LIGHT_GREEN }, { name: 'On Air red', hex: ONAIR_HEX },
 ]
 
-export type Background = { kind: 'none' } | { kind: 'backdrop'; id: string } | { kind: 'stock'; id: string }
+export type Background = { kind: 'none' } | { kind: 'stock'; id: string }
 export interface Shuffled { patch: Partial<PosterSpec>; background: Background }
 
 const pick = <T,>(rng: () => number, a: readonly T[]): T => a[Math.floor(rng() * a.length) % a.length]
@@ -31,14 +31,12 @@ const FONTS: FontChoice[] = ['auto', 'barlow', 'casey', 'mixed']
 const LAYOUTS: Layout[] = ['stack', 'centered', 'bottom']
 const TINTS: Tint[] = ['green', 'dark-green', 'black', 'neon', 'onair', 'mono']
 
-/** `backdrops` and `stock` are the ids that can be picked; `rng` is for tests. */
-export function shuffleSpec(sp: PosterSpec, opts: { backdrops: string[]; stock: string[]; rng?: () => number }): Shuffled {
+/** `stock` is the ids that can be picked; `rng` is for tests. */
+export function shuffleSpec(sp: PosterSpec, opts: { stock: string[]; rng?: () => number }): Shuffled {
   const rng = opts.rng ?? Math.random
   const look: Look = pick(rng, ['sound', 'radio', 'studio'] as const)
   const colorway: Colorway = weighted<Colorway>(rng, [['dark', 6], ['white', 3], ['mono', 1.5]])
-  const bgKind = weighted<'none' | 'backdrop' | 'stock'>(rng, [['none', 3], ['backdrop', 3], ['stock', opts.stock.length ? 3 : 0]])
-  const background: Background = bgKind === 'none' || (bgKind === 'backdrop' && !opts.backdrops.length) ? { kind: 'none' }
-    : bgKind === 'backdrop' ? { kind: 'backdrop', id: pick(rng, opts.backdrops) } : { kind: 'stock', id: pick(rng, opts.stock) }
+  const background: Background = opts.stock.length && rng() < 0.6 ? { kind: 'stock', id: pick(rng, opts.stock) } : { kind: 'none' }
   const hasPhoto = background.kind !== 'none'
   const canCorners = !!(sp.corners.date || sp.corners.time || sp.corners.bottomLeft || sp.corners.bottomRight)
   const layouts: Layout[] = hasPhoto && canCorners ? [...LAYOUTS, 'corners'] : LAYOUTS

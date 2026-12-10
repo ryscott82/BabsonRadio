@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { cleanLiveShow, liveEpisodeDoc, pcRecorderProblem } from './recordingsCore.ts'
+import { cleanLiveShow, liveEpisodeDoc, liveShowDoc, pcRecorderProblem } from './recordingsCore.ts'
 
 const NOW = 1_800_000_000_000
 
@@ -54,4 +54,9 @@ test('a recorded show edit is cleaned, and only recent finished recordings witho
   assert.equal(needsEpisode({ ...r, status: 'recording' }, NOW), false)
   assert.equal(needsEpisode({ ...r, createdAt: NOW - 60 * 86_400_000 }, NOW), false)
   assert.equal(liveEpisodeDoc({ title: 'T', uid: 'u', durationSec: 1, azuracastPath: 'a', mediaId: 1, uniqueId: 'x', recordingId: 'r', source: 'recording', live: { hosts: [], description: '', category: '', rating: '', startedAt: 0, endedAt: 0 } }).source, 'recording')
+})
+
+test('a live show gets an active, not-featured show doc so its episodes appear on the Library shelves', () => {
+  const d = liveShowDoc({ name: 'Friday Night Mix', slug: 'friday-night-mix', category: 'Music', description: 'd', hostNames: ['Pat'] })
+  assert.deepEqual(d, { name: 'Friday Night Mix', slug: 'friday-night-mix', category: 'Music', description: 'd', longDescription: '', isActive: true, isFeatured: false, hostNames: ['Pat'], artworkURL: '', totalEpisodes: 0 })
 })

@@ -63,6 +63,14 @@ export function liveEpisodeDoc(r: { title: string; uid: string; durationSec: num
   }
 }
 
+/** The Shows-collection doc a live or recorded show needs so its episodes appear on the Library shelves (which read `shows` and find episodes by showId). */
+export function liveShowDoc(r: { name: string; slug: string; category: string; description: string; hostNames: string[] }) {
+  return {
+    name: r.name, slug: r.slug, category: r.category, description: r.description.slice(0, 600), longDescription: '',
+    isActive: true, isFeatured: false, hostNames: r.hostNames.slice(0, 9), artworkURL: '', totalEpisodes: 0,
+  }
+}
+
 /** What a host may change on a recorded show, made safe: a title (required), a short description and one of the show types. Pure so the tests cover it. */
 export function cleanEpisodeEdit(b: Record<string, unknown>): { title: string; description: string; category: string } | { error: string } {
   const title = oneLine(b.title, 80)

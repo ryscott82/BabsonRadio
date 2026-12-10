@@ -1,8 +1,8 @@
 import 'server-only'
-import { Timestamp, type Firestore } from 'firebase-admin/firestore'
+import { FieldValue, Timestamp, type Firestore } from 'firebase-admin/firestore'
 import { az, azuraConfigured, station } from './azuracast'
 import { azFindMedia, azPlaylistList, azSetPlaylists } from './azuraMedia'
-import { liveEpisodeDoc, type LiveShowInfo } from '../recordingsCore'
+import { liveEpisodeDoc, liveShowDoc, type LiveShowInfo } from '../recordingsCore'
 import { buildTimeline, defaultMode, readTimeline, recordingStart } from '../trackLog'
 import { timelineRows } from './booth'
 
@@ -20,6 +20,36 @@ async function archivePlaylistId(): Promise<number> {
     body: JSON.stringify({ name: ARCHIVE_PLAYLIST, is_enabled: false, type: 'default', source: 'songs', order: 'shuffle', weight: 1, include_in_requests: false, include_in_on_demand: true }),
   })
   return made.id
+}
+
+/** The id of the `shows` doc for a show slug, made if none exists (its id is the slug, so it is readable and never doubled). Null when the slug is empty. */
+export async function ensureShow(db: Firestore, r: { name: string; slug: string; category: string; description: string; hostNames: string[] }): Promise<string | null> {
+  if (!r.slug) return null
+  const found = await db.collection('shows').where('slug', '==', r.slug).limit(1).get()
+  if (!found.empty) return found.docs[0].id
+  try {
+    await db.collection('shows').doc(r.slug).create(liveShowDoc(r))
+  } catch {
+    // Someone made it a moment ago; use theirs.
+  }
+  return r.slug
+}
+
+/** Gives audio episodes made before shows were created (no showId) a show, and counts them. A few at a time; never throws. */
+export async function backfillShowIds(db: Firestore, docs: { id: string; ref: FirebaseFirestore.DocumentReference; get: (f: string) => unknown }[]): Promise<void> {
+  const todo = docs.filter(d => !d.get('showId') && !!d.get('audioPath') && !!d.get('showSlug')).slice(0, 5)
+  for (const d of todo) {
+    try {
+      const hosts = d.get('contributors')
+      const showId = await ensureShow(db, {
+        name: String(d.get('showName') ?? d.get('title') ?? ''), slug: String(d.get('showSlug')), category: String(d.get('category') ?? ''),
+        description: String(d.get('description') ?? ''), hostNames: Array.isArray(hosts) ? hosts.map(String) : [],
+      })
+      if (!showId) continue
+      await d.ref.update({ showId })
+      await db.collection('shows').doc(showId).update({ totalEpisodes: FieldValue.increment(1) })
+    } catch (e) { console.error('[show backfill]', d.id, e) }
+  }
 }
 
 /** Makes the library episode for a finished recording, live or "Record a show" (id = the recording's id, so calling it again changes nothing). It starts private (students only). */
@@ -50,7 +80,10 @@ export async function publishLiveEpisode(db: Firestore, recId: string, tries = 5
     const rows = await timelineRows(db, live.startedAt, live.endedAt + 5_000).catch(() => [])
     timeline = readTimeline(buildTimeline(rows, from, dur > 0 ? from + dur * 1000 : live.endedAt, defaultMode(live.category)))
   }
-  await epRef.set({ ...doc, ...(timeline ? { timeline } : {}), publishedAt: at })
+  // The Library shelves read the shows collection and find episodes by showId, so the show has to exist first.
+  const showId = await ensureShow(db, { name: doc.showName, slug: doc.showSlug, category: doc.category, description: doc.description, hostNames: doc.contributors })
+  await epRef.set({ ...doc, ...(showId ? { showId } : {}), ...(timeline ? { timeline } : {}), publishedAt: at })
+  if (showId) await db.collection('shows').doc(showId).update({ totalEpisodes: FieldValue.increment(1) }).catch(() => {})
   // A live show is done once it is in the library; a recorded show may still be waiting for its slot on the air, so its status stays.
   await rec.ref.update(isLive ? { status: 'aired', episodeId: recId } : { episodeId: recId })
   return 'published'

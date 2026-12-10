@@ -3,7 +3,7 @@ import { handle, requireMember } from '@/lib/server/http'
 import { adultStatus } from '@/lib/server/publicContent'
 import { toEpisode } from '@/lib/server/episodes'
 import { crewForRecording } from '@/lib/server/recordings'
-import { publishLiveEpisode } from '@/lib/server/liveEpisode'
+import { backfillShowIds, publishLiveEpisode } from '@/lib/server/liveEpisode'
 import { needsEpisode } from '@/lib/recordingsCore'
 
 export const runtime = 'nodejs'
@@ -41,6 +41,7 @@ export async function GET(req: Request) {
       adultStatus(db, t.uid),
       db.collection('episodes').where('hostUids', 'array-contains', t.uid).limit(100).get(),
     ])
+    await backfillShowIds(db, snap.docs) // older live episodes with no show never reached the Library
     const items = snap.docs.map(d => ({ ...toEpisode(d.id, d.data()), deleteRequested: !!d.get('deleteRequest'), rating: String(d.get('rating') ?? '') }))
       .sort((a, b) => b.publishedAt - a.publishedAt)
       .map(({ hostUids: _h, ...o }) => o) // eslint-disable-line @typescript-eslint/no-unused-vars -- account ids stay on the server

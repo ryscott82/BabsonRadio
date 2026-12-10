@@ -15,7 +15,7 @@ export interface Critical { siteDown: boolean; deadAir: boolean; serverTime: 'ok
 /** Only student-run shows are listed on the home page; Auto DJ blocks are not. */
 export const studentShows = (rows: readonly NextRow[]): NextRow[] => rows.filter(r => r.source !== 'auto')
 
-export const POLL_MS = 60_000
+export const POLL_MS = 5 * 60_000 // each refresh is a heavy call; a tab left open all day made 1,440 of them (was 60 s)
 export const DASHBOARD_URL = '/api/admin/dashboard'
 
 // ── polling ──

@@ -14,7 +14,7 @@ export default function AnnouncementBanner() {
       fetch('/api/nowplaying').then(r => (r.ok ? r.json() : null)).then(d => setA(d?.announcement ?? null)).catch(() => {})
     }
     load()
-    const t = setInterval(load, 30_000)
+    const t = setInterval(load, 120_000) // was 30 s: that is longer than the edge keeps the answer, so every open tab ran the function each time
     return () => clearInterval(t)
   }, [])
   if (!a || a.updatedAt === closed) return null

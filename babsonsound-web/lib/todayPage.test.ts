@@ -72,7 +72,7 @@ function fakeEnv(hidden = false) {
   return { env, tick: () => tick?.(), stopped: () => stopped, hide: (h: boolean) => { hidden = h } }
 }
 
-test('Today polls every 60 seconds and never faster', () => { assert.equal(POLL_MS, 60_000) })
+test('Today polls every 5 minutes and never faster', () => { assert.equal(POLL_MS, 300_000) })
 
 test('Today reads once on open, then once per tick while visible; a hidden tab is skipped', () => {
   const f = fakeEnv(); let calls = 0

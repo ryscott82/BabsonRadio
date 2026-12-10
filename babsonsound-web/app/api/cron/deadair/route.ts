@@ -7,7 +7,7 @@ import { escapeHtml, mailConfigured, sendMail } from '@/lib/server/mailer'
 
 export const runtime = 'nodejs'
 
-// The dead-air monitor (tools/deadair_monitor.py, run on the always-on streaming PC) reports here every minute.
+// The dead-air monitor (tools/deadair_monitor.py, run on the always-on streaming PC) reports here every 3 minutes, and at once when the state changes.
 //   POST { state: 'ok' | 'silent' | 'down', seconds?, detail? }  with header  x-monitor-key: <MONITOR_SECRET or CRON_SECRET>
 // A change from ok to silent/down alerts admins by push and email. Repeats every 15 minutes while it lasts. Recovery is announced once.
 const REALERT_MS = 15 * 60_000

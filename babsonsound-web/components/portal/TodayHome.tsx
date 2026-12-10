@@ -21,7 +21,7 @@ const greeting = (h: number) => (h < 12 ? 'Good morning' : h < 18 ? 'Good aftern
 
 /**
  * The E-board home, built for this layout: a greeting, important notes, four big doors (shows waiting, poster, event, Instagram), the shows that need a yes or no,
- * and the station controls with what is coming up. One data call every 60 seconds while the tab is showing. Admins see the same page.
+ * and the station controls with what is coming up. One data call every 5 minutes while the tab is showing. Admins see the same page.
  */
 export default function TodayHome() {
   const { user, isAdmin, userDoc } = useAuth()

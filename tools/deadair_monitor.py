@@ -27,7 +27,7 @@ SITE = os.environ.get("SITE_URL", "https://babsonradio.com").rstrip("/")
 KEY = os.environ.get("MONITOR_SECRET", "")
 SILENCE_DB = os.environ.get("SILENCE_DB", "-50dB")
 DEAD_AIR_SECONDS = int(os.environ.get("DEAD_AIR_SECONDS", "20"))
-HEARTBEAT = 60
+HEARTBEAT = 180  # seconds; the site calls the monitor silent after 300. A change of state is reported at once, not at the next heartbeat.
 
 if not STREAM or not KEY:
     sys.exit("Set STREAM_URL and MONITOR_SECRET first (see the top of this file).")

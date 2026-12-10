@@ -81,7 +81,7 @@ export default function RecordedShows() {
               {m === 'public' && (
                 <div style={{ marginTop: 8, display: 'grid', gap: 8 }}>
                   {/* the agreement is written for the dark site, so it sits on a dark panel */}
-                  <div style={{ background: '#1b1d20', borderRadius: 10, padding: 8 }}><PublicAgreement status={data.status} onChange={setSig} /></div>
+                  <div style={{ background: 'var(--br-surface)', color: 'var(--br-text)', borderRadius: 10, padding: 8 }}><PublicAgreement status={data.status} onChange={setSig} /></div>
                   {data.status === 'adult' && <div><button type="button" className="ekey go" style={small} disabled={busy || !sig} onClick={() => run('/api/episodes/visibility', { episodeId: ep.id, public: true, ...sig }, 'Now public.')}>Sign and make public</button></div>}
                 </div>
               )}

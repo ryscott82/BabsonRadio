@@ -32,7 +32,7 @@
   --cover-filter: saturate(.94) sepia(.05) contrast(.9) brightness(1.06); /* light: brighter and flatter */
   --br-bg:#F5F0E8; --br-surface:#FDFAF4; --br-surface2:#EDE8DC;
   --br-border:#D8D0BE; --br-border2:#C6BCA6;
-  --br-text:#1A1710; --br-sub:#6A6258; --br-muted:#A09888;
+  --br-text:#1A1710; --br-sub:#6A6258; --br-muted:#6E6759;
   --br-accent:#006644;
   --br-hero-a:#FDFAF4; --br-hero-b:#EBE4D3;
 
@@ -49,7 +49,7 @@
     --cover-filter: saturate(.94) sepia(.05);
     --br-bg:#14110D; --br-surface:#1D1D1A; --br-surface2:#292923;
     --br-border:#3A382E; --br-border2:#4C4A3C;
-    --br-text:#EFE9D6; --br-sub:#B1AA94; --br-muted:#857F6A;
+    --br-text:#EFE9D6; --br-sub:#B1AA94; --br-muted:#9A947E;
     --br-accent:#2FB67C;
     --br-hero-a:#11553B; --br-hero-b:#07120D;
     --sk-rgb: 0,0,0; --sk-hi: rgba(255,255,255,.08);
@@ -63,7 +63,7 @@
   --cover-filter: saturate(.94) sepia(.05);
   --br-bg:#14110D; --br-surface:#1D1D1A; --br-surface2:#292923;
   --br-border:#3A382E; --br-border2:#4C4A3C;
-  --br-text:#EFE9D6; --br-sub:#B1AA94; --br-muted:#857F6A;
+  --br-text:#EFE9D6; --br-sub:#B1AA94; --br-muted:#9A947E;
   --br-accent:#2FB67C;
   --br-hero-a:#11553B; --br-hero-b:#07120D;
   --sk-rgb: 0,0,0; --sk-hi: rgba(255,255,255,.08);

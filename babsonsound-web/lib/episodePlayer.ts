@@ -63,6 +63,17 @@ export function matchSetlist(docs: SetlistDoc[], names: string[], publishedAt: n
   return (hits[0]?.songs ?? '').split('\n').map(l => l.trim()).filter(Boolean).slice(0, 300)
 }
 
+/**
+ * What a shared episode link shows. The show/episode name and picture are shown for every episode, so a link to a private one still looks right in Messages;
+ * only a PUBLIC episode adds its description and hosts. With no picture of its own, the show's artwork, then the beaver.
+ */
+export function episodePreview(e: { title: string; showName: string; description: string; contributors?: string[]; thumbnailURL: string; visibility: string }, showArt = '') {
+  const pub = e.visibility === 'public'
+  const title = e.title || e.showName || 'Episode'
+  const description = pub ? shareDescription(e) : `${e.showName ? `${e.showName} on Babson Radio.` : 'On Babson Radio.'} Sign in with your Babson Sound account to listen.`
+  return { title, description, image: e.thumbnailURL || showArt || '/beaver.png' }
+}
+
 /** The picture-and-text a shared link shows in Messages and Slack. Only ever built for public episodes. */
 export function shareDescription(e: { showName: string; contributors?: string[]; description: string }): string {
   const who = e.contributors?.length ? `With ${e.contributors.slice(0, 4).join(', ')}. ` : ''

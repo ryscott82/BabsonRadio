@@ -34,6 +34,12 @@ export default function AdminLibrary() {
     try { await apiDelete('/api/admin/episodes', { id }); await load() } catch (e2) { setErr((e2 as Error).message) }
   }
 
+  async function emailHosts(id: string) {
+    if (!confirm('Email the hosts a link to this show? Each person only gets it once.')) return
+    setErr(''); setMsg('')
+    try { const r = await api<{ sent: number; people: number }>('/api/admin/episodes/notify', { id }); setMsg(`Emailed ${r.sent} of ${r.people} people (others were already emailed, unverified or opted out).`) } catch (e2) { setErr((e2 as Error).message) }
+  }
+
   return (
     <div className="px-5 lg:px-8 py-8 space-y-6">
       <h1 className="font-display text-br-dk-text text-3xl tracking-[0.1em]">Library content</h1>
@@ -61,6 +67,7 @@ export default function AdminLibrary() {
         {paged.items.map(e => (
           <li key={e.id} className="sk-raised rounded-xl p-3 flex items-center gap-3">
             <div className="min-w-0 flex-1"><p className="text-sm text-br-dk-text truncate">{e.title}</p><p className="text-xs text-br-dk-sub">{e.showName} · {e.category} · {(e as { visibility?: string }).visibility === 'public' ? 'Public' : 'Students only'}</p></div>
+            {(e as { audio?: boolean }).audio && <button onClick={() => emailHosts(e.id)} className="text-xs text-br-gold">Email hosts</button>}
             <button onClick={() => remove(e.id)} className="text-xs text-red-400">Remove</button>
           </li>
         ))}

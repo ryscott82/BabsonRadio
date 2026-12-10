@@ -18,6 +18,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return {
     title: `${show.name} — Babson Radio`,
     description: show.description,
+    openGraph: { title: show.name, description: show.description, siteName: 'Babson Radio', images: [show.artworkURL || '/beaver.png'] },
+    twitter: { card: show.artworkURL ? 'summary_large_image' : 'summary', title: show.name, description: show.description, images: [show.artworkURL || '/beaver.png'] },
   }
 }
 

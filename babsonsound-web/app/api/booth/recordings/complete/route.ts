@@ -1,10 +1,8 @@
 import { Timestamp } from 'firebase-admin/firestore'
-import { after } from 'next/server'
 import { adminDb } from '@/lib/server/admin'
 import { HttpError, handle, readJson, str } from '@/lib/server/http'
 import { recordingCaller } from '@/lib/server/boothRecordings'
 import { attachRecording, cleanPath } from '@/lib/server/recordings'
-import { recordingReadyMail, sendMail } from '@/lib/server/mailer'
 import { publishLiveEpisode } from '@/lib/server/liveEpisode'
 
 export const runtime = 'nodejs'
@@ -38,7 +36,7 @@ export async function POST(req: Request) {
       try { const a = await attachRecording(db, who.uid, id, r.forRequestId, true); attached = true; warning = a.warning ?? '' }
       catch (e) { warning = e instanceof Error ? `Saved, but not attached to the show: ${e.message}` : 'Saved, but not attached to the show.' }
     }
-    if (r.first && who.email) { const m = recordingReadyMail({ title: r.title }); after(() => sendMail(who.email, m.subject, m.text, m.html)) }
+    // One email per recording: the "View your recorded show" mail is sent when the episode is published (see publishLiveEpisode).
     // A recorded show goes into the library too (students only until a host makes it public), so everyone who was there finds it on the Members page.
     // If that fails the recording is still safe; the Members page tries again when the owner opens it.
     try { await publishLiveEpisode(db, id, 2) } catch (e) { console.error('[recording episode]', e) }

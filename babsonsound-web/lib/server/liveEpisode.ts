@@ -88,6 +88,6 @@ export async function publishLiveEpisode(db: Firestore, recId: string, tries = 5
   // A live show is done once it is in the library; a recorded show may still be waiting for its slot on the air, so its status stays.
   await rec.ref.update(isLive ? { status: 'aired', episodeId: recId } : { episodeId: recId })
   // Tell the people connected to the show it is in the library (once each; never blocks or fails the publish).
-  await notifyEpisodeReady(db, recId, doc.title, doc.hostUids).catch(e => console.error('[episode mail]', e))
+  await notifyEpisodeReady(db, recId, doc.title, doc.hostUids, !isLive).catch(e => console.error('[episode mail]', e))
   return 'published'
 }

@@ -283,7 +283,8 @@ test('recordings: the website only stores details, and the right people can call
   const who = src('lib/server/boothRecordings.ts')
   assert.match(who, /requireStudioBadge\(t\)/); assert.match(who, /verifyAttest\(secret/); assert.match(who, /pcRecorderProblem\(c, now, RECORDING_TOKEN_MAX_AGE_MS, live\)/)
   assert.match(src('app/api/booth/session/route.ts'), /r: canRecord/)
-  assert.match(src('app/api/booth/recordings/complete/route.ts'), /recordingReadyMail/)
+  assert.doesNotMatch(src('app/api/booth/recordings/complete/route.ts'), /recordingReadyMail/) // one email per recording: the episode one
+  assert.match(src('lib/server/liveEpisode.ts'), /notifyEpisodeReady\(db, recId/)
   assert.match(src('app/api/recordings/[id]/route.ts'), /staff: a\.level === 'director' \|\| a\.level === 'admin'/)
   assert.match(src('lib/server/slotApproval.ts'), /airRecording\(db, requestId\)/) // approving a show schedules its recording
   assert.match(src('app/api/slots/cancel/route.ts'), /releaseRecording/); assert.match(src('app/api/slots/decision/route.ts'), /releaseRecording/)

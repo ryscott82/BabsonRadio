@@ -10,9 +10,9 @@ import { episodeNoticeId } from '../recordingsCore'
  * Skips people with no verified email or who turned emails off. Never throws: publishing must not wait on, or fail because of, mail.
  * Only called when an episode is newly made, never by the backfill of old episodes.
  */
-export async function notifyEpisodeReady(db: Firestore, episodeId: string, title: string, uids: string[]): Promise<number> {
+export async function notifyEpisodeReady(db: Firestore, episodeId: string, title: string, uids: string[], attach = false): Promise<number> {
   if (!mailConfigured()) return 0
-  const mail = episodeReadyMail({ title, episodeId })
+  const mail = episodeReadyMail({ title, episodeId, attach })
   const results = await Promise.allSettled([...new Set(uids.filter(Boolean))].slice(0, 12).map(async uid => {
     const user = await adminAuth().getUser(uid).catch(() => null)
     if (!user?.email || !user.emailVerified) return false

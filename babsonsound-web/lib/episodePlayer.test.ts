@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { clampTime, episodeLink, fmtTime, isEpisodeId, matchSetlist, nextSpeed, parseStart, resumeAt, shareDescription, SPEEDS } from './episodePlayer.ts'
+import { clampTime, episodeLink, fmtTime, isEpisodeId, matchSetlist, nextSpeed, parseStart, resumeAt, shareDescription, episodePreview, SPEEDS } from './episodePlayer.ts'
 
 const src = (p: string) => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8')
 
@@ -51,16 +51,25 @@ test('the link preview text is short and never mentions private details', () => 
   assert.ok(t.startsWith('Friday Mix on Babson Radio. With Pat, Kim. ')); assert.equal(t.length, 200)
 })
 
-test('the pieces are wired: a public episode opens for anyone, a private one needs the Library, and only public ones get a link preview', () => {
+test('the pieces are wired: a public episode opens for anyone, a private one needs the Library, and every link preview shows the name and picture (description is public-only)', () => {
   const api = src('app/api/episodes/[id]/route.ts')
   assert.match(api, /if \(ep\.visibility !== 'public'\) await requireLibrary\(req\)/)
   assert.match(api, /hostUids: _hosts/) // account ids are not sent to the page
   const page = src('app/episode/[id]/page.tsx')
-  assert.match(page, /snap\.get\('visibility'\) !== 'public'\) return plain/)
+  assert.match(page, /episodePreview\(e, showArt\)/)
   assert.match(src('app/api/episodes/[id]/audio/route.ts'), /visibility'\) !== 'public'\) await requireLibrary/)
   const row = src('components/EpisodeRow.tsx')
   assert.match(row, /<EpisodePlayer ep=\{ep\} autoPlay \/>/); assert.match(row, /\/episode\/\$\{encodeURIComponent\(ep\.id\)\}/)
   const player = src('components/EpisodePlayer.tsx')
   for (const w of ['/beaver.png', 'nextSpeed', 'BACK_SEC', 'FORWARD_SEC', 'positionKey', 'episodeLink', 'startAt']) assert.ok(player.includes(w), w)
   assert.match(player, /try \{ localStorage/) // storage can be blocked
+})
+
+test('a shared episode link shows the show name and picture, and keeps the description for public episodes only', () => {
+  const e = { title: 'Friday Mix', showName: 'Friday Mix', description: 'secret chat', contributors: ['Pat'], thumbnailURL: '', visibility: 'private' }
+  const priv = episodePreview(e, 'https://x/art.jpg')
+  assert.equal(priv.title, 'Friday Mix'); assert.equal(priv.image, 'https://x/art.jpg'); assert.ok(!priv.description.includes('secret'))
+  assert.equal(episodePreview(e).image, '/beaver.png')
+  assert.equal(episodePreview({ ...e, thumbnailURL: 'https://t/1.jpg' }, 'https://x/art.jpg').image, 'https://t/1.jpg')
+  assert.match(episodePreview({ ...e, visibility: 'public' }).description, /secret chat/)
 })

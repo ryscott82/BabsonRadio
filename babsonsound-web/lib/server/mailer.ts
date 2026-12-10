@@ -196,13 +196,14 @@ export function trainingLapsedMail(title: string) {
 }
 
 /** Your recorded show is in the library: a link to it and to Members > Recordings. */
-export function episodeReadyMail(o: { title: string; episodeId: string }) {
+export function episodeReadyMail(o: { title: string; episodeId: string; attach?: boolean }) {
   const link = `https://babsonradio.com/episode/${encodeURIComponent(o.episodeId)}`
   const members = 'https://babsonradio.com/members'
   const subject = `View your recorded show “${o.title}”`
   const lines = [
     `Your recorded show “${o.title}” is ready in the Babson Sound library.`,
     'Sign in with your Babson Sound account to listen. It is private (students only) until a host makes it public.',
+    ...(o.attach ? ['To air it, attach it to your pre-recorded show on the Members page. Listen to the whole recording first.'] : []),
   ]
   const text = ['Hi,', '', ...lines, '', `View your recorded show here: ${link}`, '', `You can also find it, edit it or share it under Recordings at ${members}.`, '', 'Babson Radio'].join('\n')
   const html = `<div style="font-family:-apple-system,Segoe UI,Helvetica,Arial,sans-serif;max-width:480px;margin:0 auto;padding:24px;color:#1a1710;line-height:1.5">

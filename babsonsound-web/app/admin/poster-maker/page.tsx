@@ -33,7 +33,6 @@ const START: PosterSpec = {
 const COLS = 12, ROWS = 16 // the layout grid that moving and resizing snaps to
 
 const LAYER_NAMES: Record<LayerId, string> = { kicker: 'Small line', title: 'Title', subtitle: 'What it is', body: 'More words', block: 'Boxes', cta: 'Button line', card: 'Photo card', lcd: 'On Air sticker', training: 'Training line', footer: 'Logo and footer', beaver: 'Beaver sticker', eq: 'Level meter' }
-const TINTS: [Tint, string][] = [['green', 'Green'], ['dark-green', 'Dark green'], ['black', 'Black'], ['neon', 'Light green'], ['onair', 'Red'], ['mono', 'Mono'], ['none', 'None']]
 const QUICK_TINTS: [Tint, string][] = [['none', 'No tint'], ['green', 'Green'], ['onair', 'Red']]
 const MORE_TINTS: [Tint, string][] = [['dark-green', 'Dark green'], ['black', 'Black'], ['neon', 'Light green'], ['mono', 'Mono']]
 const FRAMES: [CardFrame, string][] = [['white', 'White'], ['black', 'Black'], ['polaroid', 'Polaroid'], ['none', 'None']]

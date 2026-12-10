@@ -10,6 +10,8 @@ import { statusOf, type UsageStatus } from '../usageBanner'
 import { cpuMeterSnapshot } from './cpuMeter'
 import { readMeterSnapshot } from './readMeter'
 import { tokenCacheStats } from './http'
+import { calibratedProjection, dailyAsReadings, fitCpu, type CalibratedProjection, type CpuFit } from '../cpuCalibration'
+import { DAILY_CPU, DAILY_CPU_SOURCE, type DailyCpu } from '../vercelCpuDaily'
 import { totalsOf, type CpuMinute, type RouteTotal } from '../cpuMeterCore'
 
 // The usage log: what Vercel's Usage page shows, typed in by an admin (collection serverUsage, one document per reading, admin only through
@@ -82,7 +84,10 @@ export async function usageForecast(db: Firestore = adminDb(), now = Date.now(),
   const byDay = (mins.get('byDay') ?? {}) as Record<string, number>
   const listenerMinutesByDate: Record<string, number> = {}
   for (const [day, m] of Object.entries(byDay)) listenerMinutesByDate[`${month}-${String(day).padStart(2, '0')}`] = Number(m) || 0
-  const f = buildForecast({ month, now, allowanceHours: state.config.budgetHours, meterHours: state.usedHours, entries: entries ? entries.docs.map(rowOf) : rows!.filter(r => monthOfDate(r.date) === month), listenerMinutesByDate })
+  const typed = entries ? entries.docs.map(rowOf) : rows!.filter(r => monthOfDate(r.date) === month)
+  // The measured daily server time (lib/vercelCpuDaily.ts) stands in for readings on days nobody typed one, for a month it covers from the 1st.
+  const measured = dailyAsReadings(DAILY_CPU, month, typed.map(r => r.date))
+  const f = buildForecast({ month, now, allowanceHours: state.config.budgetHours, meterHours: state.usedHours, entries: [...typed, ...measured], listenerMinutesByDate })
   return { ...f, alerts }
 }
 
@@ -96,6 +101,8 @@ export interface Overview {
   entries: UsageRow[]
   costs: CostPoint[]
   forecast: Awaited<ReturnType<typeof usageForecast>>
+  /** Measured daily server time (taken from Vercel's chart) and what it says about this month and about each listener-hour. */
+  calibration: { source: typeof DAILY_CPU_SOURCE; daily: DailyCpu[]; projection: CalibratedProjection | null; fit: CpuFit }
   status: UsageStatus
   meter: { usedHours: number; projectedHours: number; reactionsHours: number; baseHours: number; byMonth: Record<string, Record<string, number>> }
   tiers: Awaited<ReturnType<typeof cpuState>>['tiers']
@@ -109,7 +116,7 @@ export interface Overview {
 export async function usageOverview(db: Firestore = adminDb(), now = Date.now()): Promise<Overview> {
   const state = await cpuState(db, now)
   const entries = await listUsage(db)
-  const ms = months(entries, state.month)
+  const ms = [...new Set([...months(entries, state.month), ...DAILY_CPU.map(d => d.date.slice(0, 7))])].sort().reverse()
   const past = ms.filter(m => m !== state.month)
   const [forecast, usageDocs, meterDocs, alerts] = await Promise.all([
     usageForecast(db, now, entries),
@@ -130,7 +137,8 @@ export async function usageOverview(db: Firestore = adminDb(), now = Date.now())
   const minutes = cpuMeterSnapshot()
   const status = statusOf({ forecast, tiers: state.tiers, dayOfMonth: new Date(now).getUTCDate() })
   return {
-    now, month: state.month, allowanceHours: state.config.budgetHours, entries, costs: costIntervals(entries, minutesByDate), forecast, status,
+    now, month: state.month, allowanceHours: state.config.budgetHours, entries, costs: costIntervals([...entries, ...[...new Set(DAILY_CPU.map(d => d.date.slice(0, 7)))].flatMap(m => dailyAsReadings(DAILY_CPU, m, entries.map(e => e.date)))], minutesByDate), forecast, status,
+    calibration: { source: DAILY_CPU_SOURCE, daily: DAILY_CPU, projection: calibratedProjection({ daily: DAILY_CPU, month: state.month, allowanceHours: state.config.budgetHours }), fit: fitCpu(DAILY_CPU, minutesByDate) },
     meter: { usedHours: state.usedHours, projectedHours: state.projectedHours, reactionsHours: state.reactionsHours, baseHours: state.config.baseHours, byMonth },
     tiers: state.tiers, pressure: state.pressure,
     control: { tierLocks: Object.fromEntries(Object.entries(state.config.tierLocks).map(([k, v]) => [k, String(v)])), auto: state.config.auto, reactionsLocked: state.config.reactionsLocked, thresholds: state.config.thresholds },

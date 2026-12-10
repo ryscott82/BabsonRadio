@@ -6,6 +6,7 @@ import { useAuth } from '@/contexts/AuthContext'
 import { apiGet } from '@/lib/auth'
 import type { Overview, UsageRow } from '@/lib/server/serverUsage'
 import AlertHistory from '@/components/admin/usage/AlertHistory'
+import Calibration from '@/components/admin/usage/Calibration'
 import Charts from '@/components/admin/usage/Charts'
 import QuickEntry from '@/components/admin/usage/QuickEntry'
 import EntryForm from '@/components/admin/usage/EntryForm'
@@ -72,6 +73,7 @@ export default function ServerLoadPage() {
         {d && (
           <>
             <Charts d={d} />
+            <Calibration d={d} />
             <TierPanel d={d} onChanged={changed} />
             <div className="grid xl:grid-cols-2 gap-4 items-start">
               <History d={d} onEdit={setEditing} onChanged={changed} />

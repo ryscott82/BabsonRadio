@@ -15,7 +15,8 @@ export default function PulledCard({ pop }: { pop: Pulled }) {
   const { drop } = useRoom()
   const { user, isBabson, isGuest } = useAuth()
   const show = pop.show
-  const onHome = usePathname() === '/' // only the home page has the record player to play it on
+  const path = usePathname()
+  const onHome = path === '/' || path.startsWith('/episode/') // only the home page has the record player to play it on
   const [eps, setEps] = useState<{ id: string; list: Ep[] } | null>(null)
   useEffect(() => {
     if (!show) return

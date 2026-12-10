@@ -184,6 +184,7 @@ function Poster({ np, a, x = 0, y = 0, flow = false }: { np: NowPlaying | null; 
   const ex = useLiveExtras()
   const tape = useTape()
   const tp = tape.ep
+  const [copied, setCopied] = useState(false)
   const t = tp ? { hasSong: false, onAir: false, title: tp.title, artist: tp.showName || 'Babson Radio', album: '', showLine: 'Recorded show' } : nowLines(np)
   const [now, setNow] = useState(0)
   useEffect(() => { const tick = () => setNow(Date.now()); tick(); const i = setInterval(tick, 1000); return () => clearInterval(i) }, [])
@@ -214,6 +215,8 @@ function Poster({ np, a, x = 0, y = 0, flow = false }: { np: NowPlaying | null; 
           <div style={{ display: 'flex', gap: 14, marginTop: 6, fontSize: 15 }}>
             <button type="button" className="ink" style={{ background: 'none', border: 0, padding: 0, cursor: 'pointer', font: 'inherit' }} onClick={() => seekTape(tape.cur - BACK_SEC)}>Back {BACK_SEC}</button>
             <button type="button" className="ink" style={{ background: 'none', border: 0, padding: 0, cursor: 'pointer', font: 'inherit' }} onClick={() => seekTape(tape.cur + FORWARD_SEC)}>Forward {FORWARD_SEC}</button>
+            <button type="button" className="ink" style={{ background: 'none', border: 0, padding: 0, cursor: 'pointer', font: 'inherit' }}
+                    onClick={() => { const link = `${window.location.origin}/episode/${encodeURIComponent(tp.id)}`; navigator.clipboard?.writeText(link).then(() => { setCopied(true); setTimeout(() => setCopied(false), 3000) }).catch(() => {}) }}>{copied ? 'Link copied' : 'Share'}</button>
             <button type="button" className="ink" style={{ background: 'none', border: 0, padding: 0, cursor: 'pointer', font: 'inherit', marginLeft: 'auto' }} onClick={backToLive}>Back to live</button>
           </div>
         )}

@@ -53,7 +53,8 @@ function element(): HTMLAudioElement {
 }
 
 /** Put a recording on the turntable and start it (from where this device stopped last time). Call it from a tap, so the browser allows sound. */
-export async function playEpisode(ep: TapeEp) {
+export async function playEpisode(ep: TapeEp, opts: { start?: number; quiet?: boolean } = {}) {
+  if (state.ep?.id === ep.id && !state.err) { if (!opts.quiet && audio?.paused) toggleTape(); return } // already on the turntable: leave it as it is
   const el = element()
   stopLive()
   set({ ep, playing: false, buffering: true, cur: 0, len: ep.duration || 0, err: '' })
@@ -61,8 +62,8 @@ export async function playEpisode(ep: TapeEp) {
     const { url } = await apiGet<{ url: string }>(`/api/episodes/${encodeURIComponent(ep.id)}/audio`)
     if (state.ep?.id !== ep.id) return // something else was chosen meanwhile
     el.src = url
-    let at = 0
-    try { at = Number(localStorage.getItem(positionKey(ep.id))) } catch { /* none */ }
+    let at = opts.start ?? 0
+    if (!at) try { at = Number(localStorage.getItem(positionKey(ep.id))) } catch { /* none */ }
     const start = () => {
       el.removeEventListener('loadedmetadata', start)
       const d = Number.isFinite(el.duration) ? el.duration : ep.duration
@@ -70,9 +71,11 @@ export async function playEpisode(ep: TapeEp) {
       if (t > 0) el.currentTime = clampTime(t, d)
     }
     el.addEventListener('loadedmetadata', start)
+    setAddress(ep.id)
     await el.play()
   } catch (e) {
-    if (state.ep?.id === ep.id) set({ buffering: false, playing: false, err: (e as Error).message || 'Could not play this.' })
+    // A browser may refuse to start sound by itself (a shared link): the recording stays on the turntable, ready for Play.
+    if (state.ep?.id === ep.id) set(opts.quiet && (e as Error).name === 'NotAllowedError' ? { buffering: false, playing: false } : { buffering: false, playing: false, err: (e as Error).message || 'Could not play this.' })
   }
 }
 
@@ -84,8 +87,17 @@ export function toggleTape() {
 export function seekTape(t: number) { if (audio) { audio.currentTime = clampTime(t, state.len); set({ cur: audio.currentTime }) } }
 export function setTapeVolume(v: number) { level = Math.min(1, Math.max(0, v)); if (audio) applyVolume(audio, level) }
 
+/** The address bar follows the record on the player, so copying it shares that recording (/episode/<id>); back on the radio it is the home page again. */
+function setAddress(id: string) {
+  if (typeof window === 'undefined') return
+  const p = window.location.pathname
+  if (id) { if (p === '/' || p.startsWith('/episode/')) window.history.replaceState(null, '', `/episode/${encodeURIComponent(id)}`) }
+  else if (p.startsWith('/episode/')) window.history.replaceState(null, '', '/')
+}
+
 /** Take the recording off and go back to the live stream (which then waits for Play). */
 export function backToLive() {
+  setAddress('')
   if (audio) { audio.pause(); audio.removeAttribute('src'); audio.load() }
   set({ ep: null, playing: false, buffering: false, cur: 0, len: 0, err: '' })
 }

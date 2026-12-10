@@ -2,7 +2,9 @@ import type { Metadata } from 'next'
 import { adminDb } from '@/lib/server/admin'
 import { toEpisode } from '@/lib/server/episodes'
 import { episodePreview, isEpisodeId } from '@/lib/episodePlayer'
-import EpisodeView from '@/components/EpisodeView'
+import EpisodeRoom from '@/components/EpisodeRoom'
+import { roomShows } from '@/components/room/roomShows'
+import { getShows } from '@/lib/firestore'
 
 // One episode, with an address that can be shared (babsonradio.com/episode/<id>). The page itself loads the episode in the browser, so a private
 // one still asks for a sign-in. Every episode's link preview shows its name and picture; only a PUBLIC one adds its description.
@@ -31,5 +33,6 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function EpisodePage({ params, searchParams }: Props) {
   const { id } = await params
   const t = (await searchParams).t
-  return <EpisodeView id={id} t={Array.isArray(t) ? t[0] : t ?? ''} />
+  const shows = await getShows()
+  return <EpisodeRoom id={id} t={Array.isArray(t) ? t[0] : t ?? ''} shows={roomShows(shows)} />
 }

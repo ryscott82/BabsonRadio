@@ -11,11 +11,12 @@ export type Layout = 'stack' | 'centered' | 'bottom' | 'corners'
 export type Format = 'post' | 'story' | 'print'
 export type Tint = 'none' | 'green' | 'dark-green' | 'black' | 'neon' | 'mono' | 'onair'
 /** Font choice: the look's own, Barlow everywhere, Casey everywhere, or a Casey title over Barlow text. */
+export type CardFrame = 'white' | 'black' | 'polaroid' | 'none'
 export type FontChoice = 'auto' | 'barlow' | 'casey' | 'mixed'
 /** The things on a poster that can be dragged and resized on the canvas. */
 export type LayerId = 'kicker' | 'title' | 'subtitle' | 'body' | 'block' | 'cta' | 'card' | 'lcd' | 'training' | 'footer' | 'beaver' | 'eq'
 export interface LayerMove { dx: number; dy: number; scale: number }
-export interface Hit { id: LayerId; x: number; y: number; w: number; h: number }
+export interface Hit { id: LayerId; x: number; y: number; w: number; h: number; centered?: boolean }
 export type BlockType = 'none' | 'info' | 'list' | 'steps' | 'roles'
 export type TextureName = 'auto' | 'leather' | 'leather-green' | 'oak-dark' | 'oak-light' | 'metal-night' | 'metal-day' | 'ceramic' | 'paper'
 export interface InfoBox { label: string; value: string }
@@ -29,7 +30,7 @@ export interface PosterSpec {
   texture: TextureName
   photo: ImageBitmap | null; tint: Tint; strength: number
   /** A framed, tilted photo card in the middle. */
-  card: ImageBitmap | null; cardTint: Tint; cardStrength: number
+  card: ImageBitmap | null; cardTint: Tint; cardStrength: number; cardBrightness: number; cardContrast: number; cardFrame: CardFrame
   beaver: boolean; eq: boolean; tilt: boolean; lcd: Lcd
   corners: { date: string; time: string; bottomLeft: string; bottomRight: string }
   effects: { blur: number; compress: number; noise: number }
@@ -149,7 +150,7 @@ function tilted(ctx: Ctx, x: number, y: number, w: number, h: number, deg: numbe
   ctx.save(); if (deg) { ctx.translate(x + w / 2, y + h / 2); ctx.rotate(deg * Math.PI / 180); ctx.translate(-(x + w / 2), -(y + h / 2)) } fn(); ctx.restore()
 }
 
-interface Item { h: number; w?: number; draw: (x: number, y: number) => void }
+interface Item { h: number; w?: number; off?: number; draw: (x: number, y: number) => void }
 const stackItems = (items: Item[], gap: number): Item => ({
   h: items.reduce((a, i, k) => a + i.h + (k ? gap : 0), 0),
   draw: (x, y) => { let yy = y; for (const i of items) { i.draw(x, yy); yy += i.h + gap } },
@@ -338,16 +339,17 @@ function ctaItem(c: Cx): Item | null {
   }) }
 }
 
-function cardItem(c: Cx, card: HTMLCanvasElement): Item {
-  const { ctx, sp, T, r } = c, pad = r(14), iw = r(620), ih = r(400), w = iw + 2 * pad, h = ih + 2 * pad
-  return { h: h + r(20), draw: (x, y) => {
+function cardItem(c: Cx, card: HTMLCanvasElement, k = 1): Item {
+  const { ctx, sp, T, r } = c, frame = sp.cardFrame ?? 'white', bare = frame === 'none'
+  const pad = bare ? 0 : r(14), iw = r(620) * k, ih = r(400) * k, w = iw + 2 * pad, h = ih + 2 * pad + (frame === 'polaroid' ? r(64) : 0)
+  return { h: h + r(20), w, off: (c.w - w) / 2, draw: (x, y) => {
     const bx = x + (c.w - w) / 2, by = y + r(10)
     tilted(ctx, bx, by, w, h, sp.tilt ? 2 : 0, () => {
       ctx.save(); ctx.fillStyle = sp.look === 'sound' ? T.shadow : 'rgba(0,0,0,0.35)'; ctx.fillRect(bx + r(10), by + r(10), w, h); ctx.restore()
-      ctx.fillStyle = '#ffffff'; ctx.fillRect(bx, by, w, h)
-      if (!T.dark) { ctx.strokeStyle = '#000000'; ctx.lineWidth = Math.max(2, r(3)); ctx.strokeRect(bx, by, w, h) }
+      if (!bare) { ctx.fillStyle = frame === 'black' ? INK : '#ffffff'; ctx.fillRect(bx, by, w, h) }
+      if (!bare && !T.dark && frame !== 'black') { ctx.strokeStyle = '#000000'; ctx.lineWidth = Math.max(2, r(3)); ctx.strokeRect(bx, by, w, h) }
       ctx.drawImage(card, bx + pad, by + pad, iw, ih)
-      if (sp.look === 'sound' && T.dark) { ctx.save(); ctx.translate(bx + w / 2, by); ctx.rotate(-3 * Math.PI / 180); ctx.fillStyle = 'rgba(247,244,237,0.6)'; ctx.fillRect(-r(70), -r(18), r(140), r(36)); ctx.restore() }
+      if (frame === 'white' && sp.look === 'sound' && T.dark) { ctx.save(); ctx.translate(bx + w / 2, by); ctx.rotate(-3 * Math.PI / 180); ctx.fillStyle = 'rgba(247,244,237,0.6)'; ctx.fillRect(-r(70), -r(18), r(140), r(36)); ctx.restore() }
     })
   } }
 }
@@ -494,15 +496,17 @@ export async function renderPoster(canvas: HTMLCanvasElement, spIn: PosterSpec):
   const ix = bx + padL, iw = bw - padL - padR
   const url = sp.qrUrl.trim() || 'https://babsonradio.com'
   const [logo, beaver] = await Promise.all([img(T.logo), sp.beaver ? img(T.beaver) : Promise.resolve(null)])
-  const cardImg = sp.card ? tinted(sp.card, sp.cardTint, sp.cardStrength, T.mono, 1240, 800) : null
+  const cardImg = sp.card ? tinted(sp.card, sp.cardTint, sp.cardStrength, T.mono, 1240, 800, { brightness: sp.cardBrightness ?? 0, contrast: sp.cardContrast ?? 0 }) : null
   const c: Cx = { ctx, sp, T, s, r, al: sp.layout === 'centered' ? 'center' : 'left', w: iw, assets: { beaver, logo, qr: sp.format === 'print' ? url : null } }
 
   /** Wraps one thing on the poster so it can be moved and resized by the editor, and records where it is drawn. */
-  const lay = (id: LayerId, it: Item | null): Item | null => !it || sp.hidden?.[id] ? null : ({ h: it.h, w: it.w, draw: (x, y) => {
+  const lay = (id: LayerId, it: Item | null): Item | null => !it || sp.hidden?.[id] ? null : ({ h: it.h, w: it.w, off: it.off, draw: (x, y) => {
     const m = sp.moves[id], sc = m?.scale ?? 1, dx = (m?.dx ?? 0) * W, dy = (m?.dy ?? 0) * H
-    ctx.save(); ctx.translate(dx, dy); ctx.translate(x, y); ctx.scale(sc, sc); ctx.translate(-x, -y)
+    // a centered item (it.off set) grows and shrinks about its own middle; the rest about their top left
+    const px = it.off === undefined ? x : x + it.off + (it.w ?? 0) / 2
+    ctx.save(); ctx.translate(dx, dy); ctx.translate(px, y); ctx.scale(sc, sc); ctx.translate(-px, -y)
     it.draw(x, y); ctx.restore()
-    hits.push({ id, x: x + dx, y: y + dy, w: (it.w ?? c.w) * sc, h: it.h * sc })
+    hits.push(it.off === undefined ? { id, x: x + dx, y: y + dy, w: (it.w ?? c.w) * sc, h: it.h * sc } : { id, x: px - (it.w ?? 0) / 2 * sc + dx, y: y + dy, w: (it.w ?? 0) * sc, h: it.h * sc, centered: true })
   } })
   const foot = lay('footer', footer(c)), gap = r(26)
   const eqItem = sp.look === 'radio' && sp.eq ? lay('eq', { h: eqHeight(c), draw: (x, y) => eqDraw(c, x, y, iw) }) : null
@@ -524,7 +528,7 @@ export async function renderPoster(canvas: HTMLCanvasElement, spIn: PosterSpec):
   } else {
     const lcd = sp.look === 'studio' && sp.lcd.on ? lay('lcd', lcdItem(c)) : null
     const maxpx = Math.round({ sound: 250, radio: 150, studio: 124 }[sp.look] * (sp.format === 'story' ? 1.15 : sp.format === 'print' ? 0.74 : 1))
-    const build = (cap: number | null) => {
+    const build = (cap: number | null, ck = 1) => {
       const t = titleItem(c, maxpx, cap)
       const head: Item[] = []
       const add = (list: Item[], it: Item | null) => { if (it) list.push(it) }
@@ -533,7 +537,7 @@ export async function renderPoster(canvas: HTMLCanvasElement, spIn: PosterSpec):
       if (sp.subtitle) add(head, lay('subtitle', textItem(c, sp.subtitle, r(46), 600, T.ink, 1.15)))
       if (sp.body) add(head, lay('body', textItem(c, sp.body, r(34), 400, T.dark ? T.muted : T.ink, 1.35)))
       const mid: Item[] = []
-      if (cardImg) add(mid, lay('card', cardItem(c, cardImg)))
+      if (cardImg) add(mid, lay('card', cardItem(c, cardImg, ck)))
       const b = sp.block
       const blk = b.type === 'info' ? infoItem(c, b.info) : b.type === 'list' ? listItem(c, b.list) : b.type === 'steps' ? stepsItem(c, b.steps) : b.type === 'roles' ? rolesItem(c, b.roles) : null
       add(mid, lay('block', blk))
@@ -543,9 +547,11 @@ export async function renderPoster(canvas: HTMLCanvasElement, spIn: PosterSpec):
       const fixed = headBox.h + (midBox ? gap + midBox.h : 0)
       return { fixed, fit: t.fit, headBox, midBox }
     }
-    let L = build(null)
+    // when it does not fit, the framed photo shrinks first (down to 55%), then the title
+    let ck = 1, L = build(null, ck)
+    while (cardImg && L.fixed > stackH && ck > 0.55) { ck -= 0.05; L = build(null, ck) }
     const floor = Math.round(L.fit * 0.55)
-    for (let cap = L.fit; L.fixed > stackH && cap > floor; ) { cap -= 2; L = build(cap) }
+    for (let cap = L.fit; L.fixed > stackH && cap > floor; ) { cap -= 2; L = build(cap, ck) }
     if (L.fixed > stackH + 1) warnings.push(`There is too much on this poster (about ${Math.round(L.fixed - stackH)} px too tall). Cut text, use fewer boxes, or drop the subtitle or body.`)
     const free = Math.max(0, stackH - L.fixed)
     let y = stackY

@@ -7,7 +7,7 @@ import { api, apiGet } from '@/lib/auth'
 import { uploadImage } from '@/lib/image'
 import {
   canvasJpeg, canvasPng, EFFECT_PRESETS, MAX_INFO, pdfFromCanvas, renderPoster, sizeOf, TEXTURE_FILES, TEXTURES,
-  type BlockType, type Colorway, type FontChoice, type Format, type Hit, type LayerId, type Layout, type Look, type PosterSpec, type Tint,
+  type BlockType, type CardFrame, type Colorway, type FontChoice, type Format, type Hit, type LayerId, type Layout, type Look, type PosterSpec, type Tint,
 } from '@/lib/posterMaker'
 import { loadStockPhotos, type StockPhoto } from '@/lib/posterStock'
 import { eventBoxes, eventCorners, type PosterEvent } from '@/lib/posterEvent'
@@ -24,7 +24,7 @@ const START: PosterSpec = {
     type: 'info', info: [{ label: 'When', value: 'Thu, Dec 11' }, { label: 'Time', value: '7 pm' }, { label: 'Where', value: 'Reynolds Campus Center' }],
     list: ['Stream live music', 'Meet the crew'], steps: [{ title: 'Get trained', text: '' }, { title: 'Book a slot', text: '' }, { title: 'Go live', text: '' }], roles: [{ name: 'Host', text: 'Runs the show' }, { name: 'Producer', text: 'Keeps it on time' }],
   },
-  cta: { text: '', sub: '' }, trainingLine: false, texture: 'auto', photo: null, tint: 'green', strength: 0.9, card: null, cardTint: 'none', cardStrength: 0.8,
+  cta: { text: '', sub: '' }, trainingLine: false, texture: 'auto', photo: null, tint: 'green', strength: 0.9, card: null, cardTint: 'none', cardStrength: 0.8, cardBrightness: 0, cardContrast: 0, cardFrame: 'white',
   beaver: true, eq: true, tilt: true,
   lcd: { on: true, big: 'On air', bigLive: true, topLeft: 'Studio booth', topRight: 'Studio booth', bottomLeft: 'Your show', bottomRight: 'with you', sideLabel: 'Time remaining', sideValue: '50:00' },
   corners: { date: '', time: '', bottomLeft: '', bottomRight: '' }, effects: EFFECT_PRESETS.none, qrUrl: '', qrLabel: '',
@@ -33,7 +33,10 @@ const START: PosterSpec = {
 const COLS = 12, ROWS = 16 // the layout grid that moving and resizing snaps to
 
 const LAYER_NAMES: Record<LayerId, string> = { kicker: 'Small line', title: 'Title', subtitle: 'What it is', body: 'More words', block: 'Boxes', cta: 'Button line', card: 'Photo card', lcd: 'On Air sticker', training: 'Training line', footer: 'Logo and footer', beaver: 'Beaver sticker', eq: 'Level meter' }
-const TINTS: [Tint, string][] = [['green', 'Green'], ['dark-green', 'Dark green'], ['black', 'Black'], ['neon', 'Light green'], ['onair', 'On Air red'], ['mono', 'Mono'], ['none', 'None']]
+const TINTS: [Tint, string][] = [['green', 'Green'], ['dark-green', 'Dark green'], ['black', 'Black'], ['neon', 'Light green'], ['onair', 'Red'], ['mono', 'Mono'], ['none', 'None']]
+const QUICK_TINTS: [Tint, string][] = [['none', 'No tint'], ['green', 'Green'], ['onair', 'Red']]
+const MORE_TINTS: [Tint, string][] = [['dark-green', 'Dark green'], ['black', 'Black'], ['neon', 'Light green'], ['mono', 'Mono']]
+const FRAMES: [CardFrame, string][] = [['white', 'White'], ['black', 'Black'], ['polaroid', 'Polaroid'], ['none', 'None']]
 const FORMAT_NAMES: [Format, string][] = [['post', 'Instagram post (4:5)'], ['story', 'Story (9:16)'], ['print', 'Print poster (8.5 x 11)']]
 
 const PAPER = '#f7f4ed', INK = '#121211', DK = '#173d1c', GREEN = '#2fa36f'
@@ -102,6 +105,7 @@ export default function PosterMakerPage() {
   const [snap, setSnap] = useState(true)
   const [dragging, setDragging] = useState(false)
   const [stock, setStock] = useState<StockPhoto[]>([])
+  const [target, setTarget] = useState<'bg' | 'card' | 'both'>('bg')
   const [ev, setEv] = useState<PosterEvent | null>(null)
   const [evOpen, setEvOpen] = useState(false)
   const [evList, setEvList] = useState<PosterEvent[] | null>(null)
@@ -189,7 +193,13 @@ export default function PosterMakerPage() {
     return null
   }
   const chooseBg = async (b: Background) => {
-    try { const photo = await bitmapFor(b); commit(s => ({ sp: { ...s.sp, photo }, bg: photo ? b : { kind: 'none' } })) } catch { setErr('That background could not be loaded.') }
+    try {
+      const photo = await bitmapFor(b)
+      commit(s => ({
+        sp: { ...s.sp, ...(target !== 'card' ? { photo } : {}), ...(target !== 'bg' ? { card: photo, cardTint: s.sp.card ? s.sp.cardTint : 'green', cardStrength: s.sp.card ? s.sp.cardStrength : 0.6 } : {}), ...(target !== 'card' && photo && s.sp.photo === null ? { tint: s.sp.tint === 'none' ? 'green' : s.sp.tint } : {}) },
+        bg: target !== 'card' ? (photo ? b : { kind: 'none' }) : s.bg,
+      }))
+    } catch { setErr('That photo could not be loaded.') }
   }
   const onUpload = async (f: File | undefined, key: 'photo' | 'card') => {
     if (!f) return
@@ -241,7 +251,7 @@ export default function PosterMakerPage() {
       // the right edge snaps to a column line, so sizes line up with the grid
       let right = p.x
       if (snap) { const a = snapTo([right], COLS, hits.w, 0.03); right += a.adj; setGuides({ x: a.line === null ? [] : [a.line], y: [] }) }
-      const wNew = Math.max(hits.w * 0.06, right - d.box.x), scale = Math.min(2, Math.max(0.3, d.scale0 * wNew / d.box.w))
+      const wNew = Math.max(hits.w * 0.06, d.box.centered ? 2 * (right - d.box.x - d.box.w / 2) : right - d.box.x), scale = Math.min(2, Math.max(0.3, d.scale0 * wNew / d.box.w))
       live(s => ({ ...s, sp: { ...s.sp, moves: { ...s.sp.moves, [d.id]: { dx: d.dx0, dy: d.dy0, scale } } } }))
     }
   }
@@ -336,26 +346,40 @@ export default function PosterMakerPage() {
   const size = sizeOf(sp.format)
 
   // ------------------------------------------------------------ left: design
+  /** Tint, strength, brightness and contrast for the background photo or the framed photo. */
+  const photoLook = (k: 'bg' | 'card') => {
+    const f = k === 'bg' ? { tint: 'tint', strength: 'strength', bri: 'brightness', con: 'contrast' } as const : { tint: 'cardTint', strength: 'cardStrength', bri: 'cardBrightness', con: 'cardContrast' } as const
+    const tint = sp[f.tint] as Tint, bri = sp[f.bri] as number, con = sp[f.con] as number
+    const more = MORE_TINTS.some(t => t[0] === tint)
+    return (
+      <div className="space-y-2">
+        <Pick<Tint> v={tint} set={v => set(f.tint, v)} opts={QUICK_TINTS} />
+        <details open={more}><summary className="pp text-xs underline cursor-pointer min-h-7">More tints</summary><div className="pt-1.5"><Pick<Tint> v={tint} set={v => set(f.tint, v)} opts={MORE_TINTS} /></div></details>
+        {tint !== 'none' && <label className="block text-sm">Tint strength<input type="range" className="w-full" min={0} max={1} step={0.05} value={sp[f.strength] as number} onChange={e => set(f.strength, Number(e.target.value))} /></label>}
+        <label className="block text-sm">Brightness<input type="range" className="w-full" min={-0.5} max={0.5} step={0.05} value={bri} onChange={e => set(f.bri, Number(e.target.value))} /></label>
+        <label className="block text-sm">Contrast<input type="range" className="w-full" min={-0.5} max={0.5} step={0.05} value={con} onChange={e => set(f.con, Number(e.target.value))} /></label>
+        {(bri !== 0 || con !== 0) && <button type="button" className={btn} onClick={() => commit(s => ({ ...s, sp: { ...s.sp, [f.bri]: 0, [f.con]: 0 } }))}>Reset brightness and contrast</button>}
+      </div>
+    )
+  }
   const essentials = (
     <>
       <Group title="Look"><Pick<Look> v={sp.look} set={v => set('look', v)} opts={[['sound', 'Sound'], ['radio', 'Radio'], ['studio', 'Studio']]} /></Group>
       <Group title="Colors"><Pick<Colorway> v={sp.colorway} set={v => set('colorway', v)} opts={[['dark', 'Dark'], ['white', 'White'], ['mono', 'Black and white']]} /></Group>
       <Group title="Layout"><Pick<Layout> v={sp.layout} set={v => set('layout', v)} opts={[['stack', 'Stack'], ['centered', 'Centered'], ['bottom', 'Title low'], ['corners', 'Corners']]} /></Group>
       <Group title="Accent color (bands, shadows, labels)"><Colors value={sp.accentColor} set={v => set('accentColor', v)} allowNone="Own" /></Group>
-      {hasPhoto && <>
-        <Group title="Tint on the photo"><Pick<Tint> v={sp.tint} set={v => set('tint', v)} opts={TINTS} /></Group>
-        <Group title="Tint strength"><Slider label="" v={sp.strength} set={v => set('strength', v)} /></Group>
-        <Group title="Photo light">
-          <label className="block text-sm">Brightness<input type="range" className="w-full" min={-0.5} max={0.5} step={0.05} value={sp.brightness} onChange={e => set('brightness', Number(e.target.value))} /></label>
-          <label className="block text-sm">Contrast<input type="range" className="w-full" min={-0.5} max={0.5} step={0.05} value={sp.contrast} onChange={e => set('contrast', Number(e.target.value))} /></label>
-          {(sp.brightness !== 0 || sp.contrast !== 0) && <button type="button" className={btn} onClick={() => commit(s => ({ ...s, sp: { ...s.sp, brightness: 0, contrast: 0 } }))}>Reset the light</button>}
-        </Group>
-      </>}
+      <Group title="Photo tint, brightness and contrast">
+        {hasPhoto ? photoLook('bg') : <p className="text-sm opacity-80">Choose a photo first. <button type="button" className="pp underline min-h-8" onClick={() => setLeft('photos')}>Open Photos</button></p>}
+        {sp.card && <p className="text-xs opacity-70">The framed photo has its own tint and light in Photos.</p>}
+      </Group>
     </>
   )
   const textures = TEXTURES
   const photos = (
     <>
+      <Group title="Use a photo as">
+        <Pick<'bg' | 'card' | 'both'> v={target} set={setTarget} opts={[['bg', 'Background'], ['card', 'Framed photo'], ['both', 'Both']]} />
+      </Group>
       <Group title="Stock photos">
         {stock.length === 0 ? <p className="text-sm opacity-80">No stock photos yet. Add them in public/poster-kit/stock.</p> : (
           <div className="grid grid-cols-3 gap-2">
@@ -365,6 +389,23 @@ export default function PosterMakerPage() {
             ))}
           </div>
         )}
+        <label className="block text-sm pt-1">Your own photo<input type="file" accept="image/*" className="text-sm w-full" onChange={e => { const f = e.target.files?.[0]; if (target !== 'card') onUpload(f, 'photo'); if (target !== 'bg') onUpload(f, 'card') }} /></label>
+      </Group>
+      <Group title="Background photo">
+        {hasPhoto ? <>
+          {photoLook('bg')}
+          <button type="button" className={btn} onClick={() => commit(s => ({ sp: { ...s.sp, photo: null }, bg: { kind: 'none' } }))}>Remove the background photo</button>
+        </> : <p className="text-sm opacity-80">None yet. Pick a photo above with Background or Both selected.</p>}
+      </Group>
+      <Group title="Framed photo">
+        {sp.card ? <>
+          <p className="text-xs opacity-70">Drag it on the poster to place it. Drag the dot on its corner to resize.</p>
+          <Pick<CardFrame> v={sp.cardFrame} set={v => set('cardFrame', v)} opts={FRAMES} />
+          {photoLook('card')}
+          <button type="button" className={btn} onClick={() => set('card', null)}>Remove the framed photo</button>
+        </> : <p className="text-sm opacity-80">None yet. Pick a photo above with Framed photo or Both selected.</p>}
+        {sp.card && sp.layout === 'corners' && <p className="text-sm font-semibold">The Corners layout has no room for it. <button type="button" className="pp underline" onClick={() => set('layout', 'stack')}>Switch to Stack</button></p>}
+        {sp.card && sp.hidden.card && <button type="button" className={btn} onClick={() => showLayer('card')}>Show it again</button>}
       </Group>
       <Group title="Textures">
         <div className="grid grid-cols-4 gap-2">
@@ -374,20 +415,6 @@ export default function PosterMakerPage() {
           ))}
         </div>
       </Group>
-      <Group title="Your own photo">
-        <input type="file" accept="image/*" className="text-sm w-full" onChange={e => onUpload(e.target.files?.[0], 'photo')} />
-        {hasPhoto && <button type="button" className={btn} onClick={() => commit(s => ({ sp: { ...s.sp, photo: null }, bg: { kind: 'none' } }))}>Remove the photo</button>}
-      </Group>
-      {sp.layout !== 'corners' && (
-        <Group title="Framed photo card in the middle">
-          <input type="file" accept="image/*" className="text-sm w-full" onChange={e => onUpload(e.target.files?.[0], 'card')} />
-          {sp.card && <>
-            <Pick<Tint> v={sp.cardTint} set={v => set('cardTint', v)} opts={[['none', 'None'], ...TINTS.filter(t => t[0] !== 'none')]} />
-            <Slider label="Tint strength" v={sp.cardStrength} set={v => set('cardStrength', v)} />
-            <button type="button" className={btn} onClick={() => set('card', null)}>Remove the card photo</button>
-          </>}
-        </Group>
-      )}
     </>
   )
   const roughness = (

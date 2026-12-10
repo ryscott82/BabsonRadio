@@ -29,7 +29,7 @@ interface Options {
 }
 interface WeekData { slots: (Range & { pending: boolean })[]; studio: Range[]; quiet: Range[] }
 interface Popular { top: { label: string }[]; grid: number[][]; fallback: boolean }
-interface Sent { startAt: number; endAt: number; title: string; auto: boolean; line: string; warning: string; count: number; skipped: number }
+interface Sent { startAt: number; endAt: number; title: string; auto: boolean; approved: boolean; line: string; warning: string; count: number; skipped: number }
 
 const DAY_MS = 86_400_000
 const STEPS = ['Pick a time', 'Your show', 'Send'] as const
@@ -186,7 +186,7 @@ export default function HostShow() {
     if (!pick || !opts) return
     setBusy(true)
     try {
-      const r = await api<{ id: string; ids?: string[]; skipped?: unknown[]; quiet?: boolean; warning?: string }>('/api/slots/request', {
+      const r = await api<{ id: string; ids?: string[]; approved?: boolean; skipped?: unknown[]; quiet?: boolean; warning?: string }>('/api/slots/request', {
         title, description, location, type, category, startAt: pick, durationMin: length, audioURL: type === 'prerecorded' ? audioURL : '',
         imageUrl: image?.url ?? '', imagePath: image?.path ?? '', receiveRatings, noStudio: type === 'live' && noStudio,
         guests: toPayload(chips), justMe, policyAck: true, gearAck: true, contentAck: true, ...(sharePublic && sig ? { publicConsent: sig } : {}),
@@ -196,7 +196,7 @@ export default function HostShow() {
         try { await api('/api/recordings/attach', { recordingId: recId, requestId: r.id, cleanConfirmed: true }); line += ' Your recording is attached and plays at air time.' }
         catch (er) { line += ` The recording could not be attached yet: ${er instanceof Error ? er.message : 'try again from My recordings.'}` }
       }
-      setSent({ startAt: pick, endAt: pickEnd, title, auto: notice?.auto ?? false, line, warning: r.warning ?? '', count: r.ids?.length ?? 1, skipped: r.skipped?.length ?? 0 })
+      setSent({ startAt: pick, endAt: pickEnd, title, auto: notice?.auto ?? false, approved: r.approved === true, line, warning: r.warning ?? '', count: r.ids?.length ?? 1, skipped: r.skipped?.length ?? 0 })
       clearDraft(); setTitle(''); setDescription(''); setLocation(''); setAudioURL(''); setImage(null); setChips([]); setJustMe(false); setPolicy(false); setSharePublic(false); setSig(null); setPick(null); setStep(1)
       setWeeks({}); await Promise.all([loadMine(), loadOpts()])
     } catch (er) { setFormErr(er instanceof Error ? er.message : 'Could not send the request.') }
@@ -234,7 +234,7 @@ export default function HostShow() {
       {sent && (
         <section role="status" className="sk-raised rounded-2xl p-5 space-y-3">
           <h2 className="font-display text-br-green text-2xl font-bold">Thank you</h2>
-          <p className="text-xl font-semibold text-br-dk-text">{sent.auto && (opts?.rules.autoApproveHours ?? 24) <= 0 ? "You're approved." : `You'll be approved in the next ${opts?.rules.autoApproveHours || 24} hours.`}</p>
+          <p className="text-xl font-semibold text-br-dk-text">{sent.approved || (sent.auto && (opts?.rules.autoApproveHours ?? 24) <= 0) ? "You're approved." : `You'll be approved in the next ${opts?.rules.autoApproveHours || 24} hours.`}</p>
           <p className="text-lg text-br-dk-text">{sent.title}, {fmtWhen(sent.startAt)} to {timeLabel(sent.endAt)}</p>
           <p className="text-base text-br-dk-text">{sent.line}</p>
           {sent.count > 1 && <p className="text-base text-br-dk-sub">{sent.count} weeks requested{sent.skipped ? `, ${sent.skipped} skipped` : ''}.</p>}

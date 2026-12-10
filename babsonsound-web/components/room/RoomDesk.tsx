@@ -23,6 +23,7 @@ import { click } from './sound'
 import RecordedShows from './RecordedShows'
 import ProfileSettings from '@/components/ProfileSettings'
 import HostShow from '@/components/HostShow'
+import ScheduleEvent from './ScheduleEvent'
 
 interface MeTraining { studioExpiresAt?: number | null; radioExpiresAt?: number | null; studioExpired?: boolean; radioExpired?: boolean }
 interface MineShow { title: string; startAt: number; status: string }
@@ -301,7 +302,7 @@ function Screen({ m, compact = false }: { m: Member; compact?: boolean }) {
   const clock = m.now ? new Date(m.now).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', timeZone: 'America/New_York' }) : ''
   const [week, setWeek] = useState(0)
   const [tab, setTab] = useState<DeskTab>('book')
-  const [mode, setMode] = useState<'' | 'host' | 'studio'>('')
+  const [mode, setMode] = useState<'' | 'host' | 'studio' | 'event'>('')
   // Old Host a show and Members addresses land here: /profile?host=1 (plus the start time it was given) opens the host flow, ?tab=recordings or ?tab=account the others.
   useEffect(() => {
     const q = new URLSearchParams(window.location.search)
@@ -316,7 +317,7 @@ function Screen({ m, compact = false }: { m: Member; compact?: boolean }) {
   const [lookAhead, setLookAhead] = useState(30)
   const lastWeek = Math.max(0, Math.ceil(lookAhead / 7) - 1)
   const picking = tab === 'book' && mode === 'studio' && m.student && m.studioTrained && !m.banned && weekDays.length > 0
-  const title = tab === 'book' ? (mode === 'host' ? 'Host a show' : mode === 'studio' ? 'Book the studio' : 'Bookings') : tab === 'recorded' ? 'Recordings' : 'Account settings'
+  const title = tab === 'book' ? (mode === 'host' ? 'Host a show' : mode === 'studio' ? 'Book the studio' : mode === 'event' ? 'Schedule an event' : 'Bookings') : tab === 'recorded' ? 'Recordings' : 'Account settings'
   const go = (t: DeskTab) => { click('tick'); setTab(t); if (t === 'book') setMode('') }
 
   return (
@@ -345,9 +346,11 @@ function Screen({ m, compact = false }: { m: Member; compact?: boolean }) {
       ) : tab === 'recorded' ? <RecordedShows /> : m.banned ? (
         <Message title="Studio paused">{m.banned}</Message>
       ) : mode === '' ? (
-        <Choice onPick={setMode} />
+        <Choice onPick={setMode} staff={m.isDirector} />
       ) : mode === 'host' ? (
         <Themed back={() => setMode('')}><HostShow /></Themed>
+      ) : mode === 'event' ? (
+        m.isDirector ? <EventFlow onBack={() => setMode('')} /> : <Message title="E-board only">Only the E-board and Admins can schedule events.</Message>
       ) : !m.studioTrained ? (
         <Message title="Get trained first">Booking needs the training: a short video, a quiz and the agreement.
           <div style={{ marginTop: 12 }}><Link href="/training" className="ekey go" style={{ display: 'inline-grid', placeItems: 'center', textDecoration: 'none' }}>Get trained</Link></div></Message>
@@ -371,7 +374,7 @@ function Themed({ children, back }: { children: ReactNode; back?: () => void }) 
 }
 
 /** The first thing on Bookings: host a show, or just book the studio. */
-function Choice({ onPick }: { onPick: (m: 'host' | 'studio') => void }) {
+function Choice({ onPick, staff }: { onPick: (m: 'host' | 'studio' | 'event') => void; staff: boolean }) {
   return (
     <div className="k-body" style={{ gridTemplateColumns: '1fr', alignContent: 'start' }}>
       <div>
@@ -381,9 +384,17 @@ function Choice({ onPick }: { onPick: (m: 'host' | 'studio') => void }) {
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: 18 }}>
         <button type="button" className="k-big k-live" onClick={() => { click('clunk'); onPick('host') }}><b>Host a show</b><span>Put your show on the air. Pick a time, then tell us about it.</span></button>
         <button type="button" className="k-big" onClick={() => { click('clunk'); onPick('studio') }}><b>Book the studio</b><span>Reserve the room to practice, record or hang out.</span></button>
+        {staff && <button type="button" className="k-big" onClick={() => { click('clunk'); onPick('event') }}><b>Schedule an event</b><span>E-board and Admins: add an event to the Events page.</span></button>}
       </div>
     </div>
   )
+}
+
+/** E-board and Admins: the event form, then the thank you. */
+function EventFlow({ onBack }: { onBack: () => void }) {
+  const [done, setDone] = useState<{ title: string; startAt: number } | null>(null)
+  if (done) return <ThankYou line="The event is on the calendar." detail={`${done.title}, ${fmtWhen(done.startAt)}. It shows on the Events page and in the poster maker.`} onDone={() => { setDone(null); onBack() }} />
+  return <Themed back={onBack}><ScheduleEvent onDone={(title, startAt) => setDone({ title, startAt })} /></Themed>
 }
 
 function Message({ title, children }: { title: string; children: ReactNode }) {

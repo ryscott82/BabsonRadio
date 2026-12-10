@@ -1,3 +1,4 @@
+import { eventMs, eventProblem as eventFormProblem } from './eventForm.ts'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
@@ -357,4 +358,33 @@ test('new screens use text of 16 px or larger and no polling', () => {
     assert.doesNotMatch(t, /text-(sm|xs)\b/, `${f} has small text`)
     assert.doesNotMatch(t, /setInterval/, `${f} polls`)
   }
+})
+
+// ── instant approval and Schedule an event ──
+test('E-board and Admin show requests are approved on the spot by the server; the screen only reports it', () => {
+  const c = src('lib/server/slotCreate.ts')
+  assert.match(c, /can\(\(await accessOf\(t\)\)\.level, 'instantApprove'\)/)
+  assert.match(c, /approveRequest\(db, r\.id, \{ by: t\.uid \}\)/)
+  assert.match(c, /approved: approvedIds\.length === refs\.length/)
+  assert.match(src('components/HostShow.tsx'), /sent\.approved \|\|/)
+})
+test('Schedule an event: a third Bookings choice for E-board and Admins, and the server refuses anyone else', () => {
+  const d = src('components/room/RoomDesk.tsx')
+  assert.match(d, /staff=\{m\.isDirector\}/)
+  assert.match(d, /Schedule an event/)
+  assert.match(d, /m\.isDirector \? <EventFlow/)
+  const r = src('app/api/events/club/route.ts')
+  assert.match(r, /export async function POST[\s\S]*?requireDirector/)
+  assert.match(r, /checkImageRef/)
+  assert.match(src('components/room/ScheduleEvent.tsx'), /\/api\/events\/club/)
+})
+test('event form checks: name, start and end, end after start, not in the past', () => {
+  const now = Date.UTC(2026, 11, 10, 12)
+  assert.match(eventFormProblem('', now + 1, now + 2, now), /name/)
+  assert.match(eventFormProblem('Show', null, now + 2, now), /start/)
+  assert.match(eventFormProblem('Show', now + 5, now + 5, now), /after the start/)
+  assert.match(eventFormProblem('Show', now - 9, now - 3, now), /passed/)
+  assert.equal(eventFormProblem('Show', now + 1, now + 2, now), '')
+  assert.equal(eventMs('not a date'), null)
+  assert.equal(typeof eventMs('2026-12-12T18:30'), 'number')
 })

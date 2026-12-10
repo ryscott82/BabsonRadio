@@ -6,6 +6,9 @@ import { HttpError } from './http'
 import { findConflict } from './slots'
 import { readiness } from './conduct'
 import { accessOf } from './access'
+import { can } from '../portals'
+import { approveRequest } from './slotApproval'
+import { rebuildAutoSchedule } from './autoschedule'
 import { notifyAdmins } from './push'
 import { assertAllAdults, recordConsent } from './publicContent'
 import { touchesCleanHours } from '../conduct'
@@ -105,9 +108,18 @@ export async function createSlotRequests(db: Firestore, t: DecodedIdToken, b: Ne
       await Promise.all(refs.map(r => r.update({ makePublic: true, publicConsentId: consentId })))
     } catch (e) { await Promise.all(refs.map(r => r.delete())); throw e } // a bad signature never leaves a half-made request
   }
+  // E-board and Admins are approved on the spot, with the same approval staff use (agreement, past time and conflicts are still checked).
+  // If it cannot be approved now the request just stays pending like anyone else's.
+  const approvedIds: string[] = []
+  if (can((await accessOf(t)).level, 'instantApprove')) {
+    for (const r of refs) {
+      try { await approveRequest(db, r.id, { by: t.uid }); approvedIds.push(r.id) } catch (e) { console.error('[instant approve]', r.id, e instanceof Error ? e.message : e) }
+    }
+    if (approvedIds.length) await rebuildAutoSchedule(db).catch(e => console.error('[autoschedule]', e))
+  }
   const who = user.get('firstName') ?? 'A student'
   after(() => notifyAdmins('requests', { title: 'New show request', body: `${who}: ${b.title}${ok.length > 1 ? ` (${ok.length} weeks)` : ''}` }, t.uid))
   after(() => rememberGuests(db, t.uid, b.guests, now).catch(() => {}))
   const q = quietInfo(studio.quiet, ok[0], ok[0] + stepMs)
-  return { id: refs[0].id, ids: refs.map(r => r.id), skipped, groupId, needsTraining: !ready.trained, trainBy: ready.trained ? null : trainByMs(now, ok[0]), quiet: q.quiet, warning: q.warning }
+  return { id: refs[0].id, ids: refs.map(r => r.id), approved: approvedIds.length === refs.length, skipped, groupId, needsTraining: !ready.trained, trainBy: ready.trained ? null : trainByMs(now, ok[0]), quiet: q.quiet, warning: q.warning }
 }

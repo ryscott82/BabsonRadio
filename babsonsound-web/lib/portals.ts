@@ -31,15 +31,15 @@ export type Power =
   | 'trainings' | 'strikes' | 'histories' | 'quietHours' | 'notes'
   | 'banStudio'        // ban one person from the studio (or for the semester)
   | 'excuseStrike'
-  | 'approveShows' | 'posters' | 'events' | 'instagram'
+  | 'approveShows' | 'instantApprove' | 'posters' | 'events' | 'instagram'
   | 'server' | 'passwords' | 'expert'
 
 const SHARED: Power[] = ['permissions', 'trainings', 'strikes', 'histories', 'quietHours', 'notes']
 const POWERS: Record<StoredLevel, Power[]> = {
   guest: [], student: [],
   arts: [...SHARED, 'grantStaff', 'banStudio', 'posters'],
-  director: [...SHARED, 'approveShows', 'posters', 'events', 'instagram'],
-  admin: [...SHARED, 'grantStaff', 'banStudio', 'excuseStrike', 'approveShows', 'posters', 'events', 'instagram', 'server', 'passwords', 'expert'],
+  director: [...SHARED, 'approveShows', 'instantApprove', 'posters', 'events', 'instagram'],
+  admin: [...SHARED, 'grantStaff', 'banStudio', 'excuseStrike', 'approveShows', 'instantApprove', 'posters', 'events', 'instagram', 'server', 'passwords', 'expert'],
 }
 export const can = (level: unknown, p: Power) => POWERS[asLevel(level)].includes(p)
 

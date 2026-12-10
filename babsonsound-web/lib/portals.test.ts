@@ -88,3 +88,11 @@ test('Developer settings group: admin-only pages, none of the E-board pages, no 
   for (const h of hrefs) assert.equal(eb.has(h), false, h)
   assert.equal(new Set(hrefs).size, hrefs.length)
 })
+
+test('instant approval and scheduling events are for E-board and Admins only', () => {
+  assert.equal(can('director', 'instantApprove'), true)
+  assert.equal(can('admin', 'instantApprove'), true)
+  for (const l of ['guest', 'student', 'arts']) assert.equal(can(l, 'instantApprove'), false, l)
+  for (const l of ['guest', 'student', 'arts']) assert.equal(can(l, 'events'), false, l)
+  assert.equal(can('director', 'events'), true)
+})

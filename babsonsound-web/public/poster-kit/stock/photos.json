@@ -1,3 +1,39 @@
 [
-  { "id": "dj-rooftop", "label": "DJ on a rooftop at night", "file": "dj-rooftop.jpg", "category": "DJ", "credit": "Vijay Krishnawat on Pexels" }
+  {
+    "id": "dj-rooftop",
+    "label": "DJ on a rooftop at night",
+    "file": "dj-rooftop.jpg",
+    "category": "DJ",
+    "credit": "Vijay Krishnawat on Pexels"
+  },
+  {
+    "id": "open-mic-close",
+    "label": "Open mic, three guitarists",
+    "file": "open-mic-close.jpg",
+    "category": "Babson Sound"
+  },
+  {
+    "id": "open-mic-wide",
+    "label": "Open mic in the windows room",
+    "file": "open-mic-wide.jpg",
+    "category": "Babson Sound"
+  },
+  {
+    "id": "tabling-team",
+    "label": "Babson Sound table, the team",
+    "file": "tabling-team.jpg",
+    "category": "Babson Sound"
+  },
+  {
+    "id": "tabling-globe",
+    "label": "DJing by the globe",
+    "file": "tabling-globe.jpg",
+    "category": "Babson Sound"
+  },
+  {
+    "id": "tabling-banner",
+    "label": "Babson Sound table and banner",
+    "file": "tabling-banner.jpg",
+    "category": "Babson Sound"
+  }
 ]

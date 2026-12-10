@@ -10,7 +10,7 @@ export default function CriticalStrip({ critical, role }: { critical: Critical |
       {lines.map(l => (
         <p key={l.text} className="text-lg flex flex-wrap items-center gap-x-4 gap-y-1">
           <span aria-hidden>■</span><span>{l.text}</span>
-          {l.href && <Link href={l.href} className="underline underline-offset-4 min-h-11 inline-flex items-center">Open it</Link>}
+          {l.href && <Link href={l.href} className="!text-white font-semibold underline underline-offset-4 min-h-11 inline-flex items-center">Open it</Link>}
         </p>
       ))}
     </div>

@@ -20,3 +20,11 @@ test('our route is asked again only when the feed shows a new song, a live chang
   assert.equal(feedChanged({ playedAt: 1000, isLive: true, streamer: 'B' }, { ...np, isLive: true, streamer: 'A' }), true)
   assert.equal(feedChanged({ playedAt: 0, isLive: false, streamer: '' }, { ...np, playedAt: 0 }), false) // unknown start times never loop
 })
+
+test('YouTube ids are hidden from song titles', async () => {
+  const { cleanTitle, cleanNowPlaying } = await import('./nowplaying.ts')
+  assert.equal(cleanTitle('chaos in the cbd [yl5b8zounsq]'), 'chaos in the cbd')
+  assert.equal(cleanTitle('Song (feat. X) [rn7zxbq7vtk]'), 'Song (feat. X)')
+  assert.equal(cleanTitle('Keep [brackets] here'), 'Keep [brackets] here')
+  assert.equal(cleanNowPlaying({ title: 'a [yl5b8zounsq]', artist: 'b', next: { title: 'c [rn7zxbq7vtk]', artist: 'd' } }).next?.title, 'c')
+})

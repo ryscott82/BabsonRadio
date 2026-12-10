@@ -75,14 +75,14 @@
 .room .spd.on { color: #6dffae; text-shadow: 0 0 6px rgba(109,255,174,.6); box-shadow: inset 0 2px 3px rgba(0,0,0,.6), 0 0 0 1px #0b0b0c; }
 .room .rcv { position: absolute; width: 580px; height: 118px; padding: 7px 10px 9px; border-radius: 4px; background: linear-gradient(#232426, #0f1011); box-shadow: inset 0 1px 0 rgba(255,255,255,.18), inset 0 -2px 3px rgba(0,0,0,.6), 0 0 0 1px #050506; }
 .room .rcv .facep { position: relative; height: 100%; border-radius: 2px; display: flex; align-items: center; gap: 14px; padding: 0 14px; }
-.room .eng { font-size: 13px; font-weight: 700; color: #d6d8da; line-height: 1; text-shadow: 0 -1px 0 rgba(0,0,0,.6); }
+.room .eng { font-size: 14px; font-weight: 700; color: #d6d8da; line-height: 1; text-shadow: 0 -1px 0 rgba(0,0,0,.6); }
 .room .dial { position: relative; z-index: 26; flex: 1; height: 76px; border-radius: 6px; overflow: hidden; padding: 7px 10px; display: flex; flex-direction: column; gap: 5px;
   background: radial-gradient(ellipse at 50% 70%, rgba(62,230,149,.16), rgba(62,230,149,0) 70%), linear-gradient(rgba(6,20,13,.86), rgba(6,20,13,.86)), #06100b url(/hw/glass.jpg) center / cover;
   box-shadow: inset 0 2px 7px rgba(0,0,0,.95), 0 0 0 2px #121210, 0 0 0 3px #4a4a44, 0 1px 0 3px rgba(255,255,255,.06); }
 .room .dial::after { content: ''; position: absolute; inset: 0; pointer-events: none;
   background: linear-gradient(112deg, rgba(255,255,255,.13) 0, rgba(255,255,255,.06) 30%, rgba(255,255,255,0) 42%),
     repeating-linear-gradient(0deg, rgba(0,0,0,.32) 0 1px, rgba(0,0,0,0) 1px 3px), repeating-linear-gradient(90deg, rgba(0,0,0,.32) 0 1px, rgba(0,0,0,0) 1px 3px); }
-.room .dial .read { display: flex; justify-content: space-between; font-size: 13px; font-weight: 700; color: #8ff0b6; text-shadow: 0 0 6px rgba(80,255,160,.6); line-height: 1; font-variant-numeric: tabular-nums; }
+.room .dial .read { display: flex; justify-content: space-between; font-size: 14px; font-weight: 700; color: #8ff0b6; text-shadow: 0 0 6px rgba(80,255,160,.6); line-height: 1; font-variant-numeric: tabular-nums; }
 .room .eqm { flex: 1; display: flex; gap: 2px; }
 .room .eqm .c { flex: 1; display: flex; align-items: flex-end; background: repeating-linear-gradient(to top, rgba(143,240,182,.12) 0 3px, rgba(0,0,0,0) 3px 5px); }
 .room .eqm .c > i { display: block; width: 100%; height: 40%; background: repeating-linear-gradient(to top, #8ff0b6 0 3px, rgba(0,0,0,0) 3px 5px); filter: drop-shadow(0 0 3px rgba(80,255,160,.75)) drop-shadow(0 0 8px rgba(80,255,160,.35)); animation: eqs 1.2s steps(1) infinite; }
@@ -121,7 +121,7 @@
 .room .poster a.ink { color: #083d28; font-weight: 600; text-decoration: none; border-bottom: 1px solid rgba(12,90,60,.4); font-size: 14px; }
 .room .tear { display: flex; border-top: 1px dashed rgba(27,25,20,.45); margin-top: 14px; }
 .room .tear button { all: unset; flex: 1; cursor: pointer; display: grid; justify-items: center; gap: 2px; padding: 8px 0 2px; border-right: 1px dashed rgba(27,25,20,.35); transition: transform .15s; font-size: 22px; line-height: 1; }
-.room .tear button span { font-size: 12px; font-weight: 600; color: #2e2a25; }
+.room .tear button span { font-size: 14px; font-weight: 600; color: #2e2a25; }
 .room .tear button:last-child { border-right: 0; }
 .room .tear button:hover { transform: translateY(-2px) rotate(-2deg); }
 .room .tear button.hit { transform: translateY(6px) rotate(4deg); opacity: .5; }
@@ -253,7 +253,7 @@
 .room .pad.past { background: #15171a; opacity: .7; cursor: default; }
 .room .pad.booked { background: #6a2a1c; box-shadow: inset 0 0 0 1px #e8462b, 0 0 5px rgba(232,70,43,.35); }
 .room .pad.mine { background: #70ee86; box-shadow: 0 0 10px rgba(112,238,134,.8), inset 0 1px 0 rgba(255,255,255,.6); }
-.room .es2 .lab { font-size: 13px; font-weight: 700; }
+.room .es2 .lab { font-size: 14px; font-weight: 700; }
 .room .es2 .sub { font-size: 14px; font-weight: 600; color: inherit; opacity: .9; }
 .room .mletters { position: absolute; text-shadow: none; font-weight: 700; line-height: 1; white-space: nowrap; color: transparent;
   background: linear-gradient(180deg, #f4f5f6, #b9bcc0 45%, #8a8d91 55%, #d9dbde); -webkit-background-clip: text; background-clip: text;
@@ -321,7 +321,7 @@
 .room .dial .read .tn { color: #c9f7da; }
 .room .ink2 { all: unset; cursor: pointer; color: #083d28; font-weight: 600; font-size: 14px; text-decoration: none; border-bottom: 1px solid rgba(12,90,60,.4); }
 .room .ink2:hover { color: #0c5a3c; }
-.room .poster .note { font-size: 13px; color: #2b2721; margin-top: 6px; }
+.room .poster .note { font-size: 14px; color: #2b2721; margin-top: 6px; }
 .room .tt3 .badge { color: #141516; }
 .room .tear button:disabled { cursor: default; opacity: .55; }
 .room .bell { all: unset; cursor: pointer; display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; color: #3a362e; }
@@ -346,7 +346,7 @@
 .room .pad:disabled { cursor: default; }
 .room .es2 .form { position: relative; z-index: 26; }
 .room .aframe li a { color: #031a10; }
-.room .lean2 .cover .cat { position: absolute; left: 12px; top: 10px; height: 20px; padding: 0 8px; border-radius: 2px; font-size: 13px; font-weight: 700; line-height: 20px; color: #fff; }
+.room .lean2 .cover .cat { position: absolute; left: 12px; top: 10px; height: 20px; padding: 0 8px; border-radius: 2px; font-size: 14px; font-weight: 700; line-height: 20px; color: #fff; }
 .room .pulled .info .eps { max-height: 260px; overflow-y: auto; }
 .room .pulled .info a.ink2, .room .pulled .info .ink2 { font-size: 15px; }
 .room .pulled .x { position: absolute; right: -10px; top: 6px; width: 30px; height: 30px; border-radius: 50%; border: 0; cursor: pointer; background: #f6f2e6; box-shadow: 0 2px 6px rgba(0,0,0,.4); font-size: 18px; font-weight: 700; color: #2b2720; z-index: 2; }
@@ -389,8 +389,8 @@
 .room .flyer .ttl { font-size: 24px; font-weight: 700; line-height: 1.1; }
 .room .flyer .when { font-size: 15px; font-weight: 600; color: #2b2720; }
 .room .flyer .where { font-size: 15px; color: #36322c; }
-.room .flyer .src { grid-column: 1 / -1; justify-self: start; margin-top: 10px; padding: 2px 8px; font-size: 13px; font-weight: 700; color: #fff; background: #2e5c96; border-radius: 2px; }
-.room .fl { display: block; margin-bottom: 8px; font-size: 13px; font-weight: 700; color: #36322c; }
+.room .flyer .src { grid-column: 1 / -1; justify-self: start; margin-top: 10px; padding: 2px 8px; font-size: 14px; font-weight: 700; color: #fff; background: #2e5c96; border-radius: 2px; }
+.room .fl { display: block; margin-bottom: 8px; font-size: 14px; font-weight: 700; color: #36322c; }
 .room .fl input, .room .fl textarea { display: block; width: 100%; margin-top: 2px; padding: 4px 2px; border: 0; border-bottom: 1.5px solid #1b1914; background: transparent; font: 600 16px 'Barlow Semi Condensed', sans-serif; color: #1b1914; resize: none; outline: none; }
 :root[data-theme="dark"] .room .lamp2 .bulb { background: #fff6dc; box-shadow: 0 0 8px 3px color-mix(in srgb, var(--lc) 80%, #fff), 0 6px 22px 10px color-mix(in srgb, var(--lc) 45%, transparent); }
 :root[data-theme="dark"] .room .rec.out::after, :root[data-theme="dark"] .room .lean2.open .cover::after, :root[data-theme="dark"] .room .lean2:hover .cover::after { box-shadow: inset 0 3px 0 color-mix(in srgb, var(--lc) 70%, transparent); }
@@ -586,3 +586,14 @@ main.hw-main:has(.room-page) { padding-top: var(--setup-h, 0px); padding-bottom:
   .gf-facts { display: none; } .gf-side { font-size: 16px; } .gf-tr { grid-template-columns: 22px 1fr 44px; font-size: 18px; padding: 10px 0; } .gf-tr small { font-size: 15px; } .gf-d { display: none; }
   .gf-pl { width: 44px; height: 40px; font-size: 16px; } .gf-note { font-size: 16px; } .gf-cover, .gf-disc, .gf-crease { display: none; } .gf-x { top: 8px; right: 8px; }
 }
+
+/* ── Touch sizes (Dec 2026 refinement): every control a thumb has to hit is at least 44 px on phones and tablets ── */
+@media (max-width: 1199.98px) {
+  .room .baseplate nav a, .room.sitefoot a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 4px; }
+  .room .es2 .chip { height: 44px; }
+  .room .ink2 { display: inline-flex; align-items: center; min-height: 44px; }
+}
+
+/* Keyboard focus is always visible, and taps do not wait for a double-tap zoom (Web Interface Guidelines) */
+:where(.room) :is(button, a, [role="button"], [role="radio"], [tabindex="0"], summary, select, input, textarea):focus-visible { outline: 3px solid #70ee86; outline-offset: 2px; }
+:where(.room, .hw-main) :is(button, a, [role="button"]) { touch-action: manipulation; }

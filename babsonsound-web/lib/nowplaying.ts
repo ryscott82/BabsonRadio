@@ -40,6 +40,12 @@ export interface NowPlaying {
   receivedAt: number
 }
 
+/** Song files downloaded from YouTube keep the video id in their tags ("Song [yl5b8zounsq]"). Listeners never see it. */
+export const cleanTitle = (t: string) => t.replace(/\s*\[[A-Za-z0-9_-]{11}\]\s*$/, '').trim()
+export function cleanNowPlaying<T extends { title: string; artist: string; next?: { title: string; artist: string } | null; history?: { title: string; artist: string }[] }>(d: T): T {
+  return { ...d, title: cleanTitle(d.title ?? ''), artist: cleanTitle(d.artist ?? ''), ...(d.next ? { next: { ...d.next, title: cleanTitle(d.next.title), artist: cleanTitle(d.next.artist) } } : {}), ...(d.history ? { history: d.history.map(h => ({ ...h, title: cleanTitle(h.title), artist: cleanTitle(h.artist) })) } : {}) }
+}
+
 /** Cover checks: a track that just finished gets a fresh look this long after its end, and a metadata change gets follow-ups for late covers. */
 const COVER_CHECK_MS = 2_000
 const COVER_RETRY_MS = [2_000, 6_000, 12_000]
@@ -78,7 +84,7 @@ export function useNowPlaying(everyMs = 12_000): NowPlaying | null {
     load.current = (fresh = false) => {
       if (document.hidden) return
       // At a song change, skip the edge cache so the new song shows as soon as the server has it. The 2 s buckets mean everyone asking in the same moment shares one answer.
-      fetch(fresh ? `/api/nowplaying?t=${Math.floor(Date.now() / 2000)}` : '/api/nowplaying').then(r => (r.ok ? r.json() : null)).then(d => { if (alive && d) setNp({ ...d, receivedAt: Date.now() }) }).catch(() => {})
+      fetch(fresh ? `/api/nowplaying?t=${Math.floor(Date.now() / 2000)}` : '/api/nowplaying').then(r => (r.ok ? r.json() : null)).then(d => { if (alive && d) setNp({ ...cleanNowPlaying(d), receivedAt: Date.now() }) }).catch(() => {})
     }
     // Normal way: ask our route every `everyMs` (the edge answers most of them). Backup way (the route says `direct`): ask it only every minute, and in between
     // watch AzuraCast's public feed, which costs us nothing, and ask our route right away when it shows a new song or a change of live status.

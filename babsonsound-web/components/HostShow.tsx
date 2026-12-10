@@ -13,11 +13,11 @@ import HostOptions from '@/components/HostOptions'
 import GuestPicker from '@/components/GuestPicker'
 import PolicyBox from '@/components/PolicyBox'
 import HostMyShows, { type Mine } from '@/components/HostMyShows'
-import { BlockGrid, DayTabs, GridLegend, type Cell } from '@/components/TimeGrid'
+import { BlockGrid, DayTabs, type Cell } from '@/components/TimeGrid'
 import type { AdultStatus } from '@/lib/publicContent'
 import { touchesCleanHours } from '@/lib/conduct'
 import { blocksOfDay, days as buildDays, overlapsAny, timeLabel, touchesQuiet, type Range } from '@/lib/studioGrid'
-import { buildIcs, categoryWord, clearDraft, clampLength, lengthsFor, levelAt, loadDraft, moreLengths, nextOpen, popularLine, saveDraft, studioLine, weekNotice, type ShowType } from '@/lib/hostFlow'
+import { buildIcs, categoryWord, clearDraft, clampLength, lengthsFor, levelAt, loadDraft, moreLengths, nextOpen, saveDraft, studioLine, weekNotice, type ShowType } from '@/lib/hostFlow'
 import { guestsProblem, toPayload, type GuestChip } from '@/lib/guestPicker'
 import { bannedNotice, fmtWhen, type Standing } from '@/lib/membersPage'
 
@@ -32,7 +32,7 @@ interface Popular { top: { label: string }[]; grid: number[][]; fallback: boolea
 interface Sent { startAt: number; endAt: number; title: string; auto: boolean; approved: boolean; line: string; warning: string; count: number; skipped: number }
 
 const DAY_MS = 86_400_000
-const STEPS = ['Pick a time', 'Your show', 'Send'] as const
+const STEPS = ['When', 'Your show', 'Send'] as const
 
 /** Host a show: three steps on one page (time, the show, send), then My shows. Times come from the open-times calls; popular times are only a hint. */
 export default function HostShow() {
@@ -145,7 +145,7 @@ export default function HostShow() {
     if (!activeDay || !weeks[week]) return []
     const wk = weeks[week]
     const all = rangesFor(week)
-    return blocksOfDay(activeDay.startMs, overnight ? 0 : 7, 24).map(ms => {
+    return blocksOfDay(activeDay.startMs, overnight ? 0 : 7, 24).filter(ms => ms >= now + lead * 3_600_000).map(ms => {
       const end = ms + 30 * 60_000
       const hit = wk.slots.find(r => r.startAt < end && ms < r.endAt)
       const state = ms < now ? 'past' : ms < now + lead * 3_600_000 ? 'soon' : ms > now + (opts?.rules.maxAdvanceDays ?? 60) * DAY_MS ? 'far' : overlapsAny(all, ms, end) ? 'taken' : 'free'
@@ -228,7 +228,7 @@ export default function HostShow() {
     <div className="max-w-3xl mx-auto px-4 py-8 space-y-10">
       <div>
         <h1 className="font-display text-br-dk-text text-3xl">Host a show</h1>
-        <p className="text-lg text-br-dk-sub mt-2">Pick a time, tell us about it, send. At least {lead} hours ahead.</p>
+        <p className="text-lg text-br-dk-sub mt-2">Pick a time, tell us about the show, send. At least {lead} hours ahead.</p>
       </div>
 
       {sent && (
@@ -292,17 +292,15 @@ export default function HostShow() {
                 <div className="space-y-2">
                   <p className={label}>Next open times</p>
                   <div className="flex flex-wrap gap-2">
-                    {next.map(ms => <button key={ms} type="button" onClick={() => { setPick(ms); setWeek(weekOf(ms)); const d = allDays.findLast(x => x.startMs <= ms); if (d) setDayKey(d.key) }} aria-pressed={pick === ms} className={chip(pick === ms)}>{fmtWhen(ms)}</button>)}
+                    {next.slice(0, 4).map(ms => <button key={ms} type="button" onClick={() => { setPick(ms); setWeek(weekOf(ms)); const d = allDays.findLast(x => x.startMs <= ms); if (d) setDayKey(d.key) }} aria-pressed={pick === ms} className={chip(pick === ms)}>{fmtWhen(ms)}</button>)}
                   </div>
                 </div>
               )}
 
               <DayTabs days={weekDays} dayKey={activeDay?.key ?? ''} onDay={setDayKey} weekLabel={weekLabel}
                        onPrev={() => { setWeek(w => w - 1); setDayKey('') }} onNext={() => { setWeek(w => w + 1); setDayKey('') }} canPrev={week > 0} canNext={week < maxWeek} />
-              {!weeks[week] ? <p className="text-base text-br-dk-sub">Loading times…</p> : <BlockGrid cells={cells} selected={pick} onPick={pickBlock} showPopular label={`Times, ${activeDay?.label ?? ''}`} />}
+              {!weeks[week] ? <p className="text-base text-br-dk-sub">Loading times…</p> : cells.length === 0 ? <p className="text-base text-br-dk-text">No times left this day. Pick another day.</p> : <BlockGrid cells={cells} selected={pick} onPick={pickBlock} showPopular label={`Times, ${activeDay?.label ?? ''}`} />}
               <label className="flex items-center gap-3 text-base text-br-dk-text min-h-11"><input type="checkbox" className="w-5 h-5" checked={overnight} onChange={e => setOvernight(e.target.checked)} />Show overnight times (midnight to 7 AM)</label>
-              <GridLegend quiet={type === 'live'} popular={!!pop?.top.length} />
-              {pop && popularLine(category, pop.top, pop.fallback) && <p className="text-base text-br-dk-text">{popularLine(category, pop.top, pop.fallback)}</p>}
 
               {pick && (
                 <div className="space-y-2 border-t border-br-dk-border pt-4" role="status">

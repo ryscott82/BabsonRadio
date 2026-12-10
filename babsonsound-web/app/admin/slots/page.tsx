@@ -118,7 +118,7 @@ export default function AdminSlotsPage() {
                 <p className="text-sm text-br-dk-text truncate">{a.title} <span className="text-br-dk-sub">· {a.requesterName}</span></p>
                 {a.note && <p className="text-xs text-br-dk-sub truncate">{a.note}</p>}
               </div>
-              <p className="text-xs text-br-dk-sub text-right shrink-0"><span className="uppercase tracking-widest">{a.status}</span><br />{fmt(a.startAt)}</p>
+              <p className="text-xs text-br-dk-sub text-right shrink-0"><span className="font-semibold">{a.status}</span><br />{fmt(a.startAt)}</p>
             </div>
           ))}
           <MoreButton p={archiveP} />

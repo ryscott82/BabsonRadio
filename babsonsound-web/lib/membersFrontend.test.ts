@@ -243,7 +243,7 @@ test('the calendar file is a valid one-event .ics and the draft survives blocked
 })
 test('the Host a show page has three steps, the policy box and guests, and does not poll', () => {
   const h = src('components/HostShow.tsx')
-  assert.match(h, /'Pick a time', 'Your show', 'Send'/)
+  assert.match(h, /'When', 'Your show', 'Send'/)
   assert.match(h, /<PolicyBox/); assert.match(h, /policyAck: true/); assert.match(h, /guests: toPayload/)
   assert.match(h, /Request this time/); assert.match(h, /Add to calendar/)
   assert.doesNotMatch(h, /setInterval/)
@@ -387,4 +387,10 @@ test('event form checks: name, start and end, end after start, not in the past',
   assert.equal(eventFormProblem('Show', now + 1, now + 2, now), '')
   assert.equal(eventMs('not a date'), null)
   assert.equal(typeof eventMs('2026-12-12T18:30'), 'number')
+})
+
+test('Host a show hides past and too-soon times instead of listing them struck through', () => {
+  const h = src('components/HostShow.tsx')
+  assert.match(h, /filter\(ms => ms >= now \+ lead \* 3_600_000\)/)
+  assert.match(h, /No times left this day/)
 })

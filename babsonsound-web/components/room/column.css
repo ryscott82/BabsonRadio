@@ -64,7 +64,7 @@
 @media (min-width: 700px) { .room.colr .sleeves { grid-template-columns: repeat(3, 1fr); } }
 .room.colr .lean2 { position: relative; left: auto; top: auto; width: 100%; aspect-ratio: 1; height: auto; }
 .room.colr .lean2 .cover .nm { font-size: 16px; }
-.room.colr .lean2 .wlabel .hand { font-size: 18px; } .colr .lean2 .wlabel .hand2 { font-size: 13px; }
+.room.colr .lean2 .wlabel .hand { font-size: 18px; } .colr .lean2 .wlabel .hand2 { font-size: 14px; }
 .room.colr .sheetm { position: fixed; inset: 0; z-index: 60; display: flex; align-items: flex-end; justify-content: center; padding: 12px; background: rgba(0,0,0,.45); }
 .room.colr .sheetm > .paper { width: 100%; max-width: 560px; max-height: 85dvh; overflow-y: auto; }
 .room.colr .flyers { grid-template-columns: 1fr; }

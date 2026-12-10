@@ -18,7 +18,7 @@ function Section({ title, children }: { title: string; children: React.ReactNode
 
 /** Disclaimers, liability limits and the dispute terms are set apart so they stand out. */
 function Loud({ children }: { children: React.ReactNode }) {
-  return <p className="uppercase text-sm leading-relaxed text-br-dk-text border-l-2 border-br-gold pl-3">{children}</p>
+  return <p className="text-base leading-relaxed font-semibold text-br-dk-text border-l-2 border-br-gold pl-3">{children}</p>
 }
 
 export default function TermsPage() {

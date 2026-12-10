@@ -327,7 +327,7 @@ function Screen({ m, compact = false }: { m: Member; compact?: boolean }) {
         <img className="k-icon" src={BEAVER} alt="" />
         <span className="k-ttl">{title}</span>
         <span className="k-seg" role="radiogroup" aria-label="Screen">
-          {([['book', 'Bookings'], ['recorded', 'Recordings'], ['account', 'Account settings']] as const).map(([k, l]) => <button key={k} type="button" role="radio" aria-checked={tab === k} className={tab === k ? 'k-on' : ''} style={{ height: 28 }} onClick={() => go(k)}>{l}</button>)}
+          {([['book', 'Bookings'], ['recorded', 'Recordings'], ['account', 'Account settings']] as const).map(([k, l]) => <button key={k} type="button" role="radio" aria-checked={tab === k} aria-label={l} className={tab === k ? 'k-on' : ''} style={{ height: 36 }} onClick={() => go(k)}>{k === 'account' ? <>Account<span className="k-more"> settings</span></> : l}</button>)}
         </span>
         {!compact && <span className={`k-onair${onAir ? ' on' : ''}`}>On air</span>}
         {!compact && <span className="lcd2" style={{ padding: '2px 10px', fontSize: 20 }}>{clock}</span>}
@@ -379,7 +379,7 @@ function Choice({ onPick, staff }: { onPick: (m: 'host' | 'studio' | 'event') =>
     <div className="k-body" style={{ gridTemplateColumns: '1fr', alignContent: 'start' }}>
       <div>
         <h3 style={{ margin: '4px 0 2px', fontSize: 26 }}>What would you like to do?</h3>
-        <p style={{ margin: '0 0 14px', fontSize: 16, fontWeight: 600, color: '#45403a' }}>Pick one. You choose a time next.</p>
+        <p className="k-sub" style={{ margin: '0 0 14px', fontSize: 16, fontWeight: 600 }}>Pick one. You choose a time next.</p>
       </div>
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: 18 }}>
         <button type="button" className="k-big k-live" onClick={() => { click('clunk'); onPick('host') }}><b>Host a show</b><span>Put your show on the air. Pick a time, then tell us about it.</span></button>
@@ -589,7 +589,7 @@ function ThankYou({ line, detail, onDone }: { line: string; detail: string; onDo
         <div className="k-tick" aria-hidden>✓</div>
         <h3 style={{ margin: '0 0 6px', fontSize: 38 }}>Thank you</h3>
         <p style={{ margin: '0 0 6px', fontSize: 24, fontWeight: 700 }}>{line}</p>
-        <p style={{ margin: '0 0 16px', fontSize: 17, fontWeight: 600, color: '#45403a' }}>{detail}</p>
+        <p className="k-sub" style={{ margin: '0 0 16px', fontSize: 17, fontWeight: 600 }}>{detail}</p>
         <button type="button" className="ekey go" onClick={() => { click('clunk'); onDone() }}>Done</button>
       </div>
     </div>

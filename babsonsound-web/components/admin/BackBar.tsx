@@ -10,7 +10,7 @@ import { homeOf } from '@/lib/portals'
 /** Sits at the top of every admin sub-page. It goes back to the tab the page belongs to (not home), or to the tab you searched from. Not shown on the home page. */
 export default function BackBar() {
   const path = usePathname()
-  const { isAdmin, level } = useAuth()
+  const { level } = useAuth()
   const [from, setFrom] = useState<FromSearch | null>(null)
   useEffect(() => { queueMicrotask(() => { try { setFrom(readFromNote(sessionStorage.getItem(FROM_KEY))) } catch { setFrom(null) } }) }, [path])
   if (path === '/admin' || path === '/eboard') return null

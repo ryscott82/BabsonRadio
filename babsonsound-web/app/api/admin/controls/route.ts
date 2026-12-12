@@ -22,7 +22,8 @@ export const runtime = 'nodejs'
 let answer: { at: number; v: unknown } | null = null // shared for a few seconds; cleared by any button below
 
 // E-board does not get the Admin-only states (audio processing, maintenance mode).
-const pick = (v: Record<string, unknown>, admin: boolean) => { if (admin) return v; const { audioFx, maintenance, playlists, override, ...rest } = v; void audioFx; void maintenance; void playlists; void override; return rest }
+const ADMIN_ONLY_FIELDS = ['audioFx', 'maintenance', 'playlists', 'override']
+const pick = (v: Record<string, unknown>, admin: boolean) => admin ? v : Object.fromEntries(Object.entries(v).filter(([k]) => !ADMIN_ONLY_FIELDS.includes(k)))
 
 // Station controls for E-board and Admins: what is on, the shows we can pin a message to, and the big buttons.
 // E-board: skip, emergency-stop, resume, on-air-sign, announce, clear-announcement, color-mode. Admins only: audio-fx and maintenance (lib/stationControls.ts).

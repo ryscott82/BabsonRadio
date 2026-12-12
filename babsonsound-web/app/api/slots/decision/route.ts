@@ -6,7 +6,7 @@ import { releaseImage } from '@/lib/server/slots'
 import { releaseRecording } from '@/lib/server/recordings'
 import { approveRequest, whenText } from '@/lib/server/slotApproval'
 import { after } from 'next/server'
-import { sendMail, slotDecisionMail } from '@/lib/server/mailer'
+import { sendTemplate } from '@/lib/server/mailer'
 
 export const runtime = 'nodejs'
 
@@ -44,8 +44,8 @@ export async function POST(req: Request) {
     }
     // Email the student the answer (does nothing until RESEND_API_KEY is set in Vercel).
     if (mail.to) {
-      const m = slotDecisionMail({ approved: action === 'approve', title: mail.title, when: whenText(mail.at), note, connectionInfo })
-      after(() => sendMail(mail.to, m.subject, m.text, m.html))
+      const vars = { show_title: mail.title, when: whenText(mail.at), note, connection_info: connectionInfo }
+      after(() => sendTemplate(action === 'approve' ? 'showApproved' : 'showDeclined', mail.to, vars))
     }
     if (action === 'decline') await releaseRecording(db, requestId).catch(e => console.error('[recording release]', e))
     if (action === 'decline') await releaseImage(db, declinedImage, requestId) // a declined request's picture is no longer needed (unless a repeat still uses it)

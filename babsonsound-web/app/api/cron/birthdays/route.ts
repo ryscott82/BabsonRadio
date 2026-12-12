@@ -6,6 +6,8 @@ import { runUnverifiedSweep } from '@/lib/server/unverified'
 import { runStudioExpiryNotices } from '@/lib/server/studioNotices'
 import { runUsageReminder } from '@/lib/server/serverUsage'
 import { runAutoApprove } from '@/lib/server/autoApprove'
+import { drainMailQueue } from '@/lib/server/mailer'
+import { sendBirthdayEmails } from '@/lib/server/birthdayEmail'
 
 export const runtime = 'nodejs'
 export const maxDuration = 60
@@ -24,6 +26,9 @@ export async function GET(req: Request) {
     const training = await runStudioExpiryNotices().catch(e => { console.error('[studio notices]', e); return null })
     const reminder = await runUsageReminder().catch(e => { console.error('[usage reminder]', e); return null })
     const slots = await runAutoApprove(adminDb()).catch(e => { console.error('[auto approve]', e); return null })
-    return { ok: true, birthdays: today.length, sent, cleanup, training, reminder, slots }
+    const birthdayMail = await sendBirthdayEmails(adminDb(), today.map(p => p.uid)).catch(e => { console.error('[birthday mail]', e); return null })
+    // Last: send the emails the guard held back (lib/mailGuard.ts), strikes and sign-in mail first.
+    const queue = await drainMailQueue().catch(e => { console.error('[mail queue]', e); return null })
+    return { ok: true, birthdays: today.length, sent, cleanup, training, reminder, slots, birthdayMail, queue }
   })
 }

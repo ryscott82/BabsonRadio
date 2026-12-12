@@ -6,7 +6,7 @@ import { verifyTurnstile } from '@/lib/server/turnstile'
 import { clientIp } from '@/lib/signupLimits'
 import { applyInviteNow } from '@/lib/server/access'
 import { SITE_URL } from '@/lib/links'
-import { mailConfigured, sendMail, setPasswordMail } from '@/lib/server/mailer'
+import { mailConfigured, sendTemplate } from '@/lib/server/mailer'
 import { loadStudioForm } from '@/lib/server/studioForm'
 import { inviteKey } from '@/lib/server/access'
 
@@ -102,6 +102,5 @@ async function sendSetPassword(email: string) {
   const auth = adminAuth()
   let link: string
   try { link = await auth.generatePasswordResetLink(email, { url: `${SITE_URL}/auth` }) } catch { link = await auth.generatePasswordResetLink(email) }
-  const m = setPasswordMail({ link })
-  await sendMail(email, m.subject, m.text, m.html)
+  await sendTemplate('setPassword', email, { link })
 }

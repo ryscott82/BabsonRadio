@@ -2,7 +2,7 @@ import 'server-only'
 import { FieldValue, Timestamp, type Firestore, type QueryDocumentSnapshot } from 'firebase-admin/firestore'
 import { HttpError } from './http'
 import { rebuildAutoSchedule } from './autoschedule'
-import { sendMail, slotDecisionMail, trainingLapsedMail } from './mailer'
+import { sendTemplate } from './mailer'
 import { releaseImage } from './slots'
 import { radioTrainedFromProfile } from '../slotAuto'
 import { AutoSkip, approveRequest, whenText, type ApprovedMail } from './slotApproval'
@@ -57,8 +57,7 @@ export async function runAutoApprove(db: Firestore, o: { now?: number; uid?: str
   }
   if (out.approved) {
     await Promise.all(mails.filter(m => m.to).map(m => {
-      const mail = slotDecisionMail({ approved: true, title: m.title, when: whenText(m.at), note: '', connectionInfo: '' })
-      return sendMail(m.to, mail.subject, mail.text, mail.html).catch(() => false)
+      return sendTemplate('showApproved', m.to, { show_title: m.title, when: whenText(m.at), auto: true }).catch(() => 'failed')
     }))
     await rebuildAutoSchedule(db).catch(e => console.error('[autoschedule]', e))
   }
@@ -87,7 +86,7 @@ export async function cancelUntrained(db: Firestore, now = Date.now()): Promise<
       n++
       await releaseImage(db, d.get('imagePath'), d.id).catch(() => {})
       const to = String(d.get('requesterEmail') ?? '')
-      if (to) { const m = trainingLapsedMail(String(d.get('title') ?? 'your show')); await sendMail(to, m.subject, m.text, m.html).catch(() => false) }
+      if (to) await sendTemplate('requestCancelled', to, { show_title: String(d.get('title') ?? 'your show') }).catch(() => 'failed')
     } catch (e) { console.error('[training lapsed]', d.id, e) }
   }
   return n

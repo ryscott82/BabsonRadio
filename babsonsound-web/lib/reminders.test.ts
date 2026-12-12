@@ -103,14 +103,14 @@ test('the wording has the show, the time and the studio line', () => {
   assert.match(t.subject, /Tomorrow: Late Night/); assert.equal(t.place, 'Studio: PMC basement')
   assert.equal(reminderText({ kind: 'dayBefore', title: 'x', startAt: START, studio: false, booking: false }).place, '') // pre-recorded: no studio line
   assert.match(reminderText({ kind: 'quarter', title: 'x', startAt: START, studio: true, booking: true }).lead, /Check-in is open/)
-  const m = src('lib/server/mailer.ts'); assert.match(m, /babsonradio\.com\/schedule/); assert.match(m, /Turn these reminders off/)
+  assert.match(src('lib/mailTemplateDefs.ts'), /key: 'showReminder'[^]*?footer: 'reminder'/); assert.match(src('lib/mailTemplates.ts'), /Turn these reminders off/)
 })
 
 test('the endpoint: secret required, dry mode, claim before send, no new Vercel cron, nothing sent twice', () => {
   const route = src('app/api/cron/reminders/route.ts')
   assert.match(route, /authorization'\) !== `Bearer \$\{secret\}`/); assert.match(route, /!secret \|\|/); assert.match(route, /searchParams\.get\('dry'\) === '1'/)
   const run = src('lib/server/reminders.ts')
-  assert.ok(run.indexOf('runTransaction') < run.indexOf('sendMail(') && run.indexOf('runTransaction') < run.indexOf('notifyUserDevices('), 'claimed in the log before anything is sent')
+  assert.ok(run.indexOf('runTransaction') < run.indexOf('sendTemplate(') && run.indexOf('runTransaction') < run.indexOf('notifyUserDevices('), 'claimed in the log before anything is sent')
   assert.match(run, /if \(o\.dry\) return/); assert.ok(run.indexOf('if (o.dry) return') < run.indexOf('runTransaction')) // dry writes and sends nothing
   assert.match(run, /\.where\('startAt', '>', from\)\.where\('startAt', '<=', to\)/) // indexed range, single field
   assert.match(run, /if \(!occ\.length\) return/) // nothing coming up: no other reads

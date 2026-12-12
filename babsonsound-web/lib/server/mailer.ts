@@ -1,27 +1,46 @@
 import 'server-only'
+import type { Firestore } from 'firebase-admin/firestore'
 import { listUnsubscribeHeaders } from '../mailHeaders'
 import { supportEmail } from '../contactEmail'
+import { adminDb } from './admin'
+import { alertRecipients } from './alertRecipients'
+import { enqueueMail, queuedMails, releaseMail, reserveMail, mailStats } from './mailGuard'
+import { loadOverrides } from './mailConfig'
+import { TEMPLATE_BY_KEY } from '../mailTemplateDefs'
+import { escapeHtml, renderTemplate, type Vars } from '../mailTemplates'
+import type { MailPriority } from '../mailGuard'
 
 // Email from babsonradio.com through Resend (https://resend.com). Set in Vercel:
 //   RESEND_API_KEY   the key from your Resend dashboard
 //   MAIL_FROM        optional, default "Babson Radio <hello@babsonradio.com>" (the domain must be verified in Resend)
 //   MAIL_REPLY_TO    optional, where replies go
+//
+// EVERY email goes through sendTemplate(): it applies staff edits and the on/off switch (lib/mailTemplateDefs.ts, mailTemplates/{key}), then the
+// send guard (lib/mailGuard.ts): at most 100 a day and 3,000 a month, with a reserve for strikes, sign-in mail and show decisions. A mail the
+// guard holds back is queued and sent later (drainMailQueue, run every morning), never dropped.
 export const mailConfigured = () => !!process.env.RESEND_API_KEY
+export { escapeHtml }
 
-export const escapeHtml = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+/** 'sent' now, 'queued' to go out later, 'off' (turned off in Settings), 'unconfigured' (no Resend key) or 'failed'. */
+export type MailResult = 'sent' | 'queued' | 'off' | 'unconfigured' | 'failed'
+/** True when the person has the mail or will get it (sent or queued). */
+export const delivered = (r: MailResult) => r === 'sent' || r === 'queued'
+/** True when there is nothing left to retry: delivered, or the email is turned off in Settings (so a retry would only be turned off again). */
+export const handled = (r: MailResult) => delivered(r) || r === 'off'
 
-/** `bulk: true` is for mail sent to a list of people who did not just ask for it: adds List-Unsubscribe (a mailto to the station address). */
-export async function sendMail(to: string, subject: string, text: string, html: string, opts: { bulk?: boolean; unsubscribeUrl?: string } = {}): Promise<boolean> {
-  if (!mailConfigured()) return false
+interface Outgoing { to: string; subject: string; text: string; html: string; priority: MailPriority; template: string; bulk: boolean; unsubscribeUrl: string }
+
+/** The one place that talks to Resend. Does not count or check limits: use sendTemplate. */
+async function resendSend(m: Outgoing): Promise<boolean> {
   try {
     const res = await fetch('https://api.resend.com/emails', {
       method: 'POST',
       headers: { Authorization: `Bearer ${process.env.RESEND_API_KEY}`, 'Content-Type': 'application/json' },
       body: JSON.stringify({
         from: process.env.MAIL_FROM || 'Babson Radio <hello@babsonradio.com>',
-        to: [to], subject, text, html,
+        to: [m.to], subject: m.subject, text: m.text, html: m.html,
         ...(process.env.MAIL_REPLY_TO ? { reply_to: process.env.MAIL_REPLY_TO } : {}),
-        ...(opts.bulk || opts.unsubscribeUrl ? { headers: listUnsubscribeHeaders({ mailto: supportEmail(), url: opts.unsubscribeUrl }) } : {}),
+        ...(m.bulk || m.unsubscribeUrl ? { headers: listUnsubscribeHeaders({ mailto: supportEmail(), url: m.unsubscribeUrl || undefined }) } : {}),
       }),
       signal: AbortSignal.timeout(15_000),
     })
@@ -33,182 +52,70 @@ export async function sendMail(to: string, subject: string, text: string, html: 
   }
 }
 
-/** Tell a student how their show request went. */
-export function slotDecisionMail(o: { approved: boolean; title: string; when: string; note: string; connectionInfo: string }) {
-  const subject = o.approved ? `Your show “${o.title}” is approved` : `About your show request “${o.title}”`
-  const link = 'https://babsonradio.com/slots'
-  const lines = o.approved
-    ? [`Good news: your show “${o.title}” is on the schedule for ${o.when}.`,
-       ...(o.note ? ['', `A note from the station: ${o.note}`] : []),
-       ...(o.connectionInfo ? ['', 'How to go live:', o.connectionInfo] : []),
-       '', `You can see everything, or cancel, at ${link}.`]
-    : [`Thanks for asking for a spot with “${o.title}” on ${o.when}. We aren’t able to schedule it this time.`,
-       ...(o.note ? ['', `A note from the station: ${o.note}`] : []),
-       '', `You are welcome to request another time at ${link}.`]
-  const text = ['Hi,', '', ...lines, '', 'Babson Radio'].join('\n')
-  const html = `<div style="font-family:-apple-system,Segoe UI,Helvetica,Arial,sans-serif;max-width:480px;margin:0 auto;padding:24px;color:#1a1710;line-height:1.5">${
-    ['Hi,', ...lines, 'Babson Radio'].map(l => (l === '' ? '' : `<p style="white-space:pre-wrap">${escapeHtml(l)}</p>`)).join('')}</div>`
-  return { subject, text, html }
-}
-
-/** A student invites a friend by email: "[First name] wants you to join them on Babson Radio!" */
-export function friendInviteMail(o: { firstName: string; email: string }) {
-  const subject = `${o.firstName} wants you to join them on Babson Radio!`
-  const link = 'https://babsonradio.com/auth'
-  const line = `${o.firstName} wants you to join them on Babson Radio! Sign up at babsonradio.com with this email to get access!`
-  const text = [line, '', link, '', 'Babson Radio'].join('\n')
-  const html = `<div style="font-family:-apple-system,Segoe UI,Helvetica,Arial,sans-serif;max-width:480px;margin:0 auto;padding:24px;color:#1a1710;line-height:1.5">
-<p><strong>${escapeHtml(o.firstName)}</strong> wants you to join them on Babson Radio!</p>
-<p>Sign up at <a href="${link}" style="color:#006644">babsonradio.com</a> with this email (<strong>${escapeHtml(o.email)}</strong>) to get access!</p>
-<p>Babson Radio</p></div>`
-  return { subject, text, html }
-}
-
-/** Day-10 reminder: verify the email to get member features back. */
-export function verifyReminderMail() {
-  const subject = 'Verify your email to unlock your Babson Sound account'
-  const link = 'https://babsonradio.com/auth'
-  const lines = [
-    'Your Babson Radio email is not verified yet, so member features are locked.',
-    'Verify it to unlock them. Your account and everything in it is kept.',
-    `Sign in at ${link} and tap Resend email if you need a new link.`,
-  ]
-  const text = ['Hi,', '', ...lines, '', 'Babson Radio'].join('\n')
-  const html = `<div style="font-family:-apple-system,Segoe UI,Helvetica,Arial,sans-serif;max-width:480px;margin:0 auto;padding:24px;color:#1a1710;line-height:1.5">${
-    ['Hi,', ...lines, 'Babson Radio'].map(l => `<p>${escapeHtml(l)}</p>`).join('')}</div>`
-  return { subject, text, html }
-}
-
-/** Studio training badges are ending: 14 days before, and again on May 1. */
-export function trainingExpiryMail(o: { badges: string[]; expiresAt: number; kind: 'd14' | 'may1' }) {
-  const what = o.badges.map(b => (b === 'studio' ? 'Studio' : 'Radio')).join(' and ')
-  const when = new Date(o.expiresAt).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric', timeZone: 'America/New_York' })
-  const subject = o.kind === 'd14' ? `Your Babson Radio ${what} training ends soon` : `Renew your Babson Radio ${what} training before June 30`
-  const lines = [
-    `Your ${what} training runs out on ${when}.`,
-    'After that you cannot request new live shows until you renew. Shows already approved stay on the schedule.',
-    'To renew, retake the training at babsonradio.com/training (a short video, the quiz and the agreement).',
-  ]
-  const text = ['Hi,', '', ...lines, '', 'Babson Radio'].join('\n')
-  const html = `<div style="font-family:-apple-system,Segoe UI,Helvetica,Arial,sans-serif;max-width:480px;margin:0 auto;padding:24px;color:#1a1710;line-height:1.5">${
-    ['Hi,', ...lines, 'Babson Radio'].map(l => `<p>${escapeHtml(l)}</p>`).join('')}</div>`
-  return { subject, text, html }
-}
-
-/** Sent after someone opens the Studio training form: a link to set a password for their Babson Sound account. */
-export function setPasswordMail(o: { link: string }) {
-  const subject = 'Set your Babson Radio password'
-  const lines = [
-    'You opened the Studio training form at babsonradio.com, so we made you a Babson Sound account.',
-    'Set a password to sign in and see your Studio access:',
-  ]
-  const text = ['Hi,', '', ...lines, '', o.link, '', 'If this was not you, you can ignore this email.', '', 'Babson Radio'].join('\n')
-  const html = `<div style="font-family:-apple-system,Segoe UI,Helvetica,Arial,sans-serif;max-width:480px;margin:0 auto;padding:24px;color:#1a1710;line-height:1.5">
-<p>Hi,</p>${lines.map(l => `<p>${escapeHtml(l)}</p>`).join('')}
-<p style="margin:28px 0"><a href="${escapeHtml(o.link)}" style="background:#006644;color:#ffffff;text-decoration:none;padding:12px 24px;border-radius:8px;display:inline-block;font-weight:600">Set password</a></p>
-<p>If this was not you, you can ignore this email.</p><p>Babson Radio</p></div>`
-  return { subject, text, html }
-}
-
-/** Sent by an admin to someone who is Studio trained but has not signed up yet. */
-export function studioInviteMail(o: { link: string }) {
-  const subject = 'Set up your Babson Sound account'
-  const lines = [
-    'You are on the Babson Radio Studio trained list, but you have not set up your account yet.',
-    'Enter your email on this page to open the Studio form and get a link to set a password:',
-  ]
-  const text = ['Hi,', '', ...lines, '', o.link, '', 'If this does not look right, you can ignore this email. To stop these emails, reply with "unsubscribe".', '', 'Babson Radio'].join('\n')
-  const html = `<div style="font-family:-apple-system,Segoe UI,Helvetica,Arial,sans-serif;max-width:480px;margin:0 auto;padding:24px;color:#1a1710;line-height:1.5">
-<p>Hi,</p>${lines.map(l => `<p>${escapeHtml(l)}</p>`).join('')}
-<p style="margin:28px 0"><a href="${escapeHtml(o.link)}" style="background:#006644;color:#ffffff;text-decoration:none;padding:12px 24px;border-radius:8px;display:inline-block;font-weight:600">Set up my account</a></p>
-<p>If this does not look right, you can ignore this email. To stop these emails, reply with &ldquo;unsubscribe&rdquo;.</p><p>Babson Radio</p></div>`
-  return { subject, text, html }
-}
-
-const plainMail = (subject: string, lines: string[]) => {
-  const text = ['Hi,', '', ...lines, '', 'Babson Radio'].join('\n')
-  const html = `<div style="font-family:-apple-system,Segoe UI,Helvetica,Arial,sans-serif;max-width:480px;margin:0 auto;padding:24px;color:#1a1710;line-height:1.5">${
-    ['Hi,', ...lines, 'Babson Radio'].map(l => (l === '' ? '' : `<p style="white-space:pre-wrap">${escapeHtml(l)}</p>`)).join('')}</div>`
-  return { subject, text, html }
-}
-
-/** A studio booking nobody checked in to was released. Friendly: it is a note, not a penalty. */
-export function studioReleasedMail(o: { when: string }) {
-  return plainMail('Your studio booking was released', [
-    `We didn’t see anyone check in to your studio booking on ${o.when}, so we freed the time for other members.`,
-    'No problem if plans changed. You can book the studio again any time at https://babsonradio.com/members.',
-  ])
-}
-
-/** A strike was confirmed by the E-board. 1 = a friendly note, 2 = a formal warning, 3 = the semester pause. */
-export function strikeMail(o: { kind: 'mistake' | 'warning' | 'ban' | 'studio-ban'; reason: string; until: string }) {
-  if (o.kind === 'studio-ban') {
-    return plainMail('The studio is paused for you for one week', [
-      `The studio is paused for you until ${o.until}: ${o.reason}.`,
-      'Show requests and everything else stay as they are. If you think this is a mistake, reply to this email or talk to the E-board.',
-    ])
+/** Counts the mail against today and this month, sends it, or queues it when the guard says wait. Raises the owner alert when a line is crossed. */
+async function deliver(m: Outgoing, db: Firestore): Promise<MailResult> {
+  const r = await reserveMail(db, m.priority)
+  if (!r.ok) {
+    await enqueueMail(db, { ...m, wait: r.wait })
+    console.warn('[mail] queued:', r.why, m.template)
+    return 'queued'
   }
-  if (o.kind === 'mistake') {
-    return plainMail('A note about your Babson Radio booking', [
-      `This is your first strike: ${o.reason}.`,
-      'It happens. Nothing else changes. A second strike pauses the studio for a week, and a third pauses show requests and studio bookings until the semester ends. Strikes clear at the end of the semester.',
-    ])
+  if (!(await resendSend(m))) { await releaseMail(db, m.priority); return 'failed' }
+  for (const c of r.crossed) {
+    void warnOwners(db, c.text, r.counts).catch(e => console.error('[mail] warn owners', e))
   }
-  if (o.kind === 'warning') {
-    return plainMail('Warning: second strike on your Babson Sound account', [
-      `The E-board confirmed a second strike: ${o.reason}.`,
-      `The studio is paused for you for one week, until ${o.until}. A third strike this semester pauses new show requests and studio bookings until the semester ends. Strikes clear at the end of the semester.`,
-      'If you think this is a mistake, reply to this email or talk to the E-board.',
-    ])
+  return 'sent'
+}
+
+async function warnOwners(db: Firestore, text: string, counts: { day: number; month: number }) {
+  const stats = await mailStats(db)
+  for (const to of await alertRecipients(db)) {
+    await sendTemplate('mailLimit', to, { text, day: counts.day, month: counts.month, queued: stats.queued }, {}, db)
   }
-  return plainMail('Show requests and studio bookings are paused', [
-    `The E-board confirmed a third strike: ${o.reason}.`,
-    `New show requests and studio bookings are paused until ${o.until}. Shows that are already approved stay on the schedule.`,
-    'If you think this is a mistake, reply to this email or talk to the E-board.',
-  ])
 }
 
-/** The student's recording finished uploading. */
-export function recordingReadyMail(o: { title: string }) {
-  return plainMail(`Your recording “${o.title}” is uploaded`, [
-    `Your recording “${o.title}” is safely uploaded to Babson Radio.`,
-    'To air it, attach it to your pre-recorded show at https://babsonradio.com/members. Listen to the whole recording first.',
-  ])
+export interface SendOpts { unsubscribeUrl?: string }
+
+/**
+ * Sends one email by its template key (lib/mailTemplateDefs.ts). `values` fill the placeholders. For list mail pass `unsubscribeUrl`,
+ * for reminders put `reminders_off_url` in the values.
+ */
+export async function sendTemplate(key: string, to: string, values: Vars, opts: SendOpts = {}, db: Firestore = adminDb()): Promise<MailResult> {
+  const def = TEMPLATE_BY_KEY.get(key)
+  if (!def) { console.error('[mail] unknown template', key); return 'failed' }
+  if (!mailConfigured()) return 'unconfigured'
+  const o = (await loadOverrides(db)).get(key)
+  const on = def.locked ? true : (o?.enabled ?? def.defaultOn)
+  if (!on) return 'off'
+  // List mail always has an unsubscribe line: a one-click link when we have one, otherwise a reply to the station address.
+  const unsub = opts.unsubscribeUrl || (def.footer === 'list' ? `mailto:${supportEmail()}?subject=unsubscribe` : '')
+  const r = renderTemplate(def, { ...values, ...(unsub ? { unsubscribe_url: unsub } : {}) }, o)
+  return deliver({ to, ...r, priority: def.priority, template: key, bulk: def.footer === 'list', unsubscribeUrl: opts.unsubscribeUrl ?? '' }, db)
 }
 
-/** A short reminder for a host: the show or booking, when, where, the schedule, the support line and a one-tap link that turns reminders off. */
-export function showReminderMail(o: { lead: string; place: string; offUrl: string; whatsapp?: string }) {
-  const sched = 'https://babsonradio.com/schedule'
-  const lines = [o.lead, ...(o.place ? [o.place] : []), `Schedule: ${sched}`, ...(o.whatsapp ? [`Questions? WhatsApp support: ${o.whatsapp}`] : [])]
-  const foot = `Turn these reminders off: ${o.offUrl}`
-  const text = [...lines, '', foot, '', 'Babson Radio'].join('\n')
-  const html = `<div style="font-family:-apple-system,Segoe UI,Helvetica,Arial,sans-serif;max-width:480px;margin:0 auto;padding:24px;color:#1a1710;line-height:1.5">${
-    lines.map(l => `<p>${escapeHtml(l)}</p>`).join('')}<p style="font-size:13px;color:#6b6558"><a href="${escapeHtml(o.offUrl)}" style="color:#6b6558">Turn these reminders off</a></p></div>`
-  return { text, html }
-}
-
-/** A show request cancelled because the training was not taken within 48 hours of booking. */
-export function trainingLapsedMail(title: string) {
-  const subject = `Your show request “${title}” was cancelled`
-  const text = ['Hi,', '', `Your request for “${title}” was cancelled because the training was not taken within 48 hours.`, '', 'Take the training at https://babsonradio.com/training, then request a time again at https://babsonradio.com/slots.', '', 'Babson Radio'].join('\n')
-  const html = `<div style="font-family:-apple-system,Segoe UI,Helvetica,Arial,sans-serif;max-width:480px;margin:0 auto;padding:24px;color:#1a1710;line-height:1.5"><p>Hi,</p><p>Your request for “${escapeHtml(title)}” was cancelled because the training was not taken within 48 hours.</p><p><a href="https://babsonradio.com/training">Take the training</a>, then <a href="https://babsonradio.com/slots">request a time again</a>.</p><p>Babson Radio</p></div>`
-  return { subject, text, html }
-}
-
-/** Your recorded show is in the library: a link to it and to Members > Recordings. */
-export function episodeReadyMail(o: { title: string; episodeId: string; attach?: boolean }) {
-  const link = `https://babsonradio.com/episode/${encodeURIComponent(o.episodeId)}`
-  const members = 'https://babsonradio.com/members'
-  const subject = `View your recorded show “${o.title}”`
-  const lines = [
-    `Your recorded show “${o.title}” is ready in the Babson Sound library.`,
-    'Sign in with your Babson Sound account to listen. It is private (students only) until a host makes it public.',
-    ...(o.attach ? ['To air it, attach it to your pre-recorded show on the Members page. Listen to the whole recording first.'] : []),
-  ]
-  const text = ['Hi,', '', ...lines, '', `View your recorded show here: ${link}`, '', `You can also find it, edit it or share it under Recordings at ${members}.`, '', 'Babson Radio'].join('\n')
-  const html = `<div style="font-family:-apple-system,Segoe UI,Helvetica,Arial,sans-serif;max-width:480px;margin:0 auto;padding:24px;color:#1a1710;line-height:1.5">
-<p>Hi,</p>${lines.map(l => `<p>${escapeHtml(l)}</p>`).join('')}
-<p style="margin:28px 0"><a href="${escapeHtml(link)}" style="background:#006644;color:#ffffff;text-decoration:none;padding:12px 24px;border-radius:8px;display:inline-block;font-weight:600">View your recorded show here</a></p>
-<p>You can also find it, edit it or share it under Recordings on your <a href="${members}" style="color:#006644">Members page</a>.</p><p>Babson Radio</p></div>`
-  return { subject, text, html }
+/**
+ * Sends mail that was held back, strikes and sign-in mail first, as far as today's limits allow. Run every morning (and safe to run any time).
+ * Gives up on a mail only after eight failed tries, and says so in the log.
+ */
+export async function drainMailQueue(db: Firestore = adminDb(), budgetMs = 40_000): Promise<{ sent: number; left: number }> {
+  if (!mailConfigured()) return { sent: 0, left: 0 }
+  const started = Date.now()
+  const blocked = new Set<MailPriority>()
+  let sent = 0
+  for (const q of await queuedMails(db, 100)) {
+    if (Date.now() - started > budgetMs) break
+    const m = q.data
+    if (blocked.has(m.priority)) continue
+    const r = await reserveMail(db, m.priority)
+    if (!r.ok) { blocked.add(m.priority); continue }
+    if (await resendSend({ ...m, template: m.template ?? '' })) { await q.ref.delete(); sent++ }
+    else {
+      await releaseMail(db, m.priority)
+      if (m.tries + 1 >= 8) { console.error('[mail] giving up after 8 tries:', m.template, m.to); await q.ref.delete() }
+      else await q.ref.update({ tries: m.tries + 1 })
+    }
+    await new Promise(r => setTimeout(r, 520)) // Resend allows two requests a second
+  }
+  const stats = await mailStats(db)
+  return { sent, left: stats.queued }
 }

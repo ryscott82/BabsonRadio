@@ -2,7 +2,7 @@ import 'server-only'
 import type { Firestore } from 'firebase-admin/firestore'
 import { adminDb } from './admin'
 import { cpuState } from './cpuBudget'
-import { escapeHtml, mailConfigured, sendMail } from './mailer'
+import { mailConfigured, sendTemplate, delivered } from './mailer'
 import { ownerEmails } from './access'
 import { checkEntryAlerts, alertsFor } from './usageAlerts'
 import { buildForecast, cleanEntry, costIntervals, etDate, monthOfDate, reminderDue, type CostPoint, type Forecast, type UsageEntry } from '../serverUsage'
@@ -168,13 +168,8 @@ export async function runUsageReminder(now = Date.now()): Promise<{ sent: boolea
   const lastEnteredAt = last.docs[0] ? Number(last.docs[0].get('enteredAt') ?? 0) : null
   const lastSentAt = (mark.get('sentAt') as number | undefined) ?? null
   if (!reminderDue({ now, lastEnteredAt, lastSentAt })) return { sent: false, reason: 'not due' }
-  const link = 'https://babsonradio.com/admin/server-load'
-  const lines = ['Please enter this week\'s Vercel usage: Active CPU hours, edge requests, function invocations and fast data transfer from the Usage page.', 'It takes a minute and keeps the forecast honest.']
-  const text = ['Hi,', '', ...lines, '', link, '', 'Babson Radio'].join('\n')
-  const html = `<div style="font-family:-apple-system,Segoe UI,Helvetica,Arial,sans-serif;max-width:480px;margin:0 auto;padding:24px;color:#1a1710;line-height:1.5"><p>Hi,</p>${
-    lines.map(l => `<p>${escapeHtml(l)}</p>`).join('')}<p style="margin:28px 0"><a href="${link}" style="background:#006644;color:#ffffff;text-decoration:none;padding:12px 24px;border-radius:8px;display:inline-block;font-weight:600">Enter usage</a></p><p>Babson Radio</p></div>`
   const owners = ownerEmails()
-  const ok = await Promise.all(owners.map(o => sendMail(o, 'Enter this week\'s Vercel usage', text, html)))
+  const ok = await Promise.all(owners.map(async o => delivered(await sendTemplate('usageReminder', o, {}))))
   if (ok.some(Boolean)) await db.collection('ops').doc('usageReminder').set({ sentAt: now, date: etDate(now), to: owners.length })
   return { sent: ok.some(Boolean) }
 }

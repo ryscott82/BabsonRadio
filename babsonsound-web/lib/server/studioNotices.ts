@@ -1,7 +1,7 @@
 import 'server-only'
 import { Timestamp } from 'firebase-admin/firestore'
 import { adminDb } from './admin'
-import { mailConfigured, sendMail, trainingExpiryMail } from './mailer'
+import { mailConfigured, sendTemplate, handled } from './mailer'
 import { notifyUsers } from './push'
 import { ms } from './studio'
 import { BADGES, noticeDue, type Badge, type NoticeKind } from '../studioRules'
@@ -44,10 +44,12 @@ export async function runStudioExpiryNotices(now = Date.now()): Promise<{ checke
     if (!claimed.length) continue
     const mine = e.items.filter(it => claimed.some(c => c.badge === it.badge))
     const first = mine.reduce((a, b) => (a.expiresAt <= b.expiresAt ? a : b))
-    const mail = trainingExpiryMail({ badges: mine.map(i => i.badge), expiresAt: first.expiresAt, kind: first.kind })
-    const emailed = mailConfigured() ? await sendMail(e.email, mail.subject, mail.text, mail.html) : true
+    const badges = mine.map(i => (i.badge === 'studio' ? 'Studio' : 'Radio')).join(' and ')
+    const date = new Date(first.expiresAt).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric', timeZone: 'America/New_York' })
+    const subject = first.kind === 'd14' ? `Your Babson Radio ${badges} training ends soon` : `Renew your Babson Radio ${badges} training before June 30`
+    const emailed = mailConfigured() ? handled(await sendTemplate('trainingEnds', e.email, { subject_line: subject, badges, date })) : true
     if (!emailed) { await Promise.all(claimed.map(c => db.collection('trainingNotices').doc(c.id).delete())); continue } // try again tomorrow
-    await notifyUsers('announcements', [uid], { title: mail.subject, body: 'Retake the training at babsonradio.com/training to renew. Approved shows stay on the schedule.' })
+    await notifyUsers('announcements', [uid], { title: subject, body: 'Retake the training at babsonradio.com/training to renew. Approved shows stay on the schedule.' })
     notified++
   }
   return { checked, notified }

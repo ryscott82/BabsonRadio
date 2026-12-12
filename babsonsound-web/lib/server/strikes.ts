@@ -4,7 +4,7 @@ import { after } from 'next/server'
 import { HttpError } from './http'
 import { loadStudioRules } from './studioRules'
 import { azHistory, azuraConfigured } from './azuracast'
-import { sendMail, strikeMail } from './mailer'
+import { sendTemplate } from './mailer'
 import { STRIKE_KINDS, KIND_TEXT, banEmailKind, bannedUntilOf, emailKindFor, isBanKind, studioBanUntilOf, levelOf, liveNoShow, prerecordedNoAudio, semesterEndMs, standingOf, strikeId, counts, type StrikeKind, type StrikeLike } from '../strikesCore'
 
 // Strikes (collection `strikes`, admin SDK only). Detection only FLAGS (status 'pending'). A person on the E-board confirms or excuses each one.
@@ -83,8 +83,8 @@ async function mailStrike(db: Firestore, s: StrikeDoc, level: number, bannedUnti
   // First strike: a friendly email. Second: a week without the studio. Third: no hosting or booking until the semester ends. Bans given directly have their own email.
   const kind = isBanKind(s.kind) ? banEmailKind(s.kind) : emailKindFor(level)
   const until = day(kind === 'warning' || kind === 'studio-ban' ? studioBannedUntil ?? expiresAt : bannedUntil ?? expiresAt)
-  const m = strikeMail({ kind, reason: (KIND_TEXT[s.kind as StrikeKind] ?? 'a strike').toLowerCase(), until })
-  after(() => sendMail(to, m.subject, m.text, m.html))
+  const key = { mistake: 'strike1', warning: 'strike2', ban: 'strike3', 'studio-ban': 'studioBan' }[kind]
+  after(() => sendTemplate(key, to, { reason: (KIND_TEXT[s.kind as StrikeKind] ?? 'a strike').toLowerCase(), until }))
 }
 
 /** The strikes waiting for a decision (up to 20, newest first) with the person's name, for the Overview's Needs approval box. */

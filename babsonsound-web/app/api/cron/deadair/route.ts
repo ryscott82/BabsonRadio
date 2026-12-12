@@ -3,7 +3,7 @@ import { after } from 'next/server'
 import { adminDb } from '@/lib/server/admin'
 import { HttpError, handle, readJson, str } from '@/lib/server/http'
 import { notifyAdmins } from '@/lib/server/push'
-import { escapeHtml, mailConfigured, sendMail } from '@/lib/server/mailer'
+import { mailConfigured, sendTemplate } from '@/lib/server/mailer'
 
 export const runtime = 'nodejs'
 
@@ -51,6 +51,6 @@ async function alertAdmins(title: string, body: string) {
   try {
     const admins = await adminDb().collection('users').where('level', '==', 'admin').get()
     await Promise.all(admins.docs.map(d => String(d.get('email') ?? '')).filter(Boolean).map(e =>
-      sendMail(e, `Babson Radio: ${title}`, body, `<p>${escapeHtml(body)}</p><p>Check the station at https://babsonradio.com/admin</p>`)))
+      sendTemplate('deadAir', e, { subject_line: `Babson Radio: ${title}`, what: title, detail: body })))
   } catch (e) { console.error('[deadair mail]', e) }
 }

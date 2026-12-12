@@ -1,8 +1,8 @@
 import 'server-only'
 import { Timestamp, type Firestore } from 'firebase-admin/firestore'
 import { adminDb } from './admin'
-import { escapeHtml, mailConfigured, sendMail } from './mailer'
-import { ownerEmails } from './access'
+import { mailConfigured, sendTemplate, delivered } from './mailer'
+import { alertRecipients } from './alertRecipients'
 import { daysInMonth, projectedOver, thresholdsToFire, THRESHOLDS } from '../serverUsage'
 import type { CpuState } from './cpuBudget'
 
@@ -16,23 +16,10 @@ const seen = new Set<string>() // ids this instance already knows exist
 
 const ref = (db: Firestore, id: string) => db.collection('usageAlerts').doc(id)
 
-/** Emails of everyone who should hear about server time: the owners (OWNER_EMAILS) and every admin account. */
-export async function alertRecipients(db: Firestore): Promise<string[]> {
-  const out = new Set(ownerEmails())
-  try {
-    const snap = await db.collection('users').where('level', '==', 'admin').select('email').get()
-    for (const d of snap.docs) { const e = String(d.get('email') ?? '').trim().toLowerCase(); if (e) out.add(e) }
-  } catch (e) { console.error('[usage alerts] admins', e) }
-  return [...out]
-}
+export { alertRecipients }
 
-export function alertMail(o: { title: string; lines: string[] }) {
-  const link = 'https://babsonradio.com/admin/server-load'
-  const text = ['Hi,', '', ...o.lines, '', `Details and the usage log: ${link}`, '', 'Babson Radio'].join('\n')
-  const html = `<div style="font-family:-apple-system,Segoe UI,Helvetica,Arial,sans-serif;max-width:480px;margin:0 auto;padding:24px;color:#1a1710;line-height:1.5"><p>Hi,</p>${
-    o.lines.map(l => `<p>${escapeHtml(l)}</p>`).join('')}<p><a href="${link}" style="color:#006644">Open server load</a></p><p>Babson Radio</p></div>`
-  return { subject: o.title, text, html }
-}
+/** The values for the server time alert template. */
+export const alertValues = (o: { title: string; lines: string[] }) => ({ subject_line: o.title, lines: o.lines.join('\n\n') })
 
 /** Create the alert once. Returns true only for the caller that created it (so only that caller sends the email). */
 async function claim(db: Firestore, id: string, data: Record<string, unknown>): Promise<boolean> {
@@ -44,10 +31,10 @@ async function claim(db: Firestore, id: string, data: Record<string, unknown>): 
   }
 }
 
-async function email(db: Firestore, id: string, mail: { subject: string; text: string; html: string }) {
+async function email(db: Firestore, id: string, values: ReturnType<typeof alertValues>) {
   if (!mailConfigured()) return
   const to = await alertRecipients(db)
-  const results = await Promise.all(to.map(a => sendMail(a, mail.subject, mail.text, mail.html)))
+  const results = await Promise.all(to.map(async a => delivered(await sendTemplate('usageAlert', a, values))))
   await ref(db, id).set({ emailed: results.some(Boolean), emailedTo: to.length }, { merge: true }).catch(() => {})
 }
 
@@ -69,7 +56,7 @@ export async function raiseThreshold(db: Firestore, o: { month: string; pct: num
     `Server time is at ${announce}% of this month's allowance (${fmt(o.hours)} of ${fmt(o.allowance)} hours, from ${where}).`,
     announce >= 100 ? 'The site may be paused by Vercel until the next cycle.' : announce >= 90 ? 'Tier 2 features (voting, skipping, presence) will be switched off if it keeps climbing.' : 'Reactions and the emoji palette slow down first if it keeps climbing.',
   ]
-  await email(db, id, alertMail({ title: `Babson Radio server time: ${announce}% used`, lines }))
+  await email(db, id, alertValues({ title: `Babson Radio server time: ${announce}% used`, lines }))
 }
 
 /** Called about every 30 seconds per server from the meter's own computation. Cheap unless a threshold is newly crossed. */
@@ -90,7 +77,7 @@ export async function raiseProjected(db: Firestore, o: { month: string; projecte
     `At the current rate this month will end at about ${fmt(o.projected)} server hours, over the ${fmt(o.allowance)} hour allowance (${o.source === 'entry' ? 'from the latest number entered from Vercel' : 'from our own meter'}).`,
     `The month has ${daysInMonth(o.month)} days. Check which features are using the most time and consider locking a tier.`,
   ]
-  await email(db, id, alertMail({ title: 'Babson Radio server time is on track to run out', lines }))
+  await email(db, id, alertValues({ title: 'Babson Radio server time is on track to run out', lines }))
 }
 
 /** After an entry is added or edited: look at the latest number and the projection it gives. */

@@ -4,7 +4,7 @@ import { adminDb } from '@/lib/server/admin'
 import { HttpError, handle, readJson, requireDirector } from '@/lib/server/http'
 import { approveRequest, whenText, type ApprovedMail } from '@/lib/server/slotApproval'
 import { rebuildAutoSchedule } from '@/lib/server/autoschedule'
-import { sendMail, slotDecisionMail } from '@/lib/server/mailer'
+import { sendTemplate } from '@/lib/server/mailer'
 import { approveAll, cleanIds } from '@/lib/approveAll'
 
 export const runtime = 'nodejs'
@@ -29,8 +29,7 @@ export async function POST(req: Request) {
       reasonOf: e => (e instanceof HttpError ? (e.status === 409 && /already handled/i.test(e.message) ? 'already handled' : e.message) : 'could not approve'),
       afterApproved: mail => {
         if (!mail.to) return
-        const m = slotDecisionMail({ approved: true, title: mail.title, when: whenText(mail.at), note: '', connectionInfo: '' })
-        after(() => sendMail(mail.to, m.subject, m.text, m.html))
+        after(() => sendTemplate('showApproved', mail.to, { show_title: mail.title, when: whenText(mail.at) }))
       },
       rebuild: () => rebuildAutoSchedule(db).then(() => undefined).catch(e => console.error('[autoschedule]', e)),
     })

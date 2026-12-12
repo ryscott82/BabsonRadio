@@ -8,7 +8,7 @@ import { accessOf } from './access'
 import { overlapQuery } from './slots'
 import { loadStudioRules } from './studioRules'
 import { flagStrike } from './strikes'
-import { sendMail, studioReleasedMail } from './mailer'
+import { sendTemplate } from './mailer'
 import { whenText } from './slotApproval'
 import { isBanned } from '../strikesCore'
 import {
@@ -193,7 +193,7 @@ export async function releaseStale(db: Firestore, now = Date.now()): Promise<num
     if (!freed) continue
     n++
     const to = String(d.get('email') ?? '')
-    if (to) { const m = studioReleasedMail({ when: whenText(b.startAt) }); await sendMail(to, m.subject, m.text, m.html) }
+    if (to) await sendTemplate('bookingReleased', to, { when: whenText(b.startAt) })
     if (rules.studioNoShow) await flagStrike(db, { uid: String(d.get('uid')), kind: 'studio-no-show', refId: d.id, title: 'Studio booking', at: b.startAt, note: 'Nobody checked in within the grace period.' }).catch(() => {})
   }
   return n

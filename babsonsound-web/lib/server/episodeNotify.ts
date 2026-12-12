@@ -1,7 +1,7 @@
 import 'server-only'
 import { Timestamp, type Firestore } from 'firebase-admin/firestore'
 import { adminAuth } from './admin'
-import { episodeReadyMail, mailConfigured, sendMail } from './mailer'
+import { mailConfigured, sendTemplate, handled } from './mailer'
 import { episodeNoticeId } from '../recordingsCore'
 
 /**
@@ -12,7 +12,6 @@ import { episodeNoticeId } from '../recordingsCore'
  */
 export async function notifyEpisodeReady(db: Firestore, episodeId: string, title: string, uids: string[], attach = false): Promise<number> {
   if (!mailConfigured()) return 0
-  const mail = episodeReadyMail({ title, episodeId, attach })
   const results = await Promise.allSettled([...new Set(uids.filter(Boolean))].slice(0, 12).map(async uid => {
     const user = await adminAuth().getUser(uid).catch(() => null)
     if (!user?.email || !user.emailVerified) return false
@@ -20,7 +19,7 @@ export async function notifyEpisodeReady(db: Firestore, episodeId: string, title
     if (prof.get('unsubscribed') === true) return false
     const claim = db.collection('episodeNotices').doc(episodeNoticeId(episodeId, uid))
     try { await claim.create({ uid, episodeId, at: Timestamp.now() }) } catch { return false } // already sent
-    const ok = await sendMail(user.email, mail.subject, mail.text, mail.html)
+    const ok = handled(await sendTemplate('episodeReady', user.email, { show_title: title, episode_url: `https://babsonradio.com/episode/${encodeURIComponent(episodeId)}`, attach }))
     if (!ok) await claim.delete().catch(() => {})
     return ok
   }))

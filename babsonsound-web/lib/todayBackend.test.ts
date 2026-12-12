@@ -105,7 +105,7 @@ test('wiring: approve-all is an E-board route that uses the shared approval and 
   assert.match(r, /requireDirector/); assert.doesNotMatch(r, /requireStaff|requireAdmin/)
   assert.match(r, /approveRequest\(db, id, \{ by: t\.uid \}\)/)
   assert.equal((r.match(/rebuildAutoSchedule/g) ?? []).length, 2, 'imported once, called once')
-  assert.match(r, /slotDecisionMail/)
+  assert.match(r, /'showApproved'/)
   assert.match(src('lib/approveAll.ts'), /if \(approved\) await d\.rebuild\(\)/)
 })
 

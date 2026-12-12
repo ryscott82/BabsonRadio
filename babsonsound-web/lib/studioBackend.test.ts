@@ -118,7 +118,7 @@ test('an unused booking releases 15 minutes after the start; checked-in and canc
   assert.equal(isReleasable({ status: 'booked', startAt: start }, start + 15 * 60_000, 15), true)
   for (const status of ['checked-in', 'cancelled', 'released', 'completed']) assert.equal(isReleasable({ status, startAt: start }, start + 3_600_000, 15), false)
   const s = src('lib/server/studioBook.ts')
-  assert.match(s, /studioReleasedMail/); assert.match(s, /if \(rules\.studioNoShow\) await flagStrike/) // a strike only when the setting is on
+  assert.match(s, /'bookingReleased'/); assert.match(s, /if \(rules\.studioNoShow\) await flagStrike/) // a strike only when the setting is on
   assert.equal(DEFAULT_STUDIO.studioNoShow, false)
   for (const f of ['app/api/studio/open/route.ts', 'app/api/studio/mine/route.ts', 'app/api/booth/studio-status/route.ts']) assert.match(src(f) + src('lib/server/studioBook.ts'), /releaseStale/)
   assert.equal(freeCancel(start, start - 2 * 3_600_000, 2), true); assert.equal(freeCancel(start, start - 119 * 60_000, 2), false)

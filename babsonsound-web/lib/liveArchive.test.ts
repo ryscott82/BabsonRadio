@@ -61,13 +61,9 @@ test('a live show gets an active, not-featured show doc so its episodes appear o
   assert.deepEqual(d, { name: 'Friday Night Mix', slug: 'friday-night-mix', category: 'Music', description: 'd', longDescription: '', isActive: true, isFeatured: false, hostNames: ['Pat'], artworkURL: '', totalEpisodes: 0 })
 })
 
-test('the "view your recorded show" email links to the episode and Members, escapes the title and is claimed once per person per episode', async () => {
-  const { episodeReadyMail } = await import('./server/mailer.ts').catch(() => ({ episodeReadyMail: null }))
+test('the "view your recorded show" email is claimed once per person per episode', () => {
   assert.equal(episodeNoticeId('ep1', 'u2'), 'ep1_u2')
   assert.notEqual(episodeNoticeId('ep1', 'u2'), episodeNoticeId('ep1', 'u3'))
-  if (!episodeReadyMail) return // server-only module: covered by the source checks below
-  const m = episodeReadyMail({ title: 'A <b>Show</b>', episodeId: 'ep1' })
-  assert.match(m.text, /babsonradio\.com\/episode\/ep1/); assert.match(m.html, /View your recorded show here/); assert.ok(!m.html.includes('<b>Show'))
 })
 
 test('publishing notifies once, after the episode is saved, and the backfill never emails', () => {

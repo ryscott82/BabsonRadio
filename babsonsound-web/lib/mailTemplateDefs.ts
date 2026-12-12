@@ -1,6 +1,6 @@
 // Every email the site sends, as data. Words follow the brand voice rules in the template draft (docs/EMAIL_TEMPLATES.md in project files):
 // friendly and short, sentence case, "E-board" (never "director"), never "Auto DJ", calm plain words for strikes and security.
-// Staff can edit subject, headline, body and button label, and turn most of these off, from Admin > Email (see docs/EMAIL_TEMPLATES_FIRESTORE.md).
+// Staff can edit subject, headline, body and button label, and turn most of these off, from Admin > Email (see EMAIL_TEMPLATES_FIRESTORE.md).
 // Priorities (A, B, C) decide how the send guard treats each one (lib/mailGuard.ts).
 import type { TemplateDef } from './mailTemplates.ts'
 

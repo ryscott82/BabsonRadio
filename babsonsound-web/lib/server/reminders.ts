@@ -4,7 +4,7 @@ import { adminAuth } from './admin'
 import { localParts, occursOn, parseClock, type Repeat } from '../autoschedule'
 import { loadConfig } from './autoschedule'
 import { localDate, localToUtc } from './tz'
-import { sendMail, showReminderMail } from './mailer'
+import { delivered, sendTemplate } from './mailer'
 import { notifyUserDevices } from './push'
 import { reminderOffToken } from '../unsubscribeToken'
 import { DEFAULT_PREFS, REMINDER_HORIZON_MS, dueReminders, logIdsFor, readPrefs, reminderText, type Due, type LogMap, type Occurrence, type ReminderPrefs } from '../reminders'
@@ -103,8 +103,7 @@ export async function runReminders(db: Firestore, o: { now?: number; dry?: boole
       if (to) {
         const tok = await reminderOffToken(d.uid)
         const offUrl = tok ? `https://babsonradio.com/api/reminders/off?t=${encodeURIComponent(tok)}` : 'https://babsonradio.com/profile'
-        const m = showReminderMail({ lead: text.lead, place: text.place, offUrl, whatsapp: process.env.SUPPORT_WHATSAPP_URL || '' })
-        mailed = await sendMail(to, text.subject, m.text, m.html, tok ? { unsubscribeUrl: offUrl } : {})
+        mailed = delivered(await sendTemplate('showReminder', to, { subject_line: text.subject, lead: text.lead, place: text.place, whatsapp_url: process.env.SUPPORT_WHATSAPP_URL || '', reminders_off_url: offUrl }, tok ? { unsubscribeUrl: offUrl } : {}))
       }
     }
     if (d.push) pushed = await notifyUserDevices(d.uid, text.push)

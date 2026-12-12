@@ -1,7 +1,6 @@
 import { adminDb } from '@/lib/server/admin'
 import { HttpError, handle, readJson, requireAdmin } from '@/lib/server/http'
-import { mailConfigured, sendMail, studioInviteMail } from '@/lib/server/mailer'
-import { SITE_URL } from '@/lib/links'
+import { mailConfigured, sendTemplate, delivered } from '@/lib/server/mailer'
 
 export const runtime = 'nodejs'
 
@@ -17,14 +16,13 @@ export async function POST(req: Request) {
     const b = await readJson(req)
     const want = Array.isArray(b.emails) ? new Set((b.emails as unknown[]).map(e => String(e).toLowerCase())) : null
     const snap = await adminDb().collection('roleInvites').where('studioTrained', '==', true).get()
-    const m = studioInviteMail({ link: `${SITE_URL}/studioaccess` })
     const now = Date.now()
     let sent = 0, skipped = 0, failed = 0
     for (const d of snap.docs) {
       const email = String(d.get('email') ?? '')
       if (!email || (want && !want.has(email))) continue
       if (now - ((d.get('mailedAt') as number | undefined) ?? 0) < GAP) { skipped++; continue }
-      if (await sendMail(email, m.subject, m.text, m.html, { bulk: true })) { await d.ref.update({ mailedAt: now }); sent++ } else failed++
+      if (delivered(await sendTemplate('studioInvite', email, {}))) { await d.ref.update({ mailedAt: now }); sent++ } else failed++
     }
     return { ok: true, sent, skipped, failed }
   }, { 'Cache-Control': 'no-store' })

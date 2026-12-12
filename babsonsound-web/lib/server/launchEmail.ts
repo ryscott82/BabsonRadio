@@ -5,6 +5,7 @@ import { adminAuth } from './admin'
 import { HttpError } from './http'
 import { SITE_URL } from '../links'
 import { unsubscribeToken } from '../unsubscribeToken'
+import { releaseMail, reserveMail } from './mailGuard'
 import { LAUNCH_EMAIL_HTML, LAUNCH_EMAIL_SUBJECT, LAUNCH_EMAIL_TEXT } from './launchEmailCopy'
 
 // The one launch email, sent from /admin/launch-email through POST /api/admin/launch-email.
@@ -160,6 +161,7 @@ export async function sendChunk(db: Firestore) {
   let sent = 0, failed = 0, skipped = 0, processed = 0
   const failures: string[] = []
   let lastCall = 0
+  let heldBack: string | undefined // set when the send guard says the day's bulk room is used up
 
   for (const [i, r] of slice.entries()) {
     if (Date.now() - started > BUDGET_MS) break
@@ -175,6 +177,9 @@ export async function sendChunk(db: Firestore) {
       return 'ok'
     })
     if (claim !== 'ok') { skipped++; continue }
+    // The send guard (lib/mailGuard.ts): bulk mail uses at most 60 a day and never the reserve. Out of room: give the claim back and stop; try again tomorrow.
+    const slot = await reserveMail(db, 'C')
+    if (!slot.ok) { await ref.delete().catch(() => {}); processed--; heldBack = slot.why; break }
 
     let res: SendResult = { ok: false, reason: 'not tried' }
     for (let attempt = 0; attempt < 3; attempt++) {
@@ -193,6 +198,7 @@ export async function sendChunk(db: Firestore) {
       const reason = res.reason
       failures.push(`${r.email}: ${reason}`)
       console.error('[launch email] failed', r.email, reason)
+      await releaseMail(db, 'C')
       await ref.set({ status: 'failed', failedAt: Timestamp.now(), error: reason }, { merge: true })
       await db.collection('launchEmailFailures').add({ email: r.email, uid: r.uid, reason, at: Timestamp.now() }).catch(() => {})
     }
@@ -201,5 +207,5 @@ export async function sendChunk(db: Firestore) {
   const next = run.next + processed
   await runRef.update({ next })
   const remaining = Math.max(0, run.list.length - next)
-  return { sent, failed, skipped, remaining, done: remaining === 0, ...(failures.length ? { failures } : {}) }
+  return { sent, failed, skipped, remaining, done: remaining === 0, ...(heldBack ? { heldBack } : {}), ...(failures.length ? { failures } : {}) }
 }

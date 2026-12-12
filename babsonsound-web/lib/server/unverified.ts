@@ -1,7 +1,7 @@
 import 'server-only'
 import { Timestamp } from 'firebase-admin/firestore'
 import { adminAuth, adminDb } from './admin'
-import { mailConfigured, sendMail, verifyReminderMail } from './mailer'
+import { mailConfigured, sendTemplate, delivered } from './mailer'
 import { sweepUnverified } from '../unverifiedSweep'
 
 /** Daily: remind unverified (locked) accounts once, around day 10. Nothing is deleted. Runs inside an existing cron. */
@@ -29,8 +29,8 @@ export function runUnverifiedSweep(now = Date.now()) {
     },
     remind: async u => {
       if (!mailConfigured() || !u.email) return false
-      const m = verifyReminderMail()
-      return sendMail(u.email, m.subject, m.text, m.html)
+      // The one-tap link is a Firebase link; until that is made here the template points at the sign-in page.
+      return delivered(await sendTemplate('verifyReminder', u.email, { firebase_link: 'https://babsonradio.com/auth' }))
     },
     markReminded: uid => db.collection('users').doc(uid).set({ verifyReminderAt: Timestamp.now() }, { merge: true }).then(() => {}),
   })

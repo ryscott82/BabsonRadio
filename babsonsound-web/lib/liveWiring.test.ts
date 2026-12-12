@@ -7,7 +7,7 @@ const src = (p: string) => readFileSync(new URL(`../${p}`, import.meta.url), 'ut
 
 test('the live page parts read the bundle and no longer poll the separate routes', () => {
   const old = [/\/api\/skip/, /\/api\/vote['`?]/, /\/api\/live\/setlist'\)/, /\/api\/live\/rating\?/, /\/api\/host\/access/, /fetchPresence\(/]
-  for (const f of ['components/SkipButton.tsx', 'components/VoteCard.tsx', 'components/LiveExtras.tsx', 'components/LivePlayer.tsx', 'components/room/TopBar.tsx']) {
+  for (const f of ['components/SkipButton.tsx', 'components/LiveExtras.tsx', 'components/room/TopBar.tsx']) {
     const s = src(f)
     assert.match(s, /useLiveBundle/, `${f} should use the bundle`)
     for (const re of old) {
@@ -68,8 +68,6 @@ test('the listening check-in is one call at play, one about every 12 minutes, an
 })
 
 test('the page sends no presence heartbeat of its own: the check-in records presence at play, at each refresh and at stop', () => {
-  const s = src('components/LivePlayer.tsx')
-  assert.doesNotMatch(s, /sendHeartbeat/)
   const g = src('app/api/listen/route.ts')
   assert.match(g, /recordPresence\(db, t\.uid, true/)
   assert.match(g, /recordPresence\(db, t\.uid, false/)

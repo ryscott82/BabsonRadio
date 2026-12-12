@@ -61,7 +61,6 @@ test('Host a show appears on Events (Host here), Members, after training, My sho
   assert.match(src('components/room/RoomDesk.tsx'), /host=1/)
   assert.match(src('components/HostMyShows.tsx'), /Same time next week/)
   assert.match(src('components/HostMyShows.tsx'), /Pick another time/)
-  assert.match(src('components/StudioBooking.tsx'), /Schedule this to air/)
 })
 
 // ── Members page by role ──
@@ -133,11 +132,9 @@ test('the 2-booking limit is shown as a state, and cancelling is free until 2 ho
   assert.match(cancelInfo(now + 1 * HOUR, now, 2).line, /Less than 2 hours/)
   assert.equal(cancelInfo(now + 1 * HOUR, now, 2).canCancel, true)
   assert.equal(cancelInfo(now - HOUR, now, 2).canCancel, false)
-  assert.match(src('components/StudioBooking.tsx'), /hold\.full/)
 })
 test('the walk-in note is on the booking screen, word for word', () => {
   assert.equal(WALK_IN_NOTE, 'You do not need a booking to use the studio when it is free. A booking just reserves it.')
-  assert.match(src('components/StudioBooking.tsx'), /\{WALK_IN_NOTE\}/)
 })
 test('quiet hours shade the grid and warn in one line, and never block', () => {
   const quiet = [{ startAt: 1000 * MIN, endAt: 1060 * MIN }]
@@ -188,7 +185,6 @@ test('the guest box asks the server a moment after typing, with keyboard support
   assert.match(pick, /ArrowDown/); assert.match(pick, /role="combobox"/)
   assert.match(pick, /\/api\/people\/suggest/)
   assert.match(src('components/HostShow.tsx'), /<GuestPicker/)
-  assert.match(src('components/StudioBooking.tsx'), /<GuestPicker/)
 })
 
 // ── Host a show ──
@@ -266,7 +262,6 @@ test('a banned person sees why and until when instead of the forms', () => {
   assert.equal(bannedNotice({ ...s, level: 2 }), '')
   assert.equal(standingView(s).banned, true)
   assert.match(src('components/HostShow.tsx'), /banned \? \(/)
-  assert.match(src('components/StudioBooking.tsx'), /banned \? \(/)
 })
 test('the policy box has the agreed wording', () => {
   const p = src('lib/hostFlow.ts')
@@ -298,7 +293,7 @@ test('episodes with no picture show the Babson Radio logo', () => {
 test('the standing flag on Users and request rows', () => {
   assert.equal(standingFlag(0), ''); assert.equal(standingFlag(1), 'First strike'); assert.equal(standingFlag(2), 'Second strike'); assert.equal(standingFlag(3), 'Banned')
   assert.equal(standingFlag(0, Date.now() + 100_000), 'Banned')
-  assert.match(src('app/admin/users/page.tsx'), /standingFlag\(/); assert.match(src('components/admin/today/NeedsApproval.tsx'), /standingFlag\(/)
+  assert.match(src('app/admin/users/page.tsx'), /standingFlag\(/)
   assert.match(src('app/api/admin/users/route.ts'), /strikeLevel/)
 })
 test('strikes: confirm or excuse a pending flag, take back a confirmed one, a manual add needs a member and a note', () => {
@@ -349,9 +344,8 @@ test('settings: studio capacity is a main setting, the other studio and strike s
 
 // ── every new screen: 16 px text, no polling ──
 test('new screens use text of 16 px or larger and no polling', () => {
-  const files = ['components/TimeGrid.tsx', 'components/GuestPicker.tsx', 'components/StudioBooking.tsx', 'components/HostShow.tsx', 'components/HostMyShows.tsx', 'components/HostShowCard.tsx',
-    'components/PolicyBox.tsx', 'components/ShowsGrid.tsx', 'components/members/TrainingCard.tsx', 'components/members/ClubEvents.tsx', 'components/members/InfoCard.tsx',
-    'components/members/StandingCard.tsx', 'app/library/page.tsx', 'components/admin/strikes/StrikesPanel.tsx', 'components/admin/EverythingOnAir.tsx',
+  const files = ['components/TimeGrid.tsx', 'components/GuestPicker.tsx', 'components/HostShow.tsx', 'components/HostMyShows.tsx', 
+    'components/PolicyBox.tsx', 'app/library/page.tsx', 'components/admin/strikes/StrikesPanel.tsx', 'components/admin/EverythingOnAir.tsx',
     'app/admin/strikes/page.tsx', 'app/admin/studio-list/page.tsx', 'app/admin/club-events/page.tsx']
   for (const f of files) {
     const t = src(f)

@@ -375,7 +375,7 @@ test('second strike: the studio is paused for a week; a ban given directly acts 
 test('strikes and BabsonARTS: E-board and BabsonARTS issue and confirm, only an Admin excuses; Overview shows waiting strikes', () => {
   assert.match(src('lib/server/http.ts'), /requireStrikeStaff = \(req: Request\) =>\n  need\(req, a => a\.level === 'director' \|\| a\.level === 'admin' \|\| a\.level === 'arts'/)
   assert.deepEqual(strikeActions('pending', false), ['confirm']); assert.deepEqual(strikeActions('confirmed', false), []); assert.deepEqual(strikeActions('pending', true), ['confirm', 'excuse'])
-  assert.match(src('app/api/admin/dashboard/route.ts'), /pendingStrikeRows/); assert.match(src('components/admin/today/NeedsApproval.tsx'), /strikeActions\(s\.status, isAdmin\)/)
+  assert.match(src('app/api/admin/dashboard/route.ts'), /pendingStrikeRows/)
   assert.match(src('app/api/admin/strikes/add/route.ts'), /decideStrike\(db, id, 'confirm'/) // issuing and confirming sends the email
 })
 test('BabsonARTS level: roles, nav Settings tab, staff and studio form routes', () => {

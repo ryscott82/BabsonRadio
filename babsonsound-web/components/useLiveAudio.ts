@@ -12,7 +12,7 @@ const STREAM_URL = process.env.NEXT_PUBLIC_STREAM_URL ?? ''
 
 /**
  * The live stream: play and pause, the volume knob (in dB, lib/volume.ts), the equalizer check, the listening check-in and the
- * sign-up nudge for signed-out listeners. Used by the phone player (LivePlayer) and by the receiver in the listening room.
+ * sign-up nudge for signed-out listeners. Used by the receiver in the listening room.
  * Mount it in one place on a page at a time: the room and the phone player are never on screen together (lib/useRoomWide.ts).
  */
 export function useLiveAudio() {

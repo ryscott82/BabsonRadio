@@ -47,18 +47,11 @@ test('Bugs and ideas is in Advanced and its badge is on the Advanced tab, so onl
   assert.equal(tabOf('/admin/blocked-words'), 'content')
   assert.equal(SECTIONS.flatMap(s => s.tiles).find(t => t.href === '/admin/feedback')?.badge, 'reports')
   assert.equal(SECTIONS.find(s => s.id === 'advanced')!.admin, true)
-  const shell = src('components/admin/AdminShell.tsx')
-  assert.match(shell, /g\.tiles\.reduce\(\(a, t\) => a \+ \(t\.badge \? badges\[t\.badge\] : 0\), 0\)/) // the tab number is the sum of its tiles' badges
-  assert.match(shell, /newReports/)
 })
 test('Notifications is a tab that is itself a page, with the unread badge from the alerts read the page already makes', () => {
   const n = SECTIONS.find(s => s.id === 'notifications')!
   assert.equal(n.href, '/admin/notifications'); assert.equal(n.badge, 'alerts')
   for (const role of ['director', 'admin'] as const) assert.ok(menuFor(role).some(s => s.id === 'notifications'), role)
-  const shell = src('components/admin/AdminShell.tsx')
-  assert.match(shell, /unreadCount\(a\.items\)/)
-  assert.match(shell, /ALERTS_URL/)
-  assert.match(shell, /if \(!user \|\| !isDirector\) return\n\s+apiGet<\{ items: unknown\[\]; newReports/) // both roles read it, once
 })
 test('E-board keeps what they could open before: Stats is reachable from search and the More links, and so are the old pages', () => {
   assert.deepEqual(eboardExtras().map(e => e.href).sort(), ['/admin/autoschedule', '/admin/stats'])

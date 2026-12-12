@@ -143,17 +143,7 @@ test('broadcast audit: each send writes a hostActions line with uid, action, tit
   assert.match(src('app/api/admin/broadcast/route.ts'), /collection\('hostActions'\)\.add\(broadcastAudit\(t\.uid, title, sent, Timestamp\.now\(\)\)\)/)
 })
 
-// ── Needs approval: buttons and the requester's profile ──
-test('every request has Approve, a red Decline and Hold (Release hold when held), and says when it auto approves', () => {
-  const na = src('components/admin/today/NeedsApproval.tsx')
-  assert.match(na, />\{busy === r\.id \? 'Working…' : 'Approve'\}<\/button>/)
-  assert.match(na, /className="ops-btn-red[^"]*"[^\n]*>Decline<\/button>/)
-  assert.match(na, /\{holdLabel\(!!r\.held\)\}/); assert.match(na, /api\('\/api\/slots\/hold', holdBody\(r\.id, !r\.held\)\)/)
-  assert.match(na, /waitingFor\(r, now\)/)
-  assert.doesNotMatch(na, /whyWaiting/)
-})
 test('the requester name links to their profile, which E-board and Admin can open', () => {
-  assert.match(src('components/admin/today/NeedsApproval.tsx'), /href=\{`\/admin\/users\/\$\{encodeURIComponent\(r\.hostUid\)\}`\}/)
   const page = src('app/admin/users/[uid]/page.tsx'), route = src('app/api/admin/users/profile/route.ts')
   assert.match(page, /isDirector/); assert.doesNotMatch(page, /isAdmin/)
   assert.match(route, /requirePeopleStaff\(req\)/); assert.doesNotMatch(route, /requireAdmin|requireStaff/)

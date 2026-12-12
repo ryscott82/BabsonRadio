@@ -140,6 +140,7 @@ service cloud.firestore {
     match /mailCounters/{id}  { allow read, write: if false; }
     match /mailQueue/{id}     { allow read, write: if false; }
     match /mailTemplates/{id} { allow read, write: if false; }
+    match /qrScans/{id}       { allow read, write: if false; } // print poster QR scan counts per event code (config/qrRedirect holds the targets)
     // Door QR: the studio PC listens to the one ping doc (a random claim id only, nothing about who). Claims are server only.
     match /boothDoorPing/{id}   { allow read: if true; allow write: if false; }
     match /boothDoorClaims/{id} { allow read, write: if false; }

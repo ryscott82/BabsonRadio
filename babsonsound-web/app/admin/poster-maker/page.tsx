@@ -11,6 +11,7 @@ import {
 } from '@/lib/posterMaker'
 import { loadStockPhotos, type StockPhoto } from '@/lib/posterStock'
 import { eventBoxes, eventCorners, type PosterEvent } from '@/lib/posterEvent'
+import { eventSlug, exportBlockers } from '@/lib/posterRules'
 import { suggest, type Suggestion } from '@/lib/posterSuggest'
 import { eventProblem, toInput } from '@/lib/strikesAdmin'
 import { BRAND_COLORS, shuffleSpec, type Background } from '@/lib/posterShuffle'
@@ -86,6 +87,31 @@ function Slider({ v, set, label }: { v: number; set: (v: number) => void; label:
 }
 type Left = 'essentials' | 'photos' | 'textures' | 'extras'
 type Pane = 'design' | 'text' | 'size' | 'finish'
+
+/** Where babsonradio.com/qr1 sends people: the main address, and this poster's own event address (so a printed poster never needs reprinting). */
+function QrTargets({ event }: { event: string }) {
+  const [d, setD] = useState<{ target: string; events: Record<string, string>; scans: Record<string, number> } | null>(null)
+  const [main, setMain] = useState('')
+  const [own, setOwn] = useState('')
+  const [note, setNote] = useState('')
+  const load = useCallback(() => apiGet<NonNullable<typeof d>>('/api/admin/qr').then(r => { setD(r); setMain(r.target); setOwn(r.events[event] ?? '') }).catch(e => setNote(e instanceof Error ? e.message : 'Could not load.')), [event])
+  useEffect(() => { queueMicrotask(load) }, [load])
+  const save = async (body: Record<string, unknown>) => { setNote(''); try { await api('/api/admin/qr', body); setNote('Saved.'); await load() } catch (e) { setNote(e instanceof Error ? e.message : 'Could not save.') } }
+  if (!d) return note ? <p className="text-xs opacity-70">{note}</p> : null
+  return (
+    <div className="space-y-2 text-sm">
+      <p className="text-xs opacity-70">Scanning opens babsonradio.com/qr1{event ? `?e=${event}` : ''}. Change where it goes any time, even after printing.</p>
+      <label className="block">Everything goes to<input className={field} value={main} onChange={e => setMain(e.target.value)} /></label>
+      <button type="button" className={btn} onClick={() => save({ target: main })}>Save</button>
+      {event && <>
+        <label className="block">Only this event ({event}) goes to<input className={field} placeholder="Blank: the address above" value={own} onChange={e => setOwn(e.target.value)} /></label>
+        <button type="button" className={btn} onClick={() => save({ event, url: own })}>Save for this event</button>
+        <p className="text-xs opacity-70">Scans so far: {d.scans[event] ?? 0}</p>
+      </>}
+      {note && <p role="status" className="text-xs">{note}</p>}
+    </div>
+  )
+}
 
 // Poster maker: one page for posters, Instagram posts and stories. Design options on the left, words on the right, the poster in the middle.
 export default function PosterMakerPage() {
@@ -168,7 +194,7 @@ export default function PosterMakerPage() {
     const m = s.sp.moves[id] ?? { dx: 0, dy: 0, scale: 1 }
     return { ...s, sp: { ...s.sp, moves: { ...s.sp.moves, [id]: { ...m, scale: Math.min(2, Math.max(0.3, m.scale * f)) } } } }
   })
-  const hideLayer = (id: LayerId) => { commit(s => ({ ...s, sp: { ...s.sp, hidden: { ...s.sp.hidden, [id]: true } } })); setSel(null) }
+  const hideLayer = (id: LayerId) => { if (id === 'footer') return; commit(s => ({ ...s, sp: { ...s.sp, hidden: { ...s.sp.hidden, [id]: true } } })); setSel(null) }
   const showLayer = (id: LayerId) => commit(s => { const hd = { ...s.sp.hidden }; delete hd[id]; return { ...s, sp: { ...s.sp, hidden: hd } } })
   const resetLayer = (id: LayerId) => commit(s => { const mv = { ...s.sp.moves }; delete mv[id]; return { ...s, sp: { ...s.sp, moves: mv } } })
 
@@ -259,6 +285,8 @@ export default function PosterMakerPage() {
     if (d) setH(p => ({ past: [...p.past.slice(-60), d.start], cur: p.cur, future: [] }))
   }
 
+  /** Why this poster may not leave the maker yet (the logo is on every poster, and print posters carry a QR code). */
+  const blockers = useMemo(() => exportBlockers(sp, hits.hits, hits.w, hits.h), [sp, hits])
   const save = (b: Blob, ext: string) => { const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = `${(ev?.title || sp.title || 'poster').replace(/\W+/g, '-')}.${ext}`; a.click() }
 
   // Every poster is for an event. Choosing one fills the title and the when, time and where boxes; a new one is saved as an event when the poster is published.
@@ -269,6 +297,7 @@ export default function PosterMakerPage() {
   const applyEvent = (e: PosterEvent) => {
     const c = eventCorners(e)
     commit(s => ({ ...s, sp: { ...s.sp, title: e.title.slice(0, 60), block: { ...s.sp.block, type: 'info', info: eventBoxes(e) }, corners: { ...s.sp.corners, date: c.date, time: c.time } } }))
+    commit(s => ({ ...s, sp: { ...s.sp, qrEvent: eventSlug(e.title) } }))
     setEv(e); setEvOpen(false)
   }
   const makeEvent = () => {
@@ -285,7 +314,7 @@ export default function PosterMakerPage() {
     const saved = { ...ev, id: r.id }; setEv(saved); setEvList(null); return saved
   }
   async function publish() {
-    if (!cv.current) return
+    if (!cv.current || blockers.length) return
     setBusy(true); setErr(''); setMsg('')
     try {
       const e = await ensureEvent(); if (!e) { setBusy(false); return }
@@ -305,13 +334,13 @@ export default function PosterMakerPage() {
   // Publish to Instagram: preview and confirm first. Nothing is uploaded or sent until the account is connected.
   const igKind = sp.format === 'story' ? 'story' : sp.format === 'post' ? 'post' : null
   async function openInstagram() {
-    if (!cv.current) return
+    if (!cv.current || blockers.length) return
     if (!ev) { setErr('Choose the event this poster is for first.'); openEvents(); return }
     setIg({ open: true, ready: null, caption: ig.caption, busy: false, note: '', preview: cv.current.toDataURL('image/jpeg', 0.7) })
     try { const r = await apiGet<{ ready: boolean }>('/api/admin/instagram-post'); setIg(x => ({ ...x, ready: r.ready })) } catch { setIg(x => ({ ...x, ready: false, note: 'Could not check the Instagram connection.' })) }
   }
   async function sendInstagram() {
-    if (!cv.current || !igKind) return
+    if (!cv.current || !igKind || blockers.length) return
     setIg(x => ({ ...x, busy: true, note: '' }))
     try {
       if (!(await ensureEvent())) { setIg(x => ({ ...x, busy: false })); return }
@@ -429,7 +458,7 @@ export default function PosterMakerPage() {
         <ul className="space-y-1">
           {itemIds.map(id => (
             <li key={id} className="flex items-center gap-2 min-h-8 text-sm">
-              <button type="button" aria-pressed={!sp.hidden[id]} aria-label={`${sp.hidden[id] ? 'Show' : 'Hide'} ${LAYER_NAMES[id]}`} onClick={() => (sp.hidden[id] ? showLayer(id) : hideLayer(id))} className={`pp w-9 min-h-8 rounded-[8px] border border-[#12121155] ${sp.hidden[id] ? 'bg-white opacity-60' : 'bg-[#173d1c] text-[#f7f4ed]'}`}>
+              <button type="button" disabled={id === 'footer'} title={id === 'footer' ? 'The logo is on every poster' : undefined} aria-pressed={!sp.hidden[id]} aria-label={`${sp.hidden[id] ? 'Show' : 'Hide'} ${LAYER_NAMES[id]}`} onClick={() => (sp.hidden[id] ? showLayer(id) : hideLayer(id))} className={`pp w-9 min-h-8 rounded-[8px] border border-[#12121155] ${sp.hidden[id] ? 'bg-white opacity-60' : 'bg-[#173d1c] text-[#f7f4ed]'}`}>
                 <svg className="mx-auto" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={sp.hidden[id] ? 'M3 3l18 18M10.6 6.2A9.6 9.6 0 0112 6c5 0 8.5 4 9.5 6a14 14 0 01-2.7 3.4M6.4 7.5C4.4 9 3 11 2.5 12c1 2 4.5 6 9.5 6 1.3 0 2.5-.3 3.6-.8M9.9 9.9a3 3 0 004.2 4.2' : 'M2.5 12C3.5 10 7 6 12 6s8.5 4 9.5 6c-1 2-4.5 6-9.5 6s-8.5-4-9.5-6zM12 9a3 3 0 100 6 3 3 0 000-6z'} /></svg>
               </button>
               <button type="button" className={`pp flex-1 text-left ${sp.hidden[id] ? 'opacity-60 line-through' : ''}`} onClick={() => !sp.hidden[id] && setSel(id)}>{LAYER_NAMES[id]}</button>
@@ -445,8 +474,9 @@ export default function PosterMakerPage() {
       </Group>
       {sp.format === 'print' && (
         <Group title="QR code (print only)">
-          <label className="block text-sm">Where it goes (blank: babsonradio.com)<input className={field} maxLength={200} placeholder="https://" value={sp.qrUrl} onChange={e => set('qrUrl', e.target.value)} /></label>
+          <label className="block text-sm">Where it goes (blank: the standard babsonradio.com/qr1 code)<input className={field} maxLength={200} placeholder="https://babsonradio.com/..." value={sp.qrUrl} onChange={e => set('qrUrl', e.target.value)} /></label>
           <label className="block text-sm">Words beside it<input className={field} maxLength={40} placeholder="Scan to listen" value={sp.qrLabel} onChange={e => set('qrLabel', e.target.value)} /></label>
+          <QrTargets event={sp.qrEvent ?? ''} />
         </Group>
       )}
       {studio && sp.layout !== 'corners' && (
@@ -538,11 +568,12 @@ export default function PosterMakerPage() {
   const sizePicker = <Pick<Format> v={sp.format} set={v => set('format', v)} opts={FORMAT_NAMES} />
   const finish = (
     <div className="flex flex-wrap items-end gap-2">
+      {blockers.length > 0 && <p role="alert" className="basis-full text-sm text-[#a01818]">{blockers.join(' ')}</p>}
       <button type="button" onClick={openEvents} className={btn + ' max-w-[18rem] truncate'}>{ev ? `Event: ${ev.title}${ev.id ? '' : ' (new)'}` : 'Choose the event'}</button>
-      <button type="button" onClick={async () => cv.current && save(await canvasPng(cv.current), 'png')} className={btn}>Download picture</button>
-      {sp.format === 'print' && <button type="button" onClick={async () => cv.current && save(await pdfFromCanvas(cv.current), 'pdf')} className={btn}>Download PDF</button>}
-      <button type="button" disabled={busy} onClick={publish} className={btn}>{busy ? 'Publishing…' : 'Publish to home page'}</button>
-      {isDir && <button type="button" onClick={openInstagram} className={btnPrimary}>Publish to Instagram</button>}
+      <button type="button" disabled={blockers.length > 0} onClick={async () => cv.current && !blockers.length && save(await canvasPng(cv.current), 'png')} className={btn}>Download picture</button>
+      {sp.format === 'print' && <button type="button" disabled={blockers.length > 0} onClick={async () => cv.current && !blockers.length && save(await pdfFromCanvas(cv.current), 'pdf')} className={btn}>Download PDF</button>}
+      <button type="button" disabled={busy || blockers.length > 0} onClick={publish} className={btn}>{busy ? 'Publishing…' : 'Publish to home page'}</button>
+      {isDir && <button type="button" disabled={blockers.length > 0} onClick={openInstagram} className={btnPrimary}>Publish to Instagram</button>}
     </div>
   )
 

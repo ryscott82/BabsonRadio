@@ -4,6 +4,7 @@
 // (Sound, Radio, Studio), three colorways (dark, white, mono), four layouts, the Studio LCD, the Radio beaver and EQ, a QR code on print, and the rough effects.
 // Every size is the kit's own number times the format's scale, so a poster made here matches one made with the kit.
 import qrcode from './vendor/qrcode.mjs'
+import { qrTarget } from './posterRules.ts'
 
 export type Look = 'sound' | 'radio' | 'studio'
 export type Colorway = 'dark' | 'white' | 'mono'
@@ -35,6 +36,8 @@ export interface PosterSpec {
   corners: { date: string; time: string; bottomLeft: string; bottomRight: string }
   effects: { blur: number; compress: number; noise: number }
   qrUrl: string; qrLabel: string
+  /** The event's short code, added to the standard QR address as ?e= so scans can be counted per poster (lib/posterRules.ts). */
+  qrEvent?: string
   font: FontChoice
   /** Text color and accent (bands, shadows, labels) overrides; null keeps the look's own. */
   inkColor: string | null; accentColor: string | null
@@ -408,7 +411,7 @@ function drawQr(c: Cx, url: string, x: number, y: number, size: number) {
   for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) if (q.isDark(i, j)) c.ctx.fillRect(x + (j + border) * m, y + (i + border) * m, m + 0.5, m + 0.5)
 }
 
-/** The footer: on print a QR code and where it goes; on posts "Link in bio"; the logo on the right (Radio and Studio add the words Babson Radio). */
+/** The footer: on print a QR code and where it goes; on posts "Link in bio"; the logo on the right (Radio and Studio add the words Babson Radio). The footer is never optional: see lib/posterRules.ts. */
 function footer(c: Cx): Item {
   const { ctx, sp, T, r, assets } = c, radio = sp.look !== 'sound', ls = Math.min(c.s, 1)
   const ink = sp.look === 'radio' && T.dark ? IVORY : T.ink
@@ -494,7 +497,7 @@ export async function renderPoster(canvas: HTMLCanvasElement, spIn: PosterSpec):
     } else { ctx.strokeStyle = T.mono ? '#000000' : DKGREEN; ctx.lineWidth = Math.max(3, r(5)); rrect(ctx, bx, by, bw, bh, r(28)); ctx.stroke() }
   }
   const ix = bx + padL, iw = bw - padL - padR
-  const url = sp.qrUrl.trim() || 'https://babsonradio.com'
+  const url = qrTarget(sp)
   const [logo, beaver] = await Promise.all([img(T.logo), sp.beaver ? img(T.beaver) : Promise.resolve(null)])
   const cardImg = sp.card ? tinted(sp.card, sp.cardTint, sp.cardStrength, T.mono, 1240, 800, { brightness: sp.cardBrightness ?? 0, contrast: sp.cardContrast ?? 0 }) : null
   const c: Cx = { ctx, sp, T, s, r, al: sp.layout === 'centered' ? 'center' : 'left', w: iw, assets: { beaver, logo, qr: sp.format === 'print' ? url : null } }

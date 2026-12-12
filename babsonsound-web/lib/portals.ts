@@ -124,6 +124,7 @@ export const EBOARD_NAV: NavItem[] = [
   { href: '/eboard/events', title: 'Events', also: ['/admin/club-events'] },
   { href: '/eboard/music', title: 'Music', also: ['/admin/library', '/admin/requests', '/admin/blocked-words', '/admin/autoschedule', '/admin/stats', '/admin/booth'] },
   { href: '/eboard/people', title: 'People', also: ['/admin/training', '/admin/quiz', '/admin/strikes', '/admin/users/', '/eboard/quiet-hours', '/eboard/notes'] },
+  { href: '/eboard/brand', title: 'Brand guidelines' },
 ]
 /** Admins only: one more item, with every developer page behind it. */
 export const DEVELOPER_NAV: NavItem = { href: '/eboard/developer', title: 'Developer settings', also: ['/admin/'] }

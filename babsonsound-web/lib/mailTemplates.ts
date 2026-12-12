@@ -111,7 +111,7 @@ export function renderTemplate(def: TemplateDef, values: Vars, o?: Override | nu
   const FONT = "font-family:Arial,Helvetica,sans-serif"
   const html = `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#F4F1EA" style="background:#F4F1EA"><tr><td align="center" style="padding:24px 12px">
 <table role="presentation" width="560" cellpadding="0" cellspacing="0" border="0" bgcolor="#ffffff" style="width:100%;max-width:560px;background:#ffffff;${FONT};color:#1A1710;font-size:16px;line-height:1.55">
-<tr><td bgcolor="#15130F" style="background:#15130F;padding:16px 24px"><img src="${LOGO_URL}" width="160" height="40" alt="Babson Sound" style="display:block;border:0"></td></tr>
+<tr><td bgcolor="#15130F" style="background:#15130F;padding:16px 24px"><img src="${LOGO_URL}" width="147" height="80" alt="Babson Sound" style="display:block;border:0"></td></tr>
 <tr><td style="padding:24px;${FONT};color:#1A1710">
 ${headline ? `<h1 style="margin:0 0 16px;font-size:22px;line-height:1.25;${FONT};color:#1A1710">${escapeHtml(headline)}</h1>` : ''}
 ${htmlParas.map(p => `<p style="margin:0 0 14px;${FONT};font-size:16px;line-height:1.55;color:#1A1710">${p}</p>`).join('\n')}

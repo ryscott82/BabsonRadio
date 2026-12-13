@@ -11,7 +11,7 @@ export type Colorway = 'dark' | 'white' | 'mono'
 export type Layout = 'stack' | 'centered' | 'bottom' | 'corners'
 export type Format = 'post' | 'story' | 'print'
 export type Tint = 'none' | 'green' | 'dark-green' | 'black' | 'neon' | 'mono' | 'onair'
-/** Font choice: the look's own, Barlow everywhere, Casey everywhere, or a Casey title over Barlow text. */
+/** Font choice: the look's own, Barlow everywhere, Brush Up everywhere, or a Brush Up title over Barlow text. */
 export type CardFrame = 'white' | 'black' | 'polaroid' | 'none'
 export type FontChoice = 'auto' | 'barlow' | 'casey' | 'mixed'
 /** The things on a poster that can be dragged and resized on the canvas. */
@@ -57,10 +57,14 @@ export const sizeOf = (f: Format) => ({ w: FORMATS[f][0], h: FORMATS[f][1] })
 const BLACK = '#121211', IVORY = '#f7f4ed', DKGREEN = '#173d1c', NEON = '#2fa36f', LTGREEN = '#c4fc9c', MUTED = '#b4b0a3'
 const INK = '#141513', ONAIR = '#e8462b', LCDG = '#70ee86'
 const BAR = "'Barlow Semi Condensed', 'Arial Narrow', Arial, sans-serif"
-const CASEY = "'Casey Neistat', 'Barlow Semi Condensed', Arial, sans-serif"
+const CASEY = "'brush-up', 'Barlow Semi Condensed', 'Arial Narrow', Arial, sans-serif"
 const VT = "'VT323', 'Courier New', monospace"
 const TRAIN = 'Training is required before using the studio equipment. Sign up on Instagram or the Radio App.'
 const BASE = '/poster-kit/'
+// Poster titles use Brush Up (Adobe Fonts kit uag7bwr, one weight: 500), in the poster maker only. If the kit does not load, Barlow bold stands in.
+const BRUSH_KIT = 'https://use.typekit.net/uag7bwr.css'
+let brushOk = false
+const titleWt = () => (brushOk ? 500 : 700)
 export const TEXTURE_FILES: Record<string, string> = { leather: 'leather-black.jpg', 'leather-green': 'leather-green.jpg', 'oak-dark': 'oak-dark.jpg', 'oak-light': 'oak-light.jpg', 'metal-night': 'metal-night.png', 'metal-day': 'metal-day.png', ceramic: 'cface.jpg' }
 const LIGHT_TEXTURES = ['oak-light', 'metal-day', 'ceramic', 'paper']
 
@@ -69,8 +73,14 @@ const imgs = new Map<string, Promise<HTMLImageElement>>()
 export function loadAssets(): Promise<void> {
   if (!loaded) loaded = (async () => {
     const f = [400, 500, 600, 700].map(w => new FontFace('Barlow Semi Condensed', `url(${BASE}fonts/barlow-semi-condensed-latin-${w}-normal.woff2)`, { weight: String(w) }))
-    f.push(new FontFace('VT323', `url(${BASE}fonts/vt323-latin-400-normal.woff2)`), new FontFace('Casey Neistat', `url(${BASE}fonts/casey-neistat.ttf)`))
+    f.push(new FontFace('VT323', `url(${BASE}fonts/vt323-latin-400-normal.woff2)`))
     await Promise.all(f.map(x => x.load().then(l => document.fonts.add(l)).catch(() => {})))
+    // Brush Up from Adobe Fonts: add the kit's stylesheet once, wait up to 4 seconds for the font, and fall back to Barlow bold if it never arrives.
+    try {
+      if (!document.querySelector(`link[href="${BRUSH_KIT}"]`)) { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = BRUSH_KIT; document.head.appendChild(l) }
+      await Promise.race([document.fonts.load('500 40px "brush-up"', 'Abc').then(() => undefined), new Promise<void>(r => setTimeout(r, 4000))])
+      brushOk = document.fonts.check('500 40px "brush-up"')
+    } catch { brushOk = false }
   })()
   return loaded
 }
@@ -135,7 +145,7 @@ type Ctx = CanvasRenderingContext2D
 const setSpacing = (ctx: Ctx, px: number) => { if ('letterSpacing' in ctx) (ctx as unknown as { letterSpacing: string }).letterSpacing = `${px}px` }
 let FONT: FontChoice = 'auto'
 const bodyFam = () => (FONT === 'casey' ? CASEY : BAR)
-const fnt = (ctx: Ctx, wt: number | string, px: number, fam = bodyFam()) => { ctx.font = `${fam === CASEY ? 400 : wt} ${px}px ${fam}` }
+const fnt = (ctx: Ctx, wt: number | string, px: number, fam = bodyFam()) => { ctx.font = `${fam === CASEY ? titleWt() : wt} ${px}px ${fam}` }
 function wrap(ctx: Ctx, text: string, maxW: number): string[] {
   const out: string[] = []
   for (const para of text.split('\n')) {
@@ -201,7 +211,7 @@ function titleItem(c: Cx, maxPx: number, cap: number | null, maxWFactor = 1): { 
   const { ctx, sp, T, r } = c, sound = sp.look === 'sound'
   const lines = (sound ? sp.title.toLowerCase() : sp.title).split('\n')
   const beaverPad = sp.beaver && !sp.hidden?.beaver && sp.look !== 'sound' ? r(96) : 0
-  const fam = FONT === 'barlow' ? BAR : FONT === 'casey' || FONT === 'mixed' || sound ? CASEY : BAR, wt = fam === CASEY ? 400 : 700
+  const fam = FONT === 'barlow' ? BAR : FONT === 'casey' || FONT === 'mixed' || sound ? CASEY : BAR, wt = fam === CASEY ? titleWt() : 700
   fnt(ctx, wt, 100, fam)
   const widest = Math.max(...lines.map(l => ctx.measureText(l || ' ').width), 1)
   const avail = (c.w - beaverPad) * (sound ? 0.94 : 0.99) * maxWFactor

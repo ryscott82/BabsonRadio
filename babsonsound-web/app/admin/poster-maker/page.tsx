@@ -503,7 +503,7 @@ export default function PosterMakerPage() {
     : b.type === 'roles' && b.roles.length < 4 ? { label: 'Add a role', run: () => setBlock({ roles: [...b.roles, { name: '', text: '' }] }) } : null
   const words = (
     <div className="space-y-1.5">
-      <div className="space-y-1.5"><p className="text-xs opacity-70">Font (Mixed is a Casey title with Barlow text)</p><Pick<FontChoice> v={sp.font} set={v => set('font', v)} opts={[['auto', 'Own'], ['barlow', 'Barlow'], ['casey', 'Casey'], ['mixed', 'Mixed']]} /></div>
+      <div className="space-y-1.5"><p className="text-xs opacity-70">Font (Mixed is a Brush Up title with Barlow text)</p><Pick<FontChoice> v={sp.font} set={v => set('font', v)} opts={[['auto', 'Own'], ['barlow', 'Barlow'], ['casey', 'Brush Up'], ['mixed', 'Mixed']]} /></div>
       <div className="space-y-1.5"><p className="text-xs opacity-70">Text color</p><Colors value={sp.inkColor} set={v => set('inkColor', v)} allowNone="Own" /></div>
       <label className="block text-xs opacity-80">Small line above the title<input className={field} maxLength={60} value={sp.kicker} onChange={e => set('kicker', e.target.value)} /></label>
       <label className="block text-xs opacity-80">Title (four words or fewer)<textarea className={field + ' py-1'} rows={2} maxLength={60} value={sp.title} onChange={e => set('title', e.target.value)} /></label>

@@ -25,6 +25,8 @@ export default function BrandPage() {
         const urls = new Map<string, string>()
         await Promise.all(files.map(async f => { urls.set(f, await dataUrl(await (await get(f)).blob())) }))
         for (const [f, u] of urls) html = html.split(`src="${f}"`).join(`src="${u}"`)
+        // The deck's search box and print button need scripts, which the site's security rules block inside the frame: leave them out rather than show dead controls.
+        html = html.replace(/<input id=q[^>]*>/, '').replace(/<button onclick="print\(\)">[^<]*<\/button>/, '')
         if (live) setDoc(html)
       } catch (e) { if (live) setError(e instanceof Error ? e.message : 'Could not load the guidelines.') }
     })()

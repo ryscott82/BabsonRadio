@@ -11,7 +11,7 @@ import {
 } from '@/lib/posterMaker'
 import { LINEUP_STYLES, MAX_HEADLINERS, MAX_OPENERS, defaultLineup, newSeed, type LineupTint } from '@/lib/lineup'
 import { loadStockPhotos, type StockPhoto } from '@/lib/posterStock'
-import { eventBoxes, eventCorners, type PosterEvent } from '@/lib/posterEvent'
+import { eventBoxes, eventCorners, parseTypedWhen, type PosterEvent } from '@/lib/posterEvent'
 import { eventSlug, exportBlockers } from '@/lib/posterRules'
 import { suggest, type Suggestion } from '@/lib/posterSuggest'
 import { advise } from '@/lib/posterAdvice'
@@ -306,8 +306,19 @@ export default function PosterMakerPage() {
   const save = (b: Blob, ext: string) => { const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = `${(ev?.title || sp.title || 'poster').replace(/\W+/g, '-')}.${ext}`; a.click() }
 
   // Every poster is for an event. Choosing one fills the title and the when, time and where boxes; a new one is saved as an event when the poster is published.
+  /** The event as typed on the poster itself (title, date, time, place), read back so it never has to be typed twice. */
+  const typedEvent = (): PosterEvent | null => {
+    const info = (re: RegExp) => sp.block.info.find(x => re.test(x.label))?.value ?? ''
+    const date = [info(/when|date|day/i), sp.corners.date, sp.lineup.details.date].find(x => x && x.trim()) ?? ''
+    const time = [info(/time/i), sp.corners.time, sp.lineup.details.timePlace].find(x => x && x.trim()) ?? ''
+    const when = parseTypedWhen(date, time), title = sp.title.replace(/\s+/g, ' ').trim()
+    return when && title ? { id: null, title, startAt: when.startAt, endAt: when.endAt, place: info(/where|place/i).trim() } : null
+  }
   const openEvents = () => {
     setEvOpen(true); setEvErr('')
+    const t = !ev ? typedEvent() : null
+    if (t) setNd({ title: t.title, start: toInput(t.startAt), end: toInput(t.endAt), place: t.place })
+    else if (!ev && !nd.title.trim()) setNd(n => ({ ...n, title: sp.title.replace(/\s+/g, ' ').trim() }))
     if (!evList) fetch('/api/events/club').then(r => r.json()).then((r: { events: PosterEvent[] }) => setEvList(r.events)).catch(() => { setEvList([]); setEvErr('Could not load the events.') })
   }
   const applyEvent = (e: PosterEvent) => {
@@ -324,7 +335,13 @@ export default function PosterMakerPage() {
   }
   /** The chosen event, saved first if it is new. */
   async function ensureEvent(): Promise<PosterEvent | null> {
-    if (!ev) { setErr('Choose the event this poster is for first.'); openEvents(); return null }
+    if (!ev) {
+      // nothing chosen: use what is already typed on the poster
+      const t = typedEvent()
+      if (!t) { setErr('Choose the event this poster is for first.'); openEvents(); return null }
+      const r = await api<{ id: string }>('/api/events/club', { title: t.title, startAt: t.startAt, endAt: t.endAt, place: t.place, details: '' })
+      const saved = { ...t, id: r.id }; setEv(saved); setEvList(null); return saved
+    }
     if (ev.id) return ev
     const r = await api<{ id: string }>('/api/events/club', { title: ev.title, startAt: ev.startAt, endAt: ev.endAt, place: ev.place, details: '' })
     const saved = { ...ev, id: r.id }; setEv(saved); setEvList(null); return saved
@@ -351,8 +368,10 @@ export default function PosterMakerPage() {
   const igKind = sp.format === 'story' ? 'story' : sp.format === 'post' ? 'post' : null
   async function openInstagram() {
     if (!cv.current || blockers.length) return
-    if (!ev) { setErr('Choose the event this poster is for first.'); openEvents(); return }
-    setIg({ open: true, ready: null, caption: ig.caption, busy: false, note: '', preview: cv.current.toDataURL('image/jpeg', 0.7) })
+    const te = ev ?? typedEvent()
+    if (!te) { setErr('Choose the event this poster is for first.'); openEvents(); return }
+    const day = new Date(te.startAt).toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' }), clock = new Date(te.startAt).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })
+    setIg({ open: true, ready: null, caption: ig.caption || `${te.title}\n${day}, ${clock}${te.place ? `, ${te.place}` : ''}\nbabsonradio.com/events`, busy: false, note: '', preview: cv.current.toDataURL('image/jpeg', 0.7) })
     try { const r = await apiGet<{ ready: boolean }>('/api/admin/instagram-post'); setIg(x => ({ ...x, ready: r.ready })) } catch { setIg(x => ({ ...x, ready: false, note: 'Could not check the Instagram connection.' })) }
   }
   async function sendInstagram() {

@@ -148,7 +148,7 @@ function LibraryColumn({ shows, q, setQ, cat, setCat, match, onPlay }: { shows: 
           <div className="sleeves">
             {r.map((s, i) => (
               <button key={s.id} type="button" className="lean2" onClick={() => { click('switch'); setSheet(s) }} aria-label={`${s.name}: episodes`}
-                      style={{ border: 0, padding: 0, background: 'none', transform: `perspective(900px) rotateX(${[6, 4, 7, 5, 4, 6][i]}deg) rotate(${[-0.8, 0.9, -0.4, 0.6, -1.1, 0.5][i]}deg)` }}>
+                      style={{ border: 0, padding: 0, background: 'none', transform: `perspective(900px) rotateX(${[6, 4, 7, 5, 4, 6][i]}deg)` }}>
                 <span className="cover" style={{ background: s.category ? catColor(s.category) : '#1d6b4a' }}>
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   {s.artworkURL && <img src={s.artworkURL} alt="" />}

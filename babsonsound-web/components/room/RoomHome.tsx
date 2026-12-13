@@ -85,7 +85,7 @@ function HomeLive({ shows }: { shows: RoomShow[] }) {
           <Poster np={np} a={a} x={P.poster.x} y={P.poster.y} />
           <Clipboard items={items} x={P.clip.x} y={P.clip.y} />
           <WallCalendar items={items} x={P.cal.x} y={P.cal.y} />
-          <div className="lean2" style={{ left: P.sleeve.x, top: P.sleeve.y, width: P.sleeve.s, height: P.sleeve.s, transform: 'perspective(1400px) rotateX(6deg) rotate(-0.6deg)' }}>
+          <div className="lean2" style={{ left: P.sleeve.x, top: P.sleeve.y, width: P.sleeve.s, height: P.sleeve.s, transform: 'perspective(1400px) rotateX(6deg)' }}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <div className="cover" role="img" aria-label={np?.title ? `Cover for ${np.title}` : 'Babson Radio'}><img src={art} alt="" /></div>
           </div>
@@ -115,7 +115,7 @@ function HomeColumn({ shows }: { shows: RoomShow[] }) {
       <ColumnShell>
         <Bay style={{ paddingTop: 22 }}>
           <div className="rigrow">
-            <div className="lean2 flow sleevebox" style={{ transform: 'perspective(1400px) rotateX(5deg) rotate(-0.6deg)' }}>
+            <div className="lean2 flow sleevebox" style={{ transform: 'perspective(1400px) rotateX(5deg)' }}>
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <div className="cover" role="img" aria-label={a.np?.title ? `Cover for ${a.np.title}` : 'Babson Radio'}><img src={art} alt="" /></div>
             </div>
@@ -138,7 +138,7 @@ function HomeColumn({ shows }: { shows: RoomShow[] }) {
         <Bay label="Featured shows">
           <div className="sleeves">
             {feat.map((f, i) => (
-              <Link key={f.key} href={f.show ? `/shows/${f.show.slug}` : '/profile'} className="lean2" style={{ transform: `perspective(900px) rotateX(${[6, 4, 7, 5, 4, 6][i % 6]}deg) rotate(${[-0.8, 0.9, -0.4, 0.6, -1.1, 0.5][i % 6]}deg)` }}
+              <Link key={f.key} href={f.show ? `/shows/${f.show.slug}` : '/profile'} className="lean2" style={{ transform: `perspective(900px) rotateX(${[6, 4, 7, 5, 4, 6][i % 6]}deg)` }}
                     aria-label={f.show ? f.show.name : 'Your show here: how to host a show'}>
                 <span className="cover" style={{ background: f.bg }}>
                   {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -156,9 +156,7 @@ function HomeColumn({ shows }: { shows: RoomShow[] }) {
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img className="plant" src="/room/pothos-small.webp" alt="" style={{ left: -40, top: 'calc(100% - 118px)', width: 200, zIndex: 3 }} />
           </div>
-          <div className="rec2" aria-hidden style={{ height: 180, marginLeft: 'auto', transform: 'rotate(-7deg)', transformOrigin: '100% 100%' }}>
-            {['#1d6b4a', '#ece6d6', '#2e5c96', '#c46a2b', '#1b1a17', '#aa3030'].map((c, i) => <i key={c + i} style={{ height: 176 + (i % 3) * 2, background: c }} />)}
-          </div>
+          <LeaningRecs />
         </Bay>
       </ColumnShell>
       <PlayerDialogs a={a} />
@@ -547,4 +545,17 @@ function useSimEq(ref: React.RefObject<HTMLDivElement | null>, playing: boolean)
     raf = requestAnimationFrame(tick)
     return () => cancelAnimationFrame(raf)
   }, [ref, playing])
+}
+
+/** Phone and tablet: six records leaning right on the bay's side wall. Each one stands on the shelf and rests on its neighbour, and the last one's top touches the wall. */
+function LeaningRecs() {
+  const deg = 7, th = deg * Math.PI / 180, w = 6, W = 80
+  const colors = ['#1d6b4a', '#ece6d6', '#2e5c96', '#c46a2b', '#1b1a17', '#aa3030']
+  const last = W + 1 - 180 * Math.sin(th) // the last record's foot (its right edge); +1 tucks its top corner into the wall
+  const recs = colors.map((c, i) => ({ c, h: 176 + (i % 3) * 2, x: last - w - (colors.length - 1 - i) * w / Math.cos(th) }))
+  return (
+    <div className="rec2" aria-hidden style={{ position: 'relative', width: W, height: 180, marginLeft: 'auto' }}>
+      {recs.map((r, i) => <i key={i} style={{ position: 'absolute', left: r.x, bottom: 0, height: r.h, background: r.c, transform: `rotate(${deg}deg)`, transformOrigin: '100% 100%' }} />)}
+    </div>
+  )
 }

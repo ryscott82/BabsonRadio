@@ -122,17 +122,20 @@ export function sideRecords(L: RoomLayout, showNames: string[]): Rec[][] {
     let r = seed * 7919 + 17
     const rnd = () => { r = (r * 16807) % 2147483647; return r / 2147483647 }
     const by = baseY(row[0] + row[1], 300), deg = 8 + Math.floor(rnd() * 8), th = deg * Math.PI / 180, out: Rec[] = []
-    // they lean on each other with the first one's top against the side wall, so none pass through the wood
+    // They lean on each other, and the first one's top rests on the bay's side wall (on screen: the wall at the records' depth, or the
+    // upright's inner edge when that wall is hidden behind it), so every record touches wood: no gaps, none passing through.
     const first = singles ? 180 : 314
-    const hidden = (dir === 'R') === (bx < ex) // leaning toward the wall hidden behind an upright: keep a gap so the top never goes behind it
-    const gap = hidden ? 14 : 4
-    let x = dir === 'L' ? bx + gap + first * Math.sin(th) : bx + sw - gap - first * Math.sin(th)
+    const hidden = (dir === 'R') === (bx < ex)
+    const tuck = 3 // the top corner is a single point and slightly rounded, so it goes a hair into the wood to read as touching
+    const wall = dir === 'L' ? (hidden ? bx : pX(bx, 300)) - tuck : (hidden ? bx + sw : pX(bx + sw, 300)) + tuck
+    const firstH = first - 1 // the first record's height (see h below: the tallest it can be, so its top reaches the wall)
+    let x = dir === 'L' ? wall + firstH * Math.sin(th) : wall - firstH * Math.sin(th) // screen x of the leaning edge's foot
     for (let i = 0; i < n; i++) {
       const w = singles ? 4 + Math.floor(rnd() * 3) : 5 + Math.floor(rnd() * 5)
-      const sv = sleeves[Math.floor(rnd() * sleeves.length)], h = (singles ? 180 : 314) - Math.floor(rnd() * 3)
+      const sv = sleeves[Math.floor(rnd() * sleeves.length)], h = i === 0 ? firstH : (singles ? 180 : 314) - Math.floor(rnd() * 3)
       const show = sv[2] && showNames.length ? showTurn++ % showNames.length : -1
       const left = dir === 'L' ? x : x - w
-      out.push({ key: oid + '-' + i, x: pX(left, 300), y: by - h, w, h, bg: sv[0], ink: sv[1], text: show >= 0 && w >= 8 ? showNames[show] : '',
+      out.push({ key: oid + '-' + i, x: left, y: by - h, w, h, bg: sv[0], ink: sv[1], text: show >= 0 && w >= 8 ? showNames[show] : '',
         origin: dir === 'L' ? '0 100%' : '100% 100%', tf: 'rotate(' + (dir === 'L' ? -deg : deg) + 'deg)', show,
         pullX: bx < ex ? bx + sw + 10 : bx - 580, pullY: row[0] - 10 })
       x += (dir === 'L' ? 1 : -1) * w / Math.cos(th)

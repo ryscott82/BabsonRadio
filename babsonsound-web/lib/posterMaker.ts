@@ -16,6 +16,9 @@ export type Layout = 'stack' | 'centered' | 'bottom' | 'corners' | 'lineup'
 export type Format = 'post' | 'story' | 'print'
 export type Tint = 'none' | 'green' | 'dark-green' | 'black' | 'neon' | 'mono' | 'onair'
 /** Font choice: the look's own, Barlow everywhere, Brush Up everywhere, or a Brush Up title over Barlow text. */
+/** Crop of a photo: zoom 1 to 3, and pan from -1 (left or top) to 1 (right or bottom). */
+export interface PhotoView { zoom: number; x: number; y: number }
+export const NO_VIEW: PhotoView = { zoom: 1, x: 0, y: 0 }
 export type CardFrame = 'white' | 'black' | 'polaroid' | 'none'
 /** The two poster fonts. */
 export type PosterFont = 'barlow' | 'brush-up'
@@ -40,7 +43,7 @@ export interface PosterSpec {
   texture: TextureName
   photo: ImageBitmap | null; tint: Tint; strength: number
   /** A framed, tilted photo card in the middle. */
-  card: ImageBitmap | null; cardTint: Tint; cardStrength: number; cardBrightness: number; cardContrast: number; cardFrame: CardFrame
+  card: ImageBitmap | null; cardTint: Tint; cardStrength: number; cardBrightness: number; cardContrast: number; cardFrame: CardFrame; photoView?: PhotoView; cardView?: PhotoView
   beaver: boolean; eq: boolean; tilt: boolean; lcd: Lcd
   corners: { date: string; time: string; bottomLeft: string; bottomRight: string }
   /** The lineup layouts (headliners, opening acts, torn paper): used when layout is 'lineup'. See lib/lineup.ts. */
@@ -128,10 +131,10 @@ const hex = (h: string) => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16))
 const DUO: Record<string, [string, string]> = { green: ['#08140b', NEON], 'dark-green': ['#050b06', '#3f8a55'], neon: ['#000000', LTGREEN], onair: ['#1a0805', ONAIR] }
 
 /** A photo cropped to cover w x h, tinted like the kit's tint_image (duotone, blended with the original by strength). */
-function tinted(bmp: ImageBitmap, tintIn: Tint, strength: number, mono: boolean, w: number, h: number, adj?: { brightness: number; contrast: number }): HTMLCanvasElement {
+function tinted(bmp: ImageBitmap, tintIn: Tint, strength: number, mono: boolean, w: number, h: number, adj?: { brightness: number; contrast: number }, view?: PhotoView): HTMLCanvasElement {
   const c = document.createElement('canvas'); c.width = Math.round(w); c.height = Math.round(h)
   const x = c.getContext('2d', { willReadFrequently: true })!
-  cover(x, bmp, 0, 0, c.width, c.height)
+  cover(x, bmp, 0, 0, c.width, c.height, view)
   const tint: Tint = mono && tintIn !== 'mono' && tintIn !== 'black' ? 'mono' : tintIn
   const bri = adj?.brightness ?? 0, con = adj?.contrast ?? 0, adjust = bri !== 0 || con !== 0
   if (tint === 'none' && !mono && !adjust) return c
@@ -151,9 +154,11 @@ function tinted(bmp: ImageBitmap, tintIn: Tint, strength: number, mono: boolean,
   x.putImageData(d, 0, 0)
   return c
 }
-function cover(ctx: CanvasRenderingContext2D, im: CanvasImageSource & { width: number; height: number }, x: number, y: number, w: number, h: number) {
-  const s = Math.max(w / im.width, h / im.height), dw = im.width * s, dh = im.height * s
-  ctx.save(); ctx.beginPath(); ctx.rect(x, y, w, h); ctx.clip(); ctx.drawImage(im, x + (w - dw) / 2, y + (h - dh) / 2, dw, dh); ctx.restore()
+function cover(ctx: CanvasRenderingContext2D, im: CanvasImageSource & { width: number; height: number }, x: number, y: number, w: number, h: number, view?: PhotoView) {
+  const z = Math.min(3, Math.max(1, view?.zoom ?? 1)), s = Math.max(w / im.width, h / im.height) * z, dw = im.width * s, dh = im.height * s
+  const px = Math.min(1, Math.max(-1, view?.x ?? 0)), py = Math.min(1, Math.max(-1, view?.y ?? 0))
+  // the picture slides within the spare room, so the crop never shows an empty edge
+  ctx.save(); ctx.beginPath(); ctx.rect(x, y, w, h); ctx.clip(); ctx.drawImage(im, x + (w - dw) / 2 - px * (dw - w) / 2, y + (h - dh) / 2 - py * (dh - h) / 2, dw, dh); ctx.restore()
 }
 function contain(ctx: CanvasRenderingContext2D, im: HTMLImageElement, x: number, y: number, w: number, h: number, al: 'left' | 'right' = 'left') {
   const s = Math.min(w / im.width, h / im.height), dw = im.width * s, dh = im.height * s
@@ -235,7 +240,7 @@ function textItem(c: Cx, text: string, px: number, wt: number, color: string, lh
 
 function titleItem(c: Cx, maxPx: number, cap: number | null, maxWFactor = 1): { item: Item; fit: number } {
   const { ctx, sp, T, r } = c, sound = sp.look === 'sound'
-  const lines = (FONTS.title === 'brush-up' && sound ? sp.title.toLowerCase() : sp.title).split('\n')
+  const lines = (FONTS.title === 'brush-up' && sound && brushOk ? sp.title.toLowerCase() : sp.title).split('\n')
   const beaverPad = sp.beaver && !sp.hidden?.beaver && sp.look !== 'sound' ? r(96) : 0
   const fam = famOf(FONTS.title), wt = fam === CASEY ? titleWt() : 700
   fnt(ctx, wt, 100, fam)
@@ -520,7 +525,7 @@ export async function renderPoster(canvas: HTMLCanvasElement, spIn: PosterSpec):
   ctx.fillStyle = T.dark ? BLACK : '#ffffff'; ctx.fillRect(0, 0, W, H)
   if (LU && LC && LU.style !== 'setlist') {
     // wood (or the photo for the photo strip), tinted, then a dark scrim so white text reads; no warm wood on Sound posters
-    if (sp.photo && LU.style === 'photo-strip') ctx.drawImage(tinted(sp.photo, LC.photoTint, 0.9, LU.tint === 'mono', W * k, H * k, { brightness: sp.brightness ?? 0, contrast: sp.contrast ?? 0 }), 0, 0, W, H)
+    if (sp.photo && LU.style === 'photo-strip') ctx.drawImage(tinted(sp.photo, LC.photoTint, 0.9, LU.tint === 'mono', W * k, H * k, { brightness: sp.brightness ?? 0, contrast: sp.contrast ?? 0 }, sp.photoView), 0, 0, W, H)
     else {
       const t = await img(TEXTURE_FILES['oak-dark']), cv = document.createElement('canvas'); cv.width = Math.round(W * k); cv.height = Math.round(H * k)
       cover(cv.getContext('2d')!, t, 0, 0, cv.width, cv.height); gray(cv); ctx.drawImage(cv, 0, 0, W, H)
@@ -529,7 +534,7 @@ export async function renderPoster(canvas: HTMLCanvasElement, spIn: PosterSpec):
     ctx.fillStyle = LU.tint === 'mono' ? 'rgba(0,0,0,0.5)' : 'rgba(0,0,0,0.42)'; ctx.fillRect(0, 0, W, H)
   } else if (LU) { ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, W, H) }
   else if (sp.photo) {
-    ctx.drawImage(tinted(sp.photo, sp.tint, sp.strength, T.mono, W * k, H * k, { brightness: sp.brightness ?? 0, contrast: sp.contrast ?? 0 }), 0, 0, W, H)
+    ctx.drawImage(tinted(sp.photo, sp.tint, sp.strength, T.mono, W * k, H * k, { brightness: sp.brightness ?? 0, contrast: sp.contrast ?? 0 }, sp.photoView), 0, 0, W, H)
     if (T.dark) { const g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, 'rgba(0,0,0,0.35)'); g.addColorStop(0.4, 'rgba(0,0,0,0.05)'); g.addColorStop(1, 'rgba(0,0,0,0.55)'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H) }
     else { ctx.fillStyle = 'rgba(255,255,255,0.78)'; ctx.fillRect(0, 0, W, H) }
   } else {
@@ -561,7 +566,7 @@ export async function renderPoster(canvas: HTMLCanvasElement, spIn: PosterSpec):
   const ix = bx + padL, iw = bw - padL - padR
   const url = qrTarget(sp)
   const [logo, beaver] = await Promise.all([img(T.logo), sp.beaver ? img(T.beaver) : Promise.resolve(null)])
-  const cardImg = sp.card ? tinted(sp.card, sp.cardTint, sp.cardStrength, T.mono, 1240, 800, { brightness: sp.cardBrightness ?? 0, contrast: sp.cardContrast ?? 0 }) : null
+  const cardImg = sp.card ? tinted(sp.card, sp.cardTint, sp.cardStrength, T.mono, 1240, 800, { brightness: sp.cardBrightness ?? 0, contrast: sp.cardContrast ?? 0 }, sp.cardView) : null
   const c: Cx = { ctx, sp, T, s, r, al: sp.layout === 'centered' ? 'center' : 'left', w: iw, assets: { beaver, logo, qr: sp.format === 'print' ? url : null } }
 
   /** Wraps one thing on the poster so it can be moved and resized by the editor, and records where it is drawn. */

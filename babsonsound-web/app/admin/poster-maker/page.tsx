@@ -6,7 +6,7 @@ import { useAuth } from '@/contexts/AuthContext'
 import { api, apiGet } from '@/lib/auth'
 import { uploadImage } from '@/lib/image'
 import {
-  autoTexture, canvasJpeg, canvasPng, defaultFonts, effectiveColors, EFFECT_PRESETS, MAX_INFO, pdfFromCanvas, renderPoster, sizeOf, TEXTURE_FILES, TEXTURES,
+  autoTexture, NO_VIEW, canvasJpeg, canvasPng, defaultFonts, effectiveColors, EFFECT_PRESETS, MAX_INFO, pdfFromCanvas, renderPoster, sizeOf, TEXTURE_FILES, TEXTURES,
   type BlockType, type CardFrame, type Colorway, type Format, type Hit, type LayerId, type Layout, type Look, type PosterFont, type PosterSpec,
 } from '@/lib/posterMaker'
 import { LINEUP_STYLES, MAX_HEADLINERS, MAX_OPENERS, defaultLineup, newSeed, type LineupTint } from '@/lib/lineup'
@@ -394,11 +394,18 @@ export default function PosterMakerPage() {
   const photoLook = (k: 'bg' | 'card') => {
     const f = k === 'bg' ? { tint: 'tint', strength: 'strength', bri: 'brightness', con: 'contrast' } as const : { tint: 'cardTint', strength: 'cardStrength', bri: 'cardBrightness', con: 'cardContrast' } as const
     const bri = sp[f.bri] as number, con = sp[f.con] as number
+    const vk = k === 'bg' ? 'photoView' : 'cardView', view = sp[vk] ?? NO_VIEW, setView = (v: typeof NO_VIEW) => set(vk, v)
     return (
       <div className="space-y-2">
         <label className="block text-sm">Tint strength<input type="range" className="w-full" min={0} max={1} step={0.05} value={sp[f.strength] as number} onChange={e => set(f.strength, Number(e.target.value))} /></label>
         <label className="block text-sm">Brightness<input type="range" className="w-full" min={-0.5} max={0.5} step={0.05} value={bri} onChange={e => set(f.bri, Number(e.target.value))} /></label>
         <label className="block text-sm">Contrast<input type="range" className="w-full" min={-0.5} max={0.5} step={0.05} value={con} onChange={e => set(f.con, Number(e.target.value))} /></label>
+        <div className="space-y-2 pt-1"><p className="text-xs opacity-70">Crop and position</p>
+          <label className="block text-sm">Zoom<input type="range" className="w-full" min={1} max={3} step={0.05} value={view.zoom} onChange={e => setView({ ...view, zoom: Number(e.target.value) })} /></label>
+          <label className="block text-sm">Left to right<input type="range" className="w-full" min={-1} max={1} step={0.05} value={view.x} onChange={e => setView({ ...view, x: Number(e.target.value) })} /></label>
+          <label className="block text-sm">Up and down<input type="range" className="w-full" min={-1} max={1} step={0.05} value={view.y} onChange={e => setView({ ...view, y: Number(e.target.value) })} /></label>
+          {(view.zoom !== 1 || view.x !== 0 || view.y !== 0) && <button type="button" className={btn} onClick={() => setView(NO_VIEW)}>Reset crop</button>}
+        </div>
         {(bri !== 0 || con !== 0) && <button type="button" className={btn} onClick={() => commit(s => ({ ...s, sp: { ...s.sp, [f.bri]: 0, [f.con]: 0 } }))}>Reset brightness and contrast</button>}
       </div>
     )

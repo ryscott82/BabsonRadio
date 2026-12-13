@@ -28,34 +28,34 @@ export default function PortalShell({ portal, children }: { portal: Exclude<Port
   const link = (it: NavItem) => (
     <li key={it.href}>
       <Link href={it.href} aria-current={here === it.href ? 'page' : undefined}
-        className={`pp flex items-center min-h-11 rounded-xl px-4 text-lg no-underline ${here === it.href ? 'bg-[#0f5233] text-[#f6f1e6]' : 'text-[#1f2a24] hover:bg-[#e1d9c2]'}`}>{it.title}</Link>
+        className={`pp ps-link flex items-center min-h-11 rounded-xl px-4 text-lg no-underline ${here === it.href ? 'ps-link-on' : ''}`}>{it.title}</Link>
     </li>
   )
   return (
-    <div className="min-h-screen flex flex-col bg-[#f6f1e6] text-[#1f2a24]">
-      <header className="flex flex-wrap items-center gap-x-6 gap-y-2 px-5 lg:px-10 min-h-[68px] py-2 bg-[#0f5233] text-[#f6f1e6]">
-        <Link href={PORTAL_HREF[portal]} className="pp text-2xl no-underline text-[#f6f1e6]" style={{ fontFamily: 'Georgia, "Times New Roman", serif' }}>
+    <div className="ps-root min-h-screen flex flex-col">
+      <header className="flex flex-wrap items-center gap-x-6 gap-y-2 px-5 lg:px-10 min-h-[68px] py-2 ps-bar">
+        <Link href={PORTAL_HREF[portal]} className="pp text-2xl no-underline" style={{ fontFamily: 'Georgia, "Times New Roman", serif' }}>
           {portal === 'arts' ? PORTAL_TITLE.arts : 'Babson Sound'}
         </Link>
         {portal === 'eboard' && <span className="text-lg opacity-85">E-board</span>}
         <span className="flex-1" />
-        {first && <span className="text-base rounded-full bg-[#f6f1e6] text-[#0f5233] px-4 py-1.5">{first}, {roleLabel(level)}</span>}
-        <Link href="/" className="pp text-base text-[#f6f1e6] no-underline hover:underline">Back to site</Link>
+        {first && <span className="ps-chip text-base rounded-full px-4 py-1.5">{first}, {roleLabel(level)}</span>}
+        <Link href="/" className="pp text-base no-underline hover:underline">Back to site</Link>
       </header>
       <div className="flex-1 grid lg:grid-cols-[240px_minmax(0,1fr)] items-start">
-        <aside className="bg-[#ece5d3] border-b lg:border-b-0 lg:border-r border-[#d9d0b8] lg:self-stretch">
+        <aside className="ps-side border-b lg:border-b-0 lg:border-r lg:self-stretch">
           <nav aria-label={`${portal === 'arts' ? PORTAL_TITLE.arts : 'E-board'} menu`} className="p-4 lg:p-5 lg:sticky lg:top-0">
             {/* On a phone the menu folds away so the page itself starts near the top */}
-            <button type="button" className="pp lg:hidden w-full min-h-11 rounded-xl px-4 text-lg text-left bg-[#f6f1e6] border border-[#d9d0b8] flex items-center justify-between" aria-expanded={menuOpen} onClick={() => setOpenAt(menuOpen ? null : path)}>
+            <button type="button" className="pp lg:hidden w-full min-h-11 rounded-xl px-4 text-lg text-left ps-menu-btn border flex items-center justify-between" aria-expanded={menuOpen} onClick={() => setOpenAt(menuOpen ? null : path)}>
               <span>Menu: {items.find(i => i.href === here)?.title ?? 'Pages'}</span><span aria-hidden="true">{menuOpen ? '−' : '+'}</span>
             </button>
             <div className={`${menuOpen ? 'block' : 'hidden'} lg:block mt-3 lg:mt-0 space-y-4`}>
               <ul className="flex flex-wrap lg:flex-col gap-1">{items.map(link)}</ul>
               {isAdmin && portal === 'eboard' && (
-                <ul className="border-t border-[#d9d0b8] pt-3">{link({ href: PORTAL_HREF.arts, title: PORTAL_TITLE.arts })}</ul>
+                <ul className="ps-sep border-t pt-3">{link({ href: PORTAL_HREF.arts, title: PORTAL_TITLE.arts })}</ul>
               )}
               {isAdmin && portal === 'arts' && (
-                <ul className="border-t border-[#d9d0b8] pt-3">{link({ href: PORTAL_HREF.eboard, title: 'E-board pages' })}</ul>
+                <ul className="ps-sep border-t pt-3">{link({ href: PORTAL_HREF.eboard, title: 'E-board pages' })}</ul>
               )}
             </div>
           </nav>

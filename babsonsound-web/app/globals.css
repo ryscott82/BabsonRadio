@@ -539,3 +539,121 @@ html .hw-main .ops.ops-hub.ops-paper .sk-btn:hover:not(:disabled), html .hw-main
 /* The plain page sits inside <main>, so the site's top bar, footer plate and setup bar are hidden while it is showing. */
 body:has(.plain-page) > header, body:has(.plain-page) > footer, body:has(.plain-page) > [role="status"] { display: none !important; }
 body:has(.plain-page) { background: #fff; }
+
+/* ── Portal frame (components/portal/PortalShell.tsx) ── */
+.ps-root { background:#f6f1e6; color:#1f2a24; }
+.ps-bar { background:#0f5233; color:#f6f1e6; }
+.ps-bar a { color:#f6f1e6; }
+.ps-chip { background:#f6f1e6; color:#0f5233; }
+.ps-side { background:#ece5d3; border-color:#d9d0b8; }
+.ps-sep { border-color:#d9d0b8; }
+.ps-link { color:#1f2a24; }
+.ps-link:hover { background:#e1d9c2; }
+.ps-link.ps-link-on, .ps-link.ps-link-on:hover { background:#0f5233; color:#f6f1e6; }
+.ps-menu-btn { background:#f6f1e6; border-color:#d9d0b8; color:#1f2a24; }
+
+/* Portals in dark mode: iOS-style dark gray (Ryan, Dec 13): the cream becomes a very dark gray, cards a step lighter, white text, one green accent. */
+
+:root[data-theme="dark"] .ps-root, :root[data-theme="dark"] .ps-menu-btn { background:#1c1c1e; color:#f2f2f7; }
+:root[data-theme="dark"] .ps-bar { background:#2c2c2e; color:#f2f2f7; border-bottom:1px solid #38383a; }
+:root[data-theme="dark"] .ps-bar a { color:#f2f2f7; }
+:root[data-theme="dark"] .ps-chip { background:#3a3a3c; color:#f2f2f7; }
+:root[data-theme="dark"] .ps-side { background:#1c1c1e; border-color:#38383a; }
+:root[data-theme="dark"] .ps-sep, :root[data-theme="dark"] .ps-menu-btn { border-color:#38383a; }
+:root[data-theme="dark"] .ps-link { color:#f2f2f7; }
+:root[data-theme="dark"] .ps-link:hover { background:#2c2c2e; }
+:root[data-theme="dark"] .ps-link.ps-link-on, :root[data-theme="dark"] .ps-link.ps-link-on:hover { background:#6fcf93; color:#0b1f14; }
+html:root[data-theme="dark"] .hw-main .ops.ops-hub.ops-paper {
+  color-scheme: dark; --hub-bg:#1c1c1e; --hub-tile:#6fcf93; --hub-card:#2c2c2e;
+  --br-bg:#1c1c1e; --br-surface:#2c2c2e; --br-surface2:#232325; --br-border:#38383a; --br-border2:#48484a;
+  --br-text:#f2f2f7; --br-sub:#c7c7cc; --br-muted:#98989f; --br-accent:#6fcf93;
+  --sk-field:#1c1c1e; --sk-btn-top:#6fcf93; --sk-btn-bot:#6fcf93; --sk-btn-edge:#6fcf93; --sk-btn-ink:#0b1f14;
+  --color-br-red:#ff8a80;
+  background:#1c1c1e; color:#f2f2f7;
+}
+:root[data-theme="dark"] .ops .ops-hub { --hub-bg:#1c1c1e; --hub-tile:#3a3a3c; --hub-card:#2c2c2e; }
+:root[data-theme="dark"] .ops-hub.ops-paper .ops-card, :root[data-theme="dark"] .ops-hub.ops-paper .ops-tile { background:#2c2c2e; border-color:#38383a; color:#f2f2f7; }
+:root[data-theme="dark"] .ops-hub.ops-paper .ops-btn { background:#6fcf93; color:#0b1f14; border-color:#6fcf93; }
+:root[data-theme="dark"] .ops-hub.ops-paper .ops-btn:hover { background:#8adba7; }
+:root[data-theme="dark"] .ops-hub.ops-paper .ops-btn[aria-pressed="true"], :root[data-theme="dark"] .ops-hub.ops-paper .ops-tile:hover, :root[data-theme="dark"] .ops-hub.ops-paper .ops-tile:focus-visible { outline-color:#6fcf93; }
+:root[data-theme="dark"] .ops-hub.ops-paper .ops-btn-red { background:#c9342b; border-color:#c9342b; color:#fff; }
+:root[data-theme="dark"] .ops-hub.ops-paper .ops-side { background:#1c1c1e; border-color:#38383a; }
+:root[data-theme="dark"] .ops-hub.ops-paper .ops-navitem { color:#f2f2f7; }
+:root[data-theme="dark"] .ops-hub.ops-paper .ops-navitem:hover { background:#2c2c2e; }
+:root[data-theme="dark"] .ops-hub.ops-paper .ops-navitem[aria-current="page"] { background:#6fcf93; color:#0b1f14; }
+html:root[data-theme="dark"] .hw-main .ops.ops-hub.ops-paper input:not([type=checkbox]):not([type=radio]):not([type=range]), html:root[data-theme="dark"] .hw-main .ops.ops-hub.ops-paper select, html:root[data-theme="dark"] .hw-main .ops.ops-hub.ops-paper textarea, html:root[data-theme="dark"] .hw-main .ops .ops-hub .ops-field { background:#1c1c1e; color:#f2f2f7; border-color:#48484a; }
+html:root[data-theme="dark"] .hw-main .ops.ops-hub.ops-paper input::placeholder, html:root[data-theme="dark"] .hw-main .ops.ops-hub.ops-paper textarea::placeholder { color:#8e8e93; }
+html:root[data-theme="dark"] .hw-main .ops.ops-hub.ops-paper a:not(.ops-tile):not(.ops-btn):not(.ops-navitem):not(.pp) { color:#6fcf93; }
+html:root[data-theme="dark"] .hw-main .ops.ops-hub.ops-paper .text-br-red, html:root[data-theme="dark"] .hw-main .ops.ops-hub.ops-paper [class*="text-[#9d1c14]"], html:root[data-theme="dark"] .hw-main .ops.ops-hub.ops-paper [class*="text-[#a01818]"] { color:#ff8a80; }
+:root[data-theme="dark"] .ops-hub.ops-paper [class*="border-white"], :root[data-theme="dark"] .ops-hub.ops-paper .ops-card [class*="border-white"], :root[data-theme="dark"] .ops-hub.ops-paper [class*="border-[#d9d0b8]"], :root[data-theme="dark"] .ops-hub.ops-paper [class*="border-[#1212"] { border-color:#38383a; }
+:root[data-theme="dark"] .ops-hub.ops-paper [class*="divide-white"] > * + *, :root[data-theme="dark"] .ops-hub.ops-paper [class*="divide-[#ece5d3]"] > * + * { border-color:#38383a; }
+:root[data-theme="dark"] .ops-hub.ops-paper .bg-white, :root[data-theme="dark"] .ops-hub.ops-paper [class*="bg-[#f6f1e6]"], :root[data-theme="dark"] .ops-hub.ops-paper [class*="bg-[#f7f4ed]"] { background:#2c2c2e; color:#f2f2f7; }
+:root[data-theme="dark"] .ops-hub.ops-paper [class*="bg-[#ece5d3]"], :root[data-theme="dark"] .ops-hub.ops-paper [class*="bg-[#e1d9c2]"] { background:#3a3a3c; color:#f2f2f7; }
+:root[data-theme="dark"] .ops-hub.ops-paper .bg-white.text-\[\#0f5233\] { border-color:#6fcf93; }
+:root[data-theme="dark"] .ops-hub.ops-paper [class*="bg-white/"] { background: rgba(255,255,255,.12); }
+:root[data-theme="dark"] .ops-hub.ops-paper .text-white:not([class*="bg-red"]):not([class*="bg-[#b3261f]"]):not(.ops-btn), :root[data-theme="dark"] .ops-hub.ops-paper [class*="text-[#1f2a24]"], :root[data-theme="dark"] .ops-hub.ops-paper [class*="text-[#121211]"], :root[data-theme="dark"] .ops-hub.ops-paper [class*="text-[#173d1c]"], :root[data-theme="dark"] .ops-hub.ops-paper [class*="text-[#f6f1e6]"], :root[data-theme="dark"] .ops-hub.ops-paper [class*="text-[#f7f4ed]"] { color:#f2f2f7; }
+:root[data-theme="dark"] .ops-hub.ops-paper [class*="text-[#0f5233]"] { color:#6fcf93; }
+:root[data-theme="dark"] .ops-hub.ops-paper [class*="bg-black"]:not(.fixed) { background: rgba(255,255,255,.06); color:#f2f2f7; }
+:root[data-theme="dark"] .ops-hub.ops-paper [class*="bg-[#0f5233]"]:not(.ps-bar), :root[data-theme="dark"] .ops-hub.ops-paper [class*="bg-[#173d1c]"] { background:#6fcf93; color:#0b1f14; border-color:#6fcf93; }
+:root[data-theme="dark"] .ops-hub.ops-paper .ops-portal-bar { background:#2c2c2e; color:#f2f2f7; border-bottom:1px solid #38383a; }
+:root[data-theme="dark"] .ops-hub.ops-paper .ops-portal-bar a { color:#f2f2f7 !important; }
+:root[data-theme="dark"] .ops-hub.ops-paper [role="alert"].bg-white { background:#3b1a18; color:#ffb4ab; }
+:root[data-theme="dark"] .ops-hub.ops-paper [class*="bg-[#fff3cf]"] { background:#3a3216; color:#ffe08a; }
+:root[data-theme="dark"] .ops-hub.ops-paper [class*="border-[#e3cf8f]"] { border-color:#6b5a1f; }
+:root[data-theme="dark"] .ops-hub.ops-paper [class*="text-[#6b4e00]"] { color:#ffe08a; }
+:root[data-theme="dark"] .ops-hub.ops-paper [class*="text-[#6b7a70]"] { color:#98989f; }
+:root[data-theme="dark"] .ops-hub.ops-paper [class*="bg-[#f6d9d6]"] { background:#3b1a18; color:#ffb4ab; }
+:root[data-theme="dark"] [role="tooltip"] { background:#3a3a3c !important; color:#f2f2f7 !important; }
+@media (prefers-color-scheme: dark) {
+
+:root:not([data-theme="light"]) .ps-root, :root:not([data-theme="light"]) .ps-menu-btn { background:#1c1c1e; color:#f2f2f7; }
+:root:not([data-theme="light"]) .ps-bar { background:#2c2c2e; color:#f2f2f7; border-bottom:1px solid #38383a; }
+:root:not([data-theme="light"]) .ps-bar a { color:#f2f2f7; }
+:root:not([data-theme="light"]) .ps-chip { background:#3a3a3c; color:#f2f2f7; }
+:root:not([data-theme="light"]) .ps-side { background:#1c1c1e; border-color:#38383a; }
+:root:not([data-theme="light"]) .ps-sep, :root:not([data-theme="light"]) .ps-menu-btn { border-color:#38383a; }
+:root:not([data-theme="light"]) .ps-link { color:#f2f2f7; }
+:root:not([data-theme="light"]) .ps-link:hover { background:#2c2c2e; }
+:root:not([data-theme="light"]) .ps-link.ps-link-on, :root:not([data-theme="light"]) .ps-link.ps-link-on:hover { background:#6fcf93; color:#0b1f14; }
+html:root:not([data-theme="light"]) .hw-main .ops.ops-hub.ops-paper {
+  color-scheme: dark; --hub-bg:#1c1c1e; --hub-tile:#6fcf93; --hub-card:#2c2c2e;
+  --br-bg:#1c1c1e; --br-surface:#2c2c2e; --br-surface2:#232325; --br-border:#38383a; --br-border2:#48484a;
+  --br-text:#f2f2f7; --br-sub:#c7c7cc; --br-muted:#98989f; --br-accent:#6fcf93;
+  --sk-field:#1c1c1e; --sk-btn-top:#6fcf93; --sk-btn-bot:#6fcf93; --sk-btn-edge:#6fcf93; --sk-btn-ink:#0b1f14;
+  --color-br-red:#ff8a80;
+  background:#1c1c1e; color:#f2f2f7;
+}
+:root:not([data-theme="light"]) .ops .ops-hub { --hub-bg:#1c1c1e; --hub-tile:#3a3a3c; --hub-card:#2c2c2e; }
+:root:not([data-theme="light"]) .ops-hub.ops-paper .ops-card, :root:not([data-theme="light"]) .ops-hub.ops-paper .ops-tile { background:#2c2c2e; border-color:#38383a; color:#f2f2f7; }
+:root:not([data-theme="light"]) .ops-hub.ops-paper .ops-btn { background:#6fcf93; color:#0b1f14; border-color:#6fcf93; }
+:root:not([data-theme="light"]) .ops-hub.ops-paper .ops-btn:hover { background:#8adba7; }
+:root:not([data-theme="light"]) .ops-hub.ops-paper .ops-btn[aria-pressed="true"], :root:not([data-theme="light"]) .ops-hub.ops-paper .ops-tile:hover, :root:not([data-theme="light"]) .ops-hub.ops-paper .ops-tile:focus-visible { outline-color:#6fcf93; }
+:root:not([data-theme="light"]) .ops-hub.ops-paper .ops-btn-red { background:#c9342b; border-color:#c9342b; color:#fff; }
+:root:not([data-theme="light"]) .ops-hub.ops-paper .ops-side { background:#1c1c1e; border-color:#38383a; }
+:root:not([data-theme="light"]) .ops-hub.ops-paper .ops-navitem { color:#f2f2f7; }
+:root:not([data-theme="light"]) .ops-hub.ops-paper .ops-navitem:hover { background:#2c2c2e; }
+:root:not([data-theme="light"]) .ops-hub.ops-paper .ops-navitem[aria-current="page"] { background:#6fcf93; color:#0b1f14; }
+html:root:not([data-theme="light"]) .hw-main .ops.ops-hub.ops-paper input:not([type=checkbox]):not([type=radio]):not([type=range]), html:root:not([data-theme="light"]) .hw-main .ops.ops-hub.ops-paper select, html:root:not([data-theme="light"]) .hw-main .ops.ops-hub.ops-paper textarea, html:root:not([data-theme="light"]) .hw-main .ops .ops-hub .ops-field { background:#1c1c1e; color:#f2f2f7; border-color:#48484a; }
+html:root:not([data-theme="light"]) .hw-main .ops.ops-hub.ops-paper input::placeholder, html:root:not([data-theme="light"]) .hw-main .ops.ops-hub.ops-paper textarea::placeholder { color:#8e8e93; }
+html:root:not([data-theme="light"]) .hw-main .ops.ops-hub.ops-paper a:not(.ops-tile):not(.ops-btn):not(.ops-navitem):not(.pp) { color:#6fcf93; }
+html:root:not([data-theme="light"]) .hw-main .ops.ops-hub.ops-paper .text-br-red, html:root:not([data-theme="light"]) .hw-main .ops.ops-hub.ops-paper [class*="text-[#9d1c14]"], html:root:not([data-theme="light"]) .hw-main .ops.ops-hub.ops-paper [class*="text-[#a01818]"] { color:#ff8a80; }
+:root:not([data-theme="light"]) .ops-hub.ops-paper [class*="border-white"], :root:not([data-theme="light"]) .ops-hub.ops-paper .ops-card [class*="border-white"], :root:not([data-theme="light"]) .ops-hub.ops-paper [class*="border-[#d9d0b8]"], :root:not([data-theme="light"]) .ops-hub.ops-paper [class*="border-[#1212"] { border-color:#38383a; }
+:root:not([data-theme="light"]) .ops-hub.ops-paper [class*="divide-white"] > * + *, :root:not([data-theme="light"]) .ops-hub.ops-paper [class*="divide-[#ece5d3]"] > * + * { border-color:#38383a; }
+:root:not([data-theme="light"]) .ops-hub.ops-paper .bg-white, :root:not([data-theme="light"]) .ops-hub.ops-paper [class*="bg-[#f6f1e6]"], :root:not([data-theme="light"]) .ops-hub.ops-paper [class*="bg-[#f7f4ed]"] { background:#2c2c2e; color:#f2f2f7; }
+:root:not([data-theme="light"]) .ops-hub.ops-paper [class*="bg-[#ece5d3]"], :root:not([data-theme="light"]) .ops-hub.ops-paper [class*="bg-[#e1d9c2]"] { background:#3a3a3c; color:#f2f2f7; }
+:root:not([data-theme="light"]) .ops-hub.ops-paper .bg-white.text-\[\#0f5233\] { border-color:#6fcf93; }
+:root:not([data-theme="light"]) .ops-hub.ops-paper [class*="bg-white/"] { background: rgba(255,255,255,.12); }
+:root:not([data-theme="light"]) .ops-hub.ops-paper .text-white:not([class*="bg-red"]):not([class*="bg-[#b3261f]"]):not(.ops-btn), :root:not([data-theme="light"]) .ops-hub.ops-paper [class*="text-[#1f2a24]"], :root:not([data-theme="light"]) .ops-hub.ops-paper [class*="text-[#121211]"], :root:not([data-theme="light"]) .ops-hub.ops-paper [class*="text-[#173d1c]"], :root:not([data-theme="light"]) .ops-hub.ops-paper [class*="text-[#f6f1e6]"], :root:not([data-theme="light"]) .ops-hub.ops-paper [class*="text-[#f7f4ed]"] { color:#f2f2f7; }
+:root:not([data-theme="light"]) .ops-hub.ops-paper [class*="text-[#0f5233]"] { color:#6fcf93; }
+:root:not([data-theme="light"]) .ops-hub.ops-paper [class*="bg-black"]:not(.fixed) { background: rgba(255,255,255,.06); color:#f2f2f7; }
+:root:not([data-theme="light"]) .ops-hub.ops-paper [class*="bg-[#0f5233]"]:not(.ps-bar), :root:not([data-theme="light"]) .ops-hub.ops-paper [class*="bg-[#173d1c]"] { background:#6fcf93; color:#0b1f14; border-color:#6fcf93; }
+:root:not([data-theme="light"]) .ops-hub.ops-paper .ops-portal-bar { background:#2c2c2e; color:#f2f2f7; border-bottom:1px solid #38383a; }
+:root:not([data-theme="light"]) .ops-hub.ops-paper .ops-portal-bar a { color:#f2f2f7 !important; }
+:root:not([data-theme="light"]) .ops-hub.ops-paper [role="alert"].bg-white { background:#3b1a18; color:#ffb4ab; }
+:root:not([data-theme="light"]) .ops-hub.ops-paper [class*="bg-[#fff3cf]"] { background:#3a3216; color:#ffe08a; }
+:root:not([data-theme="light"]) .ops-hub.ops-paper [class*="border-[#e3cf8f]"] { border-color:#6b5a1f; }
+:root:not([data-theme="light"]) .ops-hub.ops-paper [class*="text-[#6b4e00]"] { color:#ffe08a; }
+:root:not([data-theme="light"]) .ops-hub.ops-paper [class*="text-[#6b7a70]"] { color:#98989f; }
+:root:not([data-theme="light"]) .ops-hub.ops-paper [class*="bg-[#f6d9d6]"] { background:#3b1a18; color:#ffb4ab; }
+:root:not([data-theme="light"]) [role="tooltip"] { background:#3a3a3c !important; color:#f2f2f7 !important; }
+}

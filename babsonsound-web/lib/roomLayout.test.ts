@@ -37,6 +37,6 @@ test('listening room: side records are the same on every visit, and only name re
 test('listening room: three sleeves to a shelf, and category colors', () => {
   const s = sleeveSpots(roomLayout('library'), 15, 1)
   assert.deepEqual([...new Set(s.map(x => x.row))], [1, 2, 3, 4, 5])
-  assert.equal(catColor('music'), '#1d7850')
+  assert.equal(catColor('music'), '#16A05F')
   assert.equal(catColor('Other'), '#46463f')
 })

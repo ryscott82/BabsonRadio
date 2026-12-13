@@ -6,7 +6,7 @@
 /* The existing br-dk-* class names now resolve to whichever theme is active, so every page
    themes without edits. "Accent" matches the app: gold in dark, green in light. */
 @theme inline {
-  --color-br-green:      #006644;
+  --color-br-green:      #0B6B47;
   --color-br-green-mid:  #007A50;
   --color-br-gold:       var(--br-accent);
   --color-br-brass:      #8FE3B8;           /* light green: for use on the dark-green art blocks */
@@ -33,7 +33,7 @@
   --br-bg:#F5F0E8; --br-surface:#FDFAF4; --br-surface2:#EDE8DC;
   --br-border:#D8D0BE; --br-border2:#C6BCA6;
   --br-text:#1A1710; --br-sub:#6A6258; --br-muted:#6E6759;
-  --br-accent:#006644;
+  --br-accent:#0B6B47;
   --br-hero-a:#FDFAF4; --br-hero-b:#EBE4D3;
 
   --sk-rgb: 70,52,22;                 /* shadow colour (warm brown on paper) */

@@ -265,7 +265,7 @@
 .room .aframe li.small { list-style: none; margin-left: -20px; font-size: 15px; color: #33302a; }
 .room .aframe a { color: #031a10; font-weight: 700; }
 .room .divider { position: absolute; width: 150px; border: 0; padding: 0; cursor: pointer; text-align: left; font: inherit; background: none; }
-.room .divider .tab { display: inline-block; height: 40px; padding: 0 16px; border-radius: 8px 8px 0 0; font-size: 17px; font-weight: 700; line-height: 40px; color: #fff; text-shadow: 0 1px 1px rgba(0,0,0,.35); }
+.room .divider .tab { display: inline-block; height: 40px; padding: 0 16px; border-radius: 8px 8px 0 0; font-size: 19px; font-weight: 700; line-height: 40px; color: #fff; text-shadow: 0 1px 1px rgba(0,0,0,.35); }
 .room .divider .card { display: block; height: 230px; border-radius: 0 3px 2px 2px; background: #e9e2cf url(/room/paper.jpg) 0 0/300px auto; box-shadow: inset 0 0 0 1px rgba(0,0,0,.15), 2px 3px 5px rgba(0,0,0,.35); }
 .room .divider.on { transform: translateY(-16px); }
 .room .divider.on .card { box-shadow: inset 0 0 0 3px var(--c), 2px 3px 5px rgba(0,0,0,.35); }

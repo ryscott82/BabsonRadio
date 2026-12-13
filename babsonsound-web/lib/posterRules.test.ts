@@ -52,3 +52,12 @@ test('the poster maker enforces the rules on every way out, and the redirect is 
   assert.match(read('app/api/admin/qr/route.ts'), /requireDirector/)
   assert.match(read('firestore.rules'), /match \/qrScans\/\{id\}\s+\{ allow read, write: if false; \}/)
 })
+test('the logo size rules: refuse under 30 px, warn under 40 px, keep clear space', async () => {
+  const { logoSize, logoHeight, LOGO_CLEAR_SPACE } = await import('./posterRules.ts')
+  assert.equal(logoSize({ look: 'sound', format: 'post', moves: {} } as never), 'ok')
+  assert.equal(logoSize({ look: 'sound', format: 'post', moves: { footer: { dx: 0, dy: 0, scale: 0.15 } } } as never), 'refuse')
+  assert.equal(logoSize({ look: 'sound', format: 'post', moves: { footer: { dx: 0, dy: 0, scale: 0.25 } } } as never), 'warn')
+  assert.equal(logoSize({ look: 'sound', format: 'print', moves: { footer: { dx: 0, dy: 0, scale: 0.3 } } } as never), 'refuse')
+  assert.ok(logoHeight({ look: 'radio', format: 'print', moves: {} } as never) > 0.4 * 96)
+  assert.equal(LOGO_CLEAR_SPACE, 0.25)
+})

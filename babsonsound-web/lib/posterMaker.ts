@@ -4,7 +4,7 @@
 // (Sound, Radio, Studio), three colorways (dark, white, mono), four layouts, the Studio LCD, the Radio beaver and EQ, a QR code on print, and the rough effects.
 // Every size is the kit's own number times the format's scale, so a poster made here matches one made with the kit.
 import qrcode from './vendor/qrcode.mjs'
-import { qrTarget } from './posterRules.ts'
+import { qrTarget, logoSize, LOGO_CLEAR_SPACE } from './posterRules.ts'
 
 export type Look = 'sound' | 'radio' | 'studio'
 export type Colorway = 'dark' | 'white' | 'mono'
@@ -418,7 +418,7 @@ function footer(c: Cx): Item {
   const lw = Math.round((radio ? 210 : 280) * ls), lh = Math.round((radio ? 114 : 152) * ls)
   const print = sp.format === 'print', qrBox = r(150) + 2 * r(12) + 2 * Math.max(2, r(3))
   const textH = r(44) * 1.2 + r(4) + r(30) * 1.2
-  const h = Math.max(lh, print ? qrBox + r(14) : textH)
+  const h = Math.max(Math.round(lh * (1 + 2 * LOGO_CLEAR_SPACE)), print ? qrBox + r(14) : textH) // the logo keeps a quarter of its height clear above and below
   return { h, draw: (x, y) => {
     ctx.textAlign = 'left'; ctx.textBaseline = 'top'
     if (print && assets.qr) {
@@ -462,6 +462,7 @@ export async function renderPoster(canvas: HTMLCanvasElement, spIn: PosterSpec):
   if (sp.title.replace(/\n/g, ' ').split(/\s+/).filter(Boolean).length > 5) warnings.push('The title is more than 5 words. The hook should read in under 2 seconds: aim for 4 words or fewer.')
   if (sp.body.length > 160) warnings.push('The body text is long for a poster (over 160 characters). Cut it, or put the detail in the caption.')
   if (sp.layout === 'corners' && !sp.photo) warnings.push('The corners layout is made for a photo background; on a texture it looks plain.')
+  if (logoSize(sp) === 'warn') warnings.push('The logo is small (under 40 px tall). Make the footer bigger so it stays readable.')
   if (sp.format !== 'print' && sp.qrUrl) warnings.push('QR codes never go on Instagram posts or stories, so the QR link is ignored.')
 
   // background

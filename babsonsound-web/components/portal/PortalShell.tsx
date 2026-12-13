@@ -2,7 +2,8 @@
 
 import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
-import { useEffect, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useStackedTables } from './useStackedTables'
 import { useAuth } from '@/contexts/AuthContext'
 import { ARTS_NAV, DEVELOPER_NAV, EBOARD_NAV, PORTAL_HREF, PORTAL_TITLE, activeNav, canOpenPortal, type NavItem, type Portal } from '@/lib/portals'
 import { roleLabel } from '@/lib/roleLabel'
@@ -16,6 +17,8 @@ export default function PortalShell({ portal, children }: { portal: Exclude<Port
   const path = usePathname()
   const router = useRouter()
   // the phone menu is open for the page it was opened on, so it folds away by itself when you go somewhere
+  const body = useRef<HTMLDivElement>(null)
+  useStackedTables(body)
   const [openAt, setOpenAt] = useState<string | null>(null)
   const menuOpen = openAt === path
   const allowed = !!user && isBabson && canOpenPortal(level, portal)
@@ -60,7 +63,7 @@ export default function PortalShell({ portal, children }: { portal: Exclude<Port
             </div>
           </nav>
         </aside>
-        <div className="min-w-0">{children}</div>
+        <div ref={body} className="min-w-0">{children}</div>
       </div>
     </div>
   )

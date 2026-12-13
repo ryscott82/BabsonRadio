@@ -679,3 +679,16 @@ html:root:not([data-theme="light"]) .hw-main .ops.ops-hub.ops-paper .text-br-red
 :root:not([data-theme="light"]) .ops-hub.ops-paper [data-subnav] .ops-btn:hover { background:#3a3a3c; }
 :root:not([data-theme="light"]) .ops-hub.ops-paper [data-subnav] .ops-btn[aria-pressed="true"] { background:#6fcf93; color:#0b1f14; text-decoration:none; outline:0; }
 }
+
+/* Phones: tables in the portals become stacked cards (one card per row, each value with its column name), so nothing scrolls sideways.
+   A table that must stay a grid can opt out with data-keep-table. Labels come from components/portal/useStackedTables.ts. */
+@media (max-width: 767px) {
+  .ps-root table:not([data-keep-table]), .ps-root table:not([data-keep-table]) tbody, .ps-root table:not([data-keep-table]) tr, .ps-root table:not([data-keep-table]) td { display: block; width: 100%; }
+  .ps-root table:not([data-keep-table]) thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  .ps-root table:not([data-keep-table]) tr { border: 1px solid var(--br-border, #d9d0b8); border-radius: 12px; padding: .5rem .75rem; margin-bottom: .5rem; }
+  .ps-root table:not([data-keep-table]) td { display: grid; grid-template-columns: minmax(6rem, 38%) minmax(0, 1fr); gap: .75rem; padding: .3rem 0 !important; border: 0 !important; text-align: left !important; overflow-wrap: anywhere; }
+  .ps-root table:not([data-keep-table]) td::before { content: attr(data-label); opacity: .7; font-size: 14px; }
+  .ps-root table:not([data-keep-table]) td[data-label=""] { grid-template-columns: minmax(0, 1fr); }
+  .ps-root table:not([data-keep-table]) td[data-label=""]::before { display: none; }
+  .ps-root .overflow-x-auto:has(> table:not([data-keep-table])) { overflow-x: visible; }
+}

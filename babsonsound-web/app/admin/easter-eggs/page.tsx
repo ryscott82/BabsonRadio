@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation'
 import { useAuth } from '@/contexts/AuthContext'
 import { api, apiGet } from '@/lib/auth'
 import { PITTSBURGH } from '@/lib/reactionThemes'
-import EmojiGlyph from '@/components/EmojiGlyph'
+import EmojiPicker from '@/components/EmojiPicker'
 import { ErrorText, PrimaryButton } from '@/components/AuthUI'
 
 interface Egg { id: string; name: string; enabled: boolean; artist: string[]; title: string[]; show: string[]; emojis: string[] }
@@ -65,12 +65,11 @@ export default function EasterEggsPage() {
             <label><span className={lab}>Show contains</span>
               <input className={box} defaultValue={e.show.join(', ')} onBlur={ev => set(i, { show: csv(ev.target.value.toLowerCase()) })} /></label>
           </div>
-          <label className="block"><span className={lab}>Emojis (up to 8, separated by spaces)</span>
-            <input className={box} defaultValue={e.emojis.join(' ')}
+          <div className="space-y-1"><span className={lab}>Emojis (up to 8)</span>
+            <EmojiPicker value={e.emojis} onChange={v => set(i, { emojis: v })} /></div>
+          <label className="block"><span className={lab}>Or paste emojis here, separated by spaces</span>
+            <input key={e.emojis.join(' ')} className={box} defaultValue={e.emojis.join(' ')}
                    onBlur={ev => set(i, { emojis: ev.target.value.split(/\s+/).filter(Boolean).slice(0, 8) })} /></label>
-          <div className="flex items-center gap-2 text-xl min-h-8">
-            {e.emojis.map(x => <EmojiGlyph key={x} e={x} size="1.4rem" />)}
-          </div>
           <div className="flex gap-4 text-xs">
             <button type="button" className="text-br-dk-sub underline" onClick={() => set(i, { emojis: [...PITTSBURGH] })}>Use Pittsburgh set</button>
             <button type="button" className="text-br-dk-sub underline" onClick={() => set(i, { emojis: [':br:', '🔥', '❤️', '🤘'] })}>Use beaver set</button>

@@ -29,13 +29,25 @@ const browser = await chromium.launch()
 const report = [], slug = p => (p === '/' ? 'home' : p.slice(1).replace(/[/?=&]/g, '-'))
 
 async function signIn(ctx) {
-  const page = await ctx.newPage()
-  await page.goto(BASE + '/auth', { waitUntil: 'networkidle' }).catch(() => {})
-  await page.locator('input[type=email]').first().fill(email)
-  await page.locator('input[type=password]').first().fill(password)
-  await page.getByRole('button', { name: /^sign in|log in/i }).first().click()
-  await page.waitForTimeout(4000)
-  await page.close()
+  // The first visit can make the dev server compile the page and reload a few times, so try up to three times and wait generously.
+  for (let attempt = 1; attempt <= 3; attempt++) {
+    const page = await ctx.newPage()
+    try {
+      await page.goto(BASE + '/auth', { waitUntil: 'domcontentloaded', timeout: 60000 }).catch(() => {})
+      await page.locator('input[type=email]').first().fill(email, { timeout: 60000 })
+      await page.locator('input[type=password]').first().fill(password)
+      await page.locator('form button[type=submit], form button:has-text("Sign in")').first().click()
+      await page.waitForTimeout(5000)
+      await page.close()
+      return true
+    } catch (e) {
+      mkdirSync(OUT, { recursive: true })
+      await page.screenshot({ path: `${OUT}/_signin-failed-${attempt}.png` }).catch(() => {})
+      console.log(`Sign-in try ${attempt} failed: ${e.message.split('\n')[0]}`)
+      await page.close().catch(() => {})
+    }
+  }
+  return false
 }
 async function shoot(ctx, path, width, mode) {
   const [w, h] = WIDTHS[width], page = await ctx.newPage()
@@ -58,12 +70,15 @@ async function shoot(ctx, path, width, mode) {
 const out = ['# Screenshot run', '', `Site: ${BASE}`, '', '## Flags (overflow or error text)']
 for (const mode of ['light', 'dark']) {
   const ctxOut = await browser.newContext({ colorScheme: mode })
-  const ctxIn = await browser.newContext({ colorScheme: mode }); await signIn(ctxIn)
+  let signedIn = null
+  const ctxIn = await browser.newContext({ colorScheme: mode })
   for (const width of Object.keys(WIDTHS)) {
     const pub = mode === 'dark' ? PUBLIC.filter(p => DARK.includes(p)) : PUBLIC
     const rest = [...SIGNED_IN, ...STAFF, ...ADMIN].filter(p => mode === 'light' || DARK.includes(p))
-    for (const p of pub) { await shoot(ctxOut, p, width, mode); console.log(mode, width, p) }
-    for (const p of rest) { await shoot(ctxIn, p, width, mode); console.log(mode, width, p) }
+    for (const p of pub) { await shoot(ctxOut, p, width, mode).catch(e => report.push(`- ${p} ${width} ${mode}: ${e.message.slice(0, 80)}`)); console.log(mode, width, p) }
+    if (signedIn === null) { signedIn = await signIn(ctxIn); if (!signedIn) report.push('- Could not sign in: signed-in, E-board and admin pages were skipped for ' + mode) }
+    if (signedIn) for (const p of rest) { await shoot(ctxIn, p, width, mode).catch(e => report.push(`- ${p} ${width} ${mode}: ${e.message.slice(0, 80)}`)); console.log(mode, width, p) }
+    writeFileSync(`${OUT}/report.md`, out.concat(report.length ? report : ['None so far.']).join('\n') + '\n') // saved as it goes
   }
   await ctxOut.close(); await ctxIn.close()
 }

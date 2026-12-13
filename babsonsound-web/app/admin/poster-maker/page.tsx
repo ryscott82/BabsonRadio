@@ -680,7 +680,7 @@ export default function PosterMakerPage() {
   return (
     <div className="fixed inset-0 z-40 flex flex-col" style={{ background: PAPER, color: INK }}>
       {notices.length > 0 && (
-        <div className="fixed z-50 bottom-4 left-1/2 -translate-x-1/2 w-[min(28rem,calc(100vw-1.5rem))] space-y-2" role="region" aria-label="Brand guideline notices">
+        <div className="fixed z-50 bottom-24 md:bottom-4 left-1/2 -translate-x-1/2 w-[min(28rem,calc(100vw-1.5rem))] space-y-2" role="region" aria-label="Brand guideline notices">
           {notices.map(n => (
             <div key={n.id} role="status" className="rounded-[10px] bg-white border border-[#12121155] shadow-lg p-3 flex gap-3 items-start text-sm">
               <div className="flex-1 space-y-1.5">
@@ -693,15 +693,15 @@ export default function PosterMakerPage() {
         </div>
       )}
       {/* top bar */}
-      <div className="flex items-center gap-2 px-3 lg:px-4 h-14 shrink-0 bg-white border-b border-[#12121122] overflow-x-auto">
-        <button type="button" onClick={() => router.push(isDir ? '/eboard' : '/arts')} className={btn} aria-label="Back to home">Back</button>
+      <div className="flex items-center gap-2 px-2 md:px-4 h-14 shrink-0 bg-white border-b border-[#12121122] relative z-30">
+        <button type="button" onClick={() => router.push(isDir ? '/eboard' : '/arts')} className={btn} aria-label="Back to home">‹<span className="hidden md:inline">&nbsp;Back</span></button>
         <h1 className="text-xl font-light mx-1 hidden sm:block whitespace-nowrap">Poster maker</h1>
-        <button type="button" onClick={undo} disabled={!h.past.length} className={btn}>Undo</button>
-        <button type="button" onClick={redo} disabled={!h.future.length} className={btn}>Redo</button>
-        <button type="button" onClick={shuffle} className="pp inline-flex items-center justify-center min-h-10 px-5 rounded-[10px] text-base font-semibold text-white whitespace-nowrap" style={{ background: GREEN }}>Shuffle everything</button>
-        <button type="button" onClick={openEvents} className={btn + ' max-w-[16rem] truncate'} title={ev ? ev.title : 'Choose the event'}>{ev ? `Event: ${ev.title}` : 'Choose the event'}</button>
+        <button type="button" onClick={undo} disabled={!h.past.length} aria-label="Undo" className={btn}>↶<span className="hidden md:inline">&nbsp;Undo</span></button>
+        <button type="button" onClick={redo} disabled={!h.future.length} aria-label="Redo" className={btn}>↷<span className="hidden md:inline">&nbsp;Redo</span></button>
+        <button type="button" onClick={shuffle} className="pp inline-flex items-center justify-center min-h-10 px-3 md:px-5 rounded-[10px] text-base font-semibold text-white whitespace-nowrap" style={{ background: GREEN }}>Shuffle<span className="hidden md:inline">&nbsp;everything</span></button>
+        <button type="button" onClick={openEvents} className={btn + ' max-w-[16rem] truncate hidden md:inline-flex'} title={ev ? ev.title : 'Choose the event'}>{ev ? `Event: ${ev.title}` : 'Choose the event'}</button>
         <div className="relative">
-          <button type="button" onClick={() => setSugOpen(o => !o)} aria-expanded={sugOpen} className={btn}>Suggestions ({suggestions.length})</button>
+          <button type="button" onClick={() => setSugOpen(o => !o)} aria-expanded={sugOpen} className={btn}>Tips<span className="hidden md:inline">&nbsp;and suggestions</span> ({suggestions.length})</button>
           {sugOpen && (
             <div className="absolute left-0 top-full mt-1 z-50 w-80 max-w-[90vw] bg-white border border-[#12121144] rounded-xl shadow-lg p-3 space-y-2">
               {suggestions.length === 0 && <p className="text-sm">Nothing to suggest. Looks good.</p>}

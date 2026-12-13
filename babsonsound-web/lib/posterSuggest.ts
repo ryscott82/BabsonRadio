@@ -1,7 +1,7 @@
 // The suggestions engine: fixed rules, no learning. It looks at the poster and offers fixes the person can apply with one click.
 import type { Colorway, Format, Layout, Look, PosterSpec, Tint } from './posterMaker.ts'
 
-export const ONAIR = '#e8462b', IVORY = '#f7f4ed', BLACK = '#121211'
+export const ONAIR = '#ee5a24', IVORY = '#f7f4ed', BLACK = '#121211'
 export interface Suggestion { id: string; text: string; apply?: Partial<PosterSpec> }
 export interface SuggestInput {
   look: Look; colorway: Colorway; format: Format; layout: Layout; hasPhoto: boolean; tint: Tint; inkColor: string | null; accentColor: string | null

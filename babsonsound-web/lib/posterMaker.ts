@@ -17,7 +17,12 @@ export type Format = 'post' | 'story' | 'print'
 export type Tint = 'none' | 'green' | 'dark-green' | 'black' | 'neon' | 'mono' | 'onair'
 /** Font choice: the look's own, Barlow everywhere, Brush Up everywhere, or a Brush Up title over Barlow text. */
 export type CardFrame = 'white' | 'black' | 'polaroid' | 'none'
-export type FontChoice = 'auto' | 'barlow' | 'casey' | 'mixed'
+/** The two poster fonts. */
+export type PosterFont = 'barlow' | 'brush-up'
+/** Title, subtitle and the other text each pick their own font. */
+export interface PosterFonts { title: PosterFont; subtitle: PosterFont; text: PosterFont }
+/** What each type starts with (choosing a type resets the fonts to this): Sound titles are Brush Up, everything else Barlow. */
+export const defaultFonts = (look: Look): PosterFonts => ({ title: look === 'sound' ? 'brush-up' : 'barlow', subtitle: 'barlow', text: 'barlow' })
 /** The things on a poster that can be dragged and resized on the canvas. */
 export type LayerId = 'kicker' | 'title' | 'subtitle' | 'body' | 'block' | 'cta' | 'card' | 'lcd' | 'training' | 'footer' | 'beaver' | 'eq'
 export interface LayerMove { dx: number; dy: number; scale: number }
@@ -44,9 +49,11 @@ export interface PosterSpec {
   qrUrl: string; qrLabel: string
   /** The event's short code, added to the standard QR address as ?e= so scans can be counted per poster (lib/posterRules.ts). */
   qrEvent?: string
-  font: FontChoice
+  fonts: PosterFonts
   /** Text color and accent (bands, shadows, labels) overrides; null keeps the look's own. */
   inkColor: string | null; accentColor: string | null
+  /** The title's drop shadow color; null follows the accent color, then the type's own. */
+  shadowColor: string | null
   /** Drag and resize on the canvas: dx and dy are fractions of the poster width and height. */
   moves: Partial<Record<LayerId, LayerMove>>
   /** Items taken off the poster (deleted); they can be put back. */
@@ -55,13 +62,13 @@ export interface PosterSpec {
   brightness: number; contrast: number
 }
 export const MAX_INFO = 4
-export const TEXTURES: [TextureName, string][] = [['auto', 'The look\'s own'], ['leather', 'Leather'], ['oak-dark', 'Dark oak'], ['oak-light', 'Light oak'], ['metal-night', 'Metal (night)'], ['metal-day', 'Metal (day)'], ['ceramic', 'Ceramic'], ['paper', 'Paper']]
+export const TEXTURES: [TextureName, string][] = [['leather', 'Leather'], ['oak-dark', 'Dark oak'], ['oak-light', 'Light oak'], ['metal-night', 'Metal (night)'], ['metal-day', 'Metal (day)'], ['ceramic', 'Ceramic'], ['paper', 'Paper']]
 /** w, h, scale, side, top, bottom (the kit's FORMATS). Print is drawn at 300 dpi: 2550 x 3300. */
 const FORMATS: Record<Format, [number, number, number, number, number, number]> = { post: [1080, 1350, 1.0, 88, 80, 72], story: [1080, 1920, 1.15, 88, 270, 350], print: [816, 1056, 0.74, 60, 56, 50] }
 export const sizeOf = (f: Format) => ({ w: FORMATS[f][0], h: FORMATS[f][1] })
 
-const BLACK = '#121211', IVORY = '#f7f4ed', DKGREEN = '#173d1c', NEON = '#2fa36f', LTGREEN = '#c4fc9c', MUTED = '#b4b0a3'
-const INK = '#141513', ONAIR = '#e8462b', LCDG = '#70ee86'
+const BLACK = '#121211', IVORY = '#f7f4ed', DKGREEN = '#173d1c', NEON = '#1fbf7f', LTGREEN = '#c4fc9c', MUTED = '#b4b0a3'
+const INK = '#141513', ONAIR = '#ee5a24', LCDG = '#70ee86'
 const BAR = "'Barlow Semi Condensed', 'Arial Narrow', Arial, sans-serif"
 const CASEY = "'brush-up', 'Barlow Semi Condensed', 'Arial Narrow', Arial, sans-serif"
 const VT = "'VT323', 'Courier New', monospace"
@@ -97,6 +104,18 @@ const img = (name: string) => {
 }
 
 interface Theme { dark: boolean; mono: boolean; ink: string; muted: string; card: string; cardInk: string; border: string | null; label: string; shadow: string; band: string; bandInk: string; bandShadow: string; kicker: string; logo: string; beaver: string }
+/** The texture a type starts with when none is picked; the picker highlights this one. */
+export function autoTexture(look: Look, cw: Colorway): TextureName {
+  if (cw !== 'dark') return 'paper'
+  return ({ sound: 'leather', radio: 'oak-dark', studio: 'metal-night' } as const)[look]
+}
+/** The text, accent and shadow colors a poster really uses right now, so the pickers can highlight them (no separate "own" button). */
+export function effectiveColors(sp: Pick<PosterSpec, 'look' | 'colorway' | 'inkColor' | 'accentColor' | 'shadowColor'>): { ink: string; accent: string; shadow: string } {
+  const T = theme(sp.look, sp.colorway)
+  const ink = sp.inkColor ?? (sp.look === 'sound' && sp.colorway === 'dark' ? '#ffffff' : T.ink)
+  const accent = sp.accentColor ?? T.band
+  return { ink, accent, shadow: sp.shadowColor ?? sp.accentColor ?? T.shadow }
+}
 export function theme(look: Look, cw: Colorway): Theme {
   if (cw === 'dark') return { dark: true, mono: false, ink: look === 'studio' ? '#e3e7ec' : IVORY, muted: look === 'studio' ? '#a7aeb8' : MUTED, card: IVORY, cardInk: INK, border: null, label: DKGREEN, shadow: NEON, band: NEON, bandInk: INK, bandShadow: '#000000', kicker: look === 'studio' ? LCDG : NEON, logo: 'sound-logo.png', beaver: 'beaver-sticker.png' }
   if (cw === 'mono') return { dark: false, mono: true, ink: '#000000', muted: '#333333', card: '#ffffff', cardInk: '#000000', border: '#000000', label: '#000000', shadow: '#000000', band: '#000000', bandInk: '#ffffff', bandShadow: '#777777', kicker: '#000000', logo: 'sound-logo-mono.png', beaver: 'beaver-sticker-mono.png' }
@@ -149,8 +168,9 @@ function gray(c: HTMLCanvasElement) {
 // ---------------------------------------------------------------- drawing helpers
 type Ctx = CanvasRenderingContext2D
 const setSpacing = (ctx: Ctx, px: number) => { if ('letterSpacing' in ctx) (ctx as unknown as { letterSpacing: string }).letterSpacing = `${px}px` }
-let FONT: FontChoice = 'auto'
-const bodyFam = () => (FONT === 'casey' ? CASEY : BAR)
+let FONTS: PosterFonts = defaultFonts('sound')
+const famOf = (f: PosterFont) => (f === 'brush-up' ? CASEY : BAR)
+const bodyFam = () => famOf(FONTS.text)
 const fnt = (ctx: Ctx, wt: number | string, px: number, fam = bodyFam()) => { ctx.font = `${fam === CASEY ? titleWt() : wt} ${px}px ${fam}` }
 function wrap(ctx: Ctx, text: string, maxW: number): string[] {
   const out: string[] = []
@@ -201,13 +221,13 @@ const boxInk = (c: Cx) => (c.sp.look === 'studio' && c.T.dark ? '#e3e7ec' : c.sp
 const labelInk = (c: Cx) => (c.sp.look === 'studio' && c.T.dark ? LCDG : c.sp.look === 'studio' && !c.T.mono ? DKGREEN : c.T.label)
 
 // ---------------------------------------------------------------- items
-function textItem(c: Cx, text: string, px: number, wt: number, color: string, lh: number, upper = false, spacing = 0): Item {
-  const { ctx } = c
-  fnt(ctx, wt, px); setSpacing(ctx, spacing)
+function textItem(c: Cx, text: string, px: number, wt: number, color: string, lh: number, upper = false, spacing = 0, font: PosterFont = FONTS.text): Item {
+  const { ctx } = c, fam = famOf(font)
+  fnt(ctx, wt, px, fam); setSpacing(ctx, spacing)
   const lines = wrap(ctx, upper ? text.toUpperCase() : text, c.w - spacing), step = px * lh
   setSpacing(ctx, 0)
   return { h: lines.length * step, draw: (x, y) => {
-    fnt(ctx, wt, px); setSpacing(ctx, spacing); ctx.fillStyle = color; ctx.textAlign = c.al; ctx.textBaseline = 'top'
+    fnt(ctx, wt, px, fam); setSpacing(ctx, spacing); ctx.fillStyle = color; ctx.textAlign = c.al; ctx.textBaseline = 'top'
     const tx = c.al === 'center' ? x + c.w / 2 : x
     lines.forEach((l, i) => ctx.fillText(l, tx, y + i * step + (step - px) / 2)); setSpacing(ctx, 0)
   } }
@@ -215,9 +235,9 @@ function textItem(c: Cx, text: string, px: number, wt: number, color: string, lh
 
 function titleItem(c: Cx, maxPx: number, cap: number | null, maxWFactor = 1): { item: Item; fit: number } {
   const { ctx, sp, T, r } = c, sound = sp.look === 'sound'
-  const lines = (sound ? sp.title.toLowerCase() : sp.title).split('\n')
+  const lines = (FONTS.title === 'brush-up' && sound ? sp.title.toLowerCase() : sp.title).split('\n')
   const beaverPad = sp.beaver && !sp.hidden?.beaver && sp.look !== 'sound' ? r(96) : 0
-  const fam = FONT === 'barlow' ? BAR : FONT === 'casey' || FONT === 'mixed' || sound ? CASEY : BAR, wt = fam === CASEY ? titleWt() : 700
+  const fam = famOf(FONTS.title), wt = fam === CASEY ? titleWt() : 700
   fnt(ctx, wt, 100, fam)
   const widest = Math.max(...lines.map(l => ctx.measureText(l || ' ').width), 1)
   const avail = (c.w - beaverPad) * (sound ? 0.94 : 0.99) * maxWFactor
@@ -475,7 +495,7 @@ function footer(c: Cx): Item {
 // ---------------------------------------------------------------- the poster
 export async function renderPoster(canvas: HTMLCanvasElement, spIn: PosterSpec): Promise<{ warnings: string[]; hits: Hit[]; w: number; h: number }> {
   await loadAssets()
-  FONT = spIn.font ?? 'auto'
+  FONTS = spIn.fonts ?? defaultFonts(spIn.look)
   const LU = spIn.layout === 'lineup' ? normalizeLineup(spIn.lineup ?? defaultLineup()) : null
   const LC = LU ? lineupColors(LU.tint) : null
   // The lineup layouts are Sound posters: dark wood (or a photo), or white paper for the setlist. The beaver is Radio and Studio only.
@@ -486,7 +506,8 @@ export async function renderPoster(canvas: HTMLCanvasElement, spIn: PosterSpec):
   ctx.setTransform(k, 0, 0, k, 0, 0)
   const T = theme(sp.look, sp.colorway), warnings: string[] = [], hits: Hit[] = []
   if (sp.inkColor) { T.ink = sp.inkColor; T.kicker = sp.inkColor }
-  if (sp.accentColor) { T.bandInk = lum(sp.accentColor) > 0.45 ? INK : IVORY; T.shadow = sp.accentColor; T.band = sp.accentColor; T.label = sp.accentColor; if (!sp.inkColor) T.kicker = sp.accentColor }
+  if (sp.accentColor) { T.bandInk = lum(sp.accentColor) > 0.45 ? INK : IVORY; T.band = sp.accentColor; T.label = sp.accentColor; if (!sp.inkColor) T.kicker = sp.accentColor }
+  if (sp.shadowColor ?? sp.accentColor) T.shadow = (sp.shadowColor ?? sp.accentColor) as string
   const r = (v: number) => Math.round(v * s)
   if (sp.title.replace(/\n/g, ' ').split(/\s+/).filter(Boolean).length > 5) warnings.push('The title is more than 5 words. The hook should read in under 2 seconds: aim for 4 words or fewer.')
   if (sp.body.length > 160) warnings.push('The body text is long for a poster (over 160 characters). Cut it, or put the detail in the caption.')
@@ -513,7 +534,7 @@ export async function renderPoster(canvas: HTMLCanvasElement, spIn: PosterSpec):
     else { ctx.fillStyle = 'rgba(255,255,255,0.78)'; ctx.fillRect(0, 0, W, H) }
   } else {
     let name: string = sp.texture
-    if (name === 'auto') { name = T.dark ? { sound: 'leather', radio: 'oak-dark', studio: 'metal-night' }[sp.look] : 'paper'; if (sp.look === 'studio' && sp.colorway === 'white') name = 'paper' }
+    if (name === 'auto') name = autoTexture(sp.look, sp.colorway)
     if (name !== 'paper') {
       const t = await img(TEXTURE_FILES[name])
       if (T.mono) { const c = document.createElement('canvas'); c.width = Math.round(W * k); c.height = Math.round(H * k); cover(c.getContext('2d')!, t, 0, 0, c.width, c.height); gray(c); ctx.drawImage(c, 0, 0, W, H) }
@@ -558,7 +579,7 @@ export async function renderPoster(canvas: HTMLCanvasElement, spIn: PosterSpec):
   const stackY = by + padT
 
   if (LU && LC) {
-    const deps = { ctx, r, brush: (px: number) => `${titleWt()} ${px}px ${CASEY}`, bar: (wt: number, px: number) => `${wt} ${px}px ${BAR}`, spacing: (px: number) => setSpacing(ctx, px), tint: LC }
+    const deps = { ctx, r, brush: (px: number) => `${titleWt()} ${px}px ${famOf(FONTS.title)}`, bar: (wt: number, px: number) => `${wt} ${px}px ${BAR}`, spacing: (px: number) => setSpacing(ctx, px), tint: LC }
     drawLineup(deps, LU, sp.kicker, sp.title.replace(/\n/g, ' '), { x: ix, y: stackY, w: iw, h: stackH })
   } else if (sp.layout === 'corners') {
     const col = T.mono ? '#ffffff' : T.dark ? NEON : DKGREEN, maxpx = r(sp.format === 'story' ? 250 : 270)
@@ -587,9 +608,9 @@ export async function renderPoster(canvas: HTMLCanvasElement, spIn: PosterSpec):
       const t = titleItem(c, maxpx, cap)
       const head: Item[] = []
       const add = (list: Item[], it: Item | null) => { if (it) list.push(it) }
-      if (sp.kicker) add(head, lay('kicker', textItem(c, sp.kicker, r(32), 700, T.kicker, 1.2, true, r(3))))
+      if (sp.kicker) add(head, lay('kicker', textItem(c, sp.kicker, r(32), 700, T.kicker, 1.2, true, r(3), FONTS.subtitle)))
       add(head, lay('title', t.item))
-      if (sp.subtitle) add(head, lay('subtitle', textItem(c, sp.subtitle, r(46), 600, T.ink, 1.15)))
+      if (sp.subtitle) add(head, lay('subtitle', textItem(c, sp.subtitle, r(46), 600, T.ink, 1.15, false, 0, FONTS.subtitle)))
       if (sp.body) add(head, lay('body', textItem(c, sp.body, r(34), 400, T.dark ? T.muted : T.ink, 1.35)))
       const mid: Item[] = []
       if (cardImg) add(mid, lay('card', cardItem(c, cardImg, ck)))

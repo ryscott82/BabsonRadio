@@ -6,14 +6,16 @@ import { useAuth } from '@/contexts/AuthContext'
 import { api, apiGet } from '@/lib/auth'
 import { uploadImage } from '@/lib/image'
 import {
-  canvasJpeg, canvasPng, EFFECT_PRESETS, MAX_INFO, pdfFromCanvas, renderPoster, sizeOf, TEXTURE_FILES, TEXTURES,
-  type BlockType, type CardFrame, type Colorway, type FontChoice, type Format, type Hit, type LayerId, type Layout, type Look, type PosterSpec, type Tint,
+  autoTexture, canvasJpeg, canvasPng, defaultFonts, effectiveColors, EFFECT_PRESETS, MAX_INFO, pdfFromCanvas, renderPoster, sizeOf, TEXTURE_FILES, TEXTURES,
+  type BlockType, type CardFrame, type Colorway, type Format, type Hit, type LayerId, type Layout, type Look, type PosterFont, type PosterSpec,
 } from '@/lib/posterMaker'
 import { LINEUP_STYLES, MAX_HEADLINERS, MAX_OPENERS, defaultLineup, newSeed, type LineupTint } from '@/lib/lineup'
 import { loadStockPhotos, type StockPhoto } from '@/lib/posterStock'
 import { eventBoxes, eventCorners, type PosterEvent } from '@/lib/posterEvent'
 import { eventSlug, exportBlockers } from '@/lib/posterRules'
 import { suggest, type Suggestion } from '@/lib/posterSuggest'
+import { advise } from '@/lib/posterAdvice'
+import { ACCENTS, accentHex, accentOf, accentPatch, type AccentId } from '@/lib/posterAccent'
 import { eventProblem, toInput } from '@/lib/strikesAdmin'
 import { BRAND_COLORS, shuffleSpec, type Background } from '@/lib/posterShuffle'
 
@@ -30,13 +32,11 @@ const START: PosterSpec = {
   beaver: true, eq: true, tilt: true,
   lcd: { on: true, big: 'On air', bigLive: true, topLeft: 'Studio booth', topRight: 'Studio booth', bottomLeft: 'Your show', bottomRight: 'with you', sideLabel: 'Time remaining', sideValue: '50:00' },
   corners: { date: '', time: '', bottomLeft: '', bottomRight: '' }, lineup: { ...defaultLineup(), headliners: ['First Headliner', 'Second Headliner', 'Third Headliner'], openers: ['First Opener', 'Second Opener'], details: { date: '', timePlace: '', url: 'babsonradio.com/events' } }, effects: EFFECT_PRESETS.none, qrUrl: '', qrLabel: '',
-  font: 'auto', inkColor: null, accentColor: null, moves: {}, hidden: {}, brightness: 0, contrast: 0,
+  fonts: defaultFonts('sound'), inkColor: null, accentColor: null, shadowColor: null, moves: {}, hidden: {}, brightness: 0, contrast: 0,
 }
 const COLS = 12, ROWS = 16 // the layout grid that moving and resizing snaps to
 
 const LAYER_NAMES: Record<LayerId, string> = { kicker: 'Small line', title: 'Title', subtitle: 'What it is', body: 'More words', block: 'Boxes', cta: 'Button line', card: 'Photo card', lcd: 'On Air sticker', training: 'Training line', footer: 'Logo and footer', beaver: 'Beaver sticker', eq: 'Level meter' }
-const QUICK_TINTS: [Tint, string][] = [['none', 'No tint'], ['green', 'Green'], ['onair', 'Red']]
-const MORE_TINTS: [Tint, string][] = [['dark-green', 'Dark green'], ['black', 'Black'], ['neon', 'Light green'], ['mono', 'Mono']]
 const FRAMES: [CardFrame, string][] = [['white', 'White'], ['black', 'Black'], ['polaroid', 'Polaroid'], ['none', 'None']]
 const FORMAT_NAMES: [Format, string][] = [['post', 'Instagram post (4:5)'], ['story', 'Story (9:16)'], ['print', 'Print poster (8.5 x 11)']]
 
@@ -55,14 +55,17 @@ const Icon = ({ d }: { d: string }) => <svg width="20" height="20" viewBox="0 0 
 function Check({ on, set, children }: { on: boolean; set: (v: boolean) => void; children: ReactNode }) {
   return <label className="flex items-center gap-2 min-h-8 text-sm"><input type="checkbox" className="w-4 h-4" checked={on} onChange={e => set(e.target.checked)} />{children}</label>
 }
-function Colors({ value, set, allowNone }: { value: string | null; set: (v: string | null) => void; allowNone?: string }) {
+/** The brand colors; the one the poster really uses right now is highlighted (there is no separate "own" button). */
+function Colors({ value, set, label }: { value: string; set: (v: string) => void; label: string }) {
   return (
-    <div className="flex flex-wrap gap-1 items-center">
-      {allowNone && <button type="button" onClick={() => set(null)} aria-pressed={value === null} className={`pp px-2.5 min-h-7 rounded-[8px] border text-xs ${value === null ? 'bg-[#173d1c] text-[#f7f4ed] border-[#173d1c]' : 'border-[#12121166]'}`}>{allowNone}</button>}
-      {BRAND_COLORS.map(c => (
-        <button key={c.hex} type="button" title={c.name} aria-label={c.name} aria-pressed={value === c.hex} onClick={() => set(c.hex)}
-          className="pp w-7 h-7 rounded-full" style={{ background: c.hex, border: '2px solid #12121144', outline: value === c.hex ? `3px solid ${DK}` : 'none', outlineOffset: 2 }} />
-      ))}
+    <div className="flex flex-wrap gap-1 items-center" role="group" aria-label={label}>
+      {BRAND_COLORS.map(c => {
+        const on = value.toLowerCase() === c.hex.toLowerCase()
+        return (
+          <button key={c.hex} type="button" title={c.name} aria-label={c.name} aria-pressed={on} onClick={() => set(c.hex)}
+            className="pp w-7 h-7 rounded-full" style={{ background: c.hex, border: '2px solid #12121144', outline: on ? `3px solid ${DK}` : 'none', outlineOffset: 2 }} />
+        )
+      })}
     </div>
   )
 }
@@ -131,7 +134,8 @@ export default function PosterMakerPage() {
   const [snap, setSnap] = useState(true)
   const [dragging, setDragging] = useState(false)
   const [stock, setStock] = useState<StockPhoto[]>([])
-  const [target, setTarget] = useState<'bg' | 'card' | 'both'>('bg')
+  const [cardStock, setCardStock] = useState('')
+  const [dismissed, setDismissed] = useState<string[]>([])
   const [ev, setEv] = useState<PosterEvent | null>(null)
   const [evOpen, setEvOpen] = useState(false)
   const [evList, setEvList] = useState<PosterEvent[] | null>(null)
@@ -159,6 +163,18 @@ export default function PosterMakerPage() {
   const setBlock = (p: Partial<PosterSpec['block']>) => commit(s => ({ ...s, sp: { ...s.sp, block: { ...s.sp.block, ...p } } }), 'block')
   const undo = useCallback(() => { lastKey.current = ''; setH(p => (p.past.length ? { past: p.past.slice(0, -1), cur: p.past[p.past.length - 1], future: [p.cur, ...p.future] } : p)) }, [])
   const redo = useCallback(() => { lastKey.current = ''; setH(p => (p.future.length ? { past: [...p.past, p.cur], cur: p.future[0], future: p.future.slice(1) } : p)) }, [])
+  type PosterType = Look | 'lineup'
+  const ptype: PosterType = sp.layout === 'lineup' ? 'lineup' : sp.look
+  /** Choosing a type is a template: it also resets the fonts, text color and texture to that type's own. */
+  const setType = (t: PosterType) => commit(s => {
+    const look: Look = t === 'lineup' ? 'sound' : t
+    return { ...s, sp: { ...s.sp, look, layout: t === 'lineup' ? 'lineup' : s.sp.layout === 'lineup' ? 'stack' : s.sp.layout, fonts: defaultFonts(look), texture: 'auto', inkColor: null } }
+  }, 'type')
+  const setColorway = (v: Colorway) => commit(s => ({ ...s, sp: { ...s.sp, colorway: v, texture: 'auto', inkColor: null, ...accentPatch(accentOf(effectiveColors(s.sp).accent) ?? 'green', v) } }), 'colorway')
+  const setAccent = (id: AccentId) => commit(s => ({ ...s, sp: { ...s.sp, ...accentPatch(id, s.sp.colorway) } }), 'accent')
+  const eff = effectiveColors(sp), accentNow = accentOf(eff.accent), tex = sp.texture === 'auto' ? autoTexture(sp.look, sp.colorway) : sp.texture
+  const notices = useMemo(() => advise({ ...sp, hasPhoto: !!sp.photo }, bgLum).filter(n => !dismissed.includes(n.id)), [sp, bgLum, dismissed])
+  useEffect(() => { const live = advise({ ...sp, hasPhoto: !!sp.photo }, bgLum).map(n => n.id); setDismissed(d => (d.every(x => live.includes(x)) ? d : d.filter(x => live.includes(x)))) }, [sp, bgLum])
   const radio = sp.look === 'radio', studio = sp.look === 'studio', hasPhoto = !!sp.photo
 
   useEffect(() => { if (!loading && (!user || !isDirector)) router.replace(user ? '/host' : '/') }, [loading, user, isDirector, router])
@@ -218,13 +234,12 @@ export default function PosterMakerPage() {
     if (b.kind === 'stock') { const s = stock.find(x => x.id === b.id); return s ? createImageBitmap(await (await fetch(s.src)).blob()) : null }
     return null
   }
-  const chooseBg = async (b: Background) => {
+  /** Picks a stock photo for the background photo or the content photo (each has its own). */
+  const chooseBg = async (b: Background, t: 'bg' | 'card') => {
     try {
       const photo = await bitmapFor(b)
-      commit(s => ({
-        sp: { ...s.sp, ...(target !== 'card' ? { photo } : {}), ...(target !== 'bg' ? { card: photo, cardTint: s.sp.card ? s.sp.cardTint : 'green', cardStrength: s.sp.card ? s.sp.cardStrength : 0.6 } : {}), ...(target !== 'card' && photo && s.sp.photo === null ? { tint: s.sp.tint === 'none' ? 'green' : s.sp.tint } : {}) },
-        bg: target !== 'card' ? (photo ? b : { kind: 'none' }) : s.bg,
-      }))
+      if (t === 'card') { setCardStock(b.kind === 'stock' ? b.id : ''); commit(s => ({ ...s, sp: { ...s.sp, card: photo, cardTint: s.sp.card ? s.sp.cardTint : 'green', cardStrength: s.sp.card ? s.sp.cardStrength : 0.6 } })); return }
+      commit(s => ({ sp: { ...s.sp, photo, ...(photo && s.sp.photo === null ? { tint: s.sp.tint === 'none' ? 'green' : s.sp.tint } : {}) }, bg: photo ? b : { kind: 'none' } }))
     } catch { setErr('That photo could not be loaded.') }
   }
   const onUpload = async (f: File | undefined, key: 'photo' | 'card') => {
@@ -378,13 +393,10 @@ export default function PosterMakerPage() {
   /** Tint, strength, brightness and contrast for the background photo or the framed photo. */
   const photoLook = (k: 'bg' | 'card') => {
     const f = k === 'bg' ? { tint: 'tint', strength: 'strength', bri: 'brightness', con: 'contrast' } as const : { tint: 'cardTint', strength: 'cardStrength', bri: 'cardBrightness', con: 'cardContrast' } as const
-    const tint = sp[f.tint] as Tint, bri = sp[f.bri] as number, con = sp[f.con] as number
-    const more = MORE_TINTS.some(t => t[0] === tint)
+    const bri = sp[f.bri] as number, con = sp[f.con] as number
     return (
       <div className="space-y-2">
-        <Pick<Tint> v={tint} set={v => set(f.tint, v)} opts={QUICK_TINTS} />
-        <details open={more}><summary className="pp text-xs underline cursor-pointer min-h-7">More tints</summary><div className="pt-1.5"><Pick<Tint> v={tint} set={v => set(f.tint, v)} opts={MORE_TINTS} /></div></details>
-        {tint !== 'none' && <label className="block text-sm">Tint strength<input type="range" className="w-full" min={0} max={1} step={0.05} value={sp[f.strength] as number} onChange={e => set(f.strength, Number(e.target.value))} /></label>}
+        <label className="block text-sm">Tint strength<input type="range" className="w-full" min={0} max={1} step={0.05} value={sp[f.strength] as number} onChange={e => set(f.strength, Number(e.target.value))} /></label>
         <label className="block text-sm">Brightness<input type="range" className="w-full" min={-0.5} max={0.5} step={0.05} value={bri} onChange={e => set(f.bri, Number(e.target.value))} /></label>
         <label className="block text-sm">Contrast<input type="range" className="w-full" min={-0.5} max={0.5} step={0.05} value={con} onChange={e => set(f.con, Number(e.target.value))} /></label>
         {(bri !== 0 || con !== 0) && <button type="button" className={btn} onClick={() => commit(s => ({ ...s, sp: { ...s.sp, [f.bri]: 0, [f.con]: 0 } }))}>Reset brightness and contrast</button>}
@@ -393,54 +405,54 @@ export default function PosterMakerPage() {
   }
   const essentials = (
     <>
-      <Group title="Look"><Pick<Look> v={sp.look} set={v => set('look', v)} opts={[['sound', 'Sound'], ['radio', 'Radio'], ['studio', 'Studio']]} /></Group>
-      <Group title="Colors"><Pick<Colorway> v={sp.colorway} set={v => set('colorway', v)} opts={[['dark', 'Dark'], ['white', 'White'], ['mono', 'Black and white']]} /></Group>
-      <Group title="Layout"><Pick<Layout> v={sp.layout} set={v => set('layout', v)} opts={[['stack', 'Stack'], ['centered', 'Centered'], ['bottom', 'Title low'], ['corners', 'Corners'], ['lineup', 'Lineup']]} /></Group>
-      <Group title="Accent color (bands, shadows, labels)"><Colors value={sp.accentColor} set={v => set('accentColor', v)} allowNone="Own" /></Group>
-      <Group title="Photo tint, brightness and contrast">
+      <Group title="Type"><Pick<PosterType> v={ptype} set={setType} opts={[['sound', 'Sound'], ['radio', 'Radio'], ['studio', 'Studio'], ['lineup', 'Lineup']]} /></Group>
+      <Group title="Colors"><Pick<Colorway> v={sp.colorway} set={setColorway} opts={[['dark', 'Dark'], ['white', 'White'], ['mono', 'Black and white']]} /></Group>
+      {sp.layout !== 'lineup' && <Group title="Layout"><Pick<Layout> v={sp.layout} set={v => set('layout', v)} opts={[['stack', 'Stack'], ['centered', 'Centered'], ['bottom', 'Title low'], ['corners', 'Corners']]} /></Group>}
+      <Group title="Photo strength, brightness and contrast">
         {hasPhoto ? photoLook('bg') : <p className="text-sm opacity-80">Choose a photo first. <button type="button" className="pp underline min-h-8" onClick={() => setLeft('photos')}>Open Photos</button></p>}
-        {sp.card && <p className="text-xs opacity-70">The framed photo has its own tint and light in Photos.</p>}
+        {sp.card && <p className="text-xs opacity-70">The content photo has its own tint and light in Photos.</p>}
       </Group>
     </>
   )
   const textures = TEXTURES
+  const stockGrid = (t: 'bg' | 'card') => {
+    const cur = t === 'bg' ? (bg.kind === 'stock' ? bg.id : '') : cardStock
+    return stock.length === 0 ? <p className="text-sm opacity-80">No stock photos yet. Add them in public/poster-kit/stock.</p> : (
+      <div className="grid grid-cols-4 gap-1.5">
+        {stock.map(x => (
+          // eslint-disable-next-line @next/next/no-img-element
+          <button key={x.id} type="button" onClick={() => chooseBg({ kind: 'stock', id: x.id }, t)} aria-pressed={cur === x.id} aria-label={`${t === 'bg' ? 'Background' : 'Content'}: ${x.label}`} title={x.label} className="pp block rounded-lg overflow-hidden aspect-[4/5]" style={{ outline: cur === x.id ? `3px solid ${DK}` : '1px solid #12121133', outlineOffset: 1 }}><img src={x.src} alt="" className="w-full h-full object-cover" /></button>
+        ))}
+      </div>
+    )
+  }
   const photos = (
     <>
-      <Group title="Use a photo as">
-        <Pick<'bg' | 'card' | 'both'> v={target} set={setTarget} opts={[['bg', 'Background'], ['card', 'Framed photo'], ['both', 'Both']]} />
-      </Group>
-      <Group title="Stock photos">
-        {stock.length === 0 ? <p className="text-sm opacity-80">No stock photos yet. Add them in public/poster-kit/stock.</p> : (
-          <div className="grid grid-cols-3 gap-2">
-            {stock.map(s => (
-              // eslint-disable-next-line @next/next/no-img-element
-              <button key={s.id} type="button" onClick={() => chooseBg({ kind: 'stock', id: s.id })} aria-pressed={bg.kind === 'stock' && bg.id === s.id} aria-label={s.label} title={s.label} className="pp block rounded-lg overflow-hidden aspect-[4/5]" style={{ outline: bg.kind === 'stock' && bg.id === s.id ? `3px solid ${DK}` : '1px solid #12121133', outlineOffset: 1 }}><img src={s.src} alt="" className="w-full h-full object-cover" /></button>
-            ))}
-          </div>
-        )}
-        <label className="block text-sm pt-1">Your own photo<input type="file" accept="image/*" className="text-sm w-full" onChange={e => { const f = e.target.files?.[0]; if (target !== 'card') onUpload(f, 'photo'); if (target !== 'bg') onUpload(f, 'card') }} /></label>
-      </Group>
       <Group title="Background photo">
+        {stockGrid('bg')}
+        <label className="block text-sm pt-1">Your own photo<input type="file" accept="image/*" className="text-sm w-full" onChange={e => onUpload(e.target.files?.[0], 'photo')} /></label>
         {hasPhoto ? <>
           {photoLook('bg')}
           <button type="button" className={btn} onClick={() => commit(s => ({ sp: { ...s.sp, photo: null }, bg: { kind: 'none' } }))}>Remove the background photo</button>
-        </> : <p className="text-sm opacity-80">None yet. Pick a photo above with Background or Both selected.</p>}
+        </> : <p className="text-sm opacity-80">None. The poster uses the texture below.</p>}
       </Group>
-      <Group title="Framed photo">
+      <Group title="Content photo">
+        {stockGrid('card')}
+        <label className="block text-sm pt-1">Your own photo<input type="file" accept="image/*" className="text-sm w-full" onChange={e => onUpload(e.target.files?.[0], 'card')} /></label>
         {sp.card ? <>
           <p className="text-xs opacity-70">Drag it on the poster to place it. Drag the dot on its corner to resize.</p>
           <Pick<CardFrame> v={sp.cardFrame} set={v => set('cardFrame', v)} opts={FRAMES} />
           {photoLook('card')}
-          <button type="button" className={btn} onClick={() => set('card', null)}>Remove the framed photo</button>
-        </> : <p className="text-sm opacity-80">None yet. Pick a photo above with Framed photo or Both selected.</p>}
+          <button type="button" className={btn} onClick={() => { setCardStock(''); set('card', null) }}>Remove the content photo</button>
+        </> : <p className="text-sm opacity-80">None. Use one, the other, or both.</p>}
         {sp.card && sp.layout === 'corners' && <p className="text-sm font-semibold">The Corners layout has no room for it. <button type="button" className="pp underline" onClick={() => set('layout', 'stack')}>Switch to Stack</button></p>}
         {sp.card && sp.hidden.card && <button type="button" className={btn} onClick={() => showLayer('card')}>Show it again</button>}
       </Group>
       <Group title="Textures">
         <div className="grid grid-cols-4 gap-2">
           {textures.map(([k, l]) => (
-            <button key={k} type="button" title={l} aria-label={l} onClick={() => commit(s => ({ sp: { ...s.sp, texture: k, photo: null }, bg: { kind: 'none' } }))} aria-pressed={sp.texture === k && !hasPhoto} className="pp block aspect-square rounded-lg"
-              style={{ background: TEXTURE_FILES[k] ? `center / cover url(/poster-kit/${TEXTURE_FILES[k]})` : k === 'paper' ? '#fff' : '#ddd', outline: sp.texture === k && !hasPhoto ? `3px solid ${DK}` : '1px solid #12121133', outlineOffset: 1 }} />
+            <button key={k} type="button" title={l} aria-label={l} onClick={() => commit(s => ({ sp: { ...s.sp, texture: k, photo: null }, bg: { kind: 'none' } }))} aria-pressed={tex === k && !hasPhoto} className="pp block aspect-square rounded-lg"
+              style={{ background: TEXTURE_FILES[k] ? `center / cover url(/poster-kit/${TEXTURE_FILES[k]})` : k === 'paper' ? '#fff' : '#ddd', outline: tex === k && !hasPhoto ? `3px solid ${DK}` : '1px solid #12121133', outlineOffset: 1 }} />
           ))}
         </div>
       </Group>
@@ -504,8 +516,16 @@ export default function PosterMakerPage() {
     : b.type === 'roles' && b.roles.length < 4 ? { label: 'Add a role', run: () => setBlock({ roles: [...b.roles, { name: '', text: '' }] }) } : null
   const words = (
     <div className="space-y-1.5">
-      <div className="space-y-1.5"><p className="text-xs opacity-70">Font (Mixed is a Brush Up title with Barlow text)</p><Pick<FontChoice> v={sp.font} set={v => set('font', v)} opts={[['auto', 'Own'], ['barlow', 'Barlow'], ['casey', 'Brush Up'], ['mixed', 'Mixed']]} /></div>
-      <div className="space-y-1.5"><p className="text-xs opacity-70">Text color</p><Colors value={sp.inkColor} set={v => set('inkColor', v)} allowNone="Own" /></div>
+      <div className="space-y-1.5"><p className="text-xs opacity-70">Title color (all the text)</p><Colors label="Title color" value={eff.ink} set={v => set('inkColor', v)} /></div>
+      <div className="space-y-1.5"><p className="text-xs opacity-70">Accent color (shadows, bands, labels and photo tints)</p>
+        <div className="flex gap-1.5" role="group" aria-label="Accent color">{ACCENTS.map(a => (
+          <button key={a.id} type="button" aria-pressed={accentNow === a.id} onClick={() => setAccent(a.id)} className={`pp inline-flex items-center gap-1.5 px-2.5 min-h-8 rounded-[8px] border text-sm ${accentNow === a.id ? 'bg-[#173d1c] text-[#f7f4ed] border-[#173d1c]' : 'bg-white text-[#121211] border-[#12121166]'}`}>
+            <span className="w-3.5 h-3.5 rounded-full" style={{ background: accentHex(a.id, sp.colorway), border: '1px solid #12121166' }} />{a.name}</button>
+        ))}</div></div>
+      {(['title', 'subtitle', 'text'] as const).map(k => (
+        <div key={k} className="space-y-1.5"><p className="text-xs opacity-70">{k === 'title' ? 'Title font' : k === 'subtitle' ? 'Subtitle font' : 'Other text font'}</p>
+          <Pick<PosterFont> v={sp.fonts[k]} set={v => set('fonts', { ...sp.fonts, [k]: v })} opts={[['barlow', 'Barlow'], ['brush-up', 'Brush Up']]} /></div>
+      ))}
       <label className="block text-xs opacity-80">Small line above the title<input className={field} maxLength={60} value={sp.kicker} onChange={e => set('kicker', e.target.value)} /></label>
       <label className="block text-xs opacity-80">Title (four words or fewer)<textarea className={field + ' py-1'} rows={2} maxLength={60} value={sp.title} onChange={e => set('title', e.target.value)} /></label>
       <label className="block text-xs opacity-80">What it is<input className={field} maxLength={80} value={sp.subtitle} onChange={e => set('subtitle', e.target.value)} /></label>
@@ -531,7 +551,7 @@ export default function PosterMakerPage() {
         </div>
       ) : (
         <>
-          <div className="space-y-1.5"><div className="flex items-center justify-between"><p className="text-xs opacity-70">Boxes</p>{addBox && <button type="button" className="pp text-xs underline min-h-6" onClick={addBox.run}>{addBox.label}</button>}</div><Pick<BlockType> v={b.type} set={v => setBlock({ type: v })} opts={[['none', 'None'], ['info', 'Details'], ['list', 'List'], ['steps', 'Steps'], ['roles', 'Roles']]} /></div>
+          <div className="space-y-1.5"><div className="flex items-center justify-between"><p className="text-xs opacity-70">Content format</p>{addBox && <button type="button" className="pp text-xs underline min-h-6" onClick={addBox.run}>{addBox.label}</button>}</div><select aria-label="Content format" className={field} value={b.type} onChange={e => setBlock({ type: e.target.value as BlockType })}>{([['info', 'Event details'], ['list', 'Generic details'], ['steps', 'Numbered steps'], ['roles', 'Roles'], ['none', 'None']] as [BlockType, string][]).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></div>
           <div className="space-y-1.5">
             {b.type === 'info' && <>
               {b.info.map((x, i) => (
@@ -606,6 +626,19 @@ export default function PosterMakerPage() {
 
   return (
     <div className="fixed inset-0 z-40 flex flex-col" style={{ background: PAPER, color: INK }}>
+      {notices.length > 0 && (
+        <div className="fixed z-50 bottom-4 left-1/2 -translate-x-1/2 w-[min(28rem,calc(100vw-1.5rem))] space-y-2" role="region" aria-label="Brand guideline notices">
+          {notices.map(n => (
+            <div key={n.id} role="status" className="rounded-[10px] bg-white border border-[#12121155] shadow-lg p-3 flex gap-3 items-start text-sm">
+              <div className="flex-1 space-y-1.5">
+                <p>{n.text}</p>
+                {n.fix && <button type="button" className={btn} onClick={() => { const fx = n.fix!.apply; commit(s => ({ ...s, sp: { ...s.sp, ...fx } })) }}>{n.fix.label}</button>}
+              </div>
+              <button type="button" aria-label="Dismiss" title="Dismiss" className="pp w-9 min-h-9 rounded-[8px] text-lg leading-none" onClick={() => setDismissed(d => [...d, n.id])}>×</button>
+            </div>
+          ))}
+        </div>
+      )}
       {/* top bar */}
       <div className="flex items-center gap-2 px-3 lg:px-4 h-14 shrink-0 bg-white border-b border-[#12121122] overflow-x-auto">
         <button type="button" onClick={() => router.push(isDir ? '/eboard' : '/arts')} className={btn} aria-label="Back to home">Back</button>

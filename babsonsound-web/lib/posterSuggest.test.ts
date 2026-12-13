@@ -20,9 +20,9 @@ test('mid grey with no good answer gives advice but no one-click fix', () => {
   assert.ok(s); assert.equal(s!.apply, undefined)
 })
 test('mostly red colors suggest a red photo tint', () => {
-  assert.ok(ids({ hasPhoto: true, accentColor: '#e8462b' }).includes('red-tint'))
-  assert.ok(!ids({ hasPhoto: true, accentColor: '#e8462b', inkColor: '#f7f4ed' }).includes('red-tint'))
-  assert.ok(!ids({ hasPhoto: true, tint: 'onair', accentColor: '#e8462b' }).includes('red-tint'))
+  assert.ok(ids({ hasPhoto: true, accentColor: '#ee5a24' }).includes('red-tint'))
+  assert.ok(!ids({ hasPhoto: true, accentColor: '#ee5a24', inkColor: '#f7f4ed' }).includes('red-tint'))
+  assert.ok(!ids({ hasPhoto: true, tint: 'onair', accentColor: '#ee5a24' }).includes('red-tint'))
 })
 test('a red tint with no accent suggests a red accent', () => assert.ok(ids({ hasPhoto: true, tint: 'onair' }).includes('red-accent')))
 test('every poster needs an event', () => assert.ok(ids({ hasEvent: false }).includes('event')))

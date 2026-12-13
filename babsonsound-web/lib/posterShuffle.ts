@@ -1,17 +1,21 @@
 // The Shuffle button: picks a fresh, on-brand combination of look, colors, layout, background, tint, font and small nudges.
 // Pure (no canvas), so it can be tested. The page loads the background it names.
-import type { Colorway, FontChoice, Layout, LayerId, LayerMove, Look, PosterSpec, TextureName, Tint } from './posterMaker.ts'
+import { defaultFonts } from './posterMaker.ts'
+import { ACCENTS, accentPatch } from './posterAccent.ts'
+import type { Colorway, Layout, LayerId, LayerMove, Look, PosterSpec, TextureName } from './posterMaker.ts'
 
-export const ONAIR_HEX = '#e8462b'
-export const BRAND_GREEN = '#2fa36f'
+export const ONAIR_HEX = '#ee5a24'
+export const BRAND_GREEN = '#1fbf7f'
 export const BRAND_LIGHT_GREEN = '#c4fc9c'
 export const BRAND_DARK_GREEN = '#173d1c'
 export const BRAND_IVORY = '#f7f4ed'
 export const BRAND_BLACK = '#121211'
 /** The brand colors people can pick for text and accents. On Air red/orange is allowed everywhere. */
 export const BRAND_COLORS: { name: string; hex: string }[] = [
-  { name: 'Ivory', hex: BRAND_IVORY }, { name: 'Black', hex: BRAND_BLACK }, { name: 'Dark green', hex: BRAND_DARK_GREEN },
-  { name: 'Green', hex: BRAND_GREEN }, { name: 'Light green', hex: BRAND_LIGHT_GREEN }, { name: 'On Air red', hex: ONAIR_HEX },
+  { name: 'White', hex: '#ffffff' }, { name: 'Ivory', hex: BRAND_IVORY }, { name: 'Black', hex: BRAND_BLACK }, { name: 'Dark green', hex: BRAND_DARK_GREEN },
+  { name: 'Deep green', hex: '#0b6b47' }, { name: 'Green', hex: BRAND_GREEN }, { name: 'Light green', hex: BRAND_LIGHT_GREEN }, { name: 'LCD green', hex: '#70ee86' },
+  { name: 'On Air orange', hex: ONAIR_HEX }, { name: 'News pink', hex: '#da4882' }, { name: 'Talk coral', hex: '#dd6849' }, { name: 'Music yellow', hex: '#c4bd3d' },
+  { name: 'Interview blue', hex: '#4a97d4' }, { name: 'Podcast purple', hex: '#ac68d1' },
 ]
 
 export type Background = { kind: 'none' } | { kind: 'stock'; id: string }
@@ -27,9 +31,7 @@ const range = (rng: () => number, lo: number, hi: number) => lo + (hi - lo) * rn
 const round = (n: number) => Math.round(n * 1000) / 1000
 
 const TEXTURES: TextureName[] = ['leather', 'oak-dark', 'oak-light', 'metal-night', 'metal-day', 'ceramic', 'paper']
-const FONTS: FontChoice[] = ['auto', 'barlow', 'casey', 'mixed']
 const LAYOUTS: Layout[] = ['stack', 'centered', 'bottom']
-const TINTS: Tint[] = ['green', 'dark-green', 'black', 'neon', 'onair', 'mono']
 
 /** `stock` is the ids that can be picked; `rng` is for tests. */
 export function shuffleSpec(sp: PosterSpec, opts: { stock: string[]; rng?: () => number }): Shuffled {
@@ -40,7 +42,7 @@ export function shuffleSpec(sp: PosterSpec, opts: { stock: string[]; rng?: () =>
   const hasPhoto = background.kind !== 'none'
   const canCorners = !!(sp.corners.date || sp.corners.time || sp.corners.bottomLeft || sp.corners.bottomRight)
   const layouts: Layout[] = hasPhoto && canCorners ? [...LAYOUTS, 'corners'] : LAYOUTS
-  const accentChoices = colorway === 'dark' ? [null, null, ONAIR_HEX, BRAND_LIGHT_GREEN] : colorway === 'white' ? [null, null, ONAIR_HEX, BRAND_GREEN] : [null]
+  const accent = pick(rng, ACCENTS.map(a => a.id)), ap = accentPatch(accent, colorway)
   const move = (maxDx: number, maxDy: number, lo: number): LayerMove => ({ dx: round(range(rng, -maxDx, maxDx)), dy: round(range(rng, -maxDy, maxDy)), scale: round(range(rng, lo, 1)) })
   const moves: Partial<Record<LayerId, LayerMove>> = {}
   if (rng() < 0.5) moves.title = move(0.03, 0.02, 0.88)
@@ -48,9 +50,9 @@ export function shuffleSpec(sp: PosterSpec, opts: { stock: string[]; rng?: () =>
   return {
     background,
     patch: {
-      look, colorway, layout: pick(rng, layouts), font: pick(rng, FONTS),
-      texture: pick(rng, TEXTURES), tint: pick(rng, TINTS), strength: round(range(rng, 0.7, 1)),
-      accentColor: pick(rng, accentChoices), inkColor: null,
+      look, colorway, layout: pick(rng, layouts), fonts: defaultFonts(look),
+      texture: pick(rng, look === 'sound' ? TEXTURES.filter(t => !t.startsWith('oak')) : TEXTURES), strength: round(range(rng, 0.7, 1)), ...ap,
+      inkColor: null,
       tilt: rng() < 0.7, beaver: look !== 'sound' && rng() < 0.6,
       eq: look === 'radio' && rng() < 0.5,
       effects: weighted<PosterSpec['effects']>(rng, [[{ blur: 0, compress: 0, noise: 0 }, 6], [{ blur: 0.15, compress: 0.35, noise: 0.1 }, 1], [{ blur: 0.3, compress: 0.55, noise: 0.4 }, 1]]),

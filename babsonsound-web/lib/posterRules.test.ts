@@ -5,7 +5,7 @@ import { QR_BASE, eventSlug, exportBlockers, qrTarget } from './posterRules.ts'
 import { cleanEventCode, cleanQrTarget, qrDestination, QR_DEFAULT_TARGET } from './qrRedirect.ts'
 import type { Hit } from './posterMaker.ts'
 
-const sp = (o: Record<string, unknown> = {}) => ({ format: 'print' as const, hidden: {}, moves: {}, qrUrl: '', ...o })
+const sp = (o: Record<string, unknown> = {}) => ({ format: 'print' as const, look: 'sound' as const, hidden: {}, moves: {}, qrUrl: '', ...o })
 const foot: Hit = { id: 'footer', x: 100, y: 1200, w: 800, h: 200 }
 
 test('a poster with its footer on the page may be exported', () => {

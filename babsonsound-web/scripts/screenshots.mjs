@@ -52,8 +52,8 @@ async function signIn(ctx) {
 async function shoot(ctx, path, width, mode) {
   const [w, h] = WIDTHS[width], page = await ctx.newPage()
   await page.setViewportSize({ width: w, height: h })
-  await page.goto(BASE + path, { waitUntil: 'networkidle', timeout: 45000 }).catch(() => {})
-  await page.waitForTimeout(1800)
+  await page.goto(BASE + path, { waitUntil: 'load', timeout: 30000 }).catch(() => {}) // not networkidle: the dev server never goes quiet
+  await page.waitForTimeout(2500)
   // Close the one-time birth date popup so it does not cover the page (onboarding, shown to new accounts).
   const skip = page.getByRole('button', { name: /not now|skip|later|no thanks/i }).first()
   if (await skip.count()) await skip.click({ timeout: 2000 }).catch(() => {})

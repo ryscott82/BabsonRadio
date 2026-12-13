@@ -700,3 +700,7 @@ html:root:not([data-theme="light"]) .hw-main .ops.ops-hub.ops-paper .text-br-red
 :root[data-theme="dark"] .qh-cell { background:#3a3a3c; }
 :root[data-theme="dark"] .qh-cell.qh-on { background:#6fcf93; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .qh-cell { background:#3a3a3c; } :root:not([data-theme="light"]) .qh-cell.qh-on { background:#6fcf93; } }
+
+/* Long words and names wrap inside their card instead of running out of it; cards grow to fit their text. */
+.hw-panel, .ops-card, .ops-tile, .ps-root button, .ps-root a { overflow-wrap: anywhere; min-width: 0; }
+.hw-panel :where(h1, h2, h3, p, li, button, a), .ops-card :where(h1, h2, h3, p, li) { overflow-wrap: break-word; hyphens: auto; }

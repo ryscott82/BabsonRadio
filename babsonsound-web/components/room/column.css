@@ -99,3 +99,10 @@
 }
 .room.colr .sleevebox, .room.colr .rigbox { position: relative; z-index: 1; }
 .room.colr .rigbox .tt3, .room.colr .rigbox .rcv, .room.colr .rigbox .rlid { position: absolute; }
+
+/* The column always fills the window: the last green bay stretches so a short page never ends in a block of bare wood,
+   and plants or anything else hanging past the floor are cut off instead of making the page longer. */
+.room-col { overflow: clip; }
+.room.colr { display: flex; flex-direction: column; min-height: 100dvh; }
+.room.colr .ccol { flex: 1 0 auto; display: flex; flex-direction: column; width: 100%; box-sizing: border-box; }
+.room.colr .ccol > .pb:nth-last-child(2), .room.colr .ccol > .pb:last-child { flex-grow: 1; }

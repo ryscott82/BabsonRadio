@@ -472,7 +472,8 @@ html .hw-main .ops h1, html .hw-main .ops h1 * { font-weight: 300 !important; }
 html .hw-main .ops .italic, html .hw-main .ops em, html .hw-main .ops i { font-style: normal; }
 
 /* Red text on the green needs to be light to read */
-html .hw-main .ops.ops-hub .text-br-red, html .hw-main .ops.ops-hub .text-red-400 { color:#ffd9d5; }
+/* (only inside the green panels: the page itself is paper, where the normal dark red is right) */
+html .hw-main .ops .ops-hub .text-br-red, html .hw-main .ops .ops-hub .text-red-400 { color:#ffd9d5; }
 
 /* Type scale for the listener pages: clear steps from page title to small print (admin keeps its own look) */
 .hw-main h1.text-3xl:not(.ops *), .hw-main h1.text-4xl:not(.ops *) { font-size: clamp(2.25rem, 6vw, 3.5rem); line-height: 1.1; }

@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import { useSearchParams } from 'next/navigation'
+import PlainPage from '@/components/PlainPage'
 
 type State = 'working' | 'done' | 'error'
 
@@ -20,10 +21,12 @@ export default function Unsubscribe() {
   }, [token])
 
   return (
+    <PlainPage>
     <div className="min-h-[50vh] flex items-center justify-center px-4 text-center">
-      <p role="status" className={`font-display text-xl sm:text-2xl ${state === 'error' ? 'text-br-red' : 'text-br-dk-text'}`}>
+      <p role="status" className={`text-xl sm:text-2xl ${state === 'error' ? 'text-[#a01c15]' : 'text-[#141414]'}`}>
         {state === 'working' ? 'One moment…' : state === 'done' ? "You're unsubscribed. We won't email you again." : "That link didn't work."}
       </p>
     </div>
+    </PlainPage>
   )
 }

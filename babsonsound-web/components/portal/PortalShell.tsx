@@ -2,7 +2,7 @@
 
 import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
-import { useEffect, type ReactNode } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { useAuth } from '@/contexts/AuthContext'
 import { ARTS_NAV, DEVELOPER_NAV, EBOARD_NAV, PORTAL_HREF, PORTAL_TITLE, activeNav, canOpenPortal, type NavItem, type Portal } from '@/lib/portals'
 import { roleLabel } from '@/lib/roleLabel'
@@ -15,6 +15,9 @@ export default function PortalShell({ portal, children }: { portal: Exclude<Port
   const { user, level, loading, isBabson, isAdmin, userDoc } = useAuth()
   const path = usePathname()
   const router = useRouter()
+  // the phone menu is open for the page it was opened on, so it folds away by itself when you go somewhere
+  const [openAt, setOpenAt] = useState<string | null>(null)
+  const menuOpen = openAt === path
   const allowed = !!user && isBabson && canOpenPortal(level, portal)
   useEffect(() => { if (!loading && !allowed) router.replace(user ? '/' : '/auth') }, [loading, allowed, user, router])
   if (loading || !allowed) return <div className="min-h-[60vh]" />
@@ -41,14 +44,20 @@ export default function PortalShell({ portal, children }: { portal: Exclude<Port
       </header>
       <div className="flex-1 grid lg:grid-cols-[240px_minmax(0,1fr)] items-start">
         <aside className="bg-[#ece5d3] border-b lg:border-b-0 lg:border-r border-[#d9d0b8] lg:self-stretch">
-          <nav aria-label={`${portal === 'arts' ? PORTAL_TITLE.arts : 'E-board'} menu`} className="p-4 lg:p-5 lg:sticky lg:top-0 space-y-4">
-            <ul className="flex flex-wrap lg:flex-col gap-1">{items.map(link)}</ul>
-            {isAdmin && portal === 'eboard' && (
-              <ul className="border-t border-[#d9d0b8] pt-3">{link({ href: PORTAL_HREF.arts, title: PORTAL_TITLE.arts })}</ul>
-            )}
-            {isAdmin && portal === 'arts' && (
-              <ul className="border-t border-[#d9d0b8] pt-3">{link({ href: PORTAL_HREF.eboard, title: 'E-board pages' })}</ul>
-            )}
+          <nav aria-label={`${portal === 'arts' ? PORTAL_TITLE.arts : 'E-board'} menu`} className="p-4 lg:p-5 lg:sticky lg:top-0">
+            {/* On a phone the menu folds away so the page itself starts near the top */}
+            <button type="button" className="pp lg:hidden w-full min-h-11 rounded-xl px-4 text-lg text-left bg-[#f6f1e6] border border-[#d9d0b8] flex items-center justify-between" aria-expanded={menuOpen} onClick={() => setOpenAt(menuOpen ? null : path)}>
+              <span>Menu: {items.find(i => i.href === here)?.title ?? 'Pages'}</span><span aria-hidden="true">{menuOpen ? '−' : '+'}</span>
+            </button>
+            <div className={`${menuOpen ? 'block' : 'hidden'} lg:block mt-3 lg:mt-0 space-y-4`}>
+              <ul className="flex flex-wrap lg:flex-col gap-1">{items.map(link)}</ul>
+              {isAdmin && portal === 'eboard' && (
+                <ul className="border-t border-[#d9d0b8] pt-3">{link({ href: PORTAL_HREF.arts, title: PORTAL_TITLE.arts })}</ul>
+              )}
+              {isAdmin && portal === 'arts' && (
+                <ul className="border-t border-[#d9d0b8] pt-3">{link({ href: PORTAL_HREF.eboard, title: 'E-board pages' })}</ul>
+              )}
+            </div>
           </nav>
         </aside>
         <div className="min-w-0">{children}</div>

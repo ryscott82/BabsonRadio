@@ -2,6 +2,7 @@
 // that opens babsonradio.com. Both live in the poster's footer, so the footer cannot be hidden, shrunk to nothing or moved off the page.
 // Pure (no canvas), so the rules are tested. The poster maker refuses to download, publish or post while any of these is broken.
 import type { Hit, PosterSpec } from './posterMaker.ts'
+import { lineupProblems } from './posterLineup.ts'
 
 export const QR_BASE = 'https://babsonradio.com/qr1'
 /** The footer may not be scaled below this (the logo would be too small to read). */
@@ -41,8 +42,9 @@ const isOurSite = (u: string) => {
 }
 
 /** Why this poster may not be exported or published yet. Empty means it may. `hits`, `w` and `h` come from the last drawing. */
-export function exportBlockers(sp: Pick<PosterSpec, 'format' | 'look' | 'hidden' | 'moves' | 'qrUrl'> & { qrEvent?: string }, hits: Hit[], w: number, h: number): string[] {
+export function exportBlockers(sp: Pick<PosterSpec, 'format' | 'look' | 'hidden' | 'moves' | 'qrUrl'> & { qrEvent?: string; layout?: string; lineup?: PosterSpec['lineup'] }, hits: Hit[], w: number, h: number): string[] {
   const out: string[] = []
+  if (sp.layout === 'lineup' && sp.lineup) out.push(...lineupProblems(sp.lineup))
   if (sp.hidden?.footer) out.push('The logo is hidden. Every poster carries the Babson Sound logo: bring the footer back.')
   else {
     const f = hits.find(x => x.id === 'footer')

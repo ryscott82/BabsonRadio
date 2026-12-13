@@ -9,6 +9,7 @@ import {
   canvasJpeg, canvasPng, EFFECT_PRESETS, MAX_INFO, pdfFromCanvas, renderPoster, sizeOf, TEXTURE_FILES, TEXTURES,
   type BlockType, type CardFrame, type Colorway, type FontChoice, type Format, type Hit, type LayerId, type Layout, type Look, type PosterSpec, type Tint,
 } from '@/lib/posterMaker'
+import { LINEUP_STYLES, MAX_HEADLINERS, MAX_OPENERS, defaultLineup, newSeed, type LineupTint } from '@/lib/lineup'
 import { loadStockPhotos, type StockPhoto } from '@/lib/posterStock'
 import { eventBoxes, eventCorners, type PosterEvent } from '@/lib/posterEvent'
 import { eventSlug, exportBlockers } from '@/lib/posterRules'
@@ -28,7 +29,7 @@ const START: PosterSpec = {
   cta: { text: '', sub: '' }, trainingLine: false, texture: 'auto', photo: null, tint: 'green', strength: 0.9, card: null, cardTint: 'none', cardStrength: 0.8, cardBrightness: 0, cardContrast: 0, cardFrame: 'white',
   beaver: true, eq: true, tilt: true,
   lcd: { on: true, big: 'On air', bigLive: true, topLeft: 'Studio booth', topRight: 'Studio booth', bottomLeft: 'Your show', bottomRight: 'with you', sideLabel: 'Time remaining', sideValue: '50:00' },
-  corners: { date: '', time: '', bottomLeft: '', bottomRight: '' }, effects: EFFECT_PRESETS.none, qrUrl: '', qrLabel: '',
+  corners: { date: '', time: '', bottomLeft: '', bottomRight: '' }, lineup: { ...defaultLineup(), headliners: ['First Headliner', 'Second Headliner', 'Third Headliner'], openers: ['First Opener', 'Second Opener'], details: { date: '', timePlace: '', url: 'babsonradio.com/events' } }, effects: EFFECT_PRESETS.none, qrUrl: '', qrLabel: '',
   font: 'auto', inkColor: null, accentColor: null, moves: {}, hidden: {}, brightness: 0, contrast: 0,
 }
 const COLS = 12, ROWS = 16 // the layout grid that moving and resizing snaps to
@@ -296,7 +297,7 @@ export default function PosterMakerPage() {
   }
   const applyEvent = (e: PosterEvent) => {
     const c = eventCorners(e)
-    commit(s => ({ ...s, sp: { ...s.sp, title: e.title.slice(0, 60), block: { ...s.sp.block, type: 'info', info: eventBoxes(e) }, corners: { ...s.sp.corners, date: c.date, time: c.time } } }))
+    commit(s => ({ ...s, sp: { ...s.sp, title: e.title.slice(0, 60), block: { ...s.sp.block, type: 'info', info: eventBoxes(e) }, corners: { ...s.sp.corners, date: c.date, time: c.time }, lineup: { ...s.sp.lineup, details: { ...s.sp.lineup.details, date: c.date, timePlace: `${c.time}${e.place.trim() ? `, ${e.place.trim().slice(0, 40)}` : ''}` } } } }))
     commit(s => ({ ...s, sp: { ...s.sp, qrEvent: eventSlug(e.title) } }))
     setEv(e); setEvOpen(false)
   }
@@ -394,7 +395,7 @@ export default function PosterMakerPage() {
     <>
       <Group title="Look"><Pick<Look> v={sp.look} set={v => set('look', v)} opts={[['sound', 'Sound'], ['radio', 'Radio'], ['studio', 'Studio']]} /></Group>
       <Group title="Colors"><Pick<Colorway> v={sp.colorway} set={v => set('colorway', v)} opts={[['dark', 'Dark'], ['white', 'White'], ['mono', 'Black and white']]} /></Group>
-      <Group title="Layout"><Pick<Layout> v={sp.layout} set={v => set('layout', v)} opts={[['stack', 'Stack'], ['centered', 'Centered'], ['bottom', 'Title low'], ['corners', 'Corners']]} /></Group>
+      <Group title="Layout"><Pick<Layout> v={sp.layout} set={v => set('layout', v)} opts={[['stack', 'Stack'], ['centered', 'Centered'], ['bottom', 'Title low'], ['corners', 'Corners'], ['lineup', 'Lineup']]} /></Group>
       <Group title="Accent color (bands, shadows, labels)"><Colors value={sp.accentColor} set={v => set('accentColor', v)} allowNone="Own" /></Group>
       <Group title="Photo tint, brightness and contrast">
         {hasPhoto ? photoLook('bg') : <p className="text-sm opacity-80">Choose a photo first. <button type="button" className="pp underline min-h-8" onClick={() => setLeft('photos')}>Open Photos</button></p>}
@@ -508,8 +509,21 @@ export default function PosterMakerPage() {
       <label className="block text-xs opacity-80">Small line above the title<input className={field} maxLength={60} value={sp.kicker} onChange={e => set('kicker', e.target.value)} /></label>
       <label className="block text-xs opacity-80">Title (four words or fewer)<textarea className={field + ' py-1'} rows={2} maxLength={60} value={sp.title} onChange={e => set('title', e.target.value)} /></label>
       <label className="block text-xs opacity-80">What it is<input className={field} maxLength={80} value={sp.subtitle} onChange={e => set('subtitle', e.target.value)} /></label>
-      {sp.layout !== 'corners' && <label className="block text-xs opacity-80">More words (160 characters)<input className={field} maxLength={160} value={sp.body} onChange={e => set('body', e.target.value)} /></label>}
-      {sp.layout === 'corners' ? (
+      {sp.layout !== 'corners' && sp.layout !== 'lineup' && <label className="block text-xs opacity-80">More words (160 characters)<input className={field} maxLength={160} value={sp.body} onChange={e => set('body', e.target.value)} /></label>}
+      {sp.layout === 'lineup' ? (
+        <div className="space-y-2">
+          <div className="space-y-1.5"><p className="text-xs opacity-70">Lineup style</p><Pick v={sp.lineup.style} set={v => set('lineup', { ...sp.lineup, style: v })} opts={LINEUP_STYLES} /></div>
+          <div className="space-y-1.5"><p className="text-xs opacity-70">Background (the photo strip uses your photo)</p><Pick<LineupTint> v={sp.lineup.tint} set={v => set('lineup', { ...sp.lineup, tint: v })} opts={[['mono', 'Mono'], ['green', 'Green'], ['red', 'Red']]} /></div>
+          <label className="block text-xs opacity-80">Headliners, one per line (up to {MAX_HEADLINERS})<textarea className={field + ' py-1'} rows={4} value={sp.lineup.headliners.join('\n')} onChange={e => set('lineup', { ...sp.lineup, headliners: e.target.value.split('\n') })} /></label>
+          <label className="block text-xs opacity-80">Headliner time<input className={field} maxLength={20} value={sp.lineup.headlinerTime} onChange={e => set('lineup', { ...sp.lineup, headlinerTime: e.target.value })} /></label>
+          <label className="block text-xs opacity-80">Opening acts line<input className={field} maxLength={50} value={sp.lineup.openersLabel} onChange={e => set('lineup', { ...sp.lineup, openersLabel: e.target.value })} /></label>
+          <label className="block text-xs opacity-80">Opening acts, one per line (up to {MAX_OPENERS})<textarea className={field + ' py-1'} rows={3} value={sp.lineup.openers.join('\n')} onChange={e => set('lineup', { ...sp.lineup, openers: e.target.value.split('\n') })} /></label>
+          {([['date', 'Date (one line)'], ['timePlace', 'Time and place (one line)'], ['url', 'Web address']] as const).map(([k, l]) => (
+            <label key={k} className="block text-xs opacity-80">{l}<input className={field} maxLength={60} value={sp.lineup.details[k]} onChange={e => set('lineup', { ...sp.lineup, details: { ...sp.lineup.details, [k]: e.target.value } })} /></label>
+          ))}
+          <div className="flex flex-wrap gap-2"><button type="button" className={btn} onClick={() => set('lineup', { ...sp.lineup, tearSeed: newSeed() })}>Randomize tear</button><button type="button" className={btn} onClick={() => set('lineup', { ...sp.lineup, seed: newSeed() })}>Shuffle the names</button></div>
+        </div>
+      ) : sp.layout === 'corners' ? (
         <div className="grid grid-cols-2 gap-2">
           {([['date', 'Date (top right)'], ['time', 'Time (top right)'], ['bottomLeft', 'Bottom left'], ['bottomRight', 'Bottom right']] as const).map(([k, l]) => (
             <label key={k} className="text-xs opacity-80">{l}<input className={field} maxLength={40} value={sp.corners[k]} onChange={e => set('corners', { ...sp.corners, [k]: e.target.value })} /></label>

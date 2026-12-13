@@ -5,10 +5,14 @@
 // Every size is the kit's own number times the format's scale, so a poster made here matches one made with the kit.
 import qrcode from './vendor/qrcode.mjs'
 import { qrTarget, logoSize, LOGO_CLEAR_SPACE } from './posterRules.ts'
+import { normalizeLineup, lineupColors, defaultLineup, type LineupSpec } from './lineup.ts'
+import { drawLineup, lineupProblems } from './posterLineup.ts'
+
+export type { LineupSpec }
 
 export type Look = 'sound' | 'radio' | 'studio'
 export type Colorway = 'dark' | 'white' | 'mono'
-export type Layout = 'stack' | 'centered' | 'bottom' | 'corners'
+export type Layout = 'stack' | 'centered' | 'bottom' | 'corners' | 'lineup'
 export type Format = 'post' | 'story' | 'print'
 export type Tint = 'none' | 'green' | 'dark-green' | 'black' | 'neon' | 'mono' | 'onair'
 /** Font choice: the look's own, Barlow everywhere, Brush Up everywhere, or a Brush Up title over Barlow text. */
@@ -34,6 +38,8 @@ export interface PosterSpec {
   card: ImageBitmap | null; cardTint: Tint; cardStrength: number; cardBrightness: number; cardContrast: number; cardFrame: CardFrame
   beaver: boolean; eq: boolean; tilt: boolean; lcd: Lcd
   corners: { date: string; time: string; bottomLeft: string; bottomRight: string }
+  /** The lineup layouts (headliners, opening acts, torn paper): used when layout is 'lineup'. See lib/lineup.ts. */
+  lineup: LineupSpec
   effects: { blur: number; compress: number; noise: number }
   qrUrl: string; qrLabel: string
   /** The event's short code, added to the standard QR address as ?e= so scans can be counted per poster (lib/posterRules.ts). */
@@ -421,6 +427,16 @@ function drawQr(c: Cx, url: string, x: number, y: number, size: number) {
   for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) if (q.isDark(i, j)) c.ctx.fillRect(x + (j + border) * m, y + (i + border) * m, m + 0.5, m + 0.5)
 }
 
+/** The lineup footer: the date, time and place, and web address in white (dark on the setlist), with the logo at the right. On print the standard footer (QR, caption, logo) sits under them. */
+function lineupFooter(c: Cx, lu: LineupSpec): Item {
+  const { ctx, sp, r } = c, ls = Math.min(c.s, 1), print = sp.format === 'print', base = footer(c)
+  const lines = [lu.details.date, lu.details.timePlace, lu.details.url].filter(Boolean), fs = r(38), lh = fs * 1.25, textH = lines.length * lh
+  const ink = lu.style === 'setlist' ? INK : '#ffffff'
+  const drawText = (x: number, y: number) => { ctx.textAlign = 'left'; ctx.textBaseline = 'top'; ctx.fillStyle = ink; setSpacing(ctx, 0); fnt(ctx, 600, fs, BAR); lines.forEach((l, i) => ctx.fillText(l, x, y + i * lh)) }
+  if (print) return { h: textH + r(14) + base.h, draw: (x, y) => { drawText(x, y); base.draw(x, y + textH + r(14)) } }
+  const logoH = Math.round(152 * ls), h = Math.max(Math.round(logoH * (1 + 2 * LOGO_CLEAR_SPACE)), textH)
+  return { h, draw: (x, y) => { drawText(x, y + (h - textH) / 2); contain(ctx, c.assets.logo, x + c.w - Math.round(280 * ls), y + (h - logoH) / 2, Math.round(280 * ls), logoH, 'right') } }
+}
 /** The footer: on print a QR code and where it goes; on posts "Link in bio"; the logo on the right (Radio and Studio add the words Babson Radio). The footer is never optional: see lib/posterRules.ts. */
 function footer(c: Cx): Item {
   const { ctx, sp, T, r, assets } = c, radio = sp.look !== 'sound', ls = Math.min(c.s, 1)
@@ -460,7 +476,10 @@ function footer(c: Cx): Item {
 export async function renderPoster(canvas: HTMLCanvasElement, spIn: PosterSpec): Promise<{ warnings: string[]; hits: Hit[]; w: number; h: number }> {
   await loadAssets()
   FONT = spIn.font ?? 'auto'
-  const sp: PosterSpec = spIn.look === 'sound' && spIn.beaver ? { ...spIn, beaver: false } : spIn // the beaver is Radio and Studio only
+  const LU = spIn.layout === 'lineup' ? normalizeLineup(spIn.lineup ?? defaultLineup()) : null
+  const LC = LU ? lineupColors(LU.tint) : null
+  // The lineup layouts are Sound posters: dark wood (or a photo), or white paper for the setlist. The beaver is Radio and Studio only.
+  const sp: PosterSpec = LU ? { ...spIn, look: 'sound', colorway: LU.style === 'setlist' ? 'white' : 'dark', beaver: false, lineup: LU } : spIn.look === 'sound' && spIn.beaver ? { ...spIn, beaver: false } : spIn
   const [W, H, s, side, top, bot] = FORMATS[sp.format], k = sp.format === 'print' ? 2550 / W : 1
   canvas.width = Math.round(W * k); canvas.height = Math.round(H * k)
   const ctx = canvas.getContext('2d')!
@@ -471,13 +490,24 @@ export async function renderPoster(canvas: HTMLCanvasElement, spIn: PosterSpec):
   const r = (v: number) => Math.round(v * s)
   if (sp.title.replace(/\n/g, ' ').split(/\s+/).filter(Boolean).length > 5) warnings.push('The title is more than 5 words. The hook should read in under 2 seconds: aim for 4 words or fewer.')
   if (sp.body.length > 160) warnings.push('The body text is long for a poster (over 160 characters). Cut it, or put the detail in the caption.')
+  if (LU) warnings.push(...lineupProblems(LU))
   if (sp.layout === 'corners' && !sp.photo) warnings.push('The corners layout is made for a photo background; on a texture it looks plain.')
   if (logoSize(sp) === 'warn') warnings.push('The logo is small (under 40 px tall). Make the footer bigger so it stays readable.')
   if (sp.format !== 'print' && sp.qrUrl) warnings.push('QR codes never go on Instagram posts or stories, so the QR link is ignored.')
 
   // background
   ctx.fillStyle = T.dark ? BLACK : '#ffffff'; ctx.fillRect(0, 0, W, H)
-  if (sp.photo) {
+  if (LU && LC && LU.style !== 'setlist') {
+    // wood (or the photo for the photo strip), tinted, then a dark scrim so white text reads; no warm wood on Sound posters
+    if (sp.photo && LU.style === 'photo-strip') ctx.drawImage(tinted(sp.photo, LC.photoTint, 0.9, LU.tint === 'mono', W * k, H * k, { brightness: sp.brightness ?? 0, contrast: sp.contrast ?? 0 }), 0, 0, W, H)
+    else {
+      const t = await img(TEXTURE_FILES['oak-dark']), cv = document.createElement('canvas'); cv.width = Math.round(W * k); cv.height = Math.round(H * k)
+      cover(cv.getContext('2d')!, t, 0, 0, cv.width, cv.height); gray(cv); ctx.drawImage(cv, 0, 0, W, H)
+      if (LC.tintOverlay) { ctx.save(); ctx.globalCompositeOperation = 'color'; ctx.fillStyle = LC.tintOverlay; ctx.fillRect(0, 0, W, H); ctx.restore() }
+    }
+    ctx.fillStyle = LU.tint === 'mono' ? 'rgba(0,0,0,0.5)' : 'rgba(0,0,0,0.42)'; ctx.fillRect(0, 0, W, H)
+  } else if (LU) { ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, W, H) }
+  else if (sp.photo) {
     ctx.drawImage(tinted(sp.photo, sp.tint, sp.strength, T.mono, W * k, H * k, { brightness: sp.brightness ?? 0, contrast: sp.contrast ?? 0 }), 0, 0, W, H)
     if (T.dark) { const g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, 'rgba(0,0,0,0.35)'); g.addColorStop(0.4, 'rgba(0,0,0,0.05)'); g.addColorStop(1, 'rgba(0,0,0,0.55)'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H) }
     else { ctx.fillStyle = 'rgba(255,255,255,0.78)'; ctx.fillRect(0, 0, W, H) }
@@ -522,12 +552,15 @@ export async function renderPoster(canvas: HTMLCanvasElement, spIn: PosterSpec):
     it.draw(x, y); ctx.restore()
     hits.push(it.off === undefined ? { id, x: x + dx, y: y + dy, w: (it.w ?? c.w) * sc, h: it.h * sc } : { id, x: px - (it.w ?? 0) / 2 * sc + dx, y: y + dy, w: (it.w ?? 0) * sc, h: it.h * sc, centered: true })
   } })
-  const foot = lay('footer', footer(c)), gap = r(26)
+  const foot = lay('footer', LU ? lineupFooter(c, LU) : footer(c)), gap = r(26)
   const eqItem = sp.look === 'radio' && sp.eq ? lay('eq', { h: eqHeight(c), draw: (x, y) => eqDraw(c, x, y, iw) }) : null
   const stackH = bh - padT - padB - ((foot ? foot.h : 0) + gap + (eqItem ? eqHeight(c) + gap : 0)) - r(16)
   const stackY = by + padT
 
-  if (sp.layout === 'corners') {
+  if (LU && LC) {
+    const deps = { ctx, r, brush: (px: number) => `${titleWt()} ${px}px ${CASEY}`, bar: (wt: number, px: number) => `${wt} ${px}px ${BAR}`, spacing: (px: number) => setSpacing(ctx, px), tint: LC }
+    drawLineup(deps, LU, sp.kicker, sp.title.replace(/\n/g, ' '), { x: ix, y: stackY, w: iw, h: stackH })
+  } else if (sp.layout === 'corners') {
     const col = T.mono ? '#ffffff' : T.dark ? NEON : DKGREEN, maxpx = r(sp.format === 'story' ? 250 : 270)
     const tl = sp.title.split('\n').map(l => l.toUpperCase())
     ctx.font = `700 100px ${BAR}`

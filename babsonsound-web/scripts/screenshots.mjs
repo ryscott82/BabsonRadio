@@ -8,7 +8,8 @@ try { ({ chromium } = await import('playwright')) } catch { console.error('Insta
 const BASE = process.env.BASE_URL || 'http://localhost:3000'
 if (!/^https?:\/\/(localhost|127\.0\.0\.1)/.test(BASE)) { console.error('Local site only.'); process.exit(1) }
 const OUT = process.env.OUT || 'design-shots'
-const FORCE = process.argv.includes('--force') // without it, pictures already saved are skipped, so a rerun carries on where the last run stopped
+const FORCE = process.argv.includes('--force')
+const FORCE_IN = FORCE || process.argv.includes('--force-signed-in') // retake only the signed-in, E-board and admin pages // without it, pictures already saved are skipped, so a rerun carries on where the last run stopped
 const AUTH = 'http://127.0.0.1:9099', FS = 'http://127.0.0.1:8080', PROJECT = 'demo-babsonradio'
 const WIDTHS = { desktop: [1440, 900], tablet: [820, 1180], mobile: [390, 844] }
 const PUBLIC = ['/', '/library', '/events', '/about', '/auth', '/privacy', '/terms', '/support', '/words', '/members', '/trivia', '/submit', '/shows', '/unsubscribe']
@@ -23,10 +24,10 @@ let r = await fetch(`${AUTH}/identitytoolkit.googleapis.com/v1/accounts:signUp?k
 let j = await r.json()
 if (!j.localId) { r = await fetch(`${AUTH}/identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=fake`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email, password, returnSecureToken: true }) }); j = await r.json() }
 if (!j.localId) { console.error('Could not make the test admin. Is `npm run emulators` running?', j); process.exit(1) }
-await fetch(`${AUTH}/identitytoolkit.googleapis.com/v1/accounts:update?key=fake`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ idToken: j.idToken, emailVerified: true }) }) // may be ignored by the emulator
+// The emulator lets the owner token mark the email verified; without this every signed-in page shows the 'Verify your email' screen.
+await fetch(`${AUTH}/identitytoolkit.googleapis.com/v1/projects/${PROJECT}/accounts:update`, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer owner' }, body: JSON.stringify({ localId: j.localId, emailVerified: true }) })
 await fetch(`${FS}/v1/projects/${PROJECT}/databases/(default)/documents/users/${j.localId}?updateMask.fieldPaths=level`, { method: 'PATCH', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer owner' }, body: JSON.stringify({ fields: { level: { stringValue: 'admin' } } }) })
 
-const browser = await chromium.launch()
 let skipped = 0
 const report = [], slug = p => (p === '/' ? 'home' : p.slice(1).replace(/[/?=&]/g, '-'))
 
@@ -51,8 +52,8 @@ async function signIn(ctx) {
   }
   return false
 }
-async function shoot(ctx, path, width, mode) {
-  if (!FORCE && existsSync(`${OUT}/${slug(path)}/${width}-${mode}.png`)) { skipped++; return }
+async function shoot(ctx, path, width, mode, force = FORCE) {
+  if (!force && existsSync(`${OUT}/${slug(path)}/${width}-${mode}.png`)) { skipped++; return }
   const [w, h] = WIDTHS[width], page = await ctx.newPage()
   await page.setViewportSize({ width: w, height: h })
   await page.goto(BASE + path, { waitUntil: 'load', timeout: 30000 }).catch(() => {}) // not networkidle: the dev server never goes quiet
@@ -60,7 +61,8 @@ async function shoot(ctx, path, width, mode) {
   // Close the one-time birth date popup so it does not cover the page (onboarding, shown to new accounts).
   const skip = page.getByRole('button', { name: /not now|skip|later|no thanks/i }).first()
   if (await skip.count()) await skip.click({ timeout: 2000 }).catch(() => {})
-  const info = await page.evaluate(() => ({ overflow: document.documentElement.scrollWidth - innerWidth, h1: document.querySelectorAll('h1').length, errorText: /something went wrong|application error|404|could not load/i.test(document.body.innerText.slice(0, 600)) }))
+  await page.waitForSelector('body', { timeout: 10000 }).catch(() => {})
+  const info = await page.evaluate(() => ({ overflow: document.documentElement.scrollWidth - innerWidth, h1: document.querySelectorAll('h1').length, errorText: /something went wrong|application error|404|could not load/i.test((document.body?.innerText ?? '').slice(0, 600)) }))
   const dir = `${OUT}/${slug(path)}`; mkdirSync(dir, { recursive: true })
   await page.screenshot({ path: `${dir}/${width}-${mode}.png`, fullPage: true }).catch(e => report.push(`- ${path} ${width} ${mode}: screenshot failed (${e.message.slice(0, 60)})`))
   const flags = []
@@ -70,25 +72,41 @@ async function shoot(ctx, path, width, mode) {
   await page.close()
 }
 
-// keep the flags from earlier runs (lines that start with '- ' in report.md) unless the pictures are being retaken
-if (!FORCE && existsSync(`${OUT}/report.md`)) for (const l of readFileSync(`${OUT}/report.md`, 'utf8').split('\n')) if (l.startsWith('- ') && !l.includes('Could not sign in')) report.push(l)
+// keep the flags from earlier runs (only real findings), except for pages being retaken
+const signedPaths = new Set([...SIGNED_IN, ...STAFF, ...ADMIN])
+if (!FORCE && existsSync(`${OUT}/report.md`)) for (const l of readFileSync(`${OUT}/report.md`, 'utf8').split('\n')) {
+  if (!l.startsWith('- ') || !/sideways overflow|error or not found/.test(l)) continue
+  if (FORCE_IN && signedPaths.has(l.slice(2).split(' ')[0])) continue
+  report.push(l)
+}
 const out = ['# Screenshot run', '', `Site: ${BASE}`, '', '## Flags (overflow or error text)']
-for (const mode of ['light', 'dark']) {
-  const ctxOut = await browser.newContext({ colorScheme: mode })
-  let signedIn = null
-  const ctxIn = await browser.newContext({ colorScheme: mode })
-  for (const width of Object.keys(WIDTHS)) {
-    const pub = mode === 'dark' ? PUBLIC.filter(p => DARK.includes(p)) : PUBLIC
-    const rest = [...SIGNED_IN, ...STAFF, ...ADMIN].filter(p => mode === 'light' || DARK.includes(p))
-    for (const p of pub) { await shoot(ctxOut, p, width, mode).catch(e => report.push(`- ${p} ${width} ${mode}: ${e.message.slice(0, 80)}`)); console.log(mode, width, p) }
-    if (signedIn === null) { signedIn = await signIn(ctxIn); if (!signedIn) report.push('- Could not sign in: signed-in, E-board and admin pages were skipped for ' + mode) }
-    if (signedIn) for (const p of rest) { await shoot(ctxIn, p, width, mode).catch(e => report.push(`- ${p} ${width} ${mode}: ${e.message.slice(0, 80)}`)); console.log(mode, width, p) }
-    writeFileSync(`${OUT}/report.md`, out.concat(report.length ? report : ['None so far.']).join('\n') + '\n') // saved as it goes
+// A fresh browser and sign-in for every width and mode, so one crashed browser cannot take the rest of the run with it; a crash is retried once.
+const dead = e => /closed|Not supported|crash|Target/i.test(e.message)
+for (const mode of ['light', 'dark']) for (const width of Object.keys(WIDTHS)) {
+  const pub = mode === 'dark' ? PUBLIC.filter(p => DARK.includes(p)) : PUBLIC
+  const rest = [...SIGNED_IN, ...STAFF, ...ADMIN].filter(p => mode === 'light' || DARK.includes(p))
+  let browser, ctxOut, ctxIn, signedIn = false
+  const launch = async () => {
+    await browser?.close().catch(() => {})
+    browser = await chromium.launch(); ctxOut = await browser.newContext({ colorScheme: mode }); ctxIn = await browser.newContext({ colorScheme: mode })
+    signedIn = await signIn(ctxIn)
   }
-  await ctxOut.close(); await ctxIn.close()
+  const one = async (p, signed) => {
+    for (let tries = 0; tries < 2; tries++) {
+      try { await shoot(signed ? ctxIn : ctxOut, p, width, mode, signed ? FORCE_IN : FORCE); return } catch (e) {
+        if (dead(e) && tries === 0) { console.log('browser stopped, restarting it'); await launch(); continue }
+        report.push(`- ${p} ${width} ${mode}: could not be captured (${e.message.slice(0, 70)})`); return
+      }
+    }
+  }
+  await launch()
+  if (!signedIn) report.push(`- Could not sign in: signed-in, E-board and admin pages skipped for ${width} ${mode}`)
+  for (const p of pub) { await one(p, false); console.log(mode, width, p) }
+  if (signedIn) for (const p of rest) { await one(p, true); console.log(mode, width, p) }
+  writeFileSync(`${OUT}/report.md`, out.concat(report.length ? report : ['None so far.']).join('\n') + '\n')
+  await browser.close().catch(() => {})
 }
 out.push(...(report.length ? report : ['None found.']))
 writeFileSync(`${OUT}/report.md`, out.join('\n') + '\n')
-await browser.close()
-console.log(`${skipped} pictures were already there and skipped (use --force to retake them).`)
+console.log(`${skipped} pictures were already there and skipped (--force retakes everything, --force-signed-in retakes only the signed-in pages).`)
 console.log(`Done. Pictures are in ${OUT}/ and the flag list is ${OUT}/report.md`)

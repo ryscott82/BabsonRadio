@@ -58,7 +58,7 @@ export function parseQuiet(spec: string): QuietRule[] | null {
     for (let d = a; ; d = (d + 1) % 7) { days.push(d); if (d === b) break }
     out.push({ days, from, to })
   }
-  return out.length > 12 ? null : out
+  return out.length > 40 ? null : out
 }
 
 /** An error sentence for a bad quiet-hours text, or null. */

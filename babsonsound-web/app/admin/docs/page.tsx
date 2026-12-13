@@ -49,7 +49,7 @@ export default function DocsPage() {
           <p className="text-base opacity-90 mt-1">The project guides, kept with the code. They refresh each time the site is built.</p>
         </header>
         <div className="grid lg:grid-cols-[300px_1fr] gap-6 items-start">
-          <nav aria-label="Guides" className="ops-card p-4 space-y-4 lg:sticky lg:top-6">
+          <nav aria-label="Guides" data-subnav className="ops-card p-4 space-y-4 lg:sticky lg:top-6">
             {groups.map(([group, items]) => (
               <div key={group} className="space-y-1.5">
                 <p className="text-sm opacity-80">{group}</p>

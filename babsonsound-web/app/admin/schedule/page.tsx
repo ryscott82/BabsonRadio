@@ -1,6 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useState } from 'react'
+import TabBar from '@/components/admin/TabBar'
 import { useRouter } from 'next/navigation'
 import { useAuth } from '@/contexts/AuthContext'
 import { api, apiGet } from '@/lib/auth'
@@ -92,12 +93,7 @@ export default function AdminSchedulePage() {
   }
 
   const viewTabs = (
-    <div role="tablist" aria-label="Schedule view" className="flex gap-2">
-      {([['edit', 'Weekly schedule'], ['all', 'Everything on air']] as const).map(([id, text]) => (
-        <button key={id} type="button" role="tab" aria-selected={view === id} onClick={() => setView(id)}
-                className={`rounded-lg px-4 min-h-11 text-base ${view === id ? 'sk-key text-br-gold ring-1 ring-br-gold' : 'sk-field text-br-dk-text'}`}>{text}</button>
-      ))}
-    </div>
+    <TabBar label="Schedule view" tabs={[['edit', 'Weekly schedule'], ['all', 'Everything on air']] as const} value={view} onChange={setView} />
   )
   if (view === 'all') {
     return (

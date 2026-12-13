@@ -657,3 +657,25 @@ html:root:not([data-theme="light"]) .hw-main .ops.ops-hub.ops-paper .text-br-red
 :root:not([data-theme="light"]) .ops-hub.ops-paper [class*="bg-[#f6d9d6]"] { background:#3b1a18; color:#ffb4ab; }
 :root:not([data-theme="light"]) [role="tooltip"] { background:#3a3a3c !important; color:#f2f2f7 !important; }
 }
+
+/* A page with its own side menu (it marks it data-subnav): the portal menu moves into one row on top, so there are never two menus side by side. */
+@media (min-width: 1024px) {
+  .ps-root:has([data-subnav]) .ps-grid { grid-template-columns: minmax(0, 1fr); }
+  .ps-root:has([data-subnav]) .ps-side { border-right: 0; border-bottom-width: 1px; }
+  .ps-root:has([data-subnav]) .ps-side nav { position: static; padding: .5rem 1.25rem; }
+  .ps-root:has([data-subnav]) .ps-side nav > div { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem; }
+  .ps-root:has([data-subnav]) .ps-side nav > div > * + * { margin-top: 0; }
+  .ps-root:has([data-subnav]) .ps-list { flex-direction: row; flex-wrap: wrap; }
+  .ps-root:has([data-subnav]) .ps-sep { border-top: 0; border-left: 1px solid; padding: 0 0 0 .5rem; }
+  .ps-root:has([data-subnav]) .ps-link { min-height: 40px; font-size: 16px; padding: 0 .75rem; }
+}
+
+/* Side menus inside a page (dark mode): plain rows, the open one green */
+:root[data-theme="dark"] .ops-hub.ops-paper [data-subnav] .ops-btn { background:transparent; color:#f2f2f7; border-color:transparent; }
+:root[data-theme="dark"] .ops-hub.ops-paper [data-subnav] .ops-btn:hover { background:#3a3a3c; }
+:root[data-theme="dark"] .ops-hub.ops-paper [data-subnav] .ops-btn[aria-pressed="true"] { background:#6fcf93; color:#0b1f14; text-decoration:none; outline:0; }
+@media (prefers-color-scheme: dark) {
+:root:not([data-theme="light"]) .ops-hub.ops-paper [data-subnav] .ops-btn { background:transparent; color:#f2f2f7; border-color:transparent; }
+:root:not([data-theme="light"]) .ops-hub.ops-paper [data-subnav] .ops-btn:hover { background:#3a3a3c; }
+:root:not([data-theme="light"]) .ops-hub.ops-paper [data-subnav] .ops-btn[aria-pressed="true"] { background:#6fcf93; color:#0b1f14; text-decoration:none; outline:0; }
+}

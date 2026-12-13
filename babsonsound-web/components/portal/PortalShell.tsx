@@ -42,7 +42,7 @@ export default function PortalShell({ portal, children }: { portal: Exclude<Port
         {first && <span className="ps-chip text-base rounded-full px-4 py-1.5">{first}, {roleLabel(level)}</span>}
         <Link href="/" className="pp text-base no-underline hover:underline">Back to site</Link>
       </header>
-      <div className="flex-1 grid lg:grid-cols-[240px_minmax(0,1fr)] items-start">
+      <div className="ps-grid flex-1 grid lg:grid-cols-[240px_minmax(0,1fr)] items-start">
         <aside className="ps-side border-b lg:border-b-0 lg:border-r lg:self-stretch">
           <nav aria-label={`${portal === 'arts' ? PORTAL_TITLE.arts : 'E-board'} menu`} className="p-4 lg:p-5 lg:sticky lg:top-0">
             {/* On a phone the menu folds away so the page itself starts near the top */}
@@ -50,7 +50,7 @@ export default function PortalShell({ portal, children }: { portal: Exclude<Port
               <span>Menu: {items.find(i => i.href === here)?.title ?? 'Pages'}</span><span aria-hidden="true">{menuOpen ? '−' : '+'}</span>
             </button>
             <div className={`${menuOpen ? 'block' : 'hidden'} lg:block mt-3 lg:mt-0 space-y-4`}>
-              <ul className="flex flex-wrap lg:flex-col gap-1">{items.map(link)}</ul>
+              <ul className="ps-list flex flex-wrap lg:flex-col gap-1">{items.map(link)}</ul>
               {isAdmin && portal === 'eboard' && (
                 <ul className="ps-sep border-t pt-3">{link({ href: PORTAL_HREF.arts, title: PORTAL_TITLE.arts })}</ul>
               )}

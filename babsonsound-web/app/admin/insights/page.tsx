@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+import TabBar from '@/components/admin/TabBar'
 import { useRouter } from 'next/navigation'
 import { useAuth } from '@/contexts/AuthContext'
 import { apiGet } from '@/lib/auth'
@@ -33,12 +34,7 @@ export default function InsightsPage() {
     <div className="px-5 lg:px-8 py-8 space-y-4">
       <h1 className="font-display text-br-dk-text text-3xl tracking-[0.1em]">Listener insights</h1>
       <p className="text-sm text-br-dk-sub">The last 60 days. It needs a few days of data before the numbers mean much.</p>
-      <div className="flex gap-1 border-b border-br-dk-border" role="tablist">
-        {([['dash', 'Dashboard'], ['raw', 'Raw data']] as const).map(([k, l]) => (
-          <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)}
-                  className={`font-display tracking-widest text-sm px-4 py-2 -mb-px border-b-2 ${tab === k ? 'border-br-gold text-br-gold' : 'border-transparent text-br-dk-sub hover:text-br-dk-text'}`}>{l}</button>
-        ))}
-      </div>
+      <TabBar label="Insights view" tabs={[['dash', 'Dashboard'], ['raw', 'Raw data']] as const} value={tab} onChange={setTab} />
       {err && <p className="text-sm text-br-red">{err}</p>}
       {rows && !rows.length && <p className="text-sm text-br-dk-sub py-4">Nothing yet. Data appears once people listen, rate and react.</p>}
 

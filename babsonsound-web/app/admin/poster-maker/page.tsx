@@ -89,8 +89,7 @@ function snapTo(edges: number[], n: number, size: number, reach = 0.015): { adj:
 function Slider({ v, set, label }: { v: number; set: (v: number) => void; label: string }) {
   return <label className="block text-sm">{label}<input type="range" className="w-full" min={0} max={1} step={0.05} value={v} onChange={e => set(Number(e.target.value))} /></label>
 }
-type Left = 'essentials' | 'photos' | 'textures' | 'extras'
-type Pane = 'design' | 'text' | 'size' | 'finish'
+type Step = 'vibe' | 'colors' | 'text' | 'photos' | 'extras'
 
 /** Where babsonradio.com/qr1 sends people: the main address, and this poster's own event address (so a printed poster never needs reprinting). */
 function QrTargets({ event }: { event: string }) {
@@ -124,8 +123,9 @@ export default function PosterMakerPage() {
   const router = useRouter()
   const [h, setH] = useState<{ past: Snap[]; cur: Snap; future: Snap[] }>({ past: [], cur: { sp: START, bg: { kind: 'none' } }, future: [] })
   const sp = h.cur.sp, bg = h.cur.bg
-  const [left, setLeft] = useState<Left>('essentials')
-  const [pane, setPane] = useState<Pane>('design')
+  const [step, setStep] = useState<Step>('vibe')
+  const [sheet, setSheet] = useState(true)
+  const [shareOpen, setShareOpen] = useState(false)
   const [pubOpen, setPubOpen] = useState(false)
   const [warn, setWarn] = useState<string[]>([])
   const [hits, setHits] = useState<{ hits: Hit[]; w: number; h: number }>({ hits: [], w: 1080, h: 1350 })
@@ -470,14 +470,6 @@ export default function PosterMakerPage() {
         {sp.card && sp.layout === 'corners' && <p className="text-sm font-semibold">The Corners layout has no room for it. <button type="button" className="pp underline" onClick={() => set('layout', 'stack')}>Switch to Stack</button></p>}
         {sp.card && sp.hidden.card && <button type="button" className={btn} onClick={() => showLayer('card')}>Show it again</button>}
       </Group>
-      <Group title="Textures">
-        <div className="grid grid-cols-4 gap-2">
-          {textures.map(([k, l]) => (
-            <button key={k} type="button" title={l} aria-label={l} onClick={() => commit(s => ({ sp: { ...s.sp, texture: k, photo: null }, bg: { kind: 'none' } }))} aria-pressed={tex === k && !hasPhoto} className="pp block aspect-square rounded-lg"
-              style={{ background: TEXTURE_FILES[k] ? `center / cover url(/poster-kit/${TEXTURE_FILES[k]})` : k === 'paper' ? '#fff' : '#ddd', outline: tex === k && !hasPhoto ? `3px solid ${DK}` : '1px solid #12121133', outlineOffset: 1 }} />
-          ))}
-        </div>
-      </Group>
     </>
   )
   const roughness = (
@@ -536,14 +528,26 @@ export default function PosterMakerPage() {
     : b.type === 'list' && b.list.length < 6 ? { label: 'Add a card', run: () => setBlock({ list: [...b.list, ''] }) }
     : b.type === 'steps' && b.steps.length < 4 ? { label: 'Add a step', run: () => setBlock({ steps: [...b.steps, { title: '', text: '' }] }) }
     : b.type === 'roles' && b.roles.length < 4 ? { label: 'Add a role', run: () => setBlock({ roles: [...b.roles, { name: '', text: '' }] }) } : null
-  const words = (
-    <div className="space-y-1.5">
+  const colorsPane = (
+    <div className="space-y-3">
       <div className="space-y-1.5"><p className="text-xs opacity-70">Title color (all the text): white or black</p><Colors label="Title color" value={parseInt(eff.ink.slice(1, 3), 16) > 128 ? '#ffffff' : '#121211'} set={v => set('inkColor', v)} only={['#ffffff', '#121211']} /></div>
       <div className="space-y-1.5"><p className="text-xs opacity-70">Accent color (shadows, bands, labels and photo tints)</p>
         <div className="flex flex-wrap gap-1.5" role="group" aria-label="Accent color">{[...ACCENTS, ...EXTRA_ACCENTS].map(a => (
           <button key={a.id} type="button" aria-pressed={accentNow === a.id} onClick={() => setAccent(a.id)} className={`pp inline-flex items-center gap-1.5 px-2.5 min-h-8 rounded-[8px] border text-sm ${accentNow === a.id ? 'bg-[#173d1c] text-[#f7f4ed] border-[#173d1c]' : 'bg-white text-[#121211] border-[#12121166]'}`}>
             <span className="w-3.5 h-3.5 rounded-full" style={{ background: accentHex(a.id, sp.colorway), border: '1px solid #12121166' }} />{a.name}</button>
         ))}</div></div>
+      <Group title="Background texture (a photo replaces it)">
+        <div className="grid grid-cols-4 gap-2">
+          {textures.map(([k, l]) => (
+            <button key={k} type="button" title={l} aria-label={l} onClick={() => commit(s => ({ sp: { ...s.sp, texture: k, photo: null }, bg: { kind: 'none' } }))} aria-pressed={tex === k && !hasPhoto} className="pp block aspect-square rounded-lg"
+              style={{ background: TEXTURE_FILES[k] ? `center / cover url(/poster-kit/${TEXTURE_FILES[k]})` : k === 'paper' ? '#fff' : '#ddd', outline: tex === k && !hasPhoto ? `3px solid ${DK}` : '1px solid #12121133', outlineOffset: 1 }} />
+          ))}
+        </div>
+      </Group>
+    </div>
+  )
+  const words = (
+    <div className="space-y-1.5">
       {(['title', 'subtitle', 'text'] as const).map(k => (
         <div key={k} className="space-y-1.5"><p className="text-xs opacity-70">{k === 'title' ? 'Title font' : k === 'subtitle' ? 'Subtitle font' : 'Other text font'}</p>
           <Pick<PosterFont> v={sp.fonts[k]} set={v => set('fonts', { ...sp.fonts, [k]: v })} opts={[['barlow', 'Barlow'], ['brush-up', 'Brush Up']]} /></div>
@@ -622,6 +626,25 @@ export default function PosterMakerPage() {
   )
 
   const sizePicker = <Pick<Format> v={sp.format} set={v => set('format', v)} opts={FORMAT_NAMES} />
+  const extrasAll = (
+    <>
+      {extras}
+      <Group title="Tools">
+        <div className="flex flex-wrap gap-2">
+          <button type="button" onClick={openAll} className={btn}>View all sizes</button>
+          <button type="button" onClick={() => setPubOpen(true)} className={btn}>Published ({pubs.length})</button>
+        </div>
+        <Check on={snap} set={setSnap}>Snap to grid</Check>
+      </Group>
+    </>
+  )
+  const vibe = (
+    <>
+      {essentials}
+      <Group title="Size">{sizePicker}</Group>
+      {roughness}
+    </>
+  )
   const finish = (
     <div className="flex flex-wrap items-end gap-2">
       {blockers.length > 0 && <p role="alert" className="basis-full text-sm text-[#a01818]">{blockers.join(' ')}</p>}
@@ -633,17 +656,25 @@ export default function PosterMakerPage() {
     </div>
   )
 
-  const leftTabs: [Left, string, ReactNode][] = [
-    ['essentials', 'Essentials', <Icon key="e" d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0M14 4v4M8 10v4M16 16v4" />],
-    ['photos', 'Photos', <Icon key="p" d="M4 5h16v14H4zM4 16l5-5 4 4 3-3 4 4M15 9.5h.01" />],
-    ['textures', 'Textures', <Icon key="t" d="M4 8c3-3 5 3 8 0s5 3 8 0M4 14c3-3 5 3 8 0s5 3 8 0M4 20c3-3 5 3 8 0s5 3 8 0" />],
-    ['extras', 'Extras', <Icon key="x" d="M12 3l2 5 5 2-5 2-2 5-2-5-5-2 5-2zM19 15l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z" />],
+  // The five tabs follow the order a poster gets made: the overall vibe, then colors, then the words, then photos, then extras. Anyone can jump to any of them.
+  const steps: [Step, string, ReactNode, ReactNode][] = [
+    ['vibe', 'Vibe', <Icon key="v" d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0M14 4v4M8 10v4M16 16v4" />, vibe],
+    ['colors', 'Colors', <Icon key="c" d="M12 3a9 9 0 100 18c1.5 0 2-1 1.4-2-.7-1.2 0-2.5 1.6-2.5H17a4 4 0 004-4c0-5-4-9.5-9-9.5zM7.5 11h.01M10 7.5h.01M14.5 7.5h.01" />, colorsPane],
+    ['text', 'Text', <Icon key="t" d="M5 6V4h14v2M12 4v16M9 20h6" />, words],
+    ['photos', 'Photos', <Icon key="p" d="M4 5h16v14H4zM4 16l5-5 4 4 3-3 4 4M15 9.5h.01" />, photos],
+    ['extras', 'Extras', <Icon key="x" d="M12 3l2 5 5 2-5 2-2 5-2-5-5-2 5-2zM19 15l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z" />, extrasAll],
   ]
-  const mobTabs: [Pane, string][] = [['design', 'Design'], ['text', 'Text'], ['size', 'Size'], ['finish', 'Finish']]
-  const leftBody = left === 'essentials' ? essentials : left === 'photos' ? photos : left === 'textures' ? roughness : extras
-  const tabBtn = (k: Left, l: string, ic: ReactNode, rail: boolean) => (
-    <button key={k} type="button" role="tab" aria-selected={left === k} onClick={() => setLeft(k)}
-      className={`pp flex flex-col items-center justify-center gap-0.5 rounded-[10px] text-[11px] leading-tight ${rail ? 'min-h-14 w-full' : 'min-h-12 flex-1'} ${left === k ? 'bg-[#173d1c] text-[#f7f4ed]' : ''}`}>{ic}{l}</button>
+  const si = steps.findIndex(x => x[0] === step), stepBody = steps[si][3]
+  const nextBack = (
+    <div className="flex gap-2 pt-2 pb-1">
+      {si > 0 && <button type="button" className={btn} onClick={() => setStep(steps[si - 1][0])}>Back: {steps[si - 1][1]}</button>}
+      <span className="flex-1" />
+      {si < steps.length - 1 ? <button type="button" className={btnPrimary} onClick={() => setStep(steps[si + 1][0])}>Next: {steps[si + 1][1]}</button> : <button type="button" className={btnPrimary} onClick={() => setShareOpen(true)}>Finish and share</button>}
+    </div>
+  )
+  const tabBtn = (k: Step, l: string, ic: ReactNode, rail: boolean) => (
+    <button key={k} type="button" role="tab" aria-selected={step === k} onClick={() => { if (!rail && step === k) setSheet(o => !o); else { setStep(k); setSheet(true) } }}
+      className={`pp flex flex-col items-center justify-center gap-0.5 rounded-[10px] text-[11px] leading-tight ${rail ? 'min-h-14 w-full' : 'min-h-12 flex-1'} ${step === k ? 'bg-[#173d1c] text-[#f7f4ed]' : ''}`}>{ic}{l}</button>
   )
 
   return (
@@ -683,17 +714,13 @@ export default function PosterMakerPage() {
             </div>
           )}
         </div>
-        <button type="button" onClick={openAll} className={btn}>View all sizes</button>
-        <label className="flex items-center gap-1.5 text-sm whitespace-nowrap"><input type="checkbox" className="w-4 h-4" checked={snap} onChange={e => setSnap(e.target.checked)} />Snap to grid</label>
         <span className="flex-1" />
-        {(err || msg) && <span role={err ? 'alert' : 'status'} className="text-sm max-w-xs truncate" title={err || msg}>{err || msg}</span>}
-        <select aria-label="Size" style={{ width: 'auto' }} className={field + ' hidden lg:block'} value={sp.format} onChange={e => set('format', e.target.value as Format)}>{FORMAT_NAMES.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>
-        <button type="button" onClick={() => setPubOpen(true)} className={btn}>Published ({pubs.length})</button>
+        {(err || msg) && <span role={err ? 'alert' : 'status'} className="text-sm max-w-[10rem] sm:max-w-xs truncate" title={err || msg}>{err || msg}</span>}
+        <button type="button" onClick={() => setShareOpen(true)} className={btnPrimary}>Share</button>
       </div>
 
-      <div className="flex-1 min-h-0 flex flex-col lg:grid lg:grid-cols-[72px_300px_minmax(0,1fr)_300px] lg:grid-rows-[minmax(0,1fr)]">
-        {/* the poster, as big as the space allows */}
-        <main className="order-1 lg:order-none lg:col-start-3 relative flex-1 min-h-0 flex items-center justify-center p-3">
+      <div className="flex-1 min-h-0 flex flex-col md:grid md:grid-cols-[72px_300px_minmax(0,1fr)] md:grid-rows-[minmax(0,1fr)]">
+        <main className="md:col-start-3 md:row-start-1 relative flex-1 min-h-0 flex items-center justify-center p-3">
           <div ref={wrap} className="relative touch-none select-none" style={{ aspectRatio: `${size.w} / ${size.h}`, height: '100%', maxWidth: '100%' }}
             onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp}>
             <canvas ref={cv} className="w-full h-full block bg-black/20 shadow-lg" aria-label="Poster preview" />
@@ -710,7 +737,7 @@ export default function PosterMakerPage() {
             {guides.y.map(y => <div key={`gy${y}`} className="absolute left-0 right-0 h-px pointer-events-none" style={{ top: `${y / hits.h * 100}%`, background: GREEN, boxShadow: '0 0 0 1px #fff8' }} />)}
           </div>
           {sel && (
-            <div className="absolute bottom-3 left-1/2 -translate-x-1/2 flex items-center gap-2 bg-white border border-[#12121133] rounded-xl px-3 py-2 shadow">
+            <div className="absolute top-3 left-1/2 -translate-x-1/2 flex items-center gap-2 bg-white border border-[#12121133] rounded-xl px-3 py-2 shadow">
               <b className="text-sm font-semibold">{LAYER_NAMES[sel]}</b>
               <button type="button" className={btn} onClick={() => scaleBy(sel, 1 / 1.1)}>Smaller</button>
               <button type="button" className={btn} onClick={() => scaleBy(sel, 1.1)}>Larger</button>
@@ -721,29 +748,28 @@ export default function PosterMakerPage() {
           )}
           {!sel && warn.length > 0 && <p role="status" className="absolute bottom-3 left-3 right-3 text-center text-xs bg-white/90 rounded-lg px-3 py-1.5">{warn[0]}</p>}
         </main>
-
-        {/* menus: on a phone a sheet under the poster; on a computer the side bars */}
-        <div className="order-2 lg:contents">
-          <nav className="hidden lg:flex lg:col-start-1 lg:row-start-1 flex-col gap-2 p-2 bg-white border-r border-[#12121122]" role="tablist" aria-label="Design menus">{leftTabs.map(([k, l, ic]) => tabBtn(k, l, ic, true))}</nav>
-          <div className="bg-white max-h-[44vh] overflow-y-auto lg:max-h-none lg:contents">
-            <aside className={`${pane === 'design' ? 'block' : 'hidden'} lg:block lg:col-start-2 lg:row-start-1 p-4 lg:overflow-y-auto lg:border-r border-[#12121122]`}>
-              <div className="flex gap-1 mb-3 lg:hidden" role="tablist">{leftTabs.map(([k, l, ic]) => tabBtn(k, l, ic, false))}</div>
-              {leftBody}
-            </aside>
-            <aside className={`${pane === 'text' ? 'block' : 'hidden'} lg:block lg:col-start-4 lg:row-start-1 px-3 pt-2 pb-1 lg:overflow-y-auto lg:bg-white lg:border-l border-[#12121122]`}>{words}</aside>
-            <section className={`${pane === 'size' ? 'block' : 'hidden'} lg:hidden p-4`}><p className="text-sm opacity-70 mb-2">Size</p>{sizePicker}</section>
-            <section className={`${pane === 'finish' ? 'block' : 'hidden'} lg:hidden p-4`}>{finish}</section>
+        <nav className="hidden md:flex md:col-start-1 md:row-start-1 flex-col gap-2 p-2 bg-white border-r border-[#12121122]" role="tablist" aria-label="Poster steps">{steps.map(([k, l, ic]) => tabBtn(k, l, ic, true))}</nav>
+        <aside className="hidden md:block md:col-start-2 md:row-start-1 p-4 overflow-y-auto border-r border-[#12121122] bg-white" aria-label={steps[si][1]}>{stepBody}{nextBack}</aside>
+        {/* phone: the open tool is a sheet under the poster; tap the open tab or the handle to fold it away */}
+        {sheet && (
+          <div className="md:hidden bg-white rounded-t-2xl shadow-[0_-4px_14px_#0003] max-h-[42vh] overflow-y-auto px-3 pb-2" aria-label={steps[si][1]}>
+            <button type="button" aria-label="Fold the tools away" onClick={() => setSheet(false)} className="pp block w-full py-2"><span className="block w-9 h-1 rounded bg-[#bbb] mx-auto" /></button>
+            {stepBody}{nextBack}
           </div>
-        </div>
+        )}
       </div>
 
-      {/* finish bar (computer) */}
-      <div className="hidden lg:flex shrink-0 items-center gap-3 bg-white border-t border-[#12121133] px-4 py-2.5"><b className="text-base font-semibold">Finished?</b>{finish}</div>
+      {/* phone tab bar */}
+      <nav className="md:hidden shrink-0 flex bg-white border-t border-[#12121133]" role="tablist" aria-label="Poster steps">{steps.map(([k, l, ic]) => tabBtn(k, l, ic, false))}</nav>
 
-      {/* mobile bottom bar */}
-      <nav className="lg:hidden shrink-0 grid grid-cols-4 bg-white border-t border-[#12121133]" aria-label="Poster maker sections">
-        {mobTabs.map(([k, l]) => <button key={k} type="button" onClick={() => setPane(k)} aria-pressed={pane === k} className={`pp min-h-12 text-base ${pane === k ? 'font-bold text-[#173d1c]' : ''}`}>{l}</button>)}
-      </nav>
+      {shareOpen && (
+        <div role="dialog" aria-modal="true" aria-label="Share the poster" className="fixed inset-0 z-50 bg-black/50 flex items-end md:items-center justify-center p-3">
+          <div className="bg-[#f7f4ed] rounded-2xl p-5 max-w-lg w-full space-y-4">
+            <div className="flex items-center"><h2 className="text-xl font-semibold">Share the poster</h2><span className="flex-1" /><button type="button" className={btn} onClick={() => setShareOpen(false)}>Close</button></div>
+            {finish}
+          </div>
+        </div>
+      )}
 
       {evOpen && (
         <div role="dialog" aria-modal="true" aria-label="Choose the event" className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">

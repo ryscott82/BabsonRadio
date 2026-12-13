@@ -1,6 +1,7 @@
 'use client'
 
 import FilterBar, { MoreButton, useFilter, usePaged, matchAll } from '@/components/admin/FilterBar'
+import TabBar from '@/components/admin/TabBar'
 import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { collection, onSnapshot, query, where } from 'firebase/firestore'
@@ -80,12 +81,7 @@ export default function AdminSlotsPage() {
       <FilterBar f={sf} total={pending.length + upcoming.length + archive.length} shown={pendingS.length + upcomingS.length + archiveS.length} placeholder="Search title, host, name" />
       <ErrorText>{error}</ErrorText>
 
-      <div className="flex gap-1 border-b border-br-dk-border" role="tablist">
-        {([['pending', `Needs a decision (${pending.length})`], ['booked', `Booked (${upcoming.length})`], ['archive', 'Archive']] as const).map(([k, l]) => (
-          <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)}
-                  className={`font-display tracking-widest text-sm px-4 py-2 -mb-px border-b-2 ${tab === k ? 'border-br-gold text-br-gold' : 'border-transparent text-br-dk-sub hover:text-br-dk-text'}`}>{l}</button>
-        ))}
-      </div>
+      <TabBar label="Show requests" tabs={[['pending', `Needs a decision (${pending.length})`], ['booked', `Booked (${upcoming.length})`], ['archive', 'Archive']] as const} value={tab} onChange={setTab} />
 
       {tab === 'pending' && (
         <section className="space-y-3">

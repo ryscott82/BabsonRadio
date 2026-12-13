@@ -13,9 +13,9 @@
   --hw-wood: url(/hw/oak-light.jpg);
   --hw-wood-bg: #6a4a2f;
   /* Panels are brushed metal, the Studio (Booth ES2) look: aluminium by day, dark anodised at night. Same tiles as the booth. */
-  --hw-metal: url(/booth-es2/day/metal-tile.png);
-  --hw-metal-bg: #c6c9cd;
-  --hw-metal-hi: rgba(255,255,255,.8); --hw-metal-lo: rgba(0,0,0,.22); --hw-metal-edge: #7d828a;
+  --hw-metal: url(/room/paper.jpg); /* by day the cards are paper (the room's note cards); at night they are dark metal (below) */
+  --hw-metal-bg: #ece6d6;
+  --hw-metal-hi: rgba(255,255,255,.6); --hw-metal-lo: rgba(0,0,0,.12); --hw-metal-edge: #bdb39b;
   --hw-rim: 15px; /* panel padding base (keeps the old spacing) */
   --hw-key-tint: linear-gradient(rgba(10,120,80,.50), rgba(10,120,80,.50));
   --hw-key-ink: #FFFFFF; --hw-star-ink: #1A1710;
@@ -91,8 +91,8 @@ html.hw-lite:has(.hw-stage)::before { background: var(--hw-wood-bg); }
   box-shadow: inset 0 2px 0 var(--hw-metal-hi), inset 2px 0 0 color-mix(in srgb, var(--hw-metal-hi) 40%, transparent), inset 0 -2px 0 var(--hw-metal-lo),
               0 0 0 1.5px var(--hw-metal-edge), 10px 14px 22px rgba(24,16,8,.42), 2px 3px 4px rgba(24,16,8,.3);
 }
-/* Greys on the metal: the old warm greys were tuned for cream and leather, so cool them and darken them (light) or lift them (dark) for contrast. */
-.hw-panel, .hw-main > div[class*="max-w-"]:not(.hw-stage) { --br-sub: #3f444b; --br-muted: #5a6068; }
+/* Greys on the card: warm and dark on the paper (light), lifted on the dark metal (dark) for contrast. */
+.hw-panel, .hw-main > div[class*="max-w-"]:not(.hw-stage) { --br-sub: #4a453a; --br-muted: #6b6455; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .hw-panel, :root:not([data-theme="light"]) .hw-main > div[class*="max-w-"]:not(.hw-stage) { --br-sub: #a3aab4; --br-muted: #838a94; } }
 :root[data-theme="dark"] .hw-panel, :root[data-theme="dark"] .hw-main > div[class*="max-w-"]:not(.hw-stage) { --br-sub: #a3aab4; --br-muted: #838a94; }
 .hw-panel.hw-tight { padding: calc(24px + var(--hw-rim) - 15px); }

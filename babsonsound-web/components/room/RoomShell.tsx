@@ -16,6 +16,7 @@ import { roomLayout, sideRecords, type RoomLayout, type RoomPage } from './geome
 import { click } from './sound'
 import { toggleClub, useClub, useClubBeat } from './club'
 import PulledCard from './PulledCard'
+import { useFillLights } from './useFillLights'
 import { PosterHandles, PosterLayer, PosterShop, OPEN_SHOP, useHoldToEdit } from './Posters'
 import { usePosters } from '@/lib/posters'
 
@@ -73,6 +74,7 @@ export default function RoomShell({ page, shows, wall, children, front }: { page
   const [decorating, setDecorating] = useState(false)
   const [selPoster, setSelPoster] = useState<string | null>(null)
   useClubBeat(roomRef, club.on)
+  const fills = useFillLights(roomRef, L.W)
   const startEditing = useCallback(() => { setDecorating(true); setSelPoster(null) }, [])
   useHoldToEdit(roomRef, decorating, startEditing)
   // Double-tap the beaver: club lights (an easter egg; see club.ts). Counted by hand so it works on phones and tablets too.
@@ -166,6 +168,7 @@ export default function RoomShell({ page, shows, wall, children, front }: { page
               <div className="lt l-lamp" style={{ background: 'var(--lc)' }} />
               <div className="lt l-pic" style={{ background: 'var(--lc)' }} />
               <div className="lt l-disp" style={{ background: '#3ee695' }} />
+              {fills.map((f, i) => <div key={i} className="l-fill" style={{ left: f.x, top: f.y, width: f.w, height: f.h }} />)}
             </div>
             <div className="night-only">
               {L.leds.map((l, i) => <span key={i} className="emis strip-led" style={{ left: l.x, top: l.y, width: l.w }} />)}

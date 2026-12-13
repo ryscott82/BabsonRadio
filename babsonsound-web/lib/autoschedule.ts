@@ -28,7 +28,12 @@ export interface AutoRule {
 }
 
 /** One genre playlist the Auto DJ can schedule. `enabled: false` = temporarily excluded: kept with its times, but not scheduled. */
-export interface AutoPlaylist { name: string; enabled?: boolean }
+export interface AutoPlaylist {
+  name: string
+  enabled?: boolean
+  /** A special-occasion playlist (holidays, events): left out of the normal mix, and played only when a special day uses it. */
+  special?: boolean
+}
 
 export interface AutoConfig {
   enabled: boolean
@@ -55,7 +60,14 @@ export interface AutoConfig {
   mix: Record<string, Partial<Record<Part, number>>>
   /** Hours set by hand ("dow-hour" → playlist name, or QUIET for nothing scheduled). These always win over the mix. Rarely needed. */
   grid: Record<string, string>
+  /** The "how often" words (0 Never to 4 Mostly) per playlist and part. Where every playlist has a word for a part, the words decide that part's mix. Key = lowercase playlist name. */
+  mixLevels: Record<string, Partial<Record<Part, number>>>
+  /** Holidays and events: they replace (or, with a share under 1, mix into) the normal music on their days. */
+  specials: AutoSpecial[]
 }
+
+import { LEVELS, DEFAULT_LEVEL, activeSpecial, sanitizeSpecials, sharesFromLevels, type AutoSpecial } from './autoSpecials.ts'
+export { LEVELS, DEFAULT_LEVEL, type AutoSpecial }
 
 export interface Interval { startMs: number; endMs: number }
 export interface WeeklyEntry { dow: number; startMin: number; endMin: number; rep?: Repeat }
@@ -83,11 +95,18 @@ export const DEFAULT_CONFIG: AutoConfig = {
     'pop hits': { morning: 0.25, afternoon: 0.5, evening: 0.6, weekdayNight: 0.2, weekendNight: 0.8 },
   },
   grid: {},
+  mixLevels: {},
+  specials: [],
 }
 
 // ── Playlists the Auto DJ may use ───────────────────────────────
 
 const plKey = (s: string) => s.trim().toLowerCase()
+
+/** The playlists that join the normal mix: not special-occasion ones. */
+export const mainPlaylists = (cfg: Pick<AutoConfig, 'playlists'>): AutoPlaylist[] => (cfg.playlists ?? []).filter(p => !p.special)
+/** The playlists that are on and in the normal mix (what listeners can vote for and the mix grid shows). */
+export const activeMainPlaylists = (cfg: Pick<AutoConfig, 'playlists'>): string[] => mainPlaylists(cfg).filter(p => p.enabled !== false).map(p => p.name)
 
 /** The playlists that are on (not temporarily excluded), under their saved names. */
 export const activePlaylists = (cfg: Pick<AutoConfig, 'playlists'>): string[] => (cfg.playlists ?? []).filter(p => p.enabled !== false).map(p => p.name)
@@ -299,22 +318,30 @@ export function planAutoBlocks(opts: {
     })
 
   // 1–4: tag free slices by rule and merge neighbours
-  type Raw = { startMs: number; endMs: number; ruleId: string; pool: string[]; part?: Part; oneGenre?: boolean; dayKey?: number }
-  const allOn = cfg.playlists ? activePlaylists(cfg) : []
+  type Raw = { startMs: number; endMs: number; ruleId: string; pool: string[]; part?: Part; oneGenre?: boolean; dayKey?: number; special?: { playlist: string; share: number } }
+  const allOn = cfg.playlists ? activeMainPlaylists(cfg) : []
+  // Special days whose playlist is on the list and not left out.
+  const everyOn = cfg.playlists ? activePlaylists(cfg) : []
+  const specials = (cfg.specials ?? []).flatMap(sp => { const name = everyOn.find(a => plKey(a) === plKey(sp.playlist)); return name ? [{ ...sp, playlist: name }] : [] })
   const raw: Raw[] = []
   for (let t = first; t + step <= opts.untilMs; t += step) {
     if (taken(t, t + step)) continue
     const p = localParts(t, cfg.timezone)
-    // 1) an hour set by hand always wins   2) an older custom block   3) the mix for this part of the week
-    const cell = cfg.grid?.[gridKey(p.dow, Math.floor(p.minutes / 60))]
+    // 0) a special day   1) an hour set by hand   2) an older custom block   3) the mix for this part of the week
+    const sp = specials.length ? activeSpecial(specials, { y: p.y, m: p.m, d: p.d, minutes: p.minutes }) : undefined
+    const cell = sp ? undefined : cfg.grid?.[gridKey(p.dow, Math.floor(p.minutes / 60))]
     if (cell === QUIET) continue // nothing scheduled here: the default playlist plays
     const cellName = cell ? allOn.find(a => plKey(a) === plKey(cell)) : undefined
-    const rule = cellName ? undefined : cfg.rules
+    const rule = cellName || sp ? undefined : cfg.rules
       .filter(r => r.enabled !== false && ruleMatches(r, p.dow, p.minutes))
       .sort((a, b) => b.priority - a.priority)[0]
     if (rule?.quiet) continue
-    let ruleId: string, pool: string[], part: Part | undefined
-    if (cellName) { ruleId = `grid:${cellName}`; pool = [cellName] }
+    let ruleId: string, pool: string[], part: Part | undefined, special: Raw['special']
+    if (sp) {
+      ruleId = `special:${sp.id}`
+      if (sp.share >= 1 || !cfg.playlists) pool = [sp.playlist]
+      else { part = partOf(p.dow, p.minutes); special = { playlist: sp.playlist, share: sp.share }; pool = [...allOn.filter(a => mixOf(cfg, a, part as Part) > 0 && plKey(a) !== plKey(sp.playlist)), sp.playlist] }
+    } else if (cellName) { ruleId = `grid:${cellName}`; pool = [cellName] }
     else if (rule) { ruleId = rule.id; pool = poolOf(rule.fillers.length ? rule.fillers : cfg.defaultFillers, cfg) }
     else if (cfg.playlists) { part = partOf(p.dow, p.minutes); ruleId = `part:${part}`; pool = allOn.filter(a => mixOf(cfg, a, part as Part) > 0) }
     else { ruleId = 'default'; pool = poolOf(cfg.defaultFillers, cfg) } // an older caller without a playlist list
@@ -333,7 +360,7 @@ export function planAutoBlocks(opts: {
     else {
       // The day this window began (a window running past midnight still belongs to the evening it started).
       const startedYesterday = ruleStart !== null && p.minutes < ruleStart
-      raw.push({ startMs: t, endMs: t + step, ruleId, pool, part, oneGenre: rule?.oneGenre,
+      raw.push({ startMs: t, endMs: t + step, ruleId, pool, part, special, oneGenre: rule?.oneGenre,
         dayKey: Math.floor(Date.UTC(p.y, p.m - 1, p.d) / 86_400_000) - (startedYesterday ? 1 : 0) })
     }
   }
@@ -352,7 +379,7 @@ export function planAutoBlocks(opts: {
   }
   const useWeights = Object.keys(OV).length > 0 || (cfg.learn && Object.keys(W).length > 0)
   let prev = opts.lastLabel
-  const usedIn = new Map<Part, Map<string, number>>()
+  const usedIn = new Map<string, Map<string, number>>()
   const picked = raw.map((b, i) => {
     if (b.oneGenre && b.dayKey !== undefined && b.pool.length) {
       // Same genre all window long (also after a show interrupts it); a different one tomorrow.
@@ -368,12 +395,16 @@ export function planAutoBlocks(opts: {
       // The mix: each playlist gets its share of this part of the week (its number, times what listeners like), so a 1 plays about twice as often as a 0.5.
       const part = b.part
       const minutes = (b.endMs - b.startMs) / 60_000
-      const used = usedIn.get(part) ?? new Map<string, number>()
-      usedIn.set(part, used)
-      const w = b.pool.map(f => mixOf(cfg, f, part) * weightAt(f, b.startMs))
+      const used = usedIn.get(b.ruleId) ?? new Map<string, number>()
+      usedIn.set(b.ruleId, used)
+      const isSp = (f: string) => !!b.special && f === b.special.playlist
+      const w = b.pool.map(f => (isSp(f) ? 0 : mixOf(cfg, f, part) * weightAt(f, b.startMs)))
       const total = w.reduce((x, y) => x + y, 0)
       const spent = [...used.values()].reduce((x, y) => x + y, 0) + minutes
-      const sc = b.pool.map((f, k) => (total > 0 ? w[k] / total : mixOf(cfg, f, part)) - (used.get(f) ?? 0) / spent + (hash(b.startMs / step + f.length) % 1000) / 1e7)
+      // On a special day the special playlist takes its own share and the usual mix shares the rest.
+      const rest = b.special ? 1 - b.special.share : 1
+      const share = b.pool.map((f, k) => (isSp(f) ? b.special?.share ?? 0 : (total > 0 ? w[k] / total : mixOf(cfg, f, part)) * rest))
+      const sc = b.pool.map((f, k) => share[k] - (used.get(f) ?? 0) / spent + (hash(b.startMs / step + f.length) % 1000) / 1e7)
       const label = b.pool[sc.indexOf(Math.max(...sc))]
       used.set(label, (used.get(label) ?? 0) + minutes)
       lastUsed.set(label, i); prev = label
@@ -431,7 +462,7 @@ export function normalizeMix(v: unknown, playlists: { name: string }[]): AutoCon
 
 /** One playlist's share in a part set to `value`; the others keep their relative sizes and fill the rest, so the part still adds up to 1. */
 export function setShare(cfg: Pick<AutoConfig, 'mix' | 'playlists'>, name: string, part: Part, value: number): AutoConfig['mix'] {
-  const names = (cfg.playlists ?? []).map(p => p.name)
+  const names = mainPlaylists(cfg).map(p => p.name)
   const k = plKey(name)
   const others = names.filter(x => plKey(x) !== k)
   const v = others.length ? Math.round(Math.min(1, Math.max(0, value)) * 100) / 100 : 1
@@ -460,6 +491,25 @@ function cleanGrid(v: unknown, playlists: AutoPlaylist[]): Record<string, string
   return out
 }
 
+/**
+ * The mix and the words behind it. Special-occasion playlists are not in the mix. Where every normal playlist has a word for a part, the words decide
+ * that part (so a part never needs adding up by hand); otherwise the saved numbers are kept (and each part is rescaled to add up to 1).
+ */
+function mixAndLevels(mixIn: unknown, levelsIn: unknown, playlists: AutoPlaylist[]): Pick<AutoConfig, 'mix' | 'mixLevels'> {
+  const main = playlists.filter(p => !p.special)
+  const keys = main.map(p => plKey(p.name))
+  const mix = normalizeMix(mixIn, main)
+  const src = (levelsIn && typeof levelsIn === 'object' ? levelsIn : {}) as Record<string, Record<string, unknown> | undefined>
+  const mixLevels: AutoConfig['mixLevels'] = {}
+  for (const id of PART_IDS) {
+    const words = keys.map(k => { const raw = src[k]?.[id]; const x = Number(raw); return raw !== undefined && raw !== null && raw !== '' && Number.isInteger(x) && x >= 0 && x <= 4 ? x : null })
+    if (!keys.length || words.some(x => x === null)) continue
+    const shares = sharesFromLevels(words as number[])
+    keys.forEach((k, i) => { mixLevels[k] = { ...(mixLevels[k] ?? {}), [id]: words[i] as number }; mix[k][id] = shares[i] })
+  }
+  return { mix, mixLevels }
+}
+
 // ── Validation (used when staff save settings) ──────────────────
 
 export function sanitizeConfig(input: unknown): AutoConfig {
@@ -483,7 +533,7 @@ export function sanitizeConfig(input: unknown): AutoConfig {
         const name = text(p.name, 40)
         if (!name || /auto\s*-?dj/i.test(name) || seen.has(plKey(name))) return []
         seen.add(plKey(name))
-        return [p.enabled === false ? { name, enabled: false } : { name }]
+        return [{ name, ...(p.enabled === false ? { enabled: false } : {}), ...(p.special === true ? { special: true } : {}) }]
       })
     : d.playlists.map(p => ({ ...p }))
   const canon = new Map(playlists.map(p => [plKey(p.name), p.name]))
@@ -532,8 +582,9 @@ export function sanitizeConfig(input: unknown): AutoConfig {
       .filter(([k, v]) => k && Number.isFinite(v))),
     playlistMap: Object.fromEntries(Object.entries((o.playlistMap ?? {}) as Record<string, unknown>).slice(0, 60)
       .map(([k, v]) => [text(k, 40), text(v, 80)]).filter(([k, v]) => k && v)),
-    mix: normalizeMix(o.mix, playlists),
+    ...mixAndLevels(o.mix, o.mixLevels, playlists),
     grid: cleanGrid(o.grid, playlists),
+    specials: sanitizeSpecials(o.specials, playlists.map(p => p.name)),
     defaultFillers: (() => { const keep = onList(list(o.defaultFillers)); return keep.length ? keep : canon.size ? playlists.map(p => p.name) : list(o.defaultFillers).length ? list(o.defaultFillers) : d.defaultFillers })(),
     rules,
   }
@@ -545,7 +596,7 @@ export function sanitizeConfig(input: unknown): AutoConfig {
 // use these lists. A per-rule on/off is part of `rules`, so it is a Director field.
 
 /** What a Director may change (and read). */
-export const DIRECTOR_FIELDS = ['rules', 'defaultFillers', 'playlists', 'mix', 'grid'] as const
+export const DIRECTOR_FIELDS = ['rules', 'defaultFillers', 'playlists', 'mix', 'grid', 'mixLevels', 'specials'] as const
 /** What only an Admin may change. `enabled` (the master switch) is also shown to Directors, read-only. */
 export const ADMIN_FIELDS = [
   'enabled', 'timezone', 'horizonHours', 'stepMinutes', 'maxBlockMinutes', 'lockMinutes', 'learn', 'colorChanging', 'colorWeekendNights', 'weightOverrides', 'syncToAzuraCast', 'playlistMap',
@@ -558,7 +609,7 @@ export const DIRECTOR_READ_ONLY = ['enabled'] as const
 export type DirectorView = Pick<AutoConfig, (typeof DIRECTOR_FIELDS)[number]> & { enabled: boolean }
 
 /** What a Director is sent: the rules and default fillers, and whether Auto DJ is on. Nothing else. */
-export const directorView = (cfg: AutoConfig): DirectorView => ({ enabled: cfg.enabled, rules: cfg.rules, defaultFillers: cfg.defaultFillers, playlists: cfg.playlists, mix: cfg.mix, grid: cfg.grid })
+export const directorView = (cfg: AutoConfig): DirectorView => ({ enabled: cfg.enabled, rules: cfg.rules, defaultFillers: cfg.defaultFillers, playlists: cfg.playlists, mix: cfg.mix, grid: cfg.grid, mixLevels: cfg.mixLevels, specials: cfg.specials })
 
 /** Fields in a Director's request that they may not set (any key that is not a Director field, even if the value is unchanged). */
 export const forbiddenForDirector = (posted: unknown): string[] =>
@@ -574,5 +625,7 @@ export function applyDirectorSave(current: AutoConfig, posted: unknown): AutoCon
     playlists: o.playlists === undefined ? current.playlists : o.playlists,
     mix: o.mix === undefined ? current.mix : o.mix,
     grid: o.grid === undefined ? current.grid : o.grid,
+    mixLevels: o.mixLevels === undefined ? current.mixLevels : o.mixLevels,
+    specials: o.specials === undefined ? current.specials : o.specials,
   })
 }

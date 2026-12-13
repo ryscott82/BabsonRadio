@@ -2,7 +2,9 @@
 
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as RPointerEvent } from 'react'
 import { apiGet } from '@/lib/auth'
-import { PARTS, QUIET, gridKey, localParts, mixOf, normalizeMix, planAutoBlocks, setShare, type AutoConfig, type Daypart, type Part } from '@/lib/autoschedule'
+import { QUIET, gridKey, localParts, normalizeMix, planAutoBlocks, type AutoConfig, type Daypart } from '@/lib/autoschedule'
+import AutoMixGrid from './AutoMixGrid'
+import AutoSpecials from './AutoSpecials'
 
 // Auto DJ settings. Normally nobody edits a schedule: each playlist has a number from 0 to 1 for five parts of the week
 // (mornings, afternoons, evenings, weeknights, weekend nights) saying how often it plays, and the Auto DJ fills the schedule from those.
@@ -60,13 +62,12 @@ export default function AutoPlanner({ cfg, update }: { cfg: AutoConfig; update: 
   const box = 'sk-field px-2 py-1.5 text-sm text-br-dk-text'
 
   // ── Playlists and their numbers ──
-  // Each part's shares always add up to 1: moving one slider rescales the others.
-  const setMix = (g: string, part: Part, v: number) => update({ mix: setShare(cfg, g, part, v) })
   /** Take a playlist out of the Auto DJ for good (the playlist in AzuraCast is not touched). Hours set to it by hand go too. */
   function removePlaylist(g: string) {
     const left = lists.filter(p => p.name !== g)
     update({
-      playlists: left, mix: normalizeMix(cfg.mix, left),
+      playlists: left, mix: normalizeMix(cfg.mix, left.filter(p => !p.special)),
+      specials: (cfg.specials ?? []).filter(s => s.playlist !== g),
       grid: Object.fromEntries(Object.entries(cfg.grid ?? {}).filter(([, v]) => v !== g)),
       rules: cfg.rules.map(r => ({ ...r, fillers: r.fillers.filter(x => x !== g) })).filter(r => r.quiet || r.fillers.length > 0),
       defaultFillers: cfg.defaultFillers.filter(x => x !== g),
@@ -76,11 +77,16 @@ export default function AutoPlanner({ cfg, update }: { cfg: AutoConfig; update: 
   function addPlaylist() {
     const v = newName.trim()
     if (!v) return
-    if (!genres.some(g => g.toLowerCase() === v.toLowerCase())) { const next = [...lists, { name: v }]; update({ playlists: next, mix: normalizeMix(cfg.mix, next), defaultFillers: [...cfg.defaultFillers, v] }) }
+    if (!genres.some(g => g.toLowerCase() === v.toLowerCase())) { const next = [...lists, { name: v }]; update({ playlists: next, mix: normalizeMix(cfg.mix, next.filter(p => !p.special)), defaultFillers: [...cfg.defaultFillers, v] }) }
     setNewName('')
   }
   /** Skip a playlist for now: it keeps its numbers, the others fill in, and AzuraCast stops playing it. */
-  const setExcluded = (g: string, off: boolean) => update({ playlists: lists.map(p => (p.name === g ? (off ? { name: g, enabled: false } : { name: g }) : p)) })
+  const setExcluded = (g: string, off: boolean) => update({ playlists: lists.map(p => (p.name === g ? { ...p, ...(off ? { enabled: false } : { enabled: undefined }) } : p)) })
+  /** A special-occasion playlist leaves the mix above and plays only on special days. Its shares go to the others. */
+  function setSpecialFlag(g: string, on: boolean) {
+    const next = lists.map(p => (p.name === g ? { ...p, ...(on ? { special: true } : { special: undefined }) } : p))
+    update({ playlists: next, mix: normalizeMix(cfg.mix, next.filter(p => !p.special)), mixLevels: {}, defaultFillers: cfg.defaultFillers.filter(x => x !== g || !on) })
+  }
 
   // ── Hours set by hand ──
   function paint(dow: number, hour: number) {
@@ -122,44 +128,36 @@ export default function AutoPlanner({ cfg, update }: { cfg: AutoConfig; update: 
   const nowTop = ((now - dayStart) / HOUR_MS) * PX
 
   return (
+    <div className="space-y-4">
     <div className="grid lg:grid-cols-[minmax(0,32rem)_minmax(0,1fr)] gap-4 items-start">
       <div className="space-y-4 min-w-0">
-        {/* How often each playlist plays */}
+        {/* How often each playlist plays: the tap grid (and the advanced sliders) */}
+        <AutoMixGrid cfg={cfg} update={update} />
+
+        {/* The playlist list */}
         <section className="sk-raised p-3 space-y-3">
-          <h2 className="text-br-gold text-sm">How often each playlist plays</h2>
-          <p className="text-sm text-br-dk-sub">
-            Each part of the week splits 1.00 between the playlists: higher plays more, 0 never. <a href="/admin/docs?guide=page-help#auto-dj">More</a>
-      </p>
-          <ul className="space-y-3">
-            {genres.map(g => (
-              <li key={g} className="border border-br-dk-border p-3 space-y-2">
-                <div className="flex items-center gap-2">
+          <h2 className="text-br-gold text-sm">Playlists</h2>
+          <p className="text-sm text-br-dk-sub">Mark a holiday or event playlist as <strong>Special occasion</strong>: it leaves the grid above and plays only on the special days you set below.</p>
+          <ul className="divide-y divide-br-dk-border border border-br-dk-border">
+            {genres.map(g => {
+              const sp = lists.find(p => p.name === g)?.special === true
+              return (
+                <li key={g} className="px-3 py-2 flex flex-wrap items-center gap-x-4 gap-y-1">
                   <span aria-hidden className="w-2.5 h-2.5 shrink-0" style={{ background: `hsl(${hue(g)} 55% 50%)` }} />
-                  <h3 className={`text-base font-semibold text-br-dk-text truncate ${isOff(g) ? 'line-through opacity-60' : ''}`}>{g}</h3>
-                  {isOff(g) && <span className="text-sm text-br-dk-muted">Left out for now</span>}
-                </div>
-                <div className={`space-y-1 ${isOff(g) ? 'opacity-50' : ''}`}>
-                  {PARTS.map(p => {
-                    const v = mixOf(cfg, g, p.id)
-                    return (
-                      <label key={p.id} className="grid grid-cols-[7.5rem_minmax(0,1fr)_2.5rem] items-center gap-2 min-h-9">
-                        <span className="text-sm text-br-dk-sub leading-tight">{p.label}<span className="block text-xs text-br-dk-muted">{p.when}</span></span>
-                        <input type="range" min={0} max={1} step={0.05} value={v} aria-label={`${g}, ${p.label}`} onChange={e => setMix(g, p.id, Number(e.target.value))} />
-                        <span className="text-sm text-br-dk-text text-right tabular-nums">{v === 0 ? 'Never' : v.toFixed(2)}</span>
-                      </label>
-                    )
-                  })}
-                </div>
-                <div className="flex flex-wrap items-center gap-4 text-sm pt-1">
-                  <label className="flex items-center gap-2 text-br-dk-text min-h-9">
+                  <span className={`flex-1 min-w-32 text-base font-semibold text-br-dk-text truncate ${isOff(g) ? 'line-through opacity-60' : ''}`}>{g}{isOff(g) && <span className="ml-2 text-sm font-normal text-br-dk-muted no-underline">Left out for now</span>}</span>
+                  <label className="flex items-center gap-2 text-sm text-br-dk-text min-h-9">
+                    <input type="checkbox" className="w-4 h-4" checked={sp} onChange={e => setSpecialFlag(g, e.target.checked)} />
+                    Special occasion
+                  </label>
+                  <label className="flex items-center gap-2 text-sm text-br-dk-text min-h-9">
                     <input type="checkbox" className="w-4 h-4" checked={isOff(g)} onChange={e => setExcluded(g, e.target.checked)} />
                     Leave out for now
                   </label>
-                  <button type="button" className="text-br-dk-sub hover:text-br-red" onClick={() => { if (window.confirm(`Remove ${g} from the Auto DJ? The playlist in AzuraCast is not deleted. To keep it for later, use "Leave out for now" instead.`)) removePlaylist(g) }}>Remove</button>
-                </div>
-              </li>
-            ))}
-            {genres.length === 0 && <li className="text-sm text-br-dk-sub">No playlists yet. Add one below (the name must match an AzuraCast playlist).</li>}
+                  <button type="button" className="text-sm text-br-dk-sub hover:text-br-red min-h-9" onClick={() => { if (window.confirm(`Remove ${g} from the Auto DJ? The playlist in AzuraCast is not deleted. To keep it for later, use "Leave out for now" instead.`)) removePlaylist(g) }}>Remove</button>
+                </li>
+              )
+            })}
+            {genres.length === 0 && <li className="px-3 py-2 text-sm text-br-dk-sub">No playlists yet. Add one below (the name must match an AzuraCast playlist).</li>}
           </ul>
           <div className="flex gap-2">
             <input className={`${box} flex-1 min-w-0`} value={newName} onChange={e => setNewName(e.target.value)} placeholder="New playlist name"
@@ -175,7 +173,7 @@ export default function AutoPlanner({ cfg, update }: { cfg: AutoConfig; update: 
           <div className="pt-3 space-y-3">
             <p className="text-sm text-br-dk-sub">Pick a playlist, then click or drag over hours. Those hours always play that playlist; everything else follows the numbers above. &ldquo;Quiet&rdquo; schedules nothing (AzuraCast&rsquo;s default plays). &ldquo;Automatic&rdquo; puts an hour back.</p>
             <div className="flex flex-wrap gap-1.5" role="group" aria-label="Brush">
-              {genres.map(g => (
+              {genres.filter(g => !lists.find(p => p.name === g)?.special).map(g => (
                 <button key={g} type="button" aria-pressed={brush === g} onClick={() => setBrush(g)} style={on(brush === g)} className="sk-key px-2.5 py-1 text-sm inline-flex items-center gap-2">
                   <span aria-hidden className="w-2.5 h-2.5" style={{ background: `hsl(${hue(g)} 55% 50%)` }} />{g}
                 </button>
@@ -269,6 +267,8 @@ export default function AutoPlanner({ cfg, update }: { cfg: AutoConfig; update: 
           </div>
         </div>
       </section>
+    </div>
+    <AutoSpecials cfg={cfg} update={update} />
     </div>
   )
 }

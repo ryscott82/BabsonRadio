@@ -704,3 +704,12 @@ html:root:not([data-theme="light"]) .hw-main .ops.ops-hub.ops-paper .text-br-red
 /* Long words and names wrap inside their card instead of running out of it; cards grow to fit their text. */
 .hw-panel, .ops-card, .ops-tile, .ps-root button, .ps-root a { overflow-wrap: anywhere; min-width: 0; }
 .hw-panel :where(h1, h2, h3, p, li, button, a), .ops-card :where(h1, h2, h3, p, li) { overflow-wrap: break-word; hyphens: auto; }
+
+/* Auto DJ: iOS-style slider (round white handle, colored fill). The fill color comes from --fill and --pct set on the input. */
+input[type=range].ios-range { -webkit-appearance: none; appearance: none; width: 100%; height: 28px; background: transparent; cursor: pointer; }
+input[type=range].ios-range::-webkit-slider-runnable-track { height: 6px; border-radius: 99px; background: linear-gradient(to right, var(--fill, #d8b25a) var(--pct, 0%), rgba(128,128,128,.35) var(--pct, 0%)); }
+input[type=range].ios-range::-moz-range-track { height: 6px; border-radius: 99px; background: rgba(128,128,128,.35); }
+input[type=range].ios-range::-moz-range-progress { height: 6px; border-radius: 99px; background: var(--fill, #d8b25a); }
+input[type=range].ios-range::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: 26px; height: 26px; margin-top: -10px; border-radius: 50%; background: #fff; border: 0; box-shadow: 0 1px 1px rgba(0,0,0,.25), 0 2px 6px rgba(0,0,0,.35); }
+input[type=range].ios-range::-moz-range-thumb { width: 26px; height: 26px; border-radius: 50%; background: #fff; border: 0; box-shadow: 0 1px 1px rgba(0,0,0,.25), 0 2px 6px rgba(0,0,0,.35); }
+input[type=range].ios-range:focus-visible { outline: 2px solid var(--br-accent, #d8b25a); outline-offset: 4px; border-radius: 14px; }

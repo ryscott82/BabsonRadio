@@ -1,6 +1,6 @@
 import 'server-only'
 import { Timestamp, type Firestore } from 'firebase-admin/firestore'
-import { activePlaylists, clipInterval } from '../autoschedule'
+import { activeMainPlaylists, clipInterval } from '../autoschedule'
 import { loadConfig } from './autoschedule'
 import { syncToAzuraCast } from './azuracast'
 import { buildScheduleFeed } from './scheduleFeed'
@@ -72,7 +72,7 @@ export async function voteOptions(db: Firestore, blockMs: number): Promise<strin
   let pool = (Array.isArray(saved) && saved.length ? saved.map(String) : DEFAULT_VOTE_GENRES).filter((v, i, a) => v && a.indexOf(v) === i && !/ [-–—] /.test(v)) // genres only: never "Artist - Song" (listeners must not pick specific recordings, see the DMCA note in FEATURES.md)
   // Only playlists that are on in the Auto DJ's list. If none of the saved genres match, every playlist that is on is offered.
   const cfg = await loadConfig(db).catch(() => null)
-  const active = cfg?.playlists ? activePlaylists(cfg) : []
+  const active = cfg?.playlists ? activeMainPlaylists(cfg) : []
   if (active.length) {
     const on = pool.filter(g => active.some(a => a.toLowerCase() === g.toLowerCase()))
     pool = on.length ? on : active

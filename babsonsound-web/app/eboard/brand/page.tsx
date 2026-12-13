@@ -34,5 +34,5 @@ export default function BrandPage() {
   }, [])
   if (error) return <p role="alert" className="p-6 text-sm text-br-red">{error}</p>
   if (!doc) return <p className="p-6 text-sm text-br-dk-sub">Loading the brand guidelines…</p>
-  return <iframe title="Babson Sound brand guidelines" srcDoc={doc} sandbox="" className="w-full border-0" style={{ height: 'calc(100vh - 8rem)', minHeight: 600 }} />
+  return <iframe title="Babson Sound brand guidelines" srcDoc={doc} sandbox="" className="w-full border-0" style={{ display: 'block', height: 'calc(100dvh - 4.25rem)', minHeight: 600 }} />
 }

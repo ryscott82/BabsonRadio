@@ -155,7 +155,7 @@ function Editor({ def, o, save }: { def: TemplateDef; o?: Override; save: (body:
         </details>
         <div className="flex flex-wrap gap-2">
           <button type="button" className="sk-field rounded-lg px-3 py-2 text-sm text-br-dk-text"
-            onClick={() => save({ key: def.key, subject, headline, body, ...(def.button ? { buttonLabel: button } : {}) }, `${def.name} saved.`)}>Save</button>
+            onClick={() => { const same = (v: string, d: string) => (v.trim() === d.trim() ? '' : v) /* text that matches the original is not an edit */; save({ key: def.key, subject: same(subject, def.subject), headline: same(headline, def.headline), body: same(body, def.body), ...(def.button ? { buttonLabel: same(button, def.button.label) } : {}) }, `${def.name} saved.`) }}>Save</button>
           <button type="button" className="sk-field rounded-lg px-3 py-2 text-sm text-br-dk-sub"
             onClick={async () => { if (await save({ key: def.key, reset: true }, `${def.name} is back to the original.`)) { setSubject(def.subject); setHeadline(def.headline); setBody(def.body); setButton(def.button?.label ?? '') } }}>Back to the original</button>
         </div>

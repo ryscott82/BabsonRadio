@@ -43,7 +43,7 @@ test('normalize caps counts, drops blanks and falls back to mono', () => {
 test('no tint uses the orange', () => {
   for (const t of ['mono', 'green', 'red'] as const) {
     const c = lineupColors(t), all = Object.values(c).join(' ').toLowerCase()
-    assert.ok(!all.includes('#e8462b'), 'no orange')
+    assert.ok(!all.includes('#ee5a24'), 'no orange')
   }
   assert.equal(lineupColors('mono').tintOverlay, null)
   assert.equal(lineupColors('red').kicker, '#ffffff')
@@ -64,7 +64,7 @@ test('a lineup poster needs at least one headliner, and export is blocked withou
 test('the tint colors never put green and orange together, and the title shadow is black', () => {
   for (const t of ['mono', 'green', 'red'] as const) {
     const c = lineupColors(t)
-    assert.ok(!/e8462b|ff6a|f60|e0[56]/i.test(Object.values(c).join(' ')), 'no orange in the palette')
+    assert.ok(!/ee5a24|ff6a|f60|e0[56]/i.test(Object.values(c).join(' ')), 'no orange in the palette')
   }
   assert.equal(lineupColors('red').kicker, '#ffffff')
 })

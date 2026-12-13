@@ -140,9 +140,12 @@ function Modal({ step, done, close, reload }: { step: PromptStep; done: (s?: Set
   }
 
   return (
-    <div className="fixed inset-0 z-[90] flex items-center justify-center px-4 bg-black/60">
-      <div ref={first} role="dialog" aria-modal="true" aria-labelledby="setup-title" className="sk-raised rounded-2xl p-6 w-full max-w-sm">
-        <h2 id="setup-title" className="font-display text-br-dk-text text-2xl mb-4">{title[step]}</h2>
+    // Tapping outside the box, the × or Not now all put the question back for later; only the name cannot be put off. Enter saves when the answer is ready.
+    <div className="fixed inset-0 z-[90] flex items-center justify-center px-4 bg-black/60" onMouseDown={e => { if (e.target === e.currentTarget && step !== 'name' && !busy) notNow() }}>
+      <div ref={first} role="dialog" aria-modal="true" aria-labelledby="setup-title" className="sk-raised rounded-2xl p-6 w-full max-w-sm relative"
+           onKeyDown={e => { if (e.key === 'Enter' && ready && !busy && step !== 'host' && step !== 'verify' && !(e.target instanceof HTMLButtonElement) && !(e.target instanceof HTMLSelectElement)) { e.preventDefault(); save() } }}>
+        {step !== 'name' && <button type="button" aria-label="Close, ask me later" disabled={busy} onClick={notNow} className="absolute top-2 right-2 w-11 h-11 flex items-center justify-center text-2xl leading-none text-br-dk-sub hover:text-br-dk-text">×</button>}
+        <h2 id="setup-title" className="font-display text-br-dk-text text-2xl mb-4 pr-8">{title[step]}</h2>
 
         {step === 'name' && (
           <div className="space-y-3">

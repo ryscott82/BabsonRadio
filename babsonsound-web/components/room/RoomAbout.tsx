@@ -54,7 +54,7 @@ function Frame({ f, i, text }: { f: AboutText['sections'][number]; i: number; te
 function Words({ text }: { text: AboutText }) {
   const { L } = useRoom()
   // the same places the lighting was baked from (Room.dc.html, page "about")
-  const x0 = L.cx0 + 40, fw = Math.floor((L.cw - 80 - 72) / 4), fh = 280
+  const x0 = L.cx0 + 40, fw = Math.floor((L.cw - 80 - 72) / 4), fh = 280 + L.extra
   return (
     <>
       <h1 className="mletters" style={{ left: x0, top: 100, fontSize: 72, margin: 0 }}>{text.title}</h1>

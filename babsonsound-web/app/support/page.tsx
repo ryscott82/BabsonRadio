@@ -1,4 +1,5 @@
 import type { Metadata } from 'next'
+import PlainPage from '@/components/PlainPage'
 import Link from 'next/link'
 import { supportEmail } from '@/lib/contactEmail'
 import { INSTAGRAM_URL } from '@/lib/links'
@@ -73,7 +74,7 @@ const FAQ: { q: string; a: React.ReactNode }[] = [
   },
 ]
 
-export default function SupportPage() {
+function SupportBody() {
   const a = 'text-br-gold underline underline-offset-4'
   const email = supportEmail()
   return (
@@ -121,4 +122,8 @@ export default function SupportPage() {
       </section>
     </div>
   )
+}
+
+export default function SupportPage() {
+  return <PlainPage><SupportBody /></PlainPage>
 }

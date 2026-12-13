@@ -1,4 +1,5 @@
 import type { Metadata } from 'next'
+import PlainPage from '@/components/PlainPage'
 import ContactEmail from '@/components/ContactEmail'
 import { INSTAGRAM_URL, LINKS } from '@/lib/links'
 
@@ -15,7 +16,7 @@ function Section({ title, children }: { title: string; children: React.ReactNode
   )
 }
 
-export default function PrivacyPage() {
+function PrivacyBody() {
   const a = 'text-br-gold underline underline-offset-4'
   const email = <ContactEmail className={a} />
   return (
@@ -77,4 +78,8 @@ export default function PrivacyPage() {
       </Section>
     </div>
   )
+}
+
+export default function PrivacyPage() {
+  return <PlainPage><PrivacyBody /></PlainPage>
 }

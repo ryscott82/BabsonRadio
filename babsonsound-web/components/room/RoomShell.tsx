@@ -37,7 +37,17 @@ const BEAVER = '/beaver.png'
  * `wall` goes behind everything on the shelves (on the back wall), `children` stands on the shelves, `front` goes in front of the shelf edges.
  */
 export default function RoomShell({ page, shows, wall, children, front }: { page: RoomPage; shows: RoomShow[]; wall?: ReactNode; children?: ReactNode; front?: ReactNode }) {
-  const L = useMemo(() => roomLayout(page), [page])
+  // The one-screen page grows to fill a tall window (the room is as wide as the window allows, so the spare height becomes taller shelves, not bare wood).
+  const [extra, setExtra] = useState(0)
+  useEffect(() => {
+    if (page !== 'about') return
+    const fill = () => {
+      const w = window.innerWidth, h = window.innerHeight
+      setExtra(w < 700 ? 0 : Math.max(0, Math.min(600, Math.round(h / stageZoom(w, h) - roomLayout(page).H))))
+    }
+    fill(); window.addEventListener('resize', fill); return () => window.removeEventListener('resize', fill)
+  }, [page])
+  const L = useMemo(() => roomLayout(page, extra), [page, extra])
   const [pop, setPop] = useState<Pulled | null>(null)
 
   // Escape puts the record back.

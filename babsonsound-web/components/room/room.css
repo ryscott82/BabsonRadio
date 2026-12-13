@@ -614,3 +614,14 @@ main.hw-main:has(.room-page) { padding-top: var(--setup-h, 0px); padding-bottom:
 .room .ink2::before { inset: -12px -4px; }
 .room .baseplate nav a { position: relative; }
 .room .baseplate nav a::before { inset: -11px -6px; }
+
+/* Phones: a short footer plate (no tagline, tight rows); the invisible hit areas above keep the links easy to tap. */
+@media (max-width: 699.98px) {
+  .room.sitefoot { padding: 8px 8px 12px; }
+  .room .baseplate { padding: 8px 12px; }
+  .room .baseplate > div:first-of-type > span { display: none; }
+  .room .baseplate > div:first-of-type > b { font-size: 17px; }
+  .room .baseplate nav { gap: 0 12px; margin-top: 2px; font-size: 14px; }
+  .room .baseplate nav a, .room.sitefoot a { min-height: 28px; padding: 0 2px; }
+  .room .baseplate > div:last-of-type { margin-top: 2px; font-size: 12px; }
+}

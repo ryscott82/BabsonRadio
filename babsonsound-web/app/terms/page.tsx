@@ -1,4 +1,5 @@
 import type { Metadata } from 'next'
+import PlainPage from '@/components/PlainPage'
 import Link from 'next/link'
 import ContactEmail from '@/components/ContactEmail'
 import { INSTAGRAM_URL, LINKS } from '@/lib/links'
@@ -21,7 +22,7 @@ function Loud({ children }: { children: React.ReactNode }) {
   return <p className="text-base leading-relaxed font-semibold text-br-dk-text border-l-2 border-br-gold pl-3">{children}</p>
 }
 
-export default function TermsPage() {
+function TermsBody() {
   const a = 'text-br-gold underline underline-offset-4'
   const email = <ContactEmail className={a} />
   return (
@@ -162,4 +163,8 @@ export default function TermsPage() {
       </Section>
     </div>
   )
+}
+
+export default function TermsPage() {
+  return <PlainPage><TermsBody /></PlainPage>
 }

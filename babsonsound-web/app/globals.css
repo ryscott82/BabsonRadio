@@ -525,3 +525,16 @@ html .hw-main .ops.ops-hub.ops-paper .sk-btn:hover:not(:disabled), html .hw-main
 [role="tooltip"] { background:#1f2a24 !important; color:#f6f1e6 !important; }
 .ops-hub.ops-paper [role="alert"].bg-white { background:#f6d9d6; color:#8f1d17; border-radius:10px; }
 .ops-hub.ops-paper .ops-card [class*="border-white"] { border-color:#d9d0b8; }
+
+/* Plain pages (privacy, terms, support, error codes and error screens): black text on white, no textures, no cards. */
+.plain-page {
+  position: fixed; inset: 0; z-index: 1000; overflow-y: auto; background: #fff; color: #141414;
+  --color-br-dk-bg: #fff; --color-br-dk-surface: #fff; --color-br-dk-surface2: #f4f4f4; --color-br-dk-border: #d9d9d9; --color-br-dk-border2: #c4c4c4;
+  --color-br-dk-text: #141414; --color-br-dk-sub: #3a3a3a; --color-br-dk-muted: #555; --color-br-gold: #0B6B47; --color-br-red: #B3261E;
+}
+.plain-page a { color: #0B6B47; }
+.plain-page .sk-raised, .plain-page .sk-hero { background: #fff; border: 1px solid #d9d9d9; box-shadow: none; }
+.plain-page h1, .plain-page h2 { text-transform: none; }
+/* The plain page sits inside <main>, so the site's top bar, footer plate and setup bar are hidden while it is showing. */
+body:has(.plain-page) > header, body:has(.plain-page) > footer, body:has(.plain-page) > [role="status"] { display: none !important; }
+body:has(.plain-page) { background: #fff; }

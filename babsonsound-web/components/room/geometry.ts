@@ -14,7 +14,8 @@ export interface Pt { x: number; y: number }
 const D = 330, DC = 7000, EY = 400
 const sOf = (z: number) => DC / (DC + D - z)
 
-export function roomLayout(page: RoomPage) {
+/** `extra` makes the one-screen page (About) taller by that many room pixels, so a tall window does not end in a strip of bare wood. */
+export function roomLayout(page: RoomPage, extra = 0) {
   const W = ROOM_W
   const isHome = page === 'home', isLib = page === 'library', niche = !isHome && !isLib
   const ex = W / 2, ey = EY, k = D / (DC + D)
@@ -25,7 +26,7 @@ export function roomLayout(page: RoomPage) {
   const lx = 24, rxs = W - 234, sw = 210
   const T = 72 // the header: the top of the unit
   const compact = page === 'about' // fits one screen: no featured shelf, two side shelves
-  const nh = compact ? 440 : page === 'events' ? 990 : page === 'schedule' ? 900 : 1272 // the tall middle of the shorter pages
+  const nh = compact ? 440 + extra : page === 'events' ? 990 : page === 'schedule' ? 900 : 1272 // the tall middle of the shorter pages
   const four = page === 'events' || page === 'schedule' // the shorter pages have four side shelves
   const libRows: [number, number][] = [0, 1, 2, 3, 4, 5].map(i => [T + i * 376, 350])
   const rowsC: [number, number][] = isLib ? libRows : compact ? [[T, nh]] : niche ? [[T, nh], [T + nh + 26, 350]] : [[T, 470], [T + 496, 330], [T + 852, 350], [T + 1228, 350]]
@@ -68,7 +69,7 @@ export function roomLayout(page: RoomPage) {
   // the LED strips under the shelves above eye height
   const leds = bays.filter(b => b.y < ey).map(b => ({ x: b.x + 10, y: b.y + 1, w: b.w - 20 }))
   const mapKey = isHome ? '1600' : page
-  return { W, H, T, four, compact, page, isHome, isLib, niche, ex, ey, cx0, cw, lx, rxs, sw, rowsC, rowsS, bays, planks, uprights, fy, sideFy, baseY, pX, shell, leds, mapKey }
+  return { W, H, extra, T, four, compact, page, isHome, isLib, niche, ex, ey, cx0, cw, lx, rxs, sw, rowsC, rowsS, bays, planks, uprights, fy, sideFy, baseY, pX, shell, leds, mapKey }
 }
 export type RoomLayout = ReturnType<typeof roomLayout>
 

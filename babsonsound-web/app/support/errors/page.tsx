@@ -1,4 +1,5 @@
 import type { Metadata } from 'next'
+import PlainPage from '@/components/PlainPage'
 import { ERROR_LIST } from '@/lib/errors'
 
 export const metadata: Metadata = { title: 'Error codes — Babson Radio' }
@@ -8,7 +9,7 @@ const AREAS: Record<string, string> = {
   SLT: 'Air-time requests', PERM: 'Permissions', PRE: 'Before launch', AGE: 'Age and birthday', SET: 'Account setup', REQ: 'Requests', SRV: 'Server (station staff)', CLI: 'App & connection',
 }
 
-export default function ErrorKey() {
+function ErrorKeyBody() {
   const groups = Object.keys(AREAS).map(a => ({
     key: a, title: AREAS[a], items: ERROR_LIST.filter(e => e.code.startsWith(`BR-${a}-`)),
   })).filter(g => g.items.length)
@@ -19,7 +20,7 @@ export default function ErrorKey() {
       <p className="text-br-dk-sub text-lg mb-8">Find your code below, like <span className="text-br-dk-text">Br-acc-003</span>. Still stuck? Send us the code.</p>
       {groups.map(g => (
         <section key={g.key} className="mb-10">
-          <h2 className="font-display text-br-gold text-sm mb-3">{g.title.toUpperCase()}</h2>
+          <h2 className="font-display text-br-gold text-sm mb-3">{g.title}</h2>
           <div className="space-y-3">
             {g.items.map(e => (
               <div key={e.code} id={e.code} className="sk-raised rounded-xl p-4">
@@ -33,4 +34,8 @@ export default function ErrorKey() {
       ))}
     </div>
   )
+}
+
+export default function ErrorKey() {
+  return <PlainPage><ErrorKeyBody /></PlainPage>
 }

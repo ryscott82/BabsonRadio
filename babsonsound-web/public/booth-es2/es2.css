@@ -51,6 +51,8 @@
 .btn.lv{color:var(--org);flex-direction:column;gap:2px}
 .btn.lv b{font-size:28px;font-weight:700;line-height:1}
 .btn.lv span{font-size:9px}
+/* The small line on the big keys wraps to a second line instead of running past the edge (a long reason from the site, say). */
+#golive span,#golivew span{white-space:normal;text-align:center;line-height:1.15;padding:0 10px;max-width:100%;box-sizing:border-box}
 .btn.lv.on,.btn.lv:active:not(:disabled){color:#3c1203}
 #golive2 b{font-size:17px}#golive2.ask b{font-size:14px;white-space:normal;text-align:center;line-height:1.05;padding:0 6px}#golive2 span{white-space:normal;text-align:center;line-height:1.1;padding:0 4px}
 #caseplay{z-index:3}#caseplay svg{width:24px;height:24px}

@@ -473,7 +473,7 @@ function Console({ butt, buttRef, buttErr, browserSt, onExitPanel, night, bypass
   const lastNote = s?.note ? `Note from ${s.note.by || 'the last host'}: ${s.note.text}` : ''
   const quietDue = !!quietKey && quietAck !== quietKey && !!s
   const cleanHoursNow = touchesCleanHours(now, now + 60_000)
-  const missing = [!micOk && 'tick Mic check', !rating && 'tick Clean show or Explicit show', !category && 'pick a Show type'].filter(Boolean) as string[]
+  const missing = [!micOk && 'tick Mic check', !rating && 'tick Clean or Explicit', !category && 'pick a Show type'].filter(Boolean) as string[]
   const recOk = missing.length === 0
   const recWhy = missing.length ? (missing.length > 1 ? `${missing.slice(0, -1).join(', ')} and ${missing[missing.length - 1]}` : missing[0]).replace(/^./, c => c.toUpperCase()) : ''
   // Explicit shows go live only outside clean hours (they can always record for later).

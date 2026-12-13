@@ -100,7 +100,7 @@ function Dividers({ cat, setCat }: { cat: string; setCat: (c: string) => void })
           <button key={label} type="button" className={`divider${on ? ' on' : ''}`} aria-pressed={on}
                   style={{ left: L.pX(L.cx0 + 400 + i * 132, 120), top: L.baseY(fy, 120) - 270, ['--c' as string]: c }}
                   onClick={() => { click('switch'); setCat(on ? '' : label) }}>
-            <span className="tab" style={{ background: c, color: '#fff', textShadow: 'none' }}>{label}</span>
+            <span className="tab cat-tile" style={{ backgroundColor: c, color: '#fff', textShadow: 'none' }}>{label}</span>
             <span className="card" />
           </button>
         )
@@ -136,9 +136,9 @@ function LibraryColumn({ shows, q, setQ, cat, setCat, match, onPlay }: { shows: 
         </div>
         <div role="group" aria-label="Kinds of show" style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 14 }}>
           {Object.entries(CATEGORY_COLORS).map(([label, c]) => (
-            <button key={label} type="button" aria-pressed={cat === label} onClick={() => { click('switch'); setCat(cat === label ? '' : label) }}
+            <button key={label} type="button" className="cat-tile" aria-pressed={cat === label} onClick={() => { click('switch'); setCat(cat === label ? '' : label) }}
                     style={{ height: 40, padding: '0 14px', border: 0, borderRadius: '6px 6px 0 0', cursor: 'pointer', font: "700 19px 'Barlow Semi Condensed', sans-serif", color: '#fff',
-                      background: c, boxShadow: cat === label ? '0 0 0 3px #f2c94c' : '0 2px 3px rgba(0,0,0,.35)', opacity: cat && cat !== label ? 0.6 : 1 }}>{label}</button>
+                      backgroundColor: c, boxShadow: cat === label ? '0 0 0 3px #f2c94c' : '0 2px 3px rgba(0,0,0,.35)', opacity: cat && cat !== label ? 0.6 : 1 }}>{label}</button>
           ))}
         </div>
       </Bay>

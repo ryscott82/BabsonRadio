@@ -147,7 +147,7 @@ export function sideRecords(L: RoomLayout, showNames: string[]): Rec[][] {
 }
 
 /** Category colors (the same as the app's). */
-export const CATEGORY_COLORS: Record<string, string> = { News: '#DA4882', Talk: '#DD6849', Music: '#2A97A0', Interview: '#4A97D4', Podcast: '#AC68D1' } // rainbow order
+export const CATEGORY_COLORS: Record<string, string> = { News: '#DA4882', Talk: '#DD6849', Music: '#C4BD3D', Interview: '#4A97D4', Podcast: '#AC68D1' } // rainbow order
 export const catColor = (c: string | undefined) => CATEGORY_COLORS[Object.keys(CATEGORY_COLORS).find(k => k.toLowerCase() === (c ?? '').toLowerCase()) ?? ''] ?? '#46463f'
 export const PLACEHOLDER_BGS = ['linear-gradient(150deg,#46463f,#1b1b18)', 'linear-gradient(150deg,#8a4c9c,#4d2259)', 'linear-gradient(150deg,#d07a38,#8e4417)', 'linear-gradient(150deg,#3b6f9e,#1f3e5e)', 'linear-gradient(150deg,#1d7850,#0f2a1d)']
 

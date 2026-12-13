@@ -61,7 +61,7 @@ export default function LaunchEmailPage() {
   }
 
   if (loading || !user || !isAdmin) return <div className="min-h-[60vh]" />
-  const ready = confirm === 'SEND' && !running
+  const ready = confirm.trim().toLowerCase() === 'send' && !running
   const stat = (label: string, value: number | undefined) => (
     <div className="sk-field rounded-lg px-3 py-2">
       <p className="text-xs text-br-dk-sub">{label}</p>
@@ -82,7 +82,7 @@ export default function LaunchEmailPage() {
 
       <div className="sk-raised rounded-xl p-4 space-y-3">
         <div className="flex items-center justify-between">
-          <p className="font-display tracking-widest text-xs text-br-gold">WHO WILL GET IT</p>
+          <p className="font-display text-sm text-br-gold">Who will get it</p>
           <GhostButton type="button" onClick={loadPreview} disabled={running}>Refresh</GhostButton>
         </div>
         <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
@@ -95,17 +95,17 @@ export default function LaunchEmailPage() {
       </div>
 
       <div className="sk-raised rounded-xl p-4 space-y-3">
-        <p className="font-display tracking-widest text-xs text-br-gold">1. TEST</p>
+        <p className="font-display text-sm text-br-gold">1. Test</p>
         <p className="text-sm text-br-dk-sub">Sends one copy to {user.email ?? 'your address'} only.</p>
         <PrimaryButton type="button" busy={busy} disabled={running} onClick={sendTest}>Send test to me</PrimaryButton>
       </div>
 
       <div className="sk-raised rounded-xl p-4 space-y-3">
-        <p className="font-display tracking-widest text-xs text-br-gold">2. SEND</p>
-        <p className="text-sm text-br-dk-sub">This cannot be undone. Type SEND to unlock the button.</p>
-        <Field label="Type SEND" value={confirm} onChange={e => setConfirm(e.target.value)} autoComplete="off" autoCapitalize="characters" disabled={running} />
+        <p className="font-display text-sm text-br-gold">2. Send</p>
+        <p className="text-sm text-br-dk-sub">This cannot be undone. Type send to unlock the button.</p>
+        <Field label="Type send" value={confirm} onChange={e => setConfirm(e.target.value)} autoComplete="off" disabled={running} />
         <PrimaryButton type="button" disabled={!ready} onClick={sendAll}>
-          {running ? 'SENDING…' : progress && !progress.done ? 'Continue sending' : 'Send to everyone'}
+          {running ? 'Sending…' : progress && !progress.done ? 'Continue sending' : 'Send to everyone'}
         </PrimaryButton>
         {running && <GhostButton type="button" onClick={() => { stop.current = true }}>Pause after this batch</GhostButton>}
 
@@ -121,7 +121,7 @@ export default function LaunchEmailPage() {
 
       {progress?.done && progress.failed > 0 && (
         <div className="sk-raised rounded-xl p-4 space-y-2">
-          <p className="font-display tracking-widest text-xs text-br-red">{progress.failed} FAILED</p>
+          <p className="font-display text-sm text-br-red">{progress.failed} failed</p>
           {progress.failures.length > 0
             ? <ul className="text-sm text-br-dk-sub space-y-1">{progress.failures.map((f, i) => <li key={i} className="break-all">{f}</li>)}</ul>
             : <p className="text-sm text-br-dk-sub">The server did not list the addresses. Press Refresh above and compare with the counts, or check the server log.</p>}

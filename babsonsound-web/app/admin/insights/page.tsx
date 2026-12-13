@@ -46,10 +46,10 @@ export default function InsightsPage() {
         <div className="space-y-6">
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
             {[
-              ['AVG LISTENERS', totalAvg ? totalAvg.toFixed(1) : '–', 'across genres and shows with enough data'],
-              ['MOST LISTENED', top?.label ?? '–', top ? `${top.listeners.toFixed(1)} on average` : ''],
-              ['BEST RATED', loved?.label ?? '–', loved ? `${stars(loved).toFixed(1)} stars` : 'needs 3+ ratings'],
-              ['MOST REACTIONS', buzz && buzz.reactions ? buzz.label : '–', buzz && buzz.reactions ? `${buzz.reactions.toFixed(0)} reactions` : ''],
+              ['Average listeners', totalAvg ? totalAvg.toFixed(1) : '–', 'across genres and shows with enough data'],
+              ['Most listened', top?.label ?? '–', top ? `${top.listeners.toFixed(1)} on average` : ''],
+              ['Best rated', loved?.label ?? '–', loved ? `${stars(loved).toFixed(1)} stars` : 'needs 3+ ratings'],
+              ['Most reactions', buzz && buzz.reactions ? buzz.label : '–', buzz && buzz.reactions ? `${buzz.reactions.toFixed(0)} reactions` : ''],
             ].map(([k, v, sub]) => (
               <div key={k} className="sk-raised rounded-xl p-4">
                 <p className="font-display text-[14px] tracking-widest text-br-dk-sub">{k}</p>

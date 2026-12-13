@@ -67,13 +67,13 @@ export default function Telemetry() {
   const lat = good.map(s => s.ms)
   const failed = samples.slice(-6).filter(s => !s.ok).length
   const stale = gotAt > 0 && now - gotAt > 3 * EVERY_MS
-  const status = !samples.length ? 'CONNECTING' : failed >= 3 || stale ? 'DEGRADED' : 'NOMINAL'
+  const status = !samples.length ? 'Connecting' : failed >= 3 || stale ? 'Degraded' : 'Nominal'
   const peak = listeners.length ? Math.max(...listeners) : 0
   const avgLat = lat.length ? Math.round(lat.reduce((a, b) => a + b, 0) / lat.length) : 0
   const lastLat = lat.length ? lat[lat.length - 1] : 0
   const elapsed = feed && !feed.isLive && feed.duration > 0 ? Math.min(feed.duration, feed.elapsed + (gotAt && now ? (now - gotAt) / 1000 : 0)) : 0
   const pct = feed && feed.duration > 0 ? (elapsed / feed.duration) * 100 : 0
-  const dot = status === 'NOMINAL' ? 'bg-br-gold' : status === 'DEGRADED' ? 'bg-br-red' : 'bg-br-dk-muted'
+  const dot = status === 'Nominal' ? 'bg-br-gold' : status === 'Degraded' ? 'bg-br-red' : 'bg-br-dk-muted'
   const span = samples.length > 1 ? Math.round((samples[samples.length - 1].t - samples[0].t) / 60_000) : 0
 
   return (

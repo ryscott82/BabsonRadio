@@ -463,7 +463,7 @@ export default function MusicPlayer({ getToken, live, output, idCue, adCue, onAi
     const bpm = a?.bpm ?? null, now = bpmAt(bpm, speed[i])
     const d = ddur[i] || a?.duration || t?.length || 0, p = Math.min(d, dpos[i])
     const running = run[i], heard = here || (running && faderGains(fader, deck as 0 | 1).gains[i] > 0.01)
-    const chip = !t ? 'EMPTY' : here ? (running ? (live ? 'ON AIR' : 'PLAYING') : 'PAUSED') : running ? (heard ? 'FADING IN' : 'PLAYING, FADER DOWN') : 'CUED, READY'
+    const chip = !t ? 'Empty' : here ? (running ? (live ? 'ON AIR' : 'Playing') : 'Paused') : running ? (heard ? 'Fading in' : 'Playing, fader down') : 'Cued, ready'
     return (
       <div key={i} id={i ? 'mmdeckb' : 'mmdecka'} className={`deck lw ${over === i ? 'over' : ''}`}
            onDragOver={e => { if (e.dataTransfer.types.includes('text/x-track')) { e.preventDefault(); setOver(i) } }}

@@ -59,7 +59,7 @@ export default function AdminFeedbackPage() {
         <div key={i.id} className={`sk-raised rounded-xl p-4 space-y-2 ${i.status === 'done' ? 'opacity-60' : ''}`}>
           <div className="flex items-center justify-between gap-4">
             <span className={`font-display tracking-widest text-xs ${i.type === 'feature' ? 'text-br-gold' : 'text-br-red'}`}>
-              {i.type === 'bug' ? 'BUG' : i.type === 'report' ? (i.target?.kind === 'person' ? 'REPORT: PERSON' : 'REPORT: CONTENT') : 'FEATURE IDEA'} · {i.platform.toUpperCase()}{i.appVersion ? ` ${i.appVersion}` : ''}
+              {i.type === 'bug' ? 'Bug' : i.type === 'report' ? (i.target?.kind === 'person' ? 'Report: person' : 'Report: content') : 'Feature idea'} · {i.platform}{i.appVersion ? ` ${i.appVersion}` : ''}
             </span>
             <span className="text-xs text-br-dk-sub">{new Date(i.createdAt).toLocaleString()}</span>
           </div>

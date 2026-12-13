@@ -38,7 +38,8 @@ export default function FeatureImpact({ d }: { d: Overview }) {
           </tbody>
         </table>
       </div>
-      <p className="text-base opacity-90">Calls an hour are from the backend report and are estimates. Server time per call is from this one server over the last hour, so it is blank until that route has run here. Calls that Vercel answers from its cache never reach a server. Shared work does not grow with the number of listeners; per-listener work does, so the first rows move the limit as the audience grows and the shared rows set the floor.</p>
+      <p className="text-base opacity-90">Estimated calls an hour and server time per call, by feature; per-listener rows grow with the audience. <a href="/admin/docs?guide=page-help#server-load-feature-impact">More</a>
+      </p>
 
       <div className="ops-card p-3 space-y-3">
         <h3 className="text-xl">What if</h3>

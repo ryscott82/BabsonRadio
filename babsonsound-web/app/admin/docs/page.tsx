@@ -18,14 +18,14 @@ export default function DocsPage() {
 
   useEffect(() => {
     if (!isAdmin) return
-    apiGet<{ docs: DocItem[] }>('/api/admin/docs').then(r => { setDocs(r.docs); setId(cur => cur || r.docs[0]?.id || '') }).catch(e => setErr((e as Error).message))
+    apiGet<{ docs: DocItem[] }>('/api/admin/docs').then(r => { setDocs(r.docs); setId(cur => cur || (() => { const g = new URLSearchParams(window.location.search).get('guide'); return g && r.docs.some(d => d.id === g) ? g : '' })() || r.docs[0]?.id || '') }).catch(e => setErr((e as Error).message))
   }, [isAdmin])
   useEffect(() => {
     if (!isAdmin || !id) return
     let live = true
     queueMicrotask(() => { if (live) { setBusy(true); setErr('') } })
     apiGet<{ text: string }>(`/api/admin/docs?id=${encodeURIComponent(id)}`)
-      .then(r => { if (live) { setText(r.text); window.scrollTo({ top: 0 }) } })
+      .then(r => { if (live) { setText(r.text); const h = window.location.hash.slice(1); setTimeout(() => { const el = h ? document.getElementById(h) : null; if (el) el.scrollIntoView(); else window.scrollTo({ top: 0 }) }, 50) } })
       .catch(e => { if (live) { setText(''); setErr((e as Error).message) } })
       .finally(() => { if (live) setBusy(false) })
     return () => { live = false }

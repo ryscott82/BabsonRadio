@@ -14,6 +14,13 @@
     "source": "FEATURES.md"
   },
   {
+    "id": "page-help",
+    "group": "Overview",
+    "title": "Page help",
+    "about": "The longer explanations behind the short lines on admin pages.",
+    "source": "docs/PAGE_HELP.md"
+  },
+  {
     "id": "deploy",
     "group": "Operations",
     "title": "Deploy and launch runbook",

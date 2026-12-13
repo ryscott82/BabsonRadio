@@ -53,7 +53,7 @@ export default function DocView({ text, links }: { text: string; links: DocLinks
     if (h) {
       const level = h[1].length
       const cls = level === 1 ? 'text-3xl font-light pt-2' : level === 2 ? 'text-2xl font-light pt-4' : 'text-xl pt-3'
-      nodes.push(<div key={key} role="heading" aria-level={level} className={cls}>{inline(h[2], links, key)}</div>)
+      nodes.push(<div key={key} id={h[2].toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')} role="heading" aria-level={level} className={cls}>{inline(h[2], links, key)}</div>)
       i++
       continue
     }

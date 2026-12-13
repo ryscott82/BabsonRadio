@@ -56,9 +56,7 @@ export default function BlockedWordsPage() {
     <div className="px-5 lg:px-8 py-8 space-y-6">
       <h1 className="font-display text-br-dk-text text-3xl tracking-[0.1em]">Blocked words</h1>
       <p className="text-base text-br-dk-sub">
-        Hosts cannot send these words to listeners or staff from the Host tab. Capital letters, look-alike characters (like $ for s),
-        stretched letters, spaced-out letters and star-outs (f*ck) are caught too. Whole words are matched, so ordinary words that
-        happen to contain a rude one are fine.
+        Hosts cannot send these words from the Host tab, even disguised (f*ck, $hit). <a href="/admin/docs?guide=page-help#blocked-words">More</a>
       </p>
 
       {admin ? (

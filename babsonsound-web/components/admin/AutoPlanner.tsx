@@ -128,8 +128,8 @@ export default function AutoPlanner({ cfg, update }: { cfg: AutoConfig; update: 
         <section className="sk-raised p-3 space-y-3">
           <h2 className="text-br-gold text-sm">How often each playlist plays</h2>
           <p className="text-sm text-br-dk-sub">
-            For each part of the week, the playlists share 1.00 between them. Slide one up and the others shrink to make room, so a 0.60 plays about twice as often as a 0.30, and 0 means never in that part. You should not need to touch the schedule itself.
-          </p>
+            Each part of the week splits 1.00 between the playlists: higher plays more, 0 never. <a href="/admin/docs?guide=page-help#auto-dj">More</a>
+      </p>
           <ul className="space-y-3">
             {genres.map(g => (
               <li key={g} className="border border-br-dk-border p-3 space-y-2">

@@ -76,8 +76,7 @@ export default function LaunchEmailPage() {
         <div className="flex-1 h-px bg-br-dk-border" />
       </div>
       <p className="text-sm text-br-dk-sub">
-        This emails everyone who made an account before launch to say the radio is open. Check the counts, send yourself a test, then send to everyone.
-        People who unsubscribed or already got this email are skipped, so it is safe to stop and continue. Sending happens in batches while this page is open, so keep the tab open until it says it is done.
+        Emails everyone who signed up before launch that the radio is open; keep this tab open while it sends. <a href="/admin/docs?guide=page-help#launch-email">More</a>
       </p>
 
       <div className="sk-raised rounded-xl p-4 space-y-3">

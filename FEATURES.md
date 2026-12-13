@@ -268,3 +268,8 @@ Server side is done; the website and app screens are the Frontend's job. Full no
 - BabsonARTS (/arts, stored level `arts`): the shared people tools plus studio bans (one week or the semester), adding staff (BabsonARTS, E-board, Admin) and the studio form link.
 - Shared people tools (E-board, BabsonARTS, Admin): people and permissions (/eboard/people, /arts/people), training and quiz, strikes, account histories (shows marked clean or explicit allowed, strikes, standing), quiet hours (one setting, studio.quiet), notes for the e-board (staffNotes, important ones show on the E-board overview for two weeks).
 - Rules live in lib/portals.ts (tested). Server guards: requirePeopleStaff (director, arts, admin), requireArts for bans and staff roles. The admin pages are shared; E-board and BabsonARTS see them inside their own short menu (AdminFrame).
+
+## Users page: roles and training
+Guest: live radio only. Student: school email, can use the library and request pre-recorded shows. E-board: sets show times and approves requests. Admin: runs the station and manages people.
+Radio trained lets a student request live shows and go on air. Studio trained is for the studio. E-board and admins count as both. Owner accounts cannot be changed.
+Any email can be given a role. A school email (babson.edu, olin.edu, wellesley.edu) becomes a Student on its own; any other email stays a Guest until you give it a role, and the role works once that email is verified.

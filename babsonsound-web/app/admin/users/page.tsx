@@ -162,11 +162,12 @@ export default function AdminUsersPage() {
         <div className="flex-1 h-px bg-br-dk-border" />
         <span className="text-xs text-br-dk-sub shrink-0">{rows.length} accounts</span>
       </div>
-      <p className="text-sm text-br-dk-sub">
-        Guest: live radio only. Student: school email, can use the library and request pre-recorded shows. E-board: sets show times and approves requests. Admin: runs the station and manages people.
-        Radio trained lets a student request live shows and go on air. Studio trained is for the studio. E-board and admins count as both. Owner accounts cannot be changed.
-        Any email can be given a role. A school email (babson.edu, olin.edu, wellesley.edu) becomes a Student on its own; any other email stays a Guest until you give it a role, and the role works once that email is verified.
-      </p>
+      <ul className="text-base text-br-dk-sub list-disc pl-5 space-y-0.5">
+        <li><b>Guest and Student:</b> everyone can listen; students (school email) also use the library and request shows.</li>
+        <li><b>E-board:</b> sets show times, approves requests and manages members.</li>
+        <li><b>Admin:</b> runs the station, and changes the settings that can break the site.</li>
+      </ul>
+      <p className="text-sm"><a href="/admin/docs?guide=features#users-page-roles-and-training">More about roles, training and school emails</a></p>
       <div className="sk-raised rounded-xl px-4 py-3 space-y-3">
         <p className="text-sm text-br-dk-text">Give a role to people who have no account yet</p>
         <div className="flex flex-wrap items-center gap-3">

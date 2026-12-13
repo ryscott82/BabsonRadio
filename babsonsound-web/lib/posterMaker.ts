@@ -524,8 +524,16 @@ export async function renderPoster(canvas: HTMLCanvasElement, spIn: PosterSpec):
     fnt(ctx, 700, fit); ctx.fillStyle = col; ctx.textAlign = 'left'; ctx.textBaseline = 'top'; setSpacing(ctx, -fit * 0.02)
     tl.forEach((l, i) => ctx.fillText(l, ix, stackY + i * fit * 0.8)); setSpacing(ctx, 0)
     if (sp.subtitle) { fnt(ctx, 500, Math.max(30, r(32))); ctx.fillText(sp.subtitle.toUpperCase(), ix, stackY + tl.length * fit * 0.8 + r(26)) }
-    let ry = stackY + r(8); const big = r(104)
-    for (const t2 of [sp.corners.date, sp.corners.time]) for (const l of t2 ? t2.split('\n') : []) { fnt(ctx, 700, big); setSpacing(ctx, -big * 0.02); ctx.fillStyle = col; ctx.textAlign = 'right'; ctx.fillText(l.toUpperCase(), ix + iw, ry); ry += big * 0.9 + r(14) }
+    // Date and time: one line each (never wrapped), one shared size set by the longer line so it fits the right-hand half beside the title
+    const rl = [sp.corners.date, sp.corners.time].filter(Boolean).map(t2 => t2.replace(/\n/g, ' ').toUpperCase())
+    let big = r(104)
+    if (rl.length) {
+      ctx.font = `700 100px ${bodyFam()}`
+      const widest = Math.max(...rl.map(l => ctx.measureText(l).width), 1)
+      big = Math.min(big, Math.floor(100 * (iw * 0.5) / widest))
+    }
+    let ry = stackY + r(8)
+    for (const l of rl) { fnt(ctx, 700, big); setSpacing(ctx, -big * 0.02); ctx.fillStyle = col; ctx.textAlign = 'right'; ctx.fillText(l, ix + iw, ry); ry += big * 0.9 + r(14) }
     setSpacing(ctx, 0); ctx.textBaseline = 'alphabetic'; fnt(ctx, 500, Math.max(30, r(38))); ctx.fillStyle = col
     ctx.textAlign = 'left'; ctx.fillText(sp.corners.bottomLeft.toUpperCase(), ix, stackY + stackH); ctx.textAlign = 'right'; ctx.fillText(sp.corners.bottomRight.toUpperCase(), ix + iw, stackY + stackH)
   } else {

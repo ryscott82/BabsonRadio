@@ -16,6 +16,6 @@ test('time ranges name am and pm only where they differ', () => {
   assert.equal(eventTime(at(11), at(13), NY), '11 am to 1 pm')
   assert.equal(eventTime(at(7, 30), at(9), NY), '7:30 to 9 am')
 })
-test('corners get a two line date and the time', () => {
-  assert.deepEqual(eventCorners({ startAt: at(19), endAt: at(21) }, NY), { date: 'Fri\nDec 11', time: '7 to 9 pm' })
+test('corners get a one line date and a one line time', () => {
+  assert.deepEqual(eventCorners({ startAt: at(19), endAt: at(21) }, NY), { date: 'Friday, Dec 11th', time: '7PM\u20139PM' })
 })

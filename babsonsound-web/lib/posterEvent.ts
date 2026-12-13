@@ -20,8 +20,10 @@ export function eventBoxes(e: Pick<PosterEvent, 'startAt' | 'endAt' | 'place'>, 
   if (e.place.trim()) boxes.push({ label: 'Where', value: e.place.trim().slice(0, 40) })
   return boxes
 }
-/** The corners layout's date and time lines. */
+const ordinal = (n: number) => { const t = n % 100; if (t >= 11 && t <= 13) return `${n}th`; return `${n}${['th', 'st', 'nd', 'rd'][n % 10] ?? 'th'}` }
+const cornerClock = (ms: number, tz?: string) => { const a = clock(ms, tz); return `${a.t}${a.ap.toUpperCase()}` }
+/** The corners layout's date and time lines, one line each: "Tuesday, Dec 8th" and "8PM\u20139:30PM" (rule R-3c). */
 export function eventCorners(e: Pick<PosterEvent, 'startAt' | 'endAt'>, tz?: string) {
-  const p = parts(e.startAt, tz, { weekday: 'short', month: 'short', day: 'numeric' })
-  return { date: `${get(p, 'weekday')}\n${get(p, 'month')} ${get(p, 'day')}`, time: eventTime(e.startAt, e.endAt, tz) }
+  const p = parts(e.startAt, tz, { weekday: 'long', month: 'short', day: 'numeric' })
+  return { date: `${get(p, 'weekday')}, ${get(p, 'month')} ${ordinal(Number(get(p, 'day')))}`, time: `${cornerClock(e.startAt, tz)}\u2013${cornerClock(e.endAt, tz)}` }
 }

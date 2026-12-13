@@ -625,3 +625,10 @@ main.hw-main:has(.room-page) { padding-top: var(--setup-h, 0px); padding-bottom:
   .room .baseplate nav a, .room.sitefoot a { min-height: 28px; padding: 0 2px; }
   .room .baseplate > div:last-of-type { margin-top: 2px; font-size: 12px; }
 }
+
+/* Night (Ryan, Dec 13): the room keeps its dark, contrasty lighting, but the things people read (calendar, notes, cards, search, open record)
+   sit above the light map so they stay at a readable brightness, with a slight warm tone so they still feel lamp-lit. */
+:root[data-theme="dark"] .room :is(.bigcal, .cal, .note-card, .clipb, .searchcard, .openc, .divider, .aframe, .baseplate) { z-index: 7; filter: brightness(.93) sepia(.16); }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .room :is(.bigcal, .cal, .note-card, .clipb, .searchcard, .openc, .divider, .aframe, .baseplate) { z-index: 7; filter: brightness(.93) sepia(.16); }
+}

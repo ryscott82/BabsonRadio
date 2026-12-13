@@ -630,3 +630,8 @@ main.hw-main:has(.room-page) { padding-top: var(--setup-h, 0px); padding-bottom:
    (components/room/useFillLights.ts), so they stay readable but the lamps, strips and shadows still fall on them like on everything else. */
 .room .lmap > .l-fill { inset: auto; mix-blend-mode: screen; background: #5e584c; border-radius: 10px; filter: blur(14px); }
 .room.club .lmap > .l-fill { background: #54505e; }
+
+/* Night (Ryan, Dec 13): the header rail is part of the room, so the light map falls on it too (ambient, lamps, club colors). The map sits
+   just above it; the rail comes back above the map only while its profile menu is open, so the menu reads clearly. */
+.room .lmap { z-index: 16; }
+.room .cornice:has(.pmenu) { z-index: 30; }

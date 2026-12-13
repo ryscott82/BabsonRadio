@@ -3,7 +3,7 @@
 import { useEffect, useState, type RefObject } from 'react'
 
 /** The things people read in the room. At night each gets a soft fill light in the light map, so it stays readable but is still lit by the room (lamp pools and shadows still show on it). */
-export const READ_SELECTOR = '.poster, .bigcal, .cal, .note-card, .clipb, .searchcard, .openc, .divider, .aframe, .baseplate, .rcv'
+export const READ_SELECTOR = '.poster, .bigcal, .cal, .note-card, .clipb, .searchcard, .openc, .divider, .aframe, .baseplate, .rcv, .cornice .plaque, .cornice .holder'
 export interface Fill { x: number; y: number; w: number; h: number }
 
 export function useFillLights(room: RefObject<HTMLDivElement | null>, width: number): Fill[] {

@@ -1,13 +1,14 @@
 // Screenshots of every page at desktop (1440), tablet (820) and mobile (390), signed out, signed in as an admin, and in dark mode for the main pages.
 // Needs the emulated site running:  terminal 1 `npm run emulators`, terminal 2 `npm run dev:emulated`. Then:  node scripts/screenshots.mjs
 // It makes its own throwaway admin in the EMULATOR only (refuses anything but localhost). Output: ./design-shots/<page>/<width>-<mode>.png and report.md
-import { mkdirSync, writeFileSync } from 'node:fs'
+import { mkdirSync, writeFileSync, existsSync, readFileSync } from 'node:fs'
 let chromium
 try { ({ chromium } = await import('playwright')) } catch { console.error('Install Playwright first: npm i --no-save playwright && npx playwright install chromium'); process.exit(2) }
 
 const BASE = process.env.BASE_URL || 'http://localhost:3000'
 if (!/^https?:\/\/(localhost|127\.0\.0\.1)/.test(BASE)) { console.error('Local site only.'); process.exit(1) }
 const OUT = process.env.OUT || 'design-shots'
+const FORCE = process.argv.includes('--force') // without it, pictures already saved are skipped, so a rerun carries on where the last run stopped
 const AUTH = 'http://127.0.0.1:9099', FS = 'http://127.0.0.1:8080', PROJECT = 'demo-babsonradio'
 const WIDTHS = { desktop: [1440, 900], tablet: [820, 1180], mobile: [390, 844] }
 const PUBLIC = ['/', '/library', '/events', '/about', '/auth', '/privacy', '/terms', '/support', '/words', '/members', '/trivia', '/submit', '/shows', '/unsubscribe']
@@ -26,6 +27,7 @@ await fetch(`${AUTH}/identitytoolkit.googleapis.com/v1/accounts:update?key=fake`
 await fetch(`${FS}/v1/projects/${PROJECT}/databases/(default)/documents/users/${j.localId}?updateMask.fieldPaths=level`, { method: 'PATCH', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer owner' }, body: JSON.stringify({ fields: { level: { stringValue: 'admin' } } }) })
 
 const browser = await chromium.launch()
+let skipped = 0
 const report = [], slug = p => (p === '/' ? 'home' : p.slice(1).replace(/[/?=&]/g, '-'))
 
 async function signIn(ctx) {
@@ -50,6 +52,7 @@ async function signIn(ctx) {
   return false
 }
 async function shoot(ctx, path, width, mode) {
+  if (!FORCE && existsSync(`${OUT}/${slug(path)}/${width}-${mode}.png`)) { skipped++; return }
   const [w, h] = WIDTHS[width], page = await ctx.newPage()
   await page.setViewportSize({ width: w, height: h })
   await page.goto(BASE + path, { waitUntil: 'load', timeout: 30000 }).catch(() => {}) // not networkidle: the dev server never goes quiet
@@ -67,6 +70,8 @@ async function shoot(ctx, path, width, mode) {
   await page.close()
 }
 
+// keep the flags from earlier runs (lines that start with '- ' in report.md) unless the pictures are being retaken
+if (!FORCE && existsSync(`${OUT}/report.md`)) for (const l of readFileSync(`${OUT}/report.md`, 'utf8').split('\n')) if (l.startsWith('- ') && !l.includes('Could not sign in')) report.push(l)
 const out = ['# Screenshot run', '', `Site: ${BASE}`, '', '## Flags (overflow or error text)']
 for (const mode of ['light', 'dark']) {
   const ctxOut = await browser.newContext({ colorScheme: mode })
@@ -85,4 +90,5 @@ for (const mode of ['light', 'dark']) {
 out.push(...(report.length ? report : ['None found.']))
 writeFileSync(`${OUT}/report.md`, out.join('\n') + '\n')
 await browser.close()
+console.log(`${skipped} pictures were already there and skipped (use --force to retake them).`)
 console.log(`Done. Pictures are in ${OUT}/ and the flag list is ${OUT}/report.md`)

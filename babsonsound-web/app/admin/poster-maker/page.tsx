@@ -15,7 +15,7 @@ import { eventBoxes, eventCorners, type PosterEvent } from '@/lib/posterEvent'
 import { eventSlug, exportBlockers } from '@/lib/posterRules'
 import { suggest, type Suggestion } from '@/lib/posterSuggest'
 import { advise } from '@/lib/posterAdvice'
-import { ACCENTS, accentHex, accentOf, accentPatch, type AccentId } from '@/lib/posterAccent'
+import { ACCENTS, EXTRA_ACCENTS, accentHex, accentOf, accentPatch, type AccentId } from '@/lib/posterAccent'
 import { eventProblem, toInput } from '@/lib/strikesAdmin'
 import { BRAND_COLORS, shuffleSpec, type Background } from '@/lib/posterShuffle'
 
@@ -56,10 +56,10 @@ function Check({ on, set, children }: { on: boolean; set: (v: boolean) => void; 
   return <label className="flex items-center gap-2 min-h-8 text-sm"><input type="checkbox" className="w-4 h-4" checked={on} onChange={e => set(e.target.checked)} />{children}</label>
 }
 /** The brand colors; the one the poster really uses right now is highlighted (there is no separate "own" button). */
-function Colors({ value, set, label }: { value: string; set: (v: string) => void; label: string }) {
+function Colors({ value, set, label, only }: { value: string; set: (v: string) => void; label: string; only?: string[] }) {
   return (
     <div className="flex flex-wrap gap-1 items-center" role="group" aria-label={label}>
-      {BRAND_COLORS.map(c => {
+      {BRAND_COLORS.filter(c => !only || only.includes(c.hex.toLowerCase())).map(c => {
         const on = value.toLowerCase() === c.hex.toLowerCase()
         return (
           <button key={c.hex} type="button" title={c.name} aria-label={c.name} aria-pressed={on} onClick={() => set(c.hex)}
@@ -415,10 +415,6 @@ export default function PosterMakerPage() {
       <Group title="Type"><Pick<PosterType> v={ptype} set={setType} opts={[['sound', 'Sound'], ['radio', 'Radio'], ['studio', 'Studio'], ['lineup', 'Lineup']]} /></Group>
       <Group title="Colors"><Pick<Colorway> v={sp.colorway} set={setColorway} opts={[['dark', 'Dark'], ['white', 'White'], ['mono', 'Black and white']]} /></Group>
       {sp.layout !== 'lineup' && <Group title="Layout"><Pick<Layout> v={sp.layout} set={v => set('layout', v)} opts={[['stack', 'Stack'], ['centered', 'Centered'], ['bottom', 'Title low'], ['corners', 'Corners']]} /></Group>}
-      <Group title="Photo strength, brightness and contrast">
-        {hasPhoto ? photoLook('bg') : <p className="text-sm opacity-80">Choose a photo first. <button type="button" className="pp underline min-h-8" onClick={() => setLeft('photos')}>Open Photos</button></p>}
-        {sp.card && <p className="text-xs opacity-70">The content photo has its own tint and light in Photos.</p>}
-      </Group>
     </>
   )
   const textures = TEXTURES
@@ -523,9 +519,9 @@ export default function PosterMakerPage() {
     : b.type === 'roles' && b.roles.length < 4 ? { label: 'Add a role', run: () => setBlock({ roles: [...b.roles, { name: '', text: '' }] }) } : null
   const words = (
     <div className="space-y-1.5">
-      <div className="space-y-1.5"><p className="text-xs opacity-70">Title color (all the text)</p><Colors label="Title color" value={eff.ink} set={v => set('inkColor', v)} /></div>
+      <div className="space-y-1.5"><p className="text-xs opacity-70">Title color (all the text): white or black</p><Colors label="Title color" value={parseInt(eff.ink.slice(1, 3), 16) > 128 ? '#ffffff' : '#121211'} set={v => set('inkColor', v)} only={['#ffffff', '#121211']} /></div>
       <div className="space-y-1.5"><p className="text-xs opacity-70">Accent color (shadows, bands, labels and photo tints)</p>
-        <div className="flex gap-1.5" role="group" aria-label="Accent color">{ACCENTS.map(a => (
+        <div className="flex flex-wrap gap-1.5" role="group" aria-label="Accent color">{[...ACCENTS, ...EXTRA_ACCENTS].map(a => (
           <button key={a.id} type="button" aria-pressed={accentNow === a.id} onClick={() => setAccent(a.id)} className={`pp inline-flex items-center gap-1.5 px-2.5 min-h-8 rounded-[8px] border text-sm ${accentNow === a.id ? 'bg-[#173d1c] text-[#f7f4ed] border-[#173d1c]' : 'bg-white text-[#121211] border-[#12121166]'}`}>
             <span className="w-3.5 h-3.5 rounded-full" style={{ background: accentHex(a.id, sp.colorway), border: '1px solid #12121166' }} />{a.name}</button>
         ))}</div></div>

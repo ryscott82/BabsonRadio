@@ -14,7 +14,7 @@ export type Look = 'sound' | 'radio' | 'studio'
 export type Colorway = 'dark' | 'white' | 'mono'
 export type Layout = 'stack' | 'centered' | 'bottom' | 'corners' | 'lineup'
 export type Format = 'post' | 'story' | 'print'
-export type Tint = 'none' | 'green' | 'dark-green' | 'black' | 'neon' | 'mono' | 'onair'
+export type Tint = 'none' | 'green' | 'dark-green' | 'black' | 'neon' | 'mono' | 'onair' | `#${string}`
 /** Font choice: the look's own, Barlow everywhere, Brush Up everywhere, or a Brush Up title over Barlow text. */
 /** Crop of a photo: zoom 1 to 3, and pan from -1 (left or top) to 1 (right or bottom). */
 export interface PhotoView { zoom: number; x: number; y: number }
@@ -139,7 +139,7 @@ function tinted(bmp: ImageBitmap, tintIn: Tint, strength: number, mono: boolean,
   const bri = adj?.brightness ?? 0, con = adj?.contrast ?? 0, adjust = bri !== 0 || con !== 0
   if (tint === 'none' && !mono && !adjust) return c
   const d = x.getImageData(0, 0, c.width, c.height), a = d.data, s = Math.max(0, Math.min(1, strength))
-  const duo = DUO[tint] ? [hex(DUO[tint][0]), hex(DUO[tint][1])] : null
+  const duo = DUO[tint] ? [hex(DUO[tint][0]), hex(DUO[tint][1])] : tint.startsWith('#') ? [hex(tint).map(v => Math.round(v * 0.1)), hex(tint)] : null
   for (let i = 0; i < a.length; i += 4) {
     const px = adjust ? [a[i], a[i + 1], a[i + 2]].map(v => Math.max(0, Math.min(255, (v - 128) * (1 + con) + 128 + bri * 255))) : [a[i], a[i + 1], a[i + 2]], gr = px[0] * 0.299 + px[1] * 0.587 + px[2] * 0.114
     let t: number[]

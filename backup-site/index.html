@@ -27,7 +27,7 @@ h2{font-size:18px;margin:0 0 8px}ul{list-style:none;margin:0;padding:0}li{displa
 
 <div class="card"><h2>Coming up</h2><ul id="sched"><li><span class="s">Loading the schedule…</span></li></ul></div>
 
-<a class="btn ghost" id="lib" href="#">Browse the music library</a>
+<a class="btn ghost" id="lib" href="#">Open the full player page</a>
 <p class="s" style="margin-top:20px">Sign-ins, the studio and the member pages are back when the main site is.</p>
 </main>
 <script>
@@ -35,7 +35,7 @@ h2{font-size:18px;margin:0 0 8px}ul{list-style:none;margin:0;padding:0}li{displa
 // Change these two lines if the station moves.
 const BASE = 'https://a12.asurahosting.com', STATION = 'babson_radio'
 const $ = id => document.getElementById(id), audio = $('audio'), play = $('play')
-$('lib').href = `${BASE}/public/${STATION}/ondemand`
+$('lib').href = `${BASE}/public/${STATION}` // AzuraCast's public player page; switch to /ondemand once on-demand is turned on for the station
 let listenUrl = ''
 play.onclick = () => {
   if (!audio.paused) { audio.pause(); audio.removeAttribute('src'); audio.load(); play.textContent = 'Listen live'; return }
@@ -56,10 +56,11 @@ async function nowPlaying() {
 async function schedule() {
   try {
     const rows = await (await fetch(`${BASE}/api/station/${STATION}/schedule`, { cache: 'no-store' })).json()
-    const fmt = t => new Date(t * 1000).toLocaleString([], { weekday: 'short', hour: 'numeric', minute: '2-digit' })
-    const list = rows.filter(r => r.end_timestamp * 1000 > Date.now()).sort((a, b) => a.start_timestamp - b.start_timestamp).slice(0, 8)
+    const ms = r => Date.parse(r.start)
+    const fmt = t => new Date(t).toLocaleString([], { weekday: 'short', hour: 'numeric', minute: '2-digit' })
+    const list = rows.filter(r => Date.parse(r.end) > Date.now()).sort((a, b) => ms(a) - ms(b)).slice(0, 8)
     $('sched').innerHTML = list.length ? '' : '<li><span class="s">Nothing listed. Music keeps playing.</span></li>'
-    for (const r of list) { const li = document.createElement('li'); const n = document.createElement('span'); n.textContent = r.title || r.name || 'Music'; const w = document.createElement('span'); w.className = 's'; w.textContent = fmt(r.start_timestamp); li.append(n, w); $('sched').append(li) }
+    for (const r of list) { const li = document.createElement('li'); const n = document.createElement('span'); n.textContent = r.name || r.title || 'Music'; const w = document.createElement('span'); w.className = 's'; w.textContent = r.is_now ? 'Now' : fmt(ms(r)); li.append(n, w); $('sched').append(li) }
   } catch { $('sched').innerHTML = '<li><span class="s">The schedule is not available right now.</span></li>' }
 }
 nowPlaying(); schedule(); setInterval(nowPlaying, 15000); setInterval(schedule, 300000)

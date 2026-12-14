@@ -2,7 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { QUIZ } from './training.ts'
-import { checkQuestion, makeId, mixProblem, parseCsv, planImport, readImport, toCsv } from './quizBank.ts'
+import { checkQuestion, longestIsRight as _longestIsRight, makeId, mixProblem, parseCsv, planImport, readImport, toCsv } from './quizBank.ts'
 
 const src = (p: string) => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8')
 const good = { topic: 'studio', q: 'What do you do when the meter is red?', options: ['Nothing', 'Turn the mixer down'], answer: 'B', why: 'Red means clipping.' }
@@ -109,4 +109,10 @@ test('the agreement is two parts: eleven lines to tick, 8 for the Radio Room and
   const all = HOST_AGREEMENTS.map(a => [a.intro ?? '', ...a.clauses].join(' ')).join(' ')
   for (const must of [/untrained member/, /QR code or my Babson Sound Account/, /WhatsApp/, /quiet hours/, /sign out of the booth/, /recorded/, /18 or older/, /Terms of Use/, /Privacy Policy/,
     /nondiscrimination/, /report to Babson/, /explicit songs from 6AM to 8PM/, /slurs/, /babsonradio\.com\/words/, /private information/, /responsible for everything on air/, /set list/, /rights holders/]) assert.match(all, must)
+})
+
+// The built-in questions must not give the answer away by length (Dec 14: 30 of 32 right answers were the longest option).
+test('the right answer is not always the longest', () => {
+  const longest = QUIZ.filter(q => _longestIsRight(q.options, q.answer)).length
+  assert.ok(longest <= Math.ceil(QUIZ.length * 0.3), `${longest} of ${QUIZ.length} right answers are the longest option`)
 })

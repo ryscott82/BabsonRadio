@@ -69,6 +69,12 @@ export function checkQuestion(input: unknown, taken: Set<string>): Checked {
   return { ok: true, question: { id, topic, q, options, answer, why } }
 }
 
+/** True when the right answer is strictly the longest one (people can pass by always picking the longest). */
+export function longestIsRight(options: string[], answer: number): boolean {
+  const len = options.map(o => o.length)
+  return len[answer] === Math.max(...len) && len.filter(n => n === len[answer]).length === 1
+}
+
 /** '' when the bank can fill a quiz, otherwise a sentence saying what is missing. */
 export function mixProblem(pool: { topic: string }[]): string {
   const short = (Object.entries(QUIZ_NEEDS) as [QuizTopic, number][])

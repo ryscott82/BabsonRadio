@@ -42,8 +42,8 @@ const FORMAT_NAMES: [Format, string][] = [['post', 'Instagram post (4:5)'], ['st
 
 const PAPER = '#f7f4ed', INK = '#121211', DK = '#173d1c', GREEN = '#2fa36f'
 const field = 'w-full rounded-[8px] border border-[#12121144] bg-white px-2.5 min-h-9 text-sm text-[#121211]'
-const btn = 'pp inline-flex items-center justify-center min-h-9 px-3.5 rounded-[8px] border border-[#12121166] bg-white text-[#121211] text-sm whitespace-nowrap disabled:opacity-40'
-const btnPrimary = 'pp inline-flex items-center justify-center min-h-10 px-5 rounded-[8px] bg-[#173d1c] text-[#f7f4ed] border border-[#173d1c] text-base font-semibold whitespace-nowrap disabled:opacity-40'
+const btn = 'pp inline-flex items-center justify-center min-h-9 px-3.5 py-1 rounded-[8px] border border-[#12121166] bg-white text-[#121211] text-sm text-center leading-tight disabled:opacity-40'
+const btnPrimary = 'pp inline-flex items-center justify-center min-h-10 px-5 rounded-[8px] bg-[#173d1c] text-[#f7f4ed] border border-[#173d1c] text-base font-semibold text-center leading-tight py-1 disabled:opacity-40'
 
 function Pick<T extends string>({ v, set, opts }: { v: T; set: (v: T) => void; opts: [T, string][] }) {
   return <div className="flex flex-wrap gap-1">{opts.map(([k, l]) => (
@@ -256,6 +256,14 @@ export default function PosterMakerPage() {
 
   // Dragging and resizing on the poster
   const wrap = useRef<HTMLDivElement>(null)
+  // The poster is sized in whole pixels to the room around it, so it keeps its proportions on any screen (a percentage height stretched it on tablets).
+  const stage = useRef<HTMLElement>(null)
+  const [room, setRoom] = useState({ w: 0, h: 0 })
+  useEffect(() => {
+    const el = stage.current; if (!el) return
+    const measure = () => setRoom({ w: Math.max(0, el.clientWidth - 24), h: Math.max(0, el.clientHeight - 24) })
+    measure(); const ro = new ResizeObserver(measure); ro.observe(el); return () => ro.disconnect()
+  }, [loading, isDirector])
   const toPoster = (e: React.PointerEvent) => { const r = wrap.current!.getBoundingClientRect(); return { x: (e.clientX - r.left) * hits.w / r.width, y: (e.clientY - r.top) * hits.h / r.height } }
   const selHit = sel ? hits.hits.find(x => x.id === sel) : undefined
   const onDown = (e: React.PointerEvent) => {
@@ -635,6 +643,7 @@ export default function PosterMakerPage() {
           <button type="button" onClick={() => setPubOpen(true)} className={btn}>Published ({pubs.length})</button>
         </div>
         <Check on={snap} set={setSnap}>Snap to grid</Check>
+        <div className="pt-2"><button type="button" onClick={shuffle} className={btn}>Shuffle everything</button><p className="text-xs opacity-70 pt-1">Picks a random look. Undo brings yours back.</p></div>
       </Group>
     </>
   )
@@ -695,13 +704,13 @@ export default function PosterMakerPage() {
       {/* top bar */}
       <div className="flex items-center gap-2 px-2 md:px-4 h-14 shrink-0 bg-white border-b border-[#12121122] relative z-30">
         <button type="button" onClick={() => router.push(isDir ? '/eboard' : '/arts')} className={btn} aria-label="Back to home">‹<span className="hidden md:inline">&nbsp;Back</span></button>
-        <h1 className="text-xl font-light mx-1 hidden sm:block whitespace-nowrap">Poster maker</h1>
+        <h1 className="text-xl font-light mx-1 hidden lg:block whitespace-nowrap">Poster maker</h1>
         <button type="button" onClick={undo} disabled={!h.past.length} aria-label="Undo" className={btn}>↶<span className="hidden md:inline">&nbsp;Undo</span></button>
         <button type="button" onClick={redo} disabled={!h.future.length} aria-label="Redo" className={btn}>↷<span className="hidden md:inline">&nbsp;Redo</span></button>
-        <button type="button" onClick={shuffle} className="pp inline-flex items-center justify-center min-h-10 px-3 md:px-5 rounded-[10px] text-base font-semibold text-white whitespace-nowrap" style={{ background: GREEN }}>Shuffle<span className="hidden md:inline">&nbsp;everything</span></button>
-        <button type="button" onClick={openEvents} className={btn + ' max-w-[16rem] truncate hidden md:inline-flex'} title={ev ? ev.title : 'Choose the event'}>{ev ? `Event: ${ev.title}` : 'Choose the event'}</button>
+        <button type="button" onClick={shuffle} className="pp hidden lg:inline-flex items-center justify-center min-h-10 px-3 md:px-5 rounded-[10px] text-base font-semibold text-white whitespace-nowrap" style={{ background: GREEN }}>Shuffle<span className="hidden md:inline">&nbsp;everything</span></button>
+        <button type="button" onClick={openEvents} className={btn + ' max-w-[16rem] truncate hidden lg:inline-flex'} title={ev ? ev.title : 'Choose the event'}>{ev ? `Event: ${ev.title}` : 'Choose the event'}</button>
         <div className="relative">
-          <button type="button" onClick={() => setSugOpen(o => !o)} aria-expanded={sugOpen} className={btn}>Tips<span className="hidden md:inline">&nbsp;and suggestions</span> ({suggestions.length})</button>
+          <button type="button" onClick={() => setSugOpen(o => !o)} aria-expanded={sugOpen} className={btn}>Tips<span className="hidden lg:inline">&nbsp;and suggestions</span> ({suggestions.length})</button>
           {sugOpen && (
             <div className="absolute left-0 top-full mt-1 z-50 w-80 max-w-[90vw] bg-white border border-[#12121144] rounded-xl shadow-lg p-3 space-y-2">
               {suggestions.length === 0 && <p className="text-sm">Nothing to suggest. Looks good.</p>}
@@ -720,8 +729,8 @@ export default function PosterMakerPage() {
       </div>
 
       <div className="flex-1 min-h-0 flex flex-col md:grid md:grid-cols-[72px_300px_minmax(0,1fr)] md:grid-rows-[minmax(0,1fr)]">
-        <main className="md:col-start-3 md:row-start-1 relative flex-1 min-h-0 flex items-center justify-center p-3">
-          <div ref={wrap} className="relative touch-none select-none" style={{ aspectRatio: `${size.w} / ${size.h}`, height: '100%', maxWidth: '100%' }}
+        <main ref={stage} className="md:col-start-3 md:row-start-1 relative flex-1 min-h-0 flex items-center justify-center p-3">
+          <div ref={wrap} className="relative touch-none select-none" style={(() => { const k = Math.min(room.w / size.w, room.h / size.h); return k > 0 ? { width: Math.floor(size.w * k), height: Math.floor(size.h * k) } : { aspectRatio: `${size.w} / ${size.h}`, height: '100%', maxWidth: '100%' } })()}
             onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp}>
             <canvas ref={cv} className="w-full h-full block bg-black/20 shadow-lg" aria-label="Poster preview" />
             {selHit && (

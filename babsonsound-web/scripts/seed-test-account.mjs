@@ -46,3 +46,37 @@ for (const [mail, name, level] of ROLES) {
   console.log(`  ${level.padEnd(8)} ${mail}`)
 }
 console.log(`Password for all of them: ${password}`)
+
+// Fake shows and episodes for the Library, the show pages and the player. Audio episodes play a test tone from /api/test-audio
+// (the site serves it only while it runs on the emulators). Sam (test-student) hosts "Late Night Lo-Fi", so "Your shows" has something in it.
+const sam = (await auth.getUserByEmail('test-student@babson.edu')).uid
+const SHOWS = [
+  { slug: 'late-night-lo-fi', name: 'Late Night Lo-Fi', category: 'Music', hosts: ['Sam'], hostUids: [sam], featured: true,
+    description: 'Slow beats and soft keys to close out the day.', eps: ['Rainy window', 'Library basement', 'Snow day', 'Finals week'] },
+  { slug: 'the-babson-beat', name: 'The Babson Beat', category: 'News', hosts: ['Maya', 'Leo'], featured: true,
+    description: 'Campus news in twenty minutes: what happened, what is next, who to talk to.', eps: ['Week one recap', 'Budget vote', 'Club fair'] },
+  { slug: 'founders-hour', name: 'Founders Hour', category: 'Interview', hosts: ['Priya'], featured: false,
+    description: 'Student founders talk about their first customers and worst mistakes.', eps: ['Selling socks on campus', 'From class project to company'] },
+  { slug: 'hot-takes', name: 'Hot Takes', category: 'Talk', hosts: ['Jordan', 'Chris'], featured: false,
+    description: 'Two friends, one mic each, strong opinions about everything.', eps: ['Dining hall rankings', 'Best study spot'] },
+  { slug: 'deep-dive-pod', name: 'Deep Dive', category: 'Podcast', hosts: ['Noor'], featured: false,
+    description: 'One topic per episode, explained from scratch.', eps: ['How radio actually works', 'Why vinyl came back', 'The loudness war'] },
+]
+const DAY = 86_400_000
+let n = 0
+for (const s of SHOWS) {
+  await db.collection('shows').doc(s.slug).set({
+    name: s.name, slug: s.slug, category: s.category, description: s.description, longDescription: '', isActive: true,
+    isFeatured: s.featured, hostNames: s.hosts, artworkURL: '', totalEpisodes: s.eps.length,
+  })
+  for (const [i, title] of s.eps.entries()) {
+    n++
+    await db.collection('episodes').doc(`test-${s.slug}-${i + 1}`).set({
+      title, showName: s.name, showSlug: s.slug, showId: s.slug, category: s.category, description: `${s.name}, episode ${i + 1}: ${title.toLowerCase()}.`,
+      youtubeID: '', thumbnailURL: '', duration: 900 + ((n * 437) % 2700), isNew: i === s.eps.length - 1, visibility: n % 3 === 0 ? 'private' : 'public',
+      hostUids: s.hostUids ?? [], contributors: s.hosts, source: 'recording', audioPath: `test/${s.slug}-${i + 1}.mp3`, azMediaId: 0, azUniqueId: `test-${n}`,
+      publishedAt: Timestamp.fromMillis(Date.now() - (n * 3 + i) * DAY),
+    })
+  }
+}
+console.log(`${SHOWS.length} fake shows and ${n} episodes added (every third one is students only).`)

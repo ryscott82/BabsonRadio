@@ -15,6 +15,8 @@ export async function GET(req: Request, ctx: { params: Promise<{ id: string }> }
     const unique = String(snap.get('azUniqueId') ?? '')
     if (!snap.exists || !unique) throw new HttpError(404, 'Episode not found.')
     if (snap.get('visibility') !== 'public') await requireLibrary(req)
+    // The fake episodes from npm run seed:test play a test tone, only on the emulators.
+    if (unique.startsWith('test-') && process.env.FIRESTORE_EMULATOR_HOST) return { url: '/api/test-audio' }
     const base = (process.env.AZURACAST_URL ?? '').replace(/\/+$/, '')
     if (!base) throw new HttpError(503, 'Audio is not set up yet.')
     return { url: `${base}/api/station/${station()}/ondemand/download/${encodeURIComponent(unique)}` }

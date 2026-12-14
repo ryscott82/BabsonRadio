@@ -233,7 +233,7 @@ function Poster({ np, a, x = 0, y = 0, flow = false }: { np: NowPlaying | null; 
             <div className="tear" role="group" aria-label="Reactions">
               {emojis.map((e, i) => (
                 <button key={e} type="button" className={hit === i ? 'hit' : ''} aria-label={`React ${LABELS[e] ?? e}`}
-                        onClick={() => { click('tear'); setHit(i); if (ht.current) clearTimeout(ht.current); ht.current = setTimeout(() => setHit(-1), 700); void ex.react(e) }}>
+                        onClick={() => { setHit(-1); requestAnimationFrame(() => setHit(i)); if (ht.current) clearTimeout(ht.current); ht.current = setTimeout(() => setHit(-1), 650); void ex.react(e) }}>
                   <EmojiGlyph e={e} size="22px" /><span>{LABELS[e] ?? 'React'}</span>
                 </button>
               ))}

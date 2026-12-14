@@ -17,12 +17,11 @@ const write = (p: Poster[]) => { try { localStorage.setItem(KEY, JSON.stringify(
 
 export const POSTER_MIN = 70, POSTER_MAX = 520
 
-/** This page's posters, with add / move / resize / remove. Saved as they change. */
+/** The room's posters, with add / move / resize / remove. Saved as they change. They hang in the same spot on every page (Ryan, Dec 14); `page` only records where one was first hung. */
 export function usePosters(page: string) {
   const [all, setAll] = useState<Poster[]>([])
   useEffect(() => { queueMicrotask(() => setAll(read())) }, [])
   const commit = useCallback((fn: (p: Poster[]) => Poster[]) => setAll(cur => { const n = fn(cur); write(n); return n }), [])
-  const mine = all.filter(p => p.page === page)
   const add = (art: PosterArt, x: number, y: number) => {
     const id = `${art.id}-${Date.now().toString(36)}`
     commit(p => [...p, { id, art: art.id, src: art.src, ar: art.ar, page, x, y, w: 200, front: false }])
@@ -30,7 +29,7 @@ export function usePosters(page: string) {
   }
   const patch = (id: string, v: Partial<Poster>) => commit(p => p.map(q => (q.id === id ? { ...q, ...v } : q)))
   const remove = (id: string) => commit(p => p.filter(q => q.id !== id))
-  return { posters: mine, add, patch, remove }
+  return { posters: all, add, patch, remove }
 }
 export type PosterStore = ReturnType<typeof usePosters>
 

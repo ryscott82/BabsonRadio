@@ -48,9 +48,11 @@ export function useHoldToEdit(roomRef: RefObject<HTMLElement | null>, editing: b
 }
 
 /** The top left shelf: Babson Sound's own posters. Several take turns every eight seconds. Tap one to see it big. It never wobbles and has no x. */
+let stationAt = 0 // the poster showing now, kept across pages so the shelf doesn't restart at the first one
 export function StationSlot({ L, editing }: { L: RoomLayout; editing: boolean }) {
   const list = useStationPosters()
-  const [i, setI] = useState(0)
+  const [i, setI] = useState(stationAt)
+  useEffect(() => { stationAt = i }, [i])
   const [big, setBig] = useState(false)
   useEffect(() => {
     if (list.length < 2 || editing || big) return

@@ -154,9 +154,9 @@ test('the studio PC password: E-board and Admins can read it, only Admins change
   assert.ok(post.indexOf('await requireAdmin(req)') >= 0 && post.indexOf('await requireAdmin(req)') < post.indexOf("studioPcSecret"), 'write needs Admin')
   assert.match(src('firestore.rules'), /match \/studioPcSecret\/\{id\}\s+\{ allow read, write: if false; \}/)
 })
-test('the studio PC look: always on the booth page, on the studio PC everywhere but Admin settings', () => {
+test('the studio PC look: always on every /booth page, on the studio PC everywhere but Admin settings', () => {
   const r = src('components/booth/ReturnToBooth.tsx')
-  assert.match(r, /const on = path === '\/booth' \|\| \(pc && !path\.startsWith\('\/admin'\)\)/)
+  assert.match(r, /const on = path === '\/booth' \|\| path\.startsWith\('\/booth\/'\) \|\| \(pc && !path\.startsWith\('\/admin'\)\)/)
   assert.match(src('app/layout.tsx'), /import '\.\/booth-kit\.css'/)
   assert.match(src('app/booth-kit.css'), /:root\.booth-kit\.booth-kit \{/)
 })

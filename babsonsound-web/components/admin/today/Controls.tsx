@@ -47,9 +47,9 @@ export default function Controls({ role }: { role: 'director' | 'admin' }) {
     catch (e) { setErr(e instanceof Error ? e.message : 'Search failed.') }
     setBusy('')
   }
-  async function playNext(s: { requestId: string; title: string; artist: string }) {
+  async function playNext(s: { requestId: string; title: string; artist: string }, now = false) {
     setBusy('next'); setErr(''); setMsg('')
-    try { await api('/api/admin/play-next', { requestId: s.requestId, label: `${s.artist} - ${s.title}` }); setMsg(`${s.title} will play next.`); setFound([]); setQ('') }
+    try { await api('/api/admin/play-next', { requestId: s.requestId, label: `${s.artist} - ${s.title}`, now }); setMsg(now ? `${s.title} is starting now.` : `${s.title} will play next.`); setFound([]); setQ('') }
     catch (e) { setErr(e instanceof Error ? e.message : 'Could not queue it.') }
     setBusy('')
   }
@@ -65,7 +65,7 @@ export default function Controls({ role }: { role: 'director' | 'admin' }) {
     if (id === 'color') return run('color', { action: 'color-mode', on: d?.colorMode !== true }, d?.colorMode === true ? 'Color mode is off.' : 'Color mode is on.')
     toggle(id === 'announce' ? 'announce' : id === 'next' ? 'next' : 'more')
   }
-  const panelOf: Partial<Record<ControlId, Panel>> = { announce: 'announce', next: 'next', more: 'more' }
+  const panelOf: Partial<Record<ControlId, Panel>> = { announce: 'announce', next: 'next', playlist: 'more', more: 'more' }
 
   return (
     <section aria-label="Controls" className="space-y-4">
@@ -106,6 +106,7 @@ export default function Controls({ role }: { role: 'director' | 'admin' }) {
               {found.map(s => (
                 <li key={s.requestId} className="flex items-center justify-between gap-2 text-base">
                   <span className="min-w-0 flex-1">{s.title}<span className="opacity-80"> · {s.artist}</span></span>
+                  {role === 'admin' && <button type="button" disabled={!!busy} onClick={() => playNext(s, true)} className={`shrink-0 ${btn}`}>Play now</button>}
                   <button type="button" disabled={!!busy} onClick={() => playNext(s)} className={`shrink-0 ${btn}`}>Play next</button>
                 </li>
               ))}

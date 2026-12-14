@@ -13,10 +13,10 @@ const src = (p: string) => readFileSync(new URL(`../${p}`, import.meta.url), 'ut
 const MIN = 60_000
 
 // ── icon buttons ──
-test('the control row is the seven buttons from the design, plus More for Admins', () => {
-  assert.deepEqual(CONTROL_BUTTONS.map(b => b.label), ['Skip song', 'Emergency stop', 'Resume', 'On air sign', 'Color mode', 'Announcement', 'Play a song next', 'More'])
+test('the control row is the seven buttons from the design, plus Switch playlist and More for Admins', () => {
+  assert.deepEqual(CONTROL_BUTTONS.map(b => b.label), ['Skip song', 'Emergency stop', 'Resume', 'On air sign', 'Color mode', 'Announcement', 'Play a song next', 'Switch playlist', 'More'])
   assert.deepEqual(buttonsFor('director').map(b => b.label), ['Skip song', 'Emergency stop', 'Resume', 'On air sign', 'Color mode', 'Announcement', 'Play a song next'])
-  assert.equal(buttonsFor('admin').length, 8)
+  assert.equal(buttonsFor('admin').length, 9)
 })
 test('every icon button has a name and a tooltip line; only Emergency stop is red; the switches are marked as toggles', () => {
   for (const b of [...CONTROL_BUTTONS, ...MORE_SWITCHES]) { assert.ok(b.label.length > 1, b.id); assert.ok(b.tip.length > 3, b.id) }

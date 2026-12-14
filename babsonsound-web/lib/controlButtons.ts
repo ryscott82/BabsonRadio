@@ -3,7 +3,7 @@ import type { OpsIcon } from '@/components/admin/OpsIcons'
 // The row of icon buttons on the home page. Pure, so the tests can check that every button has a name and a tooltip,
 // and that the Admin-only ones are never in an E-board list.
 
-export type ControlId = 'skip' | 'emergency-stop' | 'resume' | 'sign' | 'color' | 'announce' | 'next' | 'more'
+export type ControlId = 'skip' | 'emergency-stop' | 'resume' | 'sign' | 'color' | 'announce' | 'next' | 'playlist' | 'more'
 export interface ControlButton {
   id: ControlId
   /** The accessible name (aria-label), the tooltip title and the small caption on phones. */
@@ -24,8 +24,9 @@ export const CONTROL_BUTTONS: ControlButton[] = [
   { id: 'sign', label: 'On air sign', tip: 'The light in the studio', icon: 'sign', toggle: true },
   { id: 'color', label: 'Color mode', tip: 'Album colors at night', icon: 'color', toggle: true },
   { id: 'announce', label: 'Announcement', tip: 'A message on every page', icon: 'announce', toggle: true },
-  { id: 'next', label: 'Play a song next', tip: 'Pick the next song', icon: 'next' },
-  { id: 'more', label: 'More', tip: 'Switch playlist, audio processing, maintenance', icon: 'more', admin: true },
+  { id: 'next', label: 'Play a song next', tip: 'Pick the next song (Admins can also play it now)', icon: 'next' },
+  { id: 'playlist', label: 'Switch playlist', tip: 'Put any playlist on air now', icon: 'auto', admin: true },
+  { id: 'more', label: 'More', tip: 'Audio processing and maintenance', icon: 'more', admin: true },
 ]
 
 /** The buttons one role sees. "More" (audio processing and maintenance) is Admin only and is not in the E-board list at all. */

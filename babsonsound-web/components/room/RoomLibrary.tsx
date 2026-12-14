@@ -1,5 +1,6 @@
 'use client'
 
+import Link from 'next/link'
 import { useEffect, useState } from 'react'
 import { useAuth } from '@/contexts/AuthContext'
 import { apiGet } from '@/lib/auth'
@@ -115,8 +116,11 @@ function LibraryColumn({ shows, q, setQ, cat, setCat, match, onPlay }: { shows: 
   const { hasLibraryAccess, found } = useEpisodeSearch(q)
   const [sheet, setSheet] = useState<RoomShow | null>(null)
   const list = shows.filter(s => match({ key: s.id, show: s, bg: '' }))
-  const rows: RoomShow[][] = []
-  for (let i = 0; i < list.length; i += 6) rows.push(list.slice(i, i + 6))
+  const searching = q.trim().length > 0
+  // At least two shelves of six, like the desktop shelf: real shows first, then blank sleeves and the white "Your show here".
+  const shelf = featuredItems(list, Math.max(12, Math.ceil((list.length + 1) / 6) * 6))
+  const rows: SleeveItem[][] = []
+  for (let i = 0; i < shelf.length; i += 6) rows.push(shelf.slice(i, i + 6))
   return (
     <ColumnShell>
       <Bay>
@@ -143,20 +147,43 @@ function LibraryColumn({ shows, q, setQ, cat, setCat, match, onPlay }: { shows: 
           ))}
         </div>
       </Bay>
-      {rows.length === 0 && <Bay><div className="paper">No shows match.</div></Bay>}
-      {rows.map((r, ri) => (
-        <Bay key={ri} label={ri === 0 ? 'All shows' : undefined}>
+      {searching ? (
+        // A search answers in text: the shows that match, then (above, in the search card) the episodes
+        <Bay>
+          <div className="paper">
+            {list.length === 0 ? <p style={{ margin: 0 }}>No shows match. Try another word.</p> : (
+              <ul style={{ listStyle: 'none', margin: 0, padding: 0 }}>
+                {list.map(s => (
+                  <li key={s.id}>
+                    <button type="button" className="ink2" style={{ display: 'block', width: '100%', textAlign: 'left', borderBottom: 0, padding: '8px 0', fontSize: 17 }} onClick={() => { click('switch'); setSheet(s) }}>
+                      {s.name}{s.category && <span style={{ color: '#45403a', fontWeight: 500 }}> · {s.category}</span>}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        </Bay>
+      ) : rows.map((r, ri) => (
+        // No search: the shelf of records, filled out with blank sleeves and a "Your show here" so it never stands empty
+        <Bay key={ri} label={ri === 0 ? (cat ? `${cat} shows` : 'All shows') : undefined}>
           <div className="sleeves">
-            {r.map((s, i) => (
-              <button key={s.id} type="button" className="lean2" onClick={() => { click('switch'); setSheet(s) }} aria-label={`${s.name}: episodes`}
+            {r.map((f, i) => f.show ? (
+              <button key={f.key} type="button" className="lean2" onClick={() => { click('switch'); setSheet(f.show) }} aria-label={`${f.show.name}: episodes`}
                       style={{ border: 0, padding: 0, background: 'none', transform: `perspective(900px) rotateX(${[6, 4, 7, 5, 4, 6][i]}deg)` }}>
-                <span className="cover" style={{ background: s.category ? catColor(s.category) : '#1d6b4a' }}>
+                <span className="cover" style={{ background: f.bg }}>
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  {s.artworkURL && <img src={s.artworkURL} alt="" />}
-                  {s.category && <span className="cat" style={{ background: `color-mix(in srgb, ${catColor(s.category)} 70%, #000)` }}>{s.category}</span>}
-                  <span className="nm">{s.name}</span>
+                  {f.show.artworkURL && <img src={f.show.artworkURL} alt="" />}
+                  {f.show.category && <span className="cat" style={{ background: `color-mix(in srgb, ${catColor(f.show.category)} 70%, #000)` }}>{f.show.category}</span>}
+                  <span className="nm">{f.show.name}</span>
                 </span>
               </button>
+            ) : f.blank ? (
+              <span key={f.key} className="lean2" aria-hidden style={{ transform: `perspective(900px) rotateX(${[6, 4, 7, 5, 4, 6][i]}deg)` }}><span className="cover" style={{ background: f.bg }} /></span>
+            ) : (
+              <Link key={f.key} href="/profile" className="lean2" aria-label="Your show here: how to host a show" style={{ transform: `perspective(900px) rotateX(${[6, 4, 7, 5, 4, 6][i]}deg)` }}>
+                <span className="cover" style={{ background: f.bg }}><span className="wlabel"><span className="hand">Your show here</span><span className="hole" /><span className="hand2">Ask about hosting</span></span></span>
+              </Link>
             ))}
           </div>
         </Bay>

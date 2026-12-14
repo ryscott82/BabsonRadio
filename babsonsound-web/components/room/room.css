@@ -441,10 +441,10 @@
   :root:not([data-theme="light"]) .room .lean2 .cover .nm { text-shadow: 0 1px 3px rgba(0,0,0,.8); }
 }
 
-/* ---------- the stage: the 1600 px room, zoomed to the window. Below 1200 px the room is one column (column.css). ---------- */
+/* ---------- the stage: the 1600 px room, zoomed to the window. Below 1024 px the room is one column (column.css). ---------- */
 .room-stage { container-type: inline-size; width: 100%; overflow: hidden; background: #1c120b; }
 .room-stage > .room-zoom { width: 1600px; margin: 0 0 0 var(--ml, auto); margin-right: auto; zoom: var(--rz, clamp(.72, tan(atan2(100cqw, 1600px)), 1.35)); }
-@media (max-width: 1199.98px) { .room-stage { display: none !important; } }
+@media (max-width: 1023.98px) { .room-stage { display: none !important; } }
 /* room pages bring their own top bar and footer */
 body:has(.room-page) > header.hw-bar, body:has(.room-page) footer.sitefoot { display: none !important; }
 main.hw-main:has(.room-page) { padding-top: var(--setup-h, 0px); padding-bottom: 0; }

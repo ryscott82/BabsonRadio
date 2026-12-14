@@ -305,7 +305,7 @@ function Clipboard({ items, x = 0, y = 0, flow = false }: { items: SchedItem[] |
 }
 
 /** The small wall calendar: this month, live shows circled in red. Click a day to see what is on. */
-function WallCalendar({ items, x = 0, y = 0, flow = false }: { items: SchedItem[] | null; x?: number; y?: number; flow?: boolean }) {
+export function WallCalendar({ items, x = 0, y = 0, flow = false }: { items: SchedItem[] | null; x?: number; y?: number; flow?: boolean }) {
   const [now, setNow] = useState(0)
   useEffect(() => { queueMicrotask(() => setNow(Date.now())) }, [])
   const [day, setDay] = useState<number | null>(null)

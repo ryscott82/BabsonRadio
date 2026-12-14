@@ -10,7 +10,7 @@ import RoomShell, { useRoom, type RoomShow } from './RoomShell'
 import ColumnShell, { Bay } from './ColumnShell'
 import { useRoomWide } from '@/lib/useRoomWide'
 import Sleeves, { featuredItems } from './Sleeves'
-import type { SchedItem } from './RoomHome'
+import { WallCalendar, type SchedItem } from './RoomHome'
 import { click } from './sound'
 import { AddEvent, CopyLink, Details, useSoundEvents, webcal } from './RoomEvents'
 
@@ -30,7 +30,7 @@ export default function RoomSchedule({ shows, initial }: { shows: RoomShow[]; in
         {wide && <Board initial={initial} />}
         <Sleeves items={featuredItems(shows, 3)} firstRow={1} />
       </RoomShell>
-      {!wide && <ScheduleColumn initial={initial} />}
+      {!wide && <ScheduleColumn initial={initial} shows={shows} />}
     </div>
   )
 }
@@ -244,7 +244,7 @@ function Board({ initial }: { initial: SoundEvent[] | null }) {
 
 
 /** Events on phones and tablets: subscribe first, then the next two weeks day by day (events, live shows, and music when switched on). */
-function ScheduleColumn({ initial }: { initial: SoundEvent[] | null }) {
+function ScheduleColumn({ initial, shows }: { initial: SoundEvent[] | null; shows: RoomShow[] }) {
   const { user, isBabson, items, err, now, music, setMusic, bells, note, toggleBell } = useSchedule()
   const { isDirector } = useAuth()
   const { events, reload } = useSoundEvents(initial)
@@ -321,6 +321,23 @@ function ScheduleColumn({ initial }: { initial: SoundEvent[] | null }) {
               </div>
             )
           })}
+        </div>
+      </Bay>
+      {/* Portrait tablets and phones keep the room's wall calendar and the featured records (Ryan, Dec 14) */}
+      <Bay><WallCalendar items={items} flow /></Bay>
+      <Bay label="Featured shows">
+        <div className="sleeves">
+          {featuredItems(shows, 6).map((f, k) => (
+            <Link key={f.key} href={f.show ? `/shows/${f.show.slug}` : '/profile'} className="lean2" style={{ transform: `perspective(900px) rotateX(${[6, 4, 7, 5, 4, 6][k % 6]}deg)` }}
+                  aria-label={f.show ? f.show.name : 'Your show here: how to host a show'} aria-hidden={f.blank ? true : undefined} tabIndex={f.blank ? -1 : undefined}>
+              <span className="cover" style={{ background: f.bg }}>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                {f.show?.artworkURL && <img src={f.show.artworkURL} alt="" />}
+                {!f.show && !f.blank && <span className="wlabel"><span className="hand">Your show here</span><span className="hole" /><span className="hand2">Ask about hosting</span></span>}
+                {f.show && <span className="nm">{f.show.name}</span>}
+              </span>
+            </Link>
+          ))}
         </div>
       </Bay>
     </ColumnShell>

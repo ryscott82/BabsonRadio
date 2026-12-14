@@ -2,10 +2,10 @@
 
 import { useSyncExternalStore, type ReactNode } from 'react'
 
-// Wide windows (1200 px and up) get the listening room; phones and small windows get the plain pages.
+// Wide windows (1024 px and up: computers and landscape tablets, Ryan Dec 14) get the listening room; phones and small windows get the plain pages.
 // The pages render both and CSS shows one (components/room/room.css). Anything that plays audio or polls is mounted on one side only,
 // using this. The server and the first paint say "not wide", so the phone layout never waits for it.
-const QUERY = '(min-width: 1200px)'
+const QUERY = '(min-width: 1024px)'
 
 function subscribe(cb: () => void) {
   const q = window.matchMedia(QUERY)

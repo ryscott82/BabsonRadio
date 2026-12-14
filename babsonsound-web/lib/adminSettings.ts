@@ -98,7 +98,7 @@ const RAW: readonly RawDef[] = [
   // Developer switches (config/siteFeatures): off by default, so nothing here is public until an Admin turns it on.
   { key: 'site.rssFeed', label: 'Podcast RSS feed', store: 'site', path: ['rssFeed'], kind: 'bool', default: false, level: 3 },
   { key: 'auto.enabled', label: 'Auto DJ schedule on', store: 'auto', path: ['enabled'], kind: 'bool', default: true, level: 1 },
-  { key: 'auto.horizonHours', label: 'Plan ahead (hours)', store: 'auto', path: ['horizonHours'], kind: 'int', min: 6, max: 168, default: 48, level: 2 },
+  { key: 'auto.horizonHours', label: 'Plan ahead (hours)', store: 'auto', path: ['horizonHours'], kind: 'int', min: 6, max: 336, default: 336, level: 2 },
   { key: 'auto.stepMinutes', label: 'Planning step (minutes)', store: 'auto', path: ['stepMinutes'], kind: 'enum', options: [15, 30, 60], default: 30, level: 3 },
   { key: 'auto.maxBlockMinutes', label: 'Longest playlist block (minutes)', store: 'auto', path: ['maxBlockMinutes'], kind: 'int', min: 30, max: 360, default: 60, level: 3 },
   { key: 'auto.lockMinutes', label: 'Leave the next minutes of the plan alone', store: 'auto', path: ['lockMinutes'], kind: 'int', min: 0, max: 360, default: 60, level: 3 },

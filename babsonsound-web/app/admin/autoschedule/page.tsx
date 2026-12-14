@@ -183,7 +183,7 @@ export default function AutoSchedulePage() {
               <label><span className={lab}>Time zone</span>
                 <input className={`${box} w-full`} value={cfg.timezone} onChange={e => update({ timezone: e.target.value })} /></label>
               <label><span className={lab}>Fill ahead (hours)</span>
-                <input type="number" min={6} max={168} className={`${box} w-full`} value={cfg.horizonHours} onChange={e => update({ horizonHours: Number(e.target.value) })} /></label>
+                <input type="number" min={6} max={336} className={`${box} w-full`} value={cfg.horizonHours} onChange={e => update({ horizonHours: Number(e.target.value) })} /></label>
               <label><span className={lab}>Planning grid (minutes)</span>
                 <select className={`${box} w-full`} value={cfg.stepMinutes} onChange={e => update({ stepMinutes: Number(e.target.value) })}>
                   {[15, 30, 60].map(n => <option key={n} value={n}>{n}</option>)}

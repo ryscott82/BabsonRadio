@@ -40,7 +40,7 @@ export interface AutoConfig {
   /** The playlists the Auto DJ may use (the names match AzuraCast playlists, or the playlist map). Add, remove or exclude them on the Auto DJ page. */
   playlists: AutoPlaylist[]
   timezone: string          // IANA, e.g. "America/New_York"
-  horizonHours: number      // how far ahead to fill (default 48)
+  horizonHours: number      // how far ahead to fill (default 336 = 14 days, so AzuraCast keeps playing if the daily job is down for up to two weeks)
   stepMinutes: number       // planning grid (default 30)
   maxBlockMinutes: number   // longest single filler block (default 120)
   lockMinutes: number       // blocks starting sooner than this are left alone on rebuild
@@ -77,7 +77,7 @@ export const DEFAULT_CONFIG: AutoConfig = {
   enabled: true,
   playlists: [{ name: 'Jazz House for Studying' }, { name: 'Pop Hits' }],
   timezone: 'America/New_York',
-  horizonHours: 48,
+  horizonHours: 336,
   stepMinutes: 30,
   maxBlockMinutes: 60,
   lockMinutes: 60,
@@ -569,7 +569,7 @@ export function sanitizeConfig(input: unknown): AutoConfig {
     enabled: o.enabled !== false,
     playlists,
     timezone,
-    horizonHours: clamp(o.horizonHours, 6, 168, d.horizonHours),
+    horizonHours: clamp(o.horizonHours, 6, 336, d.horizonHours),
     stepMinutes: [15, 30, 60].includes(Number(o.stepMinutes)) ? Number(o.stepMinutes) : d.stepMinutes,
     maxBlockMinutes: clamp(o.maxBlockMinutes, 30, 360, d.maxBlockMinutes),
     lockMinutes: clamp(o.lockMinutes, 0, 360, d.lockMinutes),

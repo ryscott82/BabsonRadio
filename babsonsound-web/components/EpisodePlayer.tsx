@@ -25,6 +25,16 @@ export default function EpisodePlayer({ ep, startAt = 0, autoPlay = false, timel
   const [withTime, setWithTime] = useState(false)
   const [copied, setCopied] = useState('')
   const lastSaved = useRef(0)
+  // The audio link expires after 15 minutes. When it stops working (a seek or a resume after a long pause), fetch a fresh one and carry on from the same spot.
+  const resume = useRef<{ t: number; play: boolean } | null>(null)
+  const lastRefresh = useRef(0)
+  const refreshLink = () => {
+    const a = audio.current
+    if (!a || Date.now() - lastRefresh.current < 30_000) { setErr('This recording could not be played. Try again in a moment.'); return }
+    lastRefresh.current = Date.now()
+    resume.current = { t: a.currentTime, play: !a.paused || playing }
+    apiGet<{ url: string }>(`/api/episodes/${encodeURIComponent(ep.id)}/audio`).then(r => setUrl(r.url)).catch(e => setErr((e as Error).message))
+  }
 
   useEffect(() => {
     let off = false
@@ -36,6 +46,8 @@ export default function EpisodePlayer({ ep, startAt = 0, autoPlay = false, timel
     const a = audio.current; if (!a) return
     const d = Number.isFinite(a.duration) ? a.duration : ep.duration
     setLen(d)
+    const r = resume.current
+    if (r) { resume.current = null; a.currentTime = clampTime(r.t, d); setCur(a.currentTime); if (r.play) a.play().catch(() => {}); return }
     let at = startAt
     if (!at) { try { at = resumeAt(Number(localStorage.getItem(positionKey(ep.id))), d) } catch { /* no storage: start at 0 */ } }
     if (at > 0) { a.currentTime = clampTime(at, d); setCur(a.currentTime) }
@@ -105,7 +117,7 @@ export default function EpisodePlayer({ ep, startAt = 0, autoPlay = false, timel
         <>
           <audio ref={audio} src={url} preload="metadata" onLoadedMetadata={onLoaded} onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)}
                  onTimeUpdate={e => { setCur(e.currentTarget.currentTime); remember(e.currentTarget.currentTime) }} onEnded={() => { setPlaying(false); try { localStorage.removeItem(positionKey(ep.id)) } catch { /* nothing remembered */ } }}
-                 onError={() => setErr('This recording could not be played. Try again in a moment.')} />
+                 onError={refreshLink} />
           <div className="flex items-center gap-3">
             <span className="text-xs tabular-nums text-br-dk-sub w-14 text-right">{fmtTime(cur)}</span>
             <input type="range" aria-label="Seek" min={0} max={Math.max(1, Math.floor(len))} step={1} value={Math.min(Math.floor(cur), Math.max(1, Math.floor(len)))}

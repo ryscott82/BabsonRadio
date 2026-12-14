@@ -46,10 +46,28 @@ function element(): HTMLAudioElement {
   el.addEventListener('timeupdate', () => { set({ cur: el.currentTime }); remember(el.currentTime) })
   el.addEventListener('durationchange', () => { if (Number.isFinite(el.duration)) set({ len: el.duration }) })
   el.addEventListener('ended', () => { set({ playing: false }); if (state.ep) try { localStorage.removeItem(positionKey(state.ep.id)) } catch { /* nothing remembered */ } })
-  el.addEventListener('error', () => set({ playing: false, buffering: false, err: 'This recording could not be played. Try again in a moment.' }))
+  el.addEventListener('error', () => { void refreshTape(el) })
   el.volume = level
   audio = el
   return el
+}
+
+// The audio link expires after 15 minutes. When it stops working (a seek or a resume after a long pause), fetch a fresh one and carry on
+// from the same spot. At most once every 30 seconds, so a recording that really is broken still shows its error.
+let lastRefresh = 0
+async function refreshTape(el: HTMLAudioElement) {
+  const ep = state.ep
+  if (!ep || !el.getAttribute('src') || Date.now() - lastRefresh < 30_000) { set({ playing: false, buffering: false, err: 'This recording could not be played. Try again in a moment.' }); return }
+  lastRefresh = Date.now()
+  const t = state.cur, wasPlaying = state.playing || state.buffering
+  try {
+    const { url } = await apiGet<{ url: string }>(`/api/episodes/${encodeURIComponent(ep.id)}/audio`)
+    if (state.ep?.id !== ep.id) return
+    const back = () => { el.removeEventListener('loadedmetadata', back); el.currentTime = clampTime(t, Number.isFinite(el.duration) ? el.duration : state.len) }
+    el.addEventListener('loadedmetadata', back)
+    el.src = url
+    if (wasPlaying) await el.play()
+  } catch { set({ playing: false, buffering: false, err: 'This recording could not be played. Try again in a moment.' }) }
 }
 
 /** Put a recording on the turntable and start it (from where this device stopped last time). Call it from a tap, so the browser allows sound. */

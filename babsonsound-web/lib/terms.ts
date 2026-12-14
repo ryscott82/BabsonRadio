@@ -1,7 +1,7 @@
 // Shared by the website, the server and (mirrored) the iOS app.
 
 /** Bump when the terms or privacy policy change in a way people should re-accept. */
-export const TERMS_VERSION = '2026-10-07'
+export const TERMS_VERSION = '2026-12-14' // deleted recordings kept up to a year; studio location check (everyone re-agrees in components/TermsGate.tsx)
 
 /** The graduation year of the class that is seniors this school year. The school year turns over in July, so it updates itself. */
 export const schoolYearBase = (now = new Date()) => now.getFullYear() + (now.getMonth() >= 6 ? 1 : 0)

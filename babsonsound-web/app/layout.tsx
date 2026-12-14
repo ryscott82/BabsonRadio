@@ -9,6 +9,7 @@ import AnnouncementBanner from '@/components/AnnouncementBanner'
 import SetupBanner from '@/components/setup/SetupBanner'
 import SetupPrompt from '@/components/setup/SetupPrompt'
 import ReturnToBooth from '@/components/booth/ReturnToBooth'
+import TermsGate from '@/components/TermsGate'
 import GuestFence from '@/components/GuestFence'
 import SignInModal from '@/components/SignInModal'
 import { THEME_SCRIPT } from '@/lib/themeScript'
@@ -50,6 +51,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <Nav />
           <SetupBanner />
           <SetupPrompt />
+          <TermsGate />
           <main className="hw-stage hw-main relative z-[1] pt-[calc(4rem+var(--setup-h,0px))] pb-12 flex-1">
             <AnnouncementBanner />
             {children}

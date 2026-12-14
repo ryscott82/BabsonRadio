@@ -1,9 +1,9 @@
-/* The listening room on phones and portrait tablets (below 1024 px): the same walnut, paper and aluminum, one bay per shelf.
+/* The listening room on phones and portrait tablets (below 800 px, e.g. the iPad mini): the same walnut, paper and aluminum, one bay per shelf.
    The column's root has both .room (so the room's parts look the same) and .colr. The top bar is used on every page. */
 
 .room.colr { overflow: visible; background: #4a2d1b url(/room/walnut-v.jpg) 0 0 / auto 1300px; width: 100%; }
 .room-col { display: block; }
-@media (min-width: 1024px) { .room-col { display: none !important; } }
+@media (min-width: 800px) { .room-col { display: none !important; } }
 
 /* ---------- the top bar (all pages) ---------- */
 .room.tbar { overflow: visible; position: sticky; top: 0; z-index: 50; display: flex; align-items: center; gap: 10px; height: 60px; padding: 0 12px;

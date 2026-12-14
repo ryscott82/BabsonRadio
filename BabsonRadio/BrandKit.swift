@@ -320,7 +320,7 @@ extension View {
 
 enum Terms {
     /// Bump when the terms or privacy policy change in a way people should re-accept.
-    static let version = "2026-10-07"
+    static let version = "2026-12-14"
 
     /// Graduation year choices: this year through six years out, then alumni and staff.
     /// Paste the official list here (same as CONCENTRATIONS in lib/terms.ts). Empty = free-text box.

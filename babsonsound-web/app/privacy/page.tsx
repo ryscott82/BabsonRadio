@@ -83,5 +83,5 @@ function PrivacyBody() {
 }
 
 export default function PrivacyPage() {
-  return <PlainPage><PrivacyBody /></PlainPage>
+  return <PlainPage legal><PrivacyBody /></PlainPage>
 }

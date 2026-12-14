@@ -6,7 +6,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import TopBar from './TopBar'
 import { FooterPlate } from './RoomShell'
 
-/** The listening room on phones and tablets: the walnut top bar, one green bay per shelf, the base with the footer plate. Hidden from 1024 px up (landscape tablets get the room). */
+/** The listening room on phones and tablets: the walnut top bar, one green bay per shelf, the base with the footer plate. Hidden from 800 px up (tablets of 11 inches and up get the room). */
 export default function ColumnShell({ children }: { children: ReactNode }) {
   return (
     <div className="room-col">

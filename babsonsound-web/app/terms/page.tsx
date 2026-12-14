@@ -168,5 +168,5 @@ function TermsBody() {
 }
 
 export default function TermsPage() {
-  return <PlainPage><TermsBody /></PlainPage>
+  return <PlainPage legal><TermsBody /></PlainPage>
 }

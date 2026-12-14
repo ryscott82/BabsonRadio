@@ -50,6 +50,8 @@ export interface Banner {
   /** Higher is more serious. 1 is the forecast alone; 2 to 5 are the 50, 75, 90 and 100% steps. Dismissing hides the banner until the rank goes up. */
   rank: number
   tone: BannerTone
+  /** One short line for phones and tablets. */
+  short: string
   title: string
   text: string
 }
@@ -64,10 +66,11 @@ export function bannerFor(s: UsageStatus | null): Banner | null {
   const left = s.daysUntilExhausted
   const rate = `At this rate the month ends at about ${h(s.projectedMonthEnd)} of ${h(s.allowanceHours)} hours${left !== null && left > 0 && left < 60 ? `, with about ${Math.max(1, Math.round(left))} day${Math.round(left) === 1 ? '' : 's'} left` : ''}.`
   const base = `${h(s.hours)} of ${h(s.allowanceHours)} hours used this month (${Math.round(s.pct)}%).`
-  if (step === 0) return { rank: 1, tone: 'watch', title: 'Server time is on track to pass the allowance', text: `${rate} ${base}` }
+  if (step === 0) return { rank: 1, tone: 'watch', title: 'Server time is on track to pass the allowance', text: `${rate} ${base}`, short: `Server time: on track for ${h(s.projectedMonthEnd)} of ${h(s.allowanceHours)} h` }
   const title = step === 100 ? 'Server time has reached the monthly allowance' : `Server time is at ${step}% of the monthly allowance`
   const extra = step === 100 ? 'Vercel may pause the site until the next period.' : s.projectedOver ? rate : ''
-  return { rank: 1 + STEPS.indexOf(step) + 1, tone: TONE[step], title, text: [base, extra].filter(Boolean).join(' ') }
+  const short = step === 100 ? 'Server time: allowance reached' : `Server time: ${step}% of the allowance`
+  return { rank: 1 + STEPS.indexOf(step) + 1, tone: TONE[step], title, text: [base, extra].filter(Boolean).join(' '), short }
 }
 
 const KEY = 'usageBannerDismissed'

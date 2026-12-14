@@ -17,7 +17,7 @@ export default function IconButton({ label, tip, icon, on, pressed, red, busy, o
         <OpsIcon name={icon} size={30} filled={on === true} />
         <span className="text-lg leading-tight">{label}</span>
       </button>
-      <span role="tooltip" className="pointer-events-none absolute top-full left-0 mt-2 z-30 w-max max-w-[16rem] rounded-md bg-black text-white text-base px-3 py-1.5 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 [@media(hover:none)]:hidden">{tip}</span>
+      <span role="tooltip" className="pointer-events-none absolute top-full left-0 mt-2 z-30 w-max max-w-[16rem] rounded-md bg-black text-white text-base px-3 py-1.5 opacity-0 [@media(hover:hover)]:group-hover:opacity-100 group-has-[:focus-visible]:opacity-100 [@media(hover:none)]:hidden">{tip}</span>
     </div>
   )
 }

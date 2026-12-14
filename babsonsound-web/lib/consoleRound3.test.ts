@@ -28,7 +28,7 @@ test('the icon button draws aria-label, its name beside the icon, a short toolti
   assert.match(ib, /aria-label=\{`\$\{label\}\$\{state\}`\}/)
   assert.match(ib, /<span className="text-lg leading-tight">\{label\}<\/span>/) // the name, always shown, no description
   assert.match(ib, /role="tooltip"/)
-  assert.match(ib, /group-hover:opacity-100/); assert.match(ib, /group-focus-within:opacity-100/)
+  assert.match(ib, /group-hover:opacity-100/); assert.match(ib, /group-has-\[:focus-visible\]:opacity-100/) // keyboard focus only, so a tap or a click never leaves it stuck open
   assert.match(ib, /filled=\{on === true\}/)
   assert.match(ib, /ops-btn-red/)
   assert.doesNotMatch(ib, /text-(xs|sm)\b/) // 16 px or larger

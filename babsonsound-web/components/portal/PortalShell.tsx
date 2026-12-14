@@ -12,7 +12,7 @@ import { roleLabel } from '@/lib/roleLabel'
  * The frame for the E-board and BabsonARTS pages: a green title bar, one short menu, and the way back to the site.
  * Both portals share this one paper look. Admins get one more item, Developer settings, and a link to the BabsonARTS portal.
  */
-export default function PortalShell({ portal, children }: { portal: Exclude<Portal, 'admin'>; children: ReactNode }) {
+export default function PortalShell({ portal, children, notice }: { portal: Exclude<Portal, 'admin'>; children: ReactNode; notice?: ReactNode }) {
   const { user, level, loading, isBabson, isAdmin, userDoc } = useAuth()
   const path = usePathname()
   const router = useRouter()
@@ -45,7 +45,9 @@ export default function PortalShell({ portal, children }: { portal: Exclude<Port
         {first && <span className="ps-chip text-base rounded-full px-4 py-1.5">{first}, {roleLabel(level)}</span>}
         <Link href="/" className="pp text-base no-underline hover:underline">Back to site</Link>
       </header>
-      <div className="ps-grid flex-1 grid lg:grid-cols-[240px_minmax(0,1fr)] items-start">
+      {/* A notice for the whole portal (the admin server-time banner) sits under the title bar, never above it */}
+      {notice}
+      <div className="ps-grid flex-1 grid content-start lg:content-stretch lg:grid-cols-[240px_minmax(0,1fr)] items-start">
         <aside className="ps-side border-b lg:border-b-0 lg:border-r lg:self-stretch">
           <nav aria-label={`${portal === 'arts' ? PORTAL_TITLE.arts : 'E-board'} menu`} className="p-4 lg:p-5 lg:sticky lg:top-0">
             {/* On a phone the menu folds away so the page itself starts near the top */}

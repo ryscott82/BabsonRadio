@@ -49,7 +49,16 @@ export default function DocsPage() {
           <p className="text-base opacity-90 mt-1">The project guides, kept with the code. They refresh each time the site is built.</p>
         </header>
         <div className="grid lg:grid-cols-[300px_1fr] gap-6 items-start">
-          <nav aria-label="Guides" data-subnav className="ops-card p-4 space-y-4 lg:sticky lg:top-6">
+          {/* Phones and tablets: one menu that shows the open guide, instead of a long stack of buttons before the text */}
+          <label className="lg:hidden block">
+            <span className="sr-only">Guide</span>
+            <select className="ops-field w-full min-h-11 text-base" value={id} onChange={e => setId(e.target.value)}>
+              {groups.map(([group, items]) => (
+                <optgroup key={group} label={group}>{items.map(d => <option key={d.id} value={d.id}>{d.title}</option>)}</optgroup>
+              ))}
+            </select>
+          </label>
+          <nav aria-label="Guides" data-subnav className="hidden lg:block ops-card p-4 space-y-4 lg:sticky lg:top-6">
             {groups.map(([group, items]) => (
               <div key={group} className="space-y-1.5">
                 <p className="text-sm opacity-80">{group}</p>

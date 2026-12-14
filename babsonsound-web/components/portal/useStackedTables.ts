@@ -12,8 +12,10 @@ export function useStackedTables(root: RefObject<HTMLElement | null>) {
     if (!el) return
     const label = () => {
       el.querySelectorAll('table').forEach(t => {
-        const heads = Array.from(t.querySelectorAll('thead th')).map(th => th.textContent?.trim() ?? '')
-        if (!heads.length) return
+        // every header cell counts, an empty corner <td> too, so the names line up with their columns
+        const top = t.querySelector('thead tr')
+        const heads = top ? Array.from(top.children).map(th => th.textContent?.trim() ?? '') : []
+        if (!heads.some(Boolean)) return
         t.querySelectorAll('tbody tr').forEach(tr => {
           Array.from(tr.children).forEach((td, i) => { const h = heads[i] ?? ''; if (td.getAttribute('data-label') !== h) td.setAttribute('data-label', h) })
         })

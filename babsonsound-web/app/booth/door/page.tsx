@@ -64,7 +64,7 @@ export default function DoorPage() {
     <Shell>
       {state === 'done' ? (
         <>
-          <h1 className={title}>Hi {name}</h1>
+          <h1 className={`${title} break-words`}>Hi {name.includes('@') ? name.split('@')[0] : name}</h1>
           {crew ? (
             <>
               <p className="text-xl">You’re in the studio with {crew}.</p>

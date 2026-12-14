@@ -41,7 +41,7 @@ export function Tile({ href, title, text, tone = 'white', mark }: { href: string
   const c = tone === 'green' ? 'bg-[#0f5233] text-[#f6f1e6] border-[#0f5233]' : 'bg-white text-[#1f2a24] border-[#d9d0b8] hover:border-[#0f5233]'
   return (
     <Link href={href} className={`pp block rounded-[18px] border p-5 no-underline space-y-1 ${c}`}>
-      {mark && <span className="block text-4xl leading-none" style={{ fontFamily: 'Georgia, serif', color: tone === 'green' ? '#f6f1e6' : GREEN }}>{mark}</span>}
+      {mark && <span className={`block text-4xl leading-none ${tone === 'green' ? '' : 'text-[#0f5233]'}`} style={{ fontFamily: 'Georgia, serif' }}>{mark}</span>}
       <span className="block text-xl pt-1">{title}</span>
       {text && <span className="block text-base opacity-75">{text}</span>}
     </Link>

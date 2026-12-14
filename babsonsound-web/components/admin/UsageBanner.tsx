@@ -29,8 +29,17 @@ export default function UsageBanner() {
   if (!b || !s || isDismissed(hidden, s.month, b.rank)) return null
   const t = TONE[b.tone]
   const hide = () => { const v = dismissValue(s.month, b.rank); setHidden(v); try { localStorage.setItem(DISMISS_KEY, v) } catch { /* private window */ } }
+  const onLoadPage = path === '/admin/server-load'
   return (
-    <div className="px-5 lg:px-8 pt-5">
+    <>
+    {/* Phones and tablets: one slim line under the title bar, so the page itself still starts near the top */}
+    <div role={b.rank >= 4 ? 'alert' : 'status'} className={`lg:hidden usage-slim usage-slim-${b.tone} flex items-center gap-3 px-4 min-h-11 text-[15px]`}>
+      <span aria-hidden>{t.mark}</span>
+      <span className="flex-1 min-w-0">{b.short}</span>
+      {!onLoadPage && <Link href="/admin/server-load" className="pp underline underline-offset-2">Details</Link>}
+      <button type="button" className="pp min-w-11 min-h-11 -mr-3 text-xl leading-none" aria-label="Hide for now" onClick={hide}>×</button>
+    </div>
+    <div className="hidden lg:block px-5 lg:px-8 pt-5">
       <div role={b.rank >= 4 ? 'alert' : 'status'} className={`border-2 ${t.box} text-white p-4 flex flex-wrap items-center gap-x-4 gap-y-2`}>
         <span aria-hidden className="text-xl">{t.mark}</span>
         <div className="flex-1 min-w-[220px]">
@@ -38,10 +47,11 @@ export default function UsageBanner() {
           <p className="text-base opacity-95">{b.text}</p>
         </div>
         <div className="flex flex-wrap gap-2">
-          {path !== '/admin/server-load' && <Link href="/admin/server-load" className="ops-btn inline-flex items-center px-4 py-2 no-underline">Open Server load</Link>}
+          {!onLoadPage && <Link href="/admin/server-load" className="ops-btn inline-flex items-center px-4 py-2 no-underline">Open Server load</Link>}
           <button type="button" className="ops-btn px-4 py-2" onClick={hide}>Hide for now</button>
         </div>
       </div>
     </div>
+    </>
   )
 }

@@ -5,7 +5,7 @@ import { INSTAGRAM_URL, LINKS } from '@/lib/links'
 
 export const metadata: Metadata = { title: 'Privacy | Babson Radio', description: 'What Babson Radio may collect and how it may be used.' }
 
-const UPDATED = 'October 28, 2026'
+const UPDATED = 'December 14, 2026'
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
@@ -41,6 +41,7 @@ function PrivacyBody() {
         <p><strong className="text-br-dk-text">Reports:</strong> if you send a bug report or feature idea, we may keep your message, name, email, the page you were on and your browser or app version.</p>
         <p><strong className="text-br-dk-text">Contacts (optional):</strong> if you choose to share your contacts, we may receive and store phone numbers and email addresses from your contacts, in the form we receive them or in a converted form, and link them to your account. Only share contacts you are entitled to share.</p>
         <p><strong className="text-br-dk-text">Friends on the app:</strong> when you and another member each have the other&apos;s number saved, the app may connect you as friends. Station staff can see these connections by name. Friends might be able to see this information.</p>
+        <p><strong className="text-br-dk-text">Location (studio only):</strong> when you sign in at the studio, and when you scan a booth QR code, we may ask your device for its location and check it against the studio&apos;s location. We use it only to confirm that you are at the studio. We may keep a record of whether the check passed, with the time and your account, and we do not track your location at other times. You can decline in your device&apos;s settings, but then you may be unable to sign in at the studio or use the booth code.</p>
         <p><strong className="text-br-dk-text">Device and technical data:</strong> IP address, device details, and a push notification token if you turn on notifications. Our streaming, hosting and advertising providers also receive this data.</p>
         <p><strong className="text-br-dk-text">Embedded content:</strong> some pages embed content from our service providers, which can change at any time. They may collect data under their own policies.</p>
       </Section>
@@ -57,6 +58,7 @@ function PrivacyBody() {
 
       <Section title="Deleting information">
         <p>We may keep some information after an account is deleted, including logs, activity records and backups. To ask us to delete information about you, contact us as described below. We may decline or limit a request, except where required by law. You can turn off contacts access in your phone&apos;s settings.</p>
+        <p><strong className="text-br-dk-text">Deleted recordings:</strong> when a recording is deleted, we may keep a copy for up to one year, or until we run out of storage space, whichever comes first. The copy is not shown to listeners, and we may delete it sooner when we need the space. After that time it is removed, though backups may last longer.</p>
         <p>Recordings may be limited to Babson students. A host who is 18 or older may choose to make a show or recording public, which involves a signed agreement; we keep that record (name typed, date and agreement version). Copies that others have already saved cannot be removed.</p>
       </Section>
 

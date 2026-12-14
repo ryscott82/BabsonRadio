@@ -6,7 +6,7 @@ import { INSTAGRAM_URL, LINKS } from '@/lib/links'
 
 export const metadata: Metadata = { title: 'Terms of Use | Babson Radio', description: 'The rules for using Babson Radio.' }
 
-const UPDATED = 'October 28, 2026'
+const UPDATED = 'December 14, 2026'
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
@@ -91,6 +91,8 @@ function TermsBody() {
       <Section title="7. Hosts and what you submit">
         <p>If you host a show, you are responsible for what you broadcast. You must follow station rules, Babson&apos;s policies, and the music licensing rules the station is subject to, and you must have the rights to anything you play, say or upload. You may be asked to leave the air at any time.</p>
         <p>Anything you submit to Babson Radio, such as set lists, show details, pictures, profile information, bug reports, requests and ideas, remains yours, but you give Babson Sound and the station a free, worldwide, permanent, irrevocable and sublicensable permission to use, copy, edit, broadcast, publish and display it, and to use your name, voice and likeness as part of the station and its promotion. You waive any claim that this use violates your moral rights or requires payment. We may use any ideas or feedback you give us without credit or payment. We can review, edit or remove anything you submit.</p>
+        <p><strong className="text-br-dk-text">Recordings.</strong> Shows may be recorded and stored. When a recording is deleted, we may keep a copy for up to one year, or until we run out of storage space, whichever comes first. During that time the copy is not shown to listeners. We may delete retained copies earlier when we need the space, and we do not promise that a deleted recording can be restored. Deleting a recording does not end the permission you gave us above for the time we keep it.</p>
+        <p><strong className="text-br-dk-text">Location.</strong> When you sign in at the studio, and when you scan a booth QR code, Babson Radio may ask for your device&apos;s location to confirm that you are at the studio. If you decline or your location cannot be confirmed, you may be unable to sign in at the studio or use the booth code. See our <Link href="/privacy" className={a}>Privacy Policy</Link>.</p>
         <p>Other members, including members aged 13 to 17, may see profile details you add, such as your Instagram handle, in this or a later version of Babson Radio. Friends might be able to see this information. We do not check or endorse profile details. Do not add a handle that is not yours.</p>
       </Section>
 

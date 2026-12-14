@@ -81,7 +81,8 @@ export function useClubBeat(ref: RefObject<HTMLElement | null>, on: boolean) {
     const last: Record<string, number> = { bs: -1, bp: -1, b2: -1, b3: -1 }
     let avg = 0, lastBeat = 0, count = 0, prev = 0, raf = 0, t0 = performance.now()
     const clear = () => { delete el.dataset.beat; for (const k of GROUPS) { el.style.removeProperty(`--${k}`); last[k] = -1 } }
-    const fire = (...ks: (typeof GROUPS)[number][]) => { for (const k of ks) env[k] = 1 }
+    const target: Record<string, number> = { bs: 0.5, bp: 0.5, b2: 0.5, b3: 0.5 }
+    const ORDER = ['bs', 'bp', 'b3', 'b2'] as const
     const tick = (now: number) => {
       raf = requestAnimationFrame(tick)
       const dt = Math.min(0.1, (now - t0) / 1000); t0 = now
@@ -93,15 +94,18 @@ export function useClubBeat(ref: RefObject<HTMLElement | null>, on: boolean) {
       const rising = bass > avg * 1.22 + 0.05 && bass > prev
       avg += (bass - avg) * Math.min(1, dt * 1.5)
       prev = bass
+      // Each beat hands the light to the next group: it fades up while the one before fades down (Ryan, Dec 14: a quick fade to the beat,
+      // not a flash). The steps are strips, plant, pictures, lamp; with no beat for a while, everything settles at half.
       if (rising && now - lastBeat > 340) {
         lastBeat = now
         const n = count++ % 4
-        if (n === 0) fire('bs'); else if (n === 1) fire('bp'); else if (n === 2) fire('b3', 'bs'); else fire('b2')
-      }
-      // smooth fade: about 0.8 s from full to dark, no sudden steps
-      const k = Math.pow(0.04, dt / 0.8)
+        for (const g of GROUPS) target[g] = 0.15
+        target[ORDER[n]] = 1
+      } else if (now - lastBeat > 2000) for (const g of GROUPS) target[g] = 0.5
+      // about 0.15 s to fade most of the way, up or down
+      const k = 1 - Math.exp(-dt / 0.15)
       for (const g of GROUPS) {
-        env[g] *= k
+        env[g] += (target[g] - env[g]) * k
         const v = Math.round(env[g] * 50) / 50
         if (v !== last[g]) { el.style.setProperty(`--${g}`, String(v)); last[g] = v }
       }

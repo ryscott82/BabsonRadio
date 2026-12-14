@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation'
 import { useAuth } from '@/contexts/AuthContext'
 import { api, apiGet } from '@/lib/auth'
 import { ErrorText, PrimaryButton } from '@/components/AuthUI'
-import { adminBody, canEditList, directorBody, newWordCount, type Level } from '@/lib/blockedWordsPage'
+import { adminBody, canEditList, directorBody, type Level } from '@/lib/blockedWordsPage'
 
 interface Cfg { words: string[]; level: Level; counts: { crude: number; explicit: number; banned: number; phrases: number } }
 
@@ -20,25 +20,23 @@ export default function BlockedWordsPage() {
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
   const [busy, setBusy] = useState(false)
-  const [saved, setSaved] = useState<string[]>([])
   const [phrase, setPhrase] = useState('')
   const [result, setResult] = useState('')
 
   useEffect(() => { if (!loading && (!user || !isDirector)) router.replace('/') }, [loading, user, isDirector, router])
   useEffect(() => {
     if (!user || !isDirector) return
-    apiGet<Cfg>('/api/admin/blocked-words').then(r => { setText(isAdmin ? r.words.join('\n') : ''); setSaved(r.words); setLevel(r.level); setCounts(r.counts); setLoaded(true) })
+    apiGet<Cfg>('/api/admin/blocked-words').then(r => { setText(isAdmin ? r.words.join('\n') : ''); setLevel(r.level); setCounts(r.counts); setLoaded(true) })
       .catch(e => setError(e instanceof Error ? e.message : 'Could not load.'))
   }, [user, isDirector, isAdmin])
 
   async function save() {
     setBusy(true); setError(''); setNotice('')
     try {
-      const added = newWordCount(saved, text)
-      const r = await api<Cfg>('/api/admin/blocked-words', admin ? adminBody(text, level) : directorBody(saved, text))
-      setSaved(r.words); setLevel(r.level)
-      setText(admin ? r.words.join('\n') : '')
-      setNotice(admin ? 'Saved.' : added ? `Added ${added} ${added === 1 ? 'word' : 'words'}.` : 'Nothing new to add.')
+      const r = await api<Cfg>('/api/admin/blocked-words', admin ? adminBody(text, level) : directorBody(level))
+      setLevel(r.level)
+      if (admin) setText(r.words.join('\n'))
+      setNotice('Saved.')
     } catch (e) { setError(e instanceof Error ? e.message : 'Could not save.') }
     setBusy(false)
   }
@@ -59,8 +57,6 @@ export default function BlockedWordsPage() {
         Hosts cannot send these words from the Host tab, even disguised (f*ck, $hit). <a href="/admin/docs?guide=page-help#blocked-words">More</a>
       </p>
 
-      {admin ? (
-      <>
       <fieldset className="space-y-3">
         <legend className="text-br-dk-text text-lg mb-1">How strict</legend>
         <label className={opt}>
@@ -77,35 +73,18 @@ export default function BlockedWordsPage() {
         )}
       </fieldset>
 
+      {admin && (
       <div className="space-y-2">
-        <label htmlFor="extra" className="text-br-dk-text text-lg block">Your own extra words</label>
-        <p className="text-base text-br-dk-sub">One per line. These count as explicit.</p>
+        <label htmlFor="extra" className="text-br-dk-text text-lg block">Extra blocked words</label>
+        <p className="text-base text-br-dk-sub">One per line. Add or delete lines to change the list. They count as explicit. Admins only.</p>
         {loaded && <textarea id="extra" value={text} onChange={e => setText(e.target.value)} rows={8}
           className="sk-field w-full rounded-xl px-4 py-3 text-base text-br-dk-text focus:outline-none font-mono" />}
-      </div>
-      </>
-      ) : (
-      <div className="space-y-4">
-        <p className="text-base text-br-dk-sub">The filter blocks {level === 'crude' ? 'crude, explicit and banned' : 'explicit and banned'} words. An Admin sets how strict it is and can remove words.</p>
-        <div className="space-y-2">
-          <label htmlFor="add" className="text-br-dk-text text-lg block">Add a word</label>
-          <p className="text-base text-br-dk-sub">One word or phrase, or several separated by commas. They count as explicit.</p>
-          <input id="add" value={text} onChange={e => setText(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); if (text.trim()) save() } }}
-            className="sk-field w-full rounded-xl px-4 py-3 text-base text-br-dk-text focus:outline-none min-h-11" />
-        </div>
-        <div className="space-y-2">
-          <h2 className="text-br-dk-text text-lg">Words added by staff ({saved.length})</h2>
-          {loaded && saved.length === 0 && <p className="text-base text-br-dk-sub">None yet.</p>}
-          <ul className="flex flex-wrap gap-2">
-            {saved.map(w => <li key={w} className="sk-raised rounded-lg px-3 py-1.5 text-base text-br-dk-text">{w}</li>)}
-          </ul>
-        </div>
       </div>
       )}
 
       <ErrorText>{error}</ErrorText>
       {notice && <p className="text-base text-br-gold">{notice}</p>}
-      <PrimaryButton onClick={save} busy={busy}>{admin ? 'Save' : 'Add word'}</PrimaryButton>
+      <PrimaryButton onClick={save} busy={busy}>Save</PrimaryButton>
 
       <div className="space-y-2 pt-4 border-t border-white/15">
         <label htmlFor="try" className="text-br-dk-text text-lg block">Try a phrase</label>

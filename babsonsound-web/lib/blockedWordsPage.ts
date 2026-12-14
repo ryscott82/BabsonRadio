@@ -1,5 +1,5 @@
-// The Blocked words page. Directors can add words but not remove them or change how strict the filter is; Admins keep full control.
-// The server checks again (addBlockedWords): a Director's request must contain every saved word and no level.
+// The Blocked words page. E-board (Directors) pick how strict the filter is and try phrases; only Admins add or remove words.
+// The server checks again (setBlockedLevel): a Director's request carries the level and no words.
 
 export type Level = 'crude' | 'explicit'
 
@@ -10,9 +10,9 @@ export function parseWords(text: string): string[] {
   return [...seen]
 }
 
-/** What a Director sends: the saved words plus the new ones. No level. */
-export function directorBody(saved: string[], typed: string): { words: string[] } {
-  return { words: [...new Set([...saved.map(w => w.toLowerCase()), ...parseWords(typed)])] }
+/** What a Director sends: the strictness only. No words. */
+export function directorBody(level: Level): { level: Level } {
+  return { level }
 }
 
 /** What an Admin sends: the whole list as edited, and the strictness. */
@@ -23,5 +23,5 @@ export function adminBody(text: string, level: Level): { words: string[]; level:
 /** How many of the typed words are new (so the page can say "Added 2"). */
 export const newWordCount = (saved: string[], typed: string) => parseWords(typed).filter(w => !saved.map(s => s.toLowerCase()).includes(w)).length
 
-/** Only an Admin gets the remove buttons and the strictness control (they are not rendered for a Director). */
+/** Only an Admin gets the word list (add and remove); a Director sees the strictness and Try a phrase. */
 export const canEditList = (admin: boolean) => admin

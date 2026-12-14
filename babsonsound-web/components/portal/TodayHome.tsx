@@ -1,5 +1,7 @@
 'use client'
 
+import PortalSearch from './PortalSearch'
+
 import Link from 'next/link'
 import { useCallback, useEffect, useState } from 'react'
 import { api, apiGet } from '@/lib/auth'
@@ -63,6 +65,7 @@ export default function TodayHome() {
 
   return (
     <Page title={`${greeting(now.getHours())}${first ? `, ${first}` : ''}`} sub={now.toLocaleDateString([], { weekday: 'long', month: 'long', day: 'numeric' })}>
+      <PortalSearch portal="eboard" isAdmin={isAdmin} />
       <ImportantNotes />
       <CriticalStrip critical={dash?.critical} role={role} />
       <LiveRequests rows={dash?.liveRequests ?? []} onChanged={load} />

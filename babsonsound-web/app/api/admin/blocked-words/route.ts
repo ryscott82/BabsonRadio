@@ -1,11 +1,11 @@
 import { adminDb } from '@/lib/server/admin'
 import { handle, readJson, requireDirector } from '@/lib/server/http'
 import { accessOf } from '@/lib/server/access'
-import { addBlockedWords, blocks, builtInCounts, findAll, loadConfig, saveBlocked } from '@/lib/server/wordFilter'
+import { blocks, builtInCounts, findAll, loadConfig, saveBlocked, setBlockedLevel } from '@/lib/server/wordFilter'
 
 export const runtime = 'nodejs'
 
-// Directors and admins can read the list and add words; only admins can remove words or change the strictness.
+// Directors (E-board) can read the list, try phrases and set how strict it is (TV-MA or TV-PG); only admins add or remove words.
 // GET: staff's own extra words, how strict the show is, and how many built-in words each level has.
 // GET ?check=some text: says which level a phrase lands in, whether it was starred out, and whether it would be blocked (at ?level= if given, otherwise the saved setting).
 export async function GET(req: Request) {
@@ -27,13 +27,13 @@ export async function GET(req: Request) {
   })
 }
 
-// Saves staff's own words and the level (a Director's save can only add words). The built-in lists are part of the code and cannot be edited here.
+// Saves staff's own words and the level (a Director's save is the level only). The built-in lists are part of the code and cannot be edited here.
 export async function POST(req: Request) {
   return handle(async () => {
     const t = await requireDirector(req)
     const b = await readJson(req)
     const admin = (await accessOf(t)).level === 'admin'
-    const r = admin ? await saveBlocked(adminDb(), b.words, t.uid, b.level) : await addBlockedWords(adminDb(), b.words, t.uid, b.level)
+    const r = admin ? await saveBlocked(adminDb(), b.words, t.uid, b.level) : await setBlockedLevel(adminDb(), b.words, t.uid, b.level)
     return { words: r.custom, level: r.level, counts: builtInCounts() }
   })
 }

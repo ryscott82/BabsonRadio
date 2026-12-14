@@ -26,7 +26,8 @@ export interface Limits {
   guest: Audience
 }
 
-export const DEFAULT_AUDIENCE: Audience = { idleMin: 60, sessionMaxMin: 360, dailyCapMin: 0, dailyAutoMin: 0, quietEnabled: true, quietStart: 2, quietEnd: 6 }
+// Dec 14 (Ryan): streams have no listener limit now, so nothing asks "still listening?" or stops the music by default. Admins can still turn these on in Listening limits.
+export const DEFAULT_AUDIENCE: Audience = { idleMin: 0, sessionMaxMin: 0, dailyCapMin: 0, dailyAutoMin: 0, quietEnabled: false, quietStart: 2, quietEnd: 6 }
 export const DEFAULT_LIMITS: Limits = { budgetEnabled: false, refreshSec: DEFAULT_REFRESH_SEC, student: DEFAULT_AUDIENCE, guest: DEFAULT_AUDIENCE }
 
 /** What the apps are told when "still listening?" is off. */

@@ -36,14 +36,14 @@ export default function PortalShell({ portal, children, notice }: { portal: Excl
   )
   return (
     <div className="ps-root min-h-screen flex flex-col">
-      <header className="flex flex-wrap items-center gap-x-6 gap-y-2 px-5 lg:px-10 min-h-[68px] py-2 ps-bar">
-        <Link href={PORTAL_HREF[portal]} className="pp text-2xl no-underline" style={{ fontFamily: 'Georgia, "Times New Roman", serif' }}>
-          {portal === 'arts' ? PORTAL_TITLE.arts : 'Babson Sound'}
+      <header className="flex flex-wrap items-center gap-x-3 gap-y-2 px-5 lg:px-10 min-h-[68px] py-2 ps-bar">
+        {/* Babson Sound goes back to the website; the portal name goes to the portal home. No separate Back buttons. */}
+        <Link href="/" className="pp ps-crumb text-2xl no-underline" style={{ fontFamily: 'Georgia, "Times New Roman", serif' }}>Babson Sound</Link>
+        <Link href={PORTAL_HREF[portal]} aria-current={path === PORTAL_HREF[portal] ? 'page' : undefined} className="pp ps-crumb text-lg no-underline">
+          {portal === 'arts' ? 'BabsonARTS' : 'E-board'}
         </Link>
-        {portal === 'eboard' && <span className="text-lg opacity-85">E-board</span>}
         <span className="flex-1" />
         {first && <span className="ps-chip text-base rounded-full px-4 py-1.5">{first}, {roleLabel(level)}</span>}
-        <Link href="/" className="pp text-base no-underline hover:underline">Back to site</Link>
       </header>
       {/* A notice for the whole portal (the admin server-time banner) sits under the title bar, never above it */}
       {notice}

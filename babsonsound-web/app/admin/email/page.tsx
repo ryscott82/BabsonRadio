@@ -61,6 +61,9 @@ export default function EmailSettingsPage() {
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
   const [sel, setSel] = useState<string>(TEMPLATES[0].key)
+  // Phones and tablets flip between two views: the list, then one email to edit with a Back button. A computer shows both side by side.
+  const [editing, setEditing] = useState(false)
+  const open = (k: string) => { setSel(k); setEditing(true); window.scrollTo({ top: 0 }) }
 
   useEffect(() => { if (!loading && (!user || !isAdmin)) router.replace('/') }, [loading, user, isAdmin, router])
   const load = useCallback(async () => {
@@ -85,7 +88,7 @@ export default function EmailSettingsPage() {
             <Link href="/admin" className="text-br-dk-sub text-xs">Settings</Link>
             <h1 className="text-br-dk-text text-base font-semibold">Email</h1>
           </div>
-          <p className="text-sm text-br-dk-sub mt-1">Pick an email on the left. Click any text in it to change the wording.</p>
+          <p className="text-sm text-br-dk-sub mt-1">Pick an email, then click any text in it to change the wording.</p>
         </div>
         <div className="flex flex-wrap gap-x-5 gap-y-1">
           <Meter label="Today" used={s.day} limit={s.limits.dayHard} soft={s.limits.dayRoutine} />
@@ -97,7 +100,7 @@ export default function EmailSettingsPage() {
       {notice && <p role="status" className="text-sm text-br-gold">{notice}</p>}
 
       <div className="grid gap-5 lg:grid-cols-[300px_1fr] items-start">
-        <nav aria-label="Emails" className="sk-raised rounded-xl p-2 lg:sticky lg:top-4 lg:max-h-[calc(100dvh-2rem)] lg:overflow-y-auto">
+        <nav aria-label="Emails" className={`${editing ? 'hidden lg:block' : ''} sk-raised rounded-xl p-2 lg:sticky lg:top-4 lg:max-h-[calc(100dvh-2rem)] lg:overflow-y-auto`}>
           {grouped().map(([g, list]) => (
             <div key={g} className="mb-2">
               <p className="px-2 pt-2 pb-1 text-xs font-semibold text-br-dk-sub">{g}</p>
@@ -105,19 +108,24 @@ export default function EmailSettingsPage() {
                 const o = d.overrides[t.key], on = isOn(t, o), edited = !!(o?.subject || o?.headline || o?.body || o?.buttonLabel)
                 return (
                   <div key={t.key} role="button" tabIndex={0} aria-current={t.key === sel ? 'true' : undefined}
-                    onClick={() => setSel(t.key)} onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setSel(t.key) } }}
+                    onClick={() => open(t.key)} onKeyDown={e => { if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); open(t.key) } }}
                     className={`flex items-center gap-2 px-2 py-2 rounded-lg cursor-pointer text-sm ${t.key === sel ? 'em-sel' : ''}`}>
                     <span className="flex-1 min-w-0 text-br-dk-text">{t.name}{edited && <span className="text-xs text-br-gold ml-1.5">edited</span>}</span>
                     {t.locked ? <span className="text-xs text-br-dk-sub shrink-0">Always on</span>
                       : t.priority === 'C' && g.startsWith('Campaigns') ? <span className="text-xs text-br-dk-sub shrink-0">By hand</span>
-                      : <Switch on={on} label={`${t.name}: ${on ? 'on' : 'off'}`} onChange={v => save({ key: t.key, enabled: v }, v ? `${t.name} is on.` : `${t.name} is off.`)} />}
+                      : <span onClick={e => e.stopPropagation()} onKeyDown={e => e.stopPropagation()}><Switch on={on} label={`${t.name}: ${on ? 'on' : 'off'}`} onChange={v => save({ key: t.key, enabled: v }, v ? `${t.name} is on.` : `${t.name} is off.`)} /></span>}
                   </div>
                 )
               })}
             </div>
           ))}
         </nav>
-        <Editor key={def.key} def={def} o={d.overrides[def.key]} save={save} campaign={GROUPS[5][1].includes(def.key)} />
+        <div className={`${editing ? '' : 'hidden lg:block'} min-w-0 space-y-3`}>
+          <button type="button" className="lg:hidden sk-key inline-flex items-center gap-2 px-4 min-h-11 text-base" onClick={() => setEditing(false)}>
+            <span aria-hidden>←</span> All emails
+          </button>
+          <Editor key={def.key} def={def} o={d.overrides[def.key]} save={save} campaign={GROUPS[5][1].includes(def.key)} />
+        </div>
       </div>
       <p className="text-xs text-br-dk-sub">List mail (birthdays, invites, campaigns) uses at most {s.limits.bulkDay} a day ({s.bulkToday} so far today) and waits for the next day when it is used up. For a message to everyone, copy a campaign and send it through Babson Belong.</p>
     </div>

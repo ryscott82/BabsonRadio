@@ -1,7 +1,7 @@
 import 'server-only'
 import type { Firestore } from 'firebase-admin/firestore'
 import { HttpError } from './http'
-import { directorWordsPlan, levelChanges, normalizeWords } from '../wordFilterAccess'
+import { normalizeWords } from '../wordFilterAccess'
 import { BANNED, CRUDE, EMBED, EXPLICIT, PHRASES } from './wordLists'
 
 // Words that may not go out to listeners or staff in a host's message. Three built-in levels (lib/server/wordLists.ts):
@@ -205,20 +205,18 @@ export async function saveBlocked(db: Firestore, input: unknown, uid: string, le
 }
 
 /**
- * A Director's save: words can be added, never removed, and the strictness stays as it is. The saved list is read again inside the save, so the check
- * is against what is stored right now. Refused with a 403 (nothing written) when a saved word is missing from the request or the level would change.
+ * An E-board (Director) save: only the strictness (TV-MA or TV-PG). Adding or removing words is Admin only, so a request that carries words is
+ * refused with a 403 and nothing is written. The saved words are kept exactly as they are.
  */
-export async function addBlockedWords(db: Firestore, input: unknown, uid: string, level?: unknown): Promise<Config> {
+export async function setBlockedLevel(db: Firestore, input: unknown, uid: string, level?: unknown): Promise<Config> {
+  if (input !== undefined) throw new HttpError(403, 'Only admins can add or remove blocked words.', 'BR-PERM-002')
+  if (level !== 'crude' && level !== 'explicit') throw new HttpError(400, 'Pick TV-MA or TV-PG.', 'BR-REQ-001')
   const ref = db.collection('config').doc('blockedWords')
   const r = await db.runTransaction(async tx => {
     const d = await tx.get(ref)
-    const saved = Array.isArray(d.get('words')) ? (d.get('words') as unknown[]).map(w => String(w).trim().toLowerCase()).filter(Boolean) : []
-    const savedLevel: Level = d.get('level') === 'crude' ? 'crude' : 'explicit'
-    if (levelChanges(savedLevel, level)) throw new HttpError(403, 'Only admins can change how strict the filter is.', 'BR-PERM-002')
-    const plan = directorWordsPlan(saved, input)
-    if (!plan.ok) throw new HttpError(403, `Only admins can remove words (${plan.removed.slice(0, 5).join(', ')}${plan.removed.length > 5 ? ', ...' : ''}). Reload the list and add yours again.`, 'BR-PERM-002')
-    tx.set(ref, { words: plan.words, level: savedLevel, updatedBy: uid, updatedAt: new Date() })
-    return { custom: plan.words, level: savedLevel }
+    const words = Array.isArray(d.get('words')) ? (d.get('words') as unknown[]).map(w => String(w).trim().toLowerCase()).filter(Boolean) : []
+    tx.set(ref, { words, level, updatedBy: uid, updatedAt: new Date() })
+    return { custom: words, level: level as Level }
   })
   cache = null
   return r

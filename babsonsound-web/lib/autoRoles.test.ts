@@ -106,8 +106,8 @@ test('blocked words: a Director can add, cannot remove, cannot change strictness
   assert.deepEqual(normalizeWords(['A', 'a', 'bb', 'x'.repeat(60)]), ['a'.length === 1 ? 'a' : '', 'bb', 'x'.repeat(40)].filter(w => w.length >= 2))
   const route = src('app/api/admin/blocked-words/route.ts'), lib = src('lib/server/wordFilter.ts')
   assert.match(route, /requireDirector/); assert.doesNotMatch(route, /requireStaff/)
-  assert.match(route, /admin \? await saveBlocked\(adminDb\(\), b\.words, t\.uid, b\.level\) : await addBlockedWords/)
-  assert.match(lib, /addBlockedWords[\s\S]*runTransaction[\s\S]*levelChanges[\s\S]*directorWordsPlan/)
+  assert.match(route, /admin \? await saveBlocked\(adminDb\(\), b\.words, t\.uid, b\.level\) : await setBlockedLevel/)
+  assert.match(lib, /setBlockedLevel[\s\S]*input !== undefined[\s\S]*403[\s\S]*runTransaction/) // E-board sets the level only; words are Admin only
   assert.match(lib, /const custom = normalizeWords\(input\)/, 'the Admin save cleans words the same way as before')
 })
 

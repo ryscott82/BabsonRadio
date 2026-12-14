@@ -5,6 +5,7 @@ import { refreshNowPlaying } from '@/lib/server/nowplaying'
 import { runAutoApprove } from '@/lib/server/autoApprove'
 import { runHousekeeping } from '@/lib/server/housekeeping'
 import { notifyAdmins } from '@/lib/server/push'
+import { writeBackupSnapshot } from '@/lib/server/backupSnapshot'
 
 export const runtime = 'nodejs'
 
@@ -19,12 +20,14 @@ export async function GET(req: Request) {
     if (r.azuracast && (r.azuracast.error || r.azuracast.missing.length)) {
       await notifyAdmins('ops', { title: 'AzuraCast schedule not updated', body: r.azuracast.error ? r.azuracast.error.slice(0, 120) : `Missing playlists: ${r.azuracast.missing.slice(0, 4).join(', ')}` }).catch(() => {})
     }
+    // Save the backup site's snapshot (shows, events, banner) so the Cloudflare backup page can show them if this site is down.
+    const backup = await writeBackupSnapshot(adminDb()).catch(e => { console.error('[backup snapshot]', e); return null })
     // Fallback for the studio PC's 15-minute schedule check (POST /api/worker/reconcile): once a day, in case the PC is off.
     await refreshNowPlaying().catch(() => {})
     // Show requests whose 24-hour wait is over (also run by the birthdays cron, the studio PC check and the site itself; see lib/server/autoApprove.ts).
     const slots = await runAutoApprove(adminDb()).catch(e => { console.error('[auto approve]', e); return null })
     // Strike flags, released studio bookings, guest deletion after 90 days, finished recordings (lib/server/housekeeping.ts).
     const housekeeping = await runHousekeeping(adminDb()).catch(e => { console.error('[housekeeping]', e); return null })
-    return { ok: true, planned: r.blocks.length, kept: r.kept, slots, housekeeping }
+    return { ok: true, backup, planned: r.blocks.length, kept: r.kept, slots, housekeeping }
   })
 }

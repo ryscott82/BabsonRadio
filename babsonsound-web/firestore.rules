@@ -51,6 +51,11 @@ service cloud.firestore {
       allow read: if true;
       allow write: if isAdmin();
     }
+    // The backup site's snapshot (next two weeks of shows and events, banner message). Public on purpose: only what the public schedule shows. Written by the daily cron.
+    match /backupSnapshot/{id} {
+      allow read: if true;
+      allow write: if false;
+    }
 
     // Episodes are students and above only unless visibility == 'public', which only the server sets, after an adult host
     // signs the public-sharing agreement. A missing field means private.

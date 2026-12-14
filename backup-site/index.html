@@ -3,41 +3,67 @@
 <title>Babson Radio</title>
 <meta name="robots" content="noindex">
 <style>
-:root{--g:#0B6B47;--cream:#f4eedd;--ink:#1d1d1b}
-*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--cream);color:var(--ink);line-height:1.45}
-main{max-width:520px;margin:0 auto;padding:20px 16px 40px}
-h1{font-size:28px;margin:8px 0 4px}.note{background:#fff;border-radius:12px;padding:12px 14px;margin:12px 0;box-shadow:0 1px 3px rgba(0,0,0,.15)}
-.card{background:#fff;border-radius:14px;padding:16px;margin:14px 0;box-shadow:0 1px 3px rgba(0,0,0,.15)}
-.np{display:flex;gap:14px;align-items:center}.np img{width:84px;height:84px;border-radius:10px;object-fit:cover;background:#e6e1d0;flex:none}
-.t{font-size:20px;font-weight:700;margin:0}.a{margin:2px 0 0;color:#555}
-button,a.btn{display:block;width:100%;min-height:52px;border:0;border-radius:12px;background:var(--g);color:#fff;font-size:20px;font-weight:700;text-align:center;line-height:52px;text-decoration:none;cursor:pointer;margin-top:14px}
-a.btn.ghost{background:#fff;color:var(--g);border:2px solid var(--g);line-height:48px}
-h2{font-size:18px;margin:0 0 8px}ul{list-style:none;margin:0;padding:0}li{display:flex;justify-content:space-between;gap:10px;padding:9px 0;border-top:1px solid #eee}li:first-child{border-top:0}
-.s{color:#666;font-size:14px}[hidden]{display:none}
+:root{--g:#0B6B47;--ink:#1d1d1b;--paper:#f6f1e3;--card:#fbf7ea;--sub:#5d594d;--line:rgba(0,0,0,.14);--wood:url(img/oak-light.jpg);--metal:url(img/metal-day.png);--plate-ink:#1a1a1a}
+html[data-night]{--ink:#f1ead6;--paper:#2a2622;--card:#332e29;--sub:#c1b9a4;--line:rgba(255,255,255,.14);--wood:url(img/oak-dark.jpg);--metal:url(img/metal-night.png);--plate-ink:#e9e3d3}
+*{box-sizing:border-box}
+body{margin:0;font-family:"Barlow Semi Condensed",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--ink);line-height:1.4;background:#3a2414 var(--wood) 0 0/700px auto;min-height:100vh}
+html[data-night] body{background-color:#17110c}
+main{max-width:560px;margin:0 auto;padding:14px 14px 48px}
+.top{display:flex;align-items:center;gap:10px;margin:6px 0 12px}
+.plate{flex:1;display:flex;align-items:center;gap:10px;padding:8px 12px;background:#c9ccd0 var(--metal) center/cover;color:var(--plate-ink);border-radius:5px;box-shadow:2px 3px 0 rgba(0,0,0,.45),inset 1px 1px 0 rgba(255,255,255,.6),inset -1px -1px 0 rgba(0,0,0,.3);font-weight:700;font-size:20px}
+.plate img{height:30px;width:auto}
+.key{width:48px;height:48px;border:0;border-radius:9px;background:linear-gradient(#fbf7ea,#e1dac3);box-shadow:0 2px 0 #9d9378,0 3px 6px rgba(0,0,0,.45);font-size:22px;cursor:pointer;color:#222}
+.paper{background:var(--paper);border-radius:7px;box-shadow:0 3px 9px rgba(0,0,0,.45);padding:14px 16px;margin:12px 0}
+.banner{background:#fff3c9;color:#4a3600;border-left:6px solid #d9a400;font-weight:600}
+html[data-night] .banner{background:#4a3c14;color:#ffe9a8}
+h2{margin:0 0 8px;font-size:19px;letter-spacing:.02em}
+.np{display:flex;gap:14px;align-items:center}.np img{width:88px;height:88px;border-radius:8px;object-fit:cover;background:#d8d2bd;flex:none;box-shadow:0 2px 5px rgba(0,0,0,.4)}
+.t{font-size:21px;font-weight:700;margin:0;line-height:1.2}.a{margin:2px 0 0;color:var(--sub)}.s{color:var(--sub);font-size:14px}
+.go{display:block;width:100%;min-height:54px;border:0;border-radius:11px;background:linear-gradient(#2fae78,#0B6B47);color:#fff;font-size:21px;font-weight:700;box-shadow:0 2px 0 #06402a,0 3px 7px rgba(0,0,0,.4);margin-top:14px;cursor:pointer}
+.go:disabled{opacity:.55}
+.day{font-weight:700;font-size:15px;color:var(--g);margin:12px 0 2px;text-transform:uppercase;letter-spacing:.06em}html[data-night] .day{color:#6fcf93}
+ul{list-style:none;margin:0;padding:0}li{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-top:1px solid var(--line)}li:first-child{border-top:0}
+li b{font-weight:700}li .when{white-space:nowrap;color:var(--sub);font-size:14px;padding-top:2px}
+.pill{display:inline-block;font-size:12px;font-weight:700;padding:1px 8px;border-radius:99px;background:var(--g);color:#fff;margin-left:6px;vertical-align:1px}
+.foot{color:#e7dcc2;font-size:13px;text-align:center;margin-top:18px;opacity:.85}
+[hidden]{display:none}
 </style></head><body><main>
-<h1>Babson Radio</h1>
-<p class="s">Run by Babson Sound</p>
-<div class="note">Our main website is taking a short break. <b>The radio is still on.</b> Listen below.</div>
 
-<div class="card">
+<div class="top"><div class="plate"><img src="img/sound-logo.png" alt=""> Babson Radio</div><button class="key" id="mode" type="button" aria-label="Switch day and night">☾</button></div>
+
+<div class="paper banner" id="notice">Our main website is taking a short break. <b>The radio is still on.</b> Sign-ins, bookings and member pages are paused until it is back.</div>
+<div class="paper banner" id="ann" hidden></div>
+
+<div class="paper">
   <div class="np"><img id="art" alt="" src="" hidden><div><p class="s" id="state">Loading…</p><p class="t" id="title">&nbsp;</p><p class="a" id="artist"></p></div></div>
-  <button id="play" type="button" disabled>Listen live</button>
+  <button class="go" id="play" type="button" disabled>Listen live</button>
   <audio id="audio" preload="none"></audio>
 </div>
 
-<div class="card"><h2>Coming up</h2><ul id="sched"><li><span class="s">Loading the schedule…</span></li></ul></div>
+<div class="paper"><h2>Coming up</h2><div id="sched"><p class="s">Loading the schedule…</p></div><p class="s" id="asof" hidden></p></div>
+<div class="paper" id="evbox" hidden><h2>Events</h2><ul id="events"></ul></div>
 
-<p class="s" style="margin-top:20px">Sign-ins, the studio and the member pages are back when the main site is.</p>
+<p class="foot">Babson Sound · the radio keeps playing even when the website rests</p>
 </main>
 <script>
-// All of this comes straight from AzuraCast's public pages, so it works with the main site completely down.
-// Change these two lines if the station moves.
+// Everything here is read straight from AzuraCast's public pages and one public Firebase document, so it works with the main site completely down.
+// Change these lines if the station or the Firebase project moves. FIREBASE_API_KEY is the public web key (the same one the website ships).
 const BASE = 'https://a12.asurahosting.com', STATION = 'babson_radio'
+const FIREBASE_PROJECT = 'babson-radio', FIREBASE_API_KEY = 'AIzaSyApnh0zzzpewz4vyvlbdoLhOp8JJ-g3F-I'
 const $ = id => document.getElementById(id), audio = $('audio'), play = $('play')
+
+// Day and night: night after 7 PM and before 7 AM unless a person picks one (the key remembers it for this browser).
+const root = document.documentElement
+function setNight(n) { n ? root.setAttribute('data-night', '') : root.removeAttribute('data-night'); $('mode').textContent = n ? '☀' : '☾' }
+const saved = (() => { try { return localStorage.getItem('br-mode') } catch { return null } })()
+const h = new Date().getHours()
+setNight(saved ? saved === 'night' : (h >= 19 || h < 7))
+$('mode').onclick = () => { const n = !root.hasAttribute('data-night'); setNight(n); try { localStorage.setItem('br-mode', n ? 'night' : 'day') } catch {} }
+
 let listenUrl = ''
 play.onclick = () => {
   if (!audio.paused) { audio.pause(); audio.removeAttribute('src'); audio.load(); play.textContent = 'Listen live'; return }
-  audio.src = listenUrl + (listenUrl.includes('?') ? '&' : '?') + 't=' + Date.now() // always the live edge
+  audio.src = listenUrl + (listenUrl.includes('?') ? '&' : '?') + 't=' + Date.now()
   audio.play().then(() => { play.textContent = 'Pause' }).catch(() => { play.textContent = 'Could not start. Tap to try again' })
 }
 async function nowPlaying() {
@@ -51,15 +77,49 @@ async function nowPlaying() {
     play.disabled = !listenUrl
   } catch { $('state').textContent = 'Reconnecting…' }
 }
-async function schedule() {
-  try {
-    const rows = await (await fetch(`${BASE}/api/station/${STATION}/schedule`, { cache: 'no-store' })).json()
-    const ms = r => Date.parse(r.start)
-    const fmt = t => new Date(t).toLocaleString([], { weekday: 'short', hour: 'numeric', minute: '2-digit' })
-    const list = rows.filter(r => Date.parse(r.end) > Date.now()).sort((a, b) => ms(a) - ms(b)).slice(0, 8)
-    $('sched').innerHTML = list.length ? '' : '<li><span class="s">Nothing listed. Music keeps playing.</span></li>'
-    for (const r of list) { const li = document.createElement('li'); const n = document.createElement('span'); n.textContent = r.name || r.title || 'Music'; const w = document.createElement('span'); w.className = 's'; w.textContent = r.is_now ? 'Now' : fmt(ms(r)); li.append(n, w); $('sched').append(li) }
-  } catch { $('sched').innerHTML = '<li><span class="s">The schedule is not available right now.</span></li>' }
+
+const day = t => new Date(t).toLocaleDateString([], { weekday: 'long', month: 'short', day: 'numeric' })
+const clock = t => new Date(t).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })
+const el = (tag, text, cls) => { const e = document.createElement(tag); if (text != null) e.textContent = text; if (cls) e.className = cls; return e }
+
+// The snapshot: the site saves the next two weeks of shows, events and the banner message into one public document every day.
+async function snapshot() {
+  if (!FIREBASE_API_KEY) return null
+  const r = await fetch(`https://firestore.googleapis.com/v1/projects/${FIREBASE_PROJECT}/databases/(default)/documents/backupSnapshot/current?key=${FIREBASE_API_KEY}`, { cache: 'no-store' })
+  if (!r.ok) throw new Error('snapshot ' + r.status)
+  const f = (await r.json()).fields || {}
+  return JSON.parse(f.json && f.json.stringValue || 'null')
 }
-nowPlaying(); schedule(); setInterval(nowPlaying, 15000); setInterval(schedule, 300000)
+function drawSchedule(snap) {
+  const box = $('sched'); box.textContent = ''
+  const now = Date.now()
+  const items = (snap.schedule || []).filter(i => i.endAt > now && i.format !== 'playlist').sort((a, b) => a.startAt - b.startAt).slice(0, 14)
+  if (!items.length) { box.append(el('p', 'No shows listed. Music keeps playing.', 's')); return }
+  let last = ''
+  for (const i of items) {
+    const d = day(i.startAt)
+    if (d !== last) { box.append(el('div', d, 'day')); last = d; var ul = el('ul') ; box.append(ul) }
+    const li = el('li'); const left = el('div'); const b = el('b', i.title || 'Show')
+    if (i.startAt <= now) b.append(el('span', 'On now', 'pill'))
+    left.append(b); if (i.hosts && i.hosts.length) left.append(el('div', 'with ' + i.hosts.join(', '), 's'))
+    li.append(left, el('span', clock(i.startAt), 'when')); ul.append(li)
+  }
+  const age = now - (snap.generatedAt || 0)
+  if (age > 36 * 3600e3) { $('asof').hidden = false; $('asof').textContent = 'Schedule saved ' + day(snap.generatedAt) + '. It may be out of date.' }
+}
+function drawEvents(snap) {
+  const ev = (snap.events || []).filter(e => e.endAt > Date.now()).sort((a, b) => a.startAt - b.startAt).slice(0, 6)
+  if (!ev.length) return
+  $('evbox').hidden = false
+  for (const e of ev) { const li = el('li'); const left = el('div'); left.append(el('b', e.title)); if (e.place) left.append(el('div', e.place, 's')); li.append(left, el('span', day(e.startAt).replace(/^\w+, /, '') + ' · ' + clock(e.startAt), 'when')); $('events').append(li) }
+}
+async function load() {
+  try {
+    const snap = await snapshot()
+    if (!snap) throw new Error('none')
+    drawSchedule(snap); drawEvents(snap)
+    if (snap.announcement && snap.announcement.text) { $('ann').hidden = false; $('ann').textContent = snap.announcement.text }
+  } catch { $('sched').textContent = ''; $('sched').append(el('p', 'The schedule is not available right now. Music keeps playing.', 's')) }
+}
+nowPlaying(); load(); setInterval(nowPlaying, 15000); setInterval(load, 600000)
 </script></body></html>

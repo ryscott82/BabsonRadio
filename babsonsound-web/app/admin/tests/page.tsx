@@ -10,7 +10,7 @@ export default function TestsPage() {
   const { isAdmin, loading } = useAuth()
   if (loading || !isAdmin) return <div className="min-h-[60vh]" />
   return (
-    <div className="ops-hub">
+    <div>
       <div className="px-5 lg:px-8 py-8 space-y-6">
         <header>
           <Link href="/admin" className="text-base underline underline-offset-4">Settings</Link>

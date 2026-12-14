@@ -42,7 +42,7 @@ export default function DocsPage() {
 
   if (loading || !isAdmin) return <div className="min-h-[60vh]" />
   return (
-    <div className="ops-hub">
+    <div>
       <div className="px-5 lg:px-8 py-8 space-y-6">
         <header>
           <h1 className="text-4xl font-light leading-tight">Information and documentation</h1>

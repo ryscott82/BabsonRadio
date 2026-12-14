@@ -138,7 +138,7 @@ export default function MediaPage() {
   const waiting = jobs.filter(j => j.status === 'waiting' || j.status === 'error').length
 
   return (
-    <div className="ops-hub">
+    <div>
       <div className="px-5 lg:px-8 py-8 space-y-6">
         <header>
           <h1 className="text-4xl font-light leading-tight">Music uploads</h1>

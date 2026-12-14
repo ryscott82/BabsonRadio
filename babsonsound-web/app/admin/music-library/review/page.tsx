@@ -103,7 +103,7 @@ export default function ReviewPage() {
 
   const field = 'ops-field w-full', btn = 'ops-btn px-4 py-2 disabled:opacity-50'
   return (
-    <div className="ops-hub">
+    <div>
       <div className="px-5 lg:px-8 py-8 space-y-6">
         <header>
           <h1 className="text-4xl font-light leading-tight">Review queue</h1>

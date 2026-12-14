@@ -2,7 +2,7 @@
 
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useAuth } from '@/contexts/AuthContext'
 import { api, apiGet } from '@/lib/auth'
 import { TEMPLATES } from '@/lib/mailTemplateDefs'
@@ -15,18 +15,42 @@ interface Stats {
 }
 interface Data { stats: Stats; overrides: Record<string, Override> }
 
-const PRIORITY: Record<string, string> = { A: 'Always sent', B: 'Account and show mail', C: 'List mail, may wait' }
 const isOn = (d: TemplateDef, o?: Override) => (d.locked ? true : (o?.enabled ?? d.defaultOn))
+
+/** The list on the left, grouped the way people think about them. A template not listed here lands in Other. */
+const GROUPS: [string, string[]][] = [
+  ['Account', ['verifyEmail', 'welcome', 'passwordReset', 'emailChange', 'setPassword', 'studioInvite', 'verifyReminder', 'accountDeleted', 'friendInvite']],
+  ['Shows', ['showApproved', 'showDeclined', 'requestCancelled', 'showChanged', 'changeAnswered', 'showReminder', 'recordingUploaded', 'episodeReady']],
+  ['Studio and training', ['bookingConfirmed', 'bookingReleased', 'trainingEnds', 'trainingGranted']],
+  ['Strikes', ['strike1', 'strike2', 'strike3', 'studioBan', 'strikeLifted', 'lateCancel']],
+  ['Events and extras', ['eventSignup', 'feedbackReceipt', 'birthday']],
+  ['Campaigns (copy into Belong)', ['launch', 'leadership', 'eventAnnouncement']],
+  ['For staff', ['deadAir', 'usageAlert', 'usageReminder', 'adminDigest', 'mailLimit', 'newRole', 'weeklyOverview', 'decideSoon']],
+]
+function grouped(): [string, TemplateDef[]][] {
+  const by = new Map(TEMPLATES.map(t => [t.key, t]))
+  const used = new Set(GROUPS.flatMap(g => g[1]))
+  const out = GROUPS.map(([n, keys]) => [n, keys.map(k => by.get(k)).filter((t): t is TemplateDef => !!t)] as [string, TemplateDef[]])
+  const rest = TEMPLATES.filter(t => !used.has(t.key))
+  return rest.length ? [...out, ['Other', rest]] : out
+}
 
 function Meter({ label, used, limit, soft }: { label: string; used: number; limit: number; soft: number }) {
   const pct = Math.min(100, Math.round((used / limit) * 100))
   return (
-    <div className="sk-field rounded-lg px-3 py-2 flex-1 min-w-[220px]">
-      <p className="text-xs text-br-dk-sub">{label}</p>
-      <p className="text-br-dk-text text-xl tabular-nums">{used} <span className="text-sm text-br-dk-sub">of {limit}</span></p>
-      <div className="h-1.5 rounded bg-br-dk-border mt-2 overflow-hidden"><div className={`h-full ${used >= soft ? 'bg-br-red' : 'bg-br-gold'}`} style={{ width: `${pct}%` }} /></div>
-      <p className="text-xs text-br-dk-sub mt-1">Routine mail stops at {soft}. The rest is kept for strikes, sign-in mail and show decisions.</p>
-    </div>
+    <span className="inline-flex items-center gap-2 text-sm text-br-dk-sub" title={`Routine mail stops at ${soft}. The rest is kept for strikes, sign-in mail and show decisions.`}>
+      {label} <span className="text-br-dk-text tabular-nums">{used} of {limit.toLocaleString()}</span>
+      <span className="inline-block w-24 h-1.5 rounded bg-br-dk-border overflow-hidden"><span className={`block h-full ${used >= soft ? 'bg-br-red' : 'bg-br-gold'}`} style={{ width: `${pct}%` }} /></span>
+    </span>
+  )
+}
+
+function Switch({ on, disabled, label, onChange }: { on: boolean; disabled?: boolean; label: string; onChange: (v: boolean) => void }) {
+  return (
+    <button type="button" role="switch" aria-checked={on} aria-label={label} disabled={disabled} onClick={e => { e.stopPropagation(); onChange(!on) }}
+      className="relative shrink-0 w-10 h-6 rounded-full transition-colors" style={{ background: on ? 'var(--br-accent, #0B6B47)' : '#c9c1ad' }}>
+      <span className="absolute top-[3px] w-[18px] h-[18px] rounded-full bg-white shadow transition-all" style={{ left: on ? 19 : 3 }} />
+    </button>
   )
 }
 
@@ -36,7 +60,7 @@ export default function EmailSettingsPage() {
   const [d, setD] = useState<Data | null>(null)
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
-  const [open, setOpen] = useState<string | null>(null)
+  const [sel, setSel] = useState<string>(TEMPLATES[0].key)
 
   useEffect(() => { if (!loading && (!user || !isAdmin)) router.replace('/') }, [loading, user, isAdmin, router])
   const load = useCallback(async () => {
@@ -52,126 +76,155 @@ export default function EmailSettingsPage() {
 
   if (loading || !user || !isAdmin || !d) return <div className="min-h-[60vh]" />
   const s = d.stats
+  const def = TEMPLATES.find(t => t.key === sel) ?? TEMPLATES[0]
   return (
-    <div className="px-5 lg:px-8 py-6 space-y-5">
-      <div className="flex items-baseline gap-3 border-b border-br-dk-border pb-3">
-        <Link href="/admin" className="text-br-dk-sub text-xs">Settings</Link>
-        <h1 className="text-br-dk-text text-base font-semibold">Email</h1>
+    <div className="px-5 lg:px-8 py-6 space-y-4">
+      <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2 border-b border-br-dk-border pb-3">
+        <div>
+          <div className="flex items-baseline gap-3">
+            <Link href="/admin" className="text-br-dk-sub text-xs">Settings</Link>
+            <h1 className="text-br-dk-text text-base font-semibold">Email</h1>
+          </div>
+          <p className="text-sm text-br-dk-sub mt-1">Pick an email on the left. Click any text in it to change the wording.</p>
+        </div>
+        <div className="flex flex-wrap gap-x-5 gap-y-1">
+          <Meter label="Today" used={s.day} limit={s.limits.dayHard} soft={s.limits.dayRoutine} />
+          <Meter label="This month" used={s.month} limit={s.limits.monthHard} soft={s.limits.monthRoutine} />
+          {s.queued > 0 && <span className="text-sm text-br-dk-sub">{s.queued} waiting to go out</span>}
+        </div>
       </div>
       {error && <p role="alert" className="text-sm text-br-red">{error}</p>}
       {notice && <p role="status" className="text-sm text-br-gold">{notice}</p>}
 
-      <div className="sk-raised p-4 space-y-3">
-        <p className="text-sm text-br-dk-text font-medium">Emails sent</p>
-        <div className="flex flex-wrap gap-3">
-          <Meter label="Today" used={s.day} limit={s.limits.dayHard} soft={s.limits.dayRoutine} />
-          <Meter label="This month" used={s.month} limit={s.limits.monthHard} soft={s.limits.monthRoutine} />
-        </div>
-        <p className="text-sm text-br-dk-sub">
-          {s.queued ? `${s.queued} waiting to go out. ` : 'Nothing is waiting. '}
-          List mail (birthdays, invites, campaigns) uses at most {s.limits.bulkDay} a day, {s.bulkToday} so far today, and waits for the next day when it is used up.
-          For a message to everyone, copy it from below and send it through Babson Belong instead.
-        </p>
+      <div className="grid gap-5 lg:grid-cols-[300px_1fr] items-start">
+        <nav aria-label="Emails" className="sk-raised rounded-xl p-2 lg:sticky lg:top-4 lg:max-h-[calc(100dvh-2rem)] lg:overflow-y-auto">
+          {grouped().map(([g, list]) => (
+            <div key={g} className="mb-2">
+              <p className="px-2 pt-2 pb-1 text-xs font-semibold text-br-dk-sub">{g}</p>
+              {list.map(t => {
+                const o = d.overrides[t.key], on = isOn(t, o), edited = !!(o?.subject || o?.headline || o?.body || o?.buttonLabel)
+                return (
+                  <div key={t.key} role="button" tabIndex={0} aria-current={t.key === sel ? 'true' : undefined}
+                    onClick={() => setSel(t.key)} onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setSel(t.key) } }}
+                    className={`flex items-center gap-2 px-2 py-2 rounded-lg cursor-pointer text-sm ${t.key === sel ? 'em-sel' : ''}`}>
+                    <span className="flex-1 min-w-0 text-br-dk-text">{t.name}{edited && <span className="text-xs text-br-gold ml-1.5">edited</span>}</span>
+                    {t.locked ? <span className="text-xs text-br-dk-sub shrink-0">Always on</span>
+                      : t.priority === 'C' && g.startsWith('Campaigns') ? <span className="text-xs text-br-dk-sub shrink-0">By hand</span>
+                      : <Switch on={on} label={`${t.name}: ${on ? 'on' : 'off'}`} onChange={v => save({ key: t.key, enabled: v }, v ? `${t.name} is on.` : `${t.name} is off.`)} />}
+                  </div>
+                )
+              })}
+            </div>
+          ))}
+        </nav>
+        <Editor key={def.key} def={def} o={d.overrides[def.key]} save={save} campaign={GROUPS[5][1].includes(def.key)} />
       </div>
-
-      <ul className="space-y-2">
-        {TEMPLATES.map(def => (
-          <TemplateRow key={def.key} def={def} o={d.overrides[def.key]} isOpen={open === def.key}
-            toggleOpen={() => setOpen(open === def.key ? null : def.key)} save={save} />
-        ))}
-      </ul>
+      <p className="text-xs text-br-dk-sub">List mail (birthdays, invites, campaigns) uses at most {s.limits.bulkDay} a day ({s.bulkToday} so far today) and waits for the next day when it is used up. For a message to everyone, copy a campaign and send it through Babson Belong.</p>
     </div>
   )
 }
 
-function TemplateRow({ def, o, isOpen, toggleOpen, save }: {
-  def: TemplateDef; o?: Override; isOpen: boolean; toggleOpen: () => void
-  save: (body: Record<string, unknown>, done?: string) => Promise<boolean>
-}) {
-  const on = isOn(def, o)
-  const edited = !!(o?.subject || o?.headline || o?.body || o?.buttonLabel)
+/** A field that looks like the email text it edits and grows with what is typed. */
+function Grow({ value, onChange, className, style, label, max, onFocus }: { value: string; onChange: (v: string) => void; className?: string; style?: React.CSSProperties; label: string; max: number; onFocus: (el: HTMLTextAreaElement) => void }) {
+  const ref = useRef<HTMLTextAreaElement>(null)
+  useLayoutEffect(() => { const el = ref.current; if (el) { el.style.height = 'auto'; el.style.height = el.scrollHeight + 2 + 'px' } }, [value]) // browsers without field-sizing
   return (
-    <li className="sk-raised rounded-xl">
-      <div className="flex items-center gap-3 p-3">
-        <button type="button" onClick={toggleOpen} aria-expanded={isOpen} className="flex-1 min-w-0 text-left">
-          <span className="text-sm text-br-dk-text font-medium">{def.name}</span>
-          {edited && <span className="text-xs text-br-gold ml-2">edited</span>}
-          <span className="block text-xs text-br-dk-sub">{def.when}</span>
-        </button>
-        <span className="text-xs text-br-dk-sub hidden sm:block">{PRIORITY[def.priority]}</span>
-        <label className="flex items-center gap-2 text-sm text-br-dk-text shrink-0">
-          <input type="checkbox" checked={on} disabled={def.locked} onChange={e => save({ key: def.key, enabled: e.target.checked }, e.target.checked ? `${def.name} is on.` : `${def.name} is off.`)} />
-          {def.locked ? 'Always on' : on ? 'On' : 'Off'}
-        </label>
-      </div>
-      {isOpen && <Editor def={def} o={o} save={save} />}
-    </li>
+    <textarea ref={ref} aria-label={label} value={value} maxLength={max} rows={1} onFocus={e => onFocus(e.currentTarget)}
+      onChange={e => onChange(e.target.value)} className={`em-edit ${className ?? ''}`} style={{ ...style, fieldSizing: 'content' } as React.CSSProperties} />
   )
 }
 
-function Editor({ def, o, save }: { def: TemplateDef; o?: Override; save: (body: Record<string, unknown>, done?: string) => Promise<boolean> }) {
+function Editor({ def, o, save, campaign }: { def: TemplateDef; o?: Override; save: (body: Record<string, unknown>, done?: string) => Promise<boolean>; campaign: boolean }) {
   const base = useMemo(() => effective(def, o), [def, o])
   const [subject, setSubject] = useState(base.subject)
   const [headline, setHeadline] = useState(base.headline)
   const [body, setBody] = useState(base.body)
   const [button, setButton] = useState(base.buttonLabel)
   const [copied, setCopied] = useState('')
+  const [preview, setPreview] = useState(false)
+  const [focus, setFocus] = useState<{ el: HTMLTextAreaElement; set: (v: string) => void } | null>(null)
 
   const draft: Override = { subject, headline, body, buttonLabel: button }
   const r = useMemo(() => renderTemplate(def, sampleValues(def), draft), [def, subject, headline, body, button]) // eslint-disable-line react-hooks/exhaustive-deps
   const vars = { ...BUILTIN_VARS, ...def.vars }
-  const field = 'sk-field rounded-lg px-3 py-2 text-sm text-br-dk-text w-full'
+  const dirty = subject !== base.subject || headline !== base.headline || body !== base.body || button !== base.buttonLabel
 
-  async function copy(what: 'email' | 'html' | 'subject') {
+  function insert(name: string) {
+    if (!focus) return
+    const { el, set } = focus, tag = `{{${name}}}`
+    const a = el.selectionStart ?? el.value.length, b = el.selectionEnd ?? a
+    set(el.value.slice(0, a) + tag + el.value.slice(b))
+    requestAnimationFrame(() => { el.focus(); el.setSelectionRange(a + tag.length, a + tag.length) })
+  }
+  const track = (set: (v: string) => void) => (el: HTMLTextAreaElement) => setFocus({ el, set })
+
+  async function copy(what: 'email' | 'subject') {
     try {
       if (what === 'subject') await navigator.clipboard.writeText(r.subject)
-      else if (what === 'html') await navigator.clipboard.writeText(r.html)
       else await navigator.clipboard.write([new ClipboardItem({ 'text/html': new Blob([r.html], { type: 'text/html' }), 'text/plain': new Blob([r.text], { type: 'text/plain' }) })])
-      setCopied(what === 'email' ? 'Email copied. Paste it into Belong.' : what === 'html' ? 'HTML copied.' : 'Subject copied.')
-    } catch { setCopied('Your browser blocked copying. Try Copy HTML.') }
+      setCopied(what === 'email' ? 'Email copied. In Belong: Compose Email, Source, paste.' : 'Subject copied.')
+    } catch { setCopied('Your browser blocked copying.') }
   }
+  const same = (v: string, d: string) => (v.trim() === d.trim() ? '' : v) // text that matches the original is not an edit
 
   return (
-    <div className="border-t border-br-dk-border p-3 grid gap-4 lg:grid-cols-2">
-      <div className="space-y-3">
-        <label className="block text-xs text-br-dk-sub">Subject
-          <input className={field} value={subject} maxLength={OVERRIDE_LIMITS.subject} onChange={e => setSubject(e.target.value)} />
-        </label>
-        <label className="block text-xs text-br-dk-sub">Headline
-          <input className={field} value={headline} maxLength={OVERRIDE_LIMITS.headline} onChange={e => setHeadline(e.target.value)} />
-        </label>
-        <label className="block text-xs text-br-dk-sub">Message (a blank line starts a new paragraph)
-          <textarea className={`${field} min-h-[180px]`} value={body} maxLength={OVERRIDE_LIMITS.body} onChange={e => setBody(e.target.value)} />
-        </label>
-        {def.button && (
-          <label className="block text-xs text-br-dk-sub">Button label
-            <input className={field} value={button} maxLength={OVERRIDE_LIMITS.buttonLabel} onChange={e => setButton(e.target.value)} />
-          </label>
-        )}
-        <details className="text-xs text-br-dk-sub">
-          <summary className="cursor-pointer">Placeholders you can use</summary>
-          <p className="mt-1">Write them in double curly braces, like {'{{first_name}}'}. Wrap text in {'{{#name}}...{{/name}}'} to show it only when there is a value.</p>
-          <ul className="mt-1 space-y-0.5">{Object.entries(vars).map(([k, v]) => <li key={k}><code>{`{{${k}}}`}</code> {v}</li>)}</ul>
-        </details>
+    <section className="sk-raised rounded-xl p-4 space-y-4 min-w-0" aria-label={def.name}>
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="min-w-0">
+          <h2 className="text-br-dk-text text-base font-semibold">{def.name}</h2>
+          <p className="text-sm text-br-dk-sub">{def.when}</p>
+        </div>
         <div className="flex flex-wrap gap-2">
-          <button type="button" className="sk-field rounded-lg px-3 py-2 text-sm text-br-dk-text"
-            onClick={() => { const same = (v: string, d: string) => (v.trim() === d.trim() ? '' : v) /* text that matches the original is not an edit */; save({ key: def.key, subject: same(subject, def.subject), headline: same(headline, def.headline), body: same(body, def.body), ...(def.button ? { buttonLabel: same(button, def.button.label) } : {}) }, `${def.name} saved.`) }}>Save</button>
+          <button type="button" className="sk-field rounded-lg px-3 py-2 text-sm text-br-dk-sub" onClick={() => setPreview(!preview)}>{preview ? 'Edit' : 'Preview with example names'}</button>
           <button type="button" className="sk-field rounded-lg px-3 py-2 text-sm text-br-dk-sub"
             onClick={async () => { if (await save({ key: def.key, reset: true }, `${def.name} is back to the original.`)) { setSubject(def.subject); setHeadline(def.headline); setBody(def.body); setButton(def.button?.label ?? '') } }}>Back to the original</button>
+          <button type="button" className="ops-btn rounded-lg px-4 py-2 text-sm" disabled={!dirty}
+            onClick={() => save({ key: def.key, subject: same(subject, def.subject), headline: same(headline, def.headline), body: same(body, def.body), ...(def.button ? { buttonLabel: same(button, def.button.label) } : {}) }, `${def.name} saved.`)}>Save</button>
         </div>
       </div>
 
-      <div className="space-y-2">
-        <p className="text-xs text-br-dk-sub">Subject: <span className="text-br-dk-text">{r.subject}</span></p>
-        <iframe title={`Preview of ${def.name}`} sandbox="" srcDoc={`<!doctype html><html><body style="margin:0">${r.html}</body></html>`} className="w-full h-[480px] rounded-lg border border-br-dk-border bg-white" />
-        <div className="flex flex-wrap gap-2">
-          <button type="button" className="sk-field rounded-lg px-3 py-2 text-sm text-br-dk-text" onClick={() => copy('email')}>Copy email</button>
-          <button type="button" className="sk-field rounded-lg px-3 py-2 text-sm text-br-dk-sub" onClick={() => copy('html')}>Copy HTML</button>
-          <button type="button" className="sk-field rounded-lg px-3 py-2 text-sm text-br-dk-sub" onClick={() => copy('subject')}>Copy subject</button>
+      {preview ? (
+        <div className="space-y-2">
+          <p className="text-sm text-br-dk-sub">Subject: <span className="text-br-dk-text">{r.subject}</span></p>
+          <iframe title={`Preview of ${def.name}`} sandbox="" srcDoc={`<!doctype html><html><body style="margin:0">${r.html}</body></html>`} className="w-full h-[560px] rounded-lg border border-br-dk-border" style={{ background: '#fff' }} />
         </div>
-        {copied && <p role="status" className="text-xs text-br-gold">{copied}</p>}
-        <p className="text-xs text-br-dk-sub">The preview uses example names and links. Every style is written into the email itself, so it looks the same pasted into Belong.</p>
-      </div>
-    </div>
+      ) : (
+        <div className="em-stage rounded-lg p-4 sm:p-6">
+          <label className="block em-col mb-3">
+            <span className="em-tag">Subject</span>
+            <Grow label="Subject" value={subject} onChange={setSubject} max={OVERRIDE_LIMITS.subject} onFocus={track(setSubject)} className="em-subject" />
+          </label>
+          <div className="em-mail em-col">
+            <div className="em-head">Babson Radio</div>
+            <div className="em-body">
+              <label className="block"><span className="em-tag">Headline</span>
+                <Grow label="Headline" value={headline} onChange={setHeadline} max={OVERRIDE_LIMITS.headline} onFocus={track(setHeadline)} className="em-h" /></label>
+              <label className="block mt-4"><span className="em-tag">Message (a blank line starts a new paragraph)</span>
+                <Grow label="Message" value={body} onChange={setBody} max={OVERRIDE_LIMITS.body} onFocus={track(setBody)} className="em-p" /></label>
+              {def.button && (
+                <label className="block mt-4"><span className="em-tag">Button</span>
+                  <Grow label="Button label" value={button} onChange={setButton} max={OVERRIDE_LIMITS.buttonLabel} onFocus={track(setButton)} className="em-btn" /></label>
+              )}
+              <p className="em-sign">{def.signoff ?? 'Babson Sound'}</p>
+            </div>
+          </div>
+          <div className="em-col mt-3 flex flex-wrap items-center gap-2 text-sm text-br-dk-sub">
+            <span>Insert{focus ? '' : ' (click into a text first)'}:</span>
+            {Object.entries(vars).filter(([k]) => k !== 'site' && !/(_url|_link|_path)$/.test(k)).map(([k, v]) => (
+              <button key={k} type="button" title={v} disabled={!focus} onMouseDown={e => e.preventDefault()} onClick={() => insert(k)}
+                className="sk-field rounded-full px-2.5 py-0.5 text-xs text-br-dk-text">{k.replace(/_/g, ' ')}</button>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {campaign && (
+        <div className="flex flex-wrap items-center gap-2">
+          <button type="button" className="ops-btn rounded-lg px-3 py-2 text-sm" onClick={() => copy('email')}>Copy email for Belong</button>
+          <button type="button" className="sk-field rounded-lg px-3 py-2 text-sm text-br-dk-sub" onClick={() => copy('subject')}>Copy subject</button>
+          {copied && <span role="status" className="text-sm text-br-gold">{copied}</span>}
+        </div>
+      )}
+    </section>
   )
 }

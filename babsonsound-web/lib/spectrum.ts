@@ -1,6 +1,8 @@
 'use client'
 
 import { useEffect, type RefObject } from 'react'
+import { BAND_HZ, DEFAULT_BOOST, type BoostSettings } from './boostDefaults'
+export { BAND_HZ, DEFAULT_BOOST, type BoostSettings } from './boostDefaults'
 
 // Real equalizer: reads the playing stream through a Web Audio analyser and drives the LED bars from it.
 // The browser only lets a page analyse a stream whose server allows cross-origin reads (Access-Control-Allow-Origin).
@@ -36,18 +38,6 @@ interface Tap { ctx: AudioContext; an: AnalyserNode; data: Uint8Array<ArrayBuffe
 export const AUDIO_DELAY_MS = 216
 
 let wakeHooked = false
-/**
- * The knob's boost zone. All of this can be tuned on the admin Tests page, then the winning numbers go in DEFAULT_BOOST.
- * bands: gain in dB at each of the 8 EQ bands when the knob is at its maximum (+6 dB); less boost scales them down in step.
- * level: extra overall volume in dB at maximum. overdrive: how much of the crunchy copy is mixed in (0 = none). drive: how hard that copy is driven.
- * crunchHz: only sound above this is crunched. sparkle: harmonic shimmer added to the highs (0 = none). comp: strength of the glue compressor (0 = none).
- */
-export interface BoostSettings { bands: number[]; level: number; overdrive: number; drive: number; crunchHz: number; sparkle: number; comp: number }
-export const BAND_HZ = [60, 150, 350, 800, 1800, 4000, 8000, 14000]
-export const DEFAULT_BOOST: BoostSettings = {
-  bands: [9, 6, -3, -1, 0.5, 3, 6, 7], // big bass, a dip through the muddy low mids, shiny highs and air
-  level: 3, overdrive: 0, drive: 3, crunchHz: 1800, sparkle: 0, comp: 1,
-}
 let settings: BoostSettings = { ...DEFAULT_BOOST, bands: [...DEFAULT_BOOST.bands] }
 export const getBoostSettings = (): BoostSettings => ({ ...settings, bands: [...settings.bands] })
 /** Replaces the boost settings (the Tests page does this live while you listen). */

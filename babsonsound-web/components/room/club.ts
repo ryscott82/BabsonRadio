@@ -4,6 +4,7 @@ import { useEffect, useState, type CSSProperties, type RefObject } from 'react'
 import { useNowPlaying } from '@/lib/nowplaying'
 import { useArtPalette } from '@/lib/artColor'
 import { audioPlaying, readBands } from '@/lib/spectrum'
+import { DEFAULT_LIGHTS, beatGroups, type LightTuning } from '@/lib/audioLight'
 import { getArtTest, onPartyChange, setColorChanging, useParty } from '@/lib/party'
 import { ART_PRESETS } from '@/components/ArtTheme'
 import { currentTheme, flipTheme } from '@/components/ThemeToggle'
@@ -71,6 +72,11 @@ export function useClub(): { on: boolean; style: CSSProperties | undefined } {
  * Without the stream's analyser (or when nothing plays) it keeps the slow CSS pulse.
  */
 const GROUPS = ['bs', 'bp', 'b2', 'b3'] as const // strips, plant, lamp, pictures
+// The light tuning (Admin > Audio and lighting). Read on every frame, so a change on the admin page shows at once.
+let tune: LightTuning = { ...DEFAULT_LIGHTS }
+export function setClubTuning(t: LightTuning) { tune = { ...t } }
+export const clubTuning = () => tune
+
 export function useClubBeat(ref: RefObject<HTMLElement | null>, on: boolean) {
   useEffect(() => {
     const el = ref.current
@@ -80,9 +86,8 @@ export function useClubBeat(ref: RefObject<HTMLElement | null>, on: boolean) {
     const env: Record<string, number> = { bs: 0, bp: 0, b2: 0, b3: 0 }
     const last: Record<string, number> = { bs: -1, bp: -1, b2: -1, b3: -1 }
     let avg = 0, lastBeat = 0, count = 0, prev = 0, raf = 0, t0 = performance.now()
-    const clear = () => { delete el.dataset.beat; for (const k of GROUPS) { el.style.removeProperty(`--${k}`); last[k] = -1 } }
+    const clear = () => { delete el.dataset.beat; for (const k of GROUPS) { el.style.removeProperty(`--${k}`); last[k] = -1 }; el.style.removeProperty('--club-depth'); el.style.removeProperty('--club-chase') }
     const target: Record<string, number> = { bs: 0.5, bp: 0.5, b2: 0.5, b3: 0.5 }
-    const ORDER = ['bs', 'bp', 'b3', 'b2'] as const
     const tick = (now: number) => {
       raf = requestAnimationFrame(tick)
       const dt = Math.min(0.1, (now - t0) / 1000); t0 = now
@@ -91,19 +96,21 @@ export function useClubBeat(ref: RefObject<HTMLElement | null>, on: boolean) {
       el.dataset.beat = '1'
       // a beat = the bass jumping well above its recent average, at most about 3 times a second
       const bass = out[0]
-      const rising = bass > avg * 1.22 + 0.05 && bass > prev
+      const t = tune
+      el.style.setProperty('--club-depth', String(t.depth)); el.style.setProperty('--club-chase', `${t.chaseSec}s`)
+      const rising = bass > avg * t.sensitivity + t.floor && bass > prev
       avg += (bass - avg) * Math.min(1, dt * 1.5)
       prev = bass
       // Each beat hands the light to the next group: it fades up while the one before fades down (Ryan, Dec 14: a quick fade to the beat,
       // not a flash). The steps are strips, plant, pictures, lamp; with no beat for a while, everything settles at half.
-      if (rising && now - lastBeat > 340) {
+      if (rising && now - lastBeat > t.minGapMs) {
         lastBeat = now
-        const n = count++ % 4
-        for (const g of GROUPS) target[g] = 0.15
-        target[ORDER[n]] = 1
-      } else if (now - lastBeat > 2000) for (const g of GROUPS) target[g] = 0.5
-      // about 0.15 s to fade most of the way, up or down
-      const k = 1 - Math.exp(-dt / 0.15)
+        const n = count++
+        for (const g of GROUPS) target[g] = t.restLevel
+        for (const g of beatGroups(t.pattern, n)) target[g] = 1
+      } else if (now - lastBeat > t.idleAfterSec * 1000) for (const g of GROUPS) target[g] = t.idleLevel
+      // fadeSec to fade most of the way, up or down
+      const k = 1 - Math.exp(-dt / t.fadeSec)
       for (const g of GROUPS) {
         env[g] += (target[g] - env[g]) * k
         const v = Math.round(env[g] * 50) / 50

@@ -32,7 +32,7 @@ test('tab membership matches the design', () => {
   assert.equal(admin('content').groups[1].title, 'Content library')
   assert.deepEqual(admin('advanced').groups.map(g => g.title), ['Server', 'Limits and defaults', 'Site and content settings', 'Tools'])
   assert.deepEqual(admin('advanced').tiles.map(t => t.title).sort(),
-    ['Auto DJ', 'Bugs and ideas', 'Easter eggs', 'Email', 'Expert settings', 'Listening limits', 'Page text', 'Server load', 'Stats', 'Studio form', 'Tests'].sort())
+    ['Audio and lighting', 'Auto DJ', 'Bugs and ideas', 'Easter eggs', 'Email', 'Expert settings', 'Listening limits', 'Page text', 'Server load', 'Stats', 'Studio form', 'Tests'].sort())
 })
 test('E-board Users tab has Training, Strikes and the Studio PC log; Auto DJ is in Advanced (E-board reach it by search); Content has Blocked words and no library settings', () => {
   const t = (id: string) => menuFor('director').find(s => s.id === id)!.tiles.map(x => x.href)

@@ -507,12 +507,13 @@ main.hw-main:has(.room-page) { padding-top: var(--setup-h, 0px); padding-bottom:
 .room .aframe.sm li.small { font-size: 12px; margin-left: -16px; }
 .room-stage.fit, main.hw-main:has(.room-stage.fit) { background: linear-gradient(rgba(0,0,0,.45), rgba(0,0,0,.45)), #3a2216 url(/room/walnut-v.jpg) 0 0 / auto 900px; }
 /* club lights on the beat (useClubBeat sets --bs strips, --bp plant, --b2 lamp, --b3 pictures, 0..1): one group lights per beat, then fades slowly */
-.room.club[data-beat] .lmap .l-strip { opacity: calc(.35 + .65 * var(--bs, 0)); animation: club-chase 14s linear infinite; }
-.room.club[data-beat] .lmap .l-lamp { animation: none; opacity: calc(.3 + .7 * var(--b2, 0)); }
-.room.club[data-beat] .lmap .l-pic { animation: none; opacity: calc(.3 + .7 * var(--b3, 0)); }
-.room.club[data-beat] .strip-led { animation: club-chase 7s linear infinite; filter: brightness(calc(.55 + .9 * var(--bs, 0))); }
-.room.club[data-beat] .up-cone { opacity: calc(.35 + .65 * var(--bp, 0)); }
-.room.club[data-beat] .up-lens { opacity: calc(.45 + .55 * var(--bp, 0)); }
+.room.club[data-beat] { --d: var(--club-depth, .65); }
+.room.club[data-beat] .lmap .l-strip { opacity: calc(1 - var(--d) + var(--d) * var(--bs, 0)); animation: club-chase var(--club-chase, 14s) linear infinite; }
+.room.club[data-beat] .lmap .l-lamp { animation: none; opacity: calc(1 - var(--d) + var(--d) * var(--b2, 0)); }
+.room.club[data-beat] .lmap .l-pic { animation: none; opacity: calc(1 - var(--d) + var(--d) * var(--b3, 0)); }
+.room.club[data-beat] .strip-led { animation: club-chase calc(var(--club-chase, 14s) / 2) linear infinite; filter: brightness(calc(1.45 - var(--d) * 1.38 + var(--d) * 1.38 * var(--bs, 0))); }
+.room.club[data-beat] .up-cone { opacity: calc(1 - var(--d) + var(--d) * var(--bp, 0)); }
+.room.club[data-beat] .up-lens { opacity: calc(1 - var(--d) * .85 + var(--d) * .85 * var(--bp, 0)); }
 
 /* poster shop: posters on the back wall or hanging in front of a shelf edge (the room's light is laid over them afterwards) */
 .room .wposter { position: absolute; touch-action: none; } /* no z-index: they sit under every other thing in the room, which comes later in the page */

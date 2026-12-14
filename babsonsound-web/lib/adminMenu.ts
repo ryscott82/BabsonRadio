@@ -87,6 +87,7 @@ export const SECTIONS: MenuTab[] = [
       { href: '/admin/stats', icon: 'stats', title: 'Stats', text: 'Listeners, hours and logs', eboard: true },
       { href: '/admin/feedback', icon: 'bug', title: 'Bugs and ideas', text: 'Reports from listeners', badge: 'reports', admin: true },
       { href: '/admin/tests', icon: 'tests', title: 'Tests', text: 'Preview features safely', admin: true },
+      { href: '/admin/audio-lighting', icon: 'tests', title: 'Audio and lighting', text: 'Tune the EQ, overdrive and club lights while the radio plays', admin: true },
     ] },
   ] }),
 ]

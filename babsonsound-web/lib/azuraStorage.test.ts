@@ -31,3 +31,9 @@ test('renewal reminders: a banner from 14 days out, emails at 30/7/1, pushes at 
   assert.equal(bannerOn(15), false); assert.equal(bannerOn(2), true)
   assert.equal(daysLeft(10 * DAY + 1, 0), 11)
 })
+
+test('the real Asura response (strings for bytes, null file count) is read correctly', () => {
+  const q = parseQuota({ used: '686.7 MB', used_bytes: '720145407', used_percent: 2, available: '50.0 GB', available_bytes: '53687091200', quota: '50.0 GB', quota_bytes: '53687091200', is_full: false, num_files: 128 })!
+  assert.equal(q.usedBytes, 720145407); assert.equal(q.quotaBytes, 53687091200); assert.equal(q.usedPercent, 1.3); assert.equal(q.numFiles, 128)
+  assert.equal(parseQuota({ used_bytes: '0', quota_bytes: '21474836480', num_files: null })!.numFiles, 0)
+})

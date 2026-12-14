@@ -26,7 +26,9 @@ if (!j.localId) { r = await fetch(`${AUTH}/identitytoolkit.googleapis.com/v1/acc
 if (!j.localId) { console.error('Could not make the test admin. Is `npm run emulators` running?', j); process.exit(1) }
 // The emulator lets the owner token mark the email verified; without this every signed-in page shows the 'Verify your email' screen.
 await fetch(`${AUTH}/identitytoolkit.googleapis.com/v1/projects/${PROJECT}/accounts:update`, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer owner' }, body: JSON.stringify({ localId: j.localId, emailVerified: true }) })
-await fetch(`${FS}/v1/projects/${PROJECT}/databases/(default)/documents/users/${j.localId}?updateMask.fieldPaths=level`, { method: 'PATCH', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer owner' }, body: JSON.stringify({ fields: { level: { stringValue: 'admin' } } }) })
+// Admin, and the current Terms already accepted, so the "We updated our Terms" box doesn't cover every signed-in picture.
+const TERMS = readFileSync(new URL('../lib/terms.ts', import.meta.url), 'utf8').match(/TERMS_VERSION\s*=\s*'([^']+)'/)?.[1] ?? ''
+await fetch(`${FS}/v1/projects/${PROJECT}/databases/(default)/documents/users/${j.localId}?updateMask.fieldPaths=level&updateMask.fieldPaths=termsVersion`, { method: 'PATCH', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer owner' }, body: JSON.stringify({ fields: { level: { stringValue: 'admin' }, termsVersion: { stringValue: TERMS } } }) })
 
 let skipped = 0
 const report = [], slug = p => (p === '/' ? 'home' : p.slice(1).replace(/[/?=&]/g, '-'))

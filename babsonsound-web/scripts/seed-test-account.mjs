@@ -17,6 +17,7 @@
 import { initializeApp } from 'firebase-admin/app'
 import { getAuth } from 'firebase-admin/auth'
 import { getFirestore, Timestamp } from 'firebase-admin/firestore'
+import { readFileSync } from 'node:fs'
 
 if (!process.env.FIREBASE_AUTH_EMULATOR_HOST || !/^(127\.0\.0\.1|localhost)/.test(process.env.FIREBASE_AUTH_EMULATOR_HOST)) {
   console.error('Not running: the Firebase emulator is not set up here. Use npm run seed:test while npm run emulators is running.')
@@ -30,6 +31,7 @@ await auth.createUser({ email, password, emailVerified: true })
 console.log(`Test account ready in the emulator: ${email}`)
 
 const db = getFirestore()
+const TERMS = readFileSync(new URL('../lib/terms.ts', import.meta.url), 'utf8').match(/TERMS_VERSION\s*=\s*'([^']+)'/)?.[1] ?? '' // already accepted, so the Terms box doesn't block testing
 const ROLES = [
   ['test-admin@babson.edu', 'Ada', 'admin'],
   ['test-eboard@babson.edu', 'Eli', 'director'],
@@ -41,7 +43,7 @@ for (const [mail, name, level] of ROLES) {
   const u = await auth.createUser({ email: mail, password, displayName: name, emailVerified: true })
   await db.collection('users').doc(u.uid).set({
     firstName: name, displayName: name, email: mail, level, accountType: 'babson',
-    studioTrained: true, radioTrained: true, notifyNewEpisode: [], notifyGoesLive: [], joinedAt: Timestamp.now(),
+    studioTrained: true, radioTrained: true, notifyNewEpisode: [], notifyGoesLive: [], joinedAt: Timestamp.now(), termsVersion: TERMS, termsAcceptedAt: Timestamp.now(),
   })
   console.log(`  ${level.padEnd(8)} ${mail}`)
 }

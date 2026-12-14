@@ -33,3 +33,7 @@ __pycache__/
 
 # Studio PC recordings (kept locally until uploaded)
 tools/studio-helper/recordings/
+
+# Claude work files (Ryan, Dec 14)
+Claude outputs/
+.git.broken-copy/

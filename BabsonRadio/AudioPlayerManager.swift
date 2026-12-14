@@ -71,7 +71,7 @@ class AudioPlayerManager: ObservableObject {
     // STREAM URL — Asura Icecast mount
     // Format is usually: https://streaming.asuracast.com/your-station-id/stream
     // ─────────────────────────────────────────────────────────────
-    private let streamURLString = "https://a12.asurahosting.com:8360/radio.mp3"
+    private let streamURLString = "https://a12.asurahosting.com/listen/babson_radio/radio.mp3"
 
     @Published var isPlaying = false
     @Published var nowPlayingTitle = "Babson Radio"

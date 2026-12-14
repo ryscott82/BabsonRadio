@@ -18,9 +18,10 @@ export default function ReturnToBooth() {
   const signedIn = !!user
   const [pc, setPc] = useState(false)
   useEffect(() => { queueMicrotask(() => setPc(loadPref('studioPc', '') === '1')) }, [])
-  // The studio PC look (app/booth-kit.css): always on the booth page, and on every page on the studio PC except Admin settings.
+  // The studio PC look (app/booth-kit.css): always on every /booth page (the door page a phone opens from the booth QR code too),
+  // and on every page on the studio PC except Admin settings.
   useEffect(() => {
-    const on = path === '/booth' || (pc && !path.startsWith('/admin'))
+    const on = path === '/booth' || path.startsWith('/booth/') || (pc && !path.startsWith('/admin'))
     const html = document.documentElement
     const set = () => { html.classList.toggle('booth-kit', on); html.classList.toggle('booth-kit-night', on && themeNow(Date.now(), null)) }
     set()

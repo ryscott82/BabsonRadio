@@ -5,3 +5,11 @@ export function stageZoom(w: number, h: number, fit?: number): number {
   if (!fit) return zw
   return Math.max(Math.min(0.55, zw), Math.min(h / fit, zw))
 }
+
+/** A portrait tablet: when the room at full width is shorter than the window, zoom in until it fills the height (Ryan, Dec 14: no bare floor),
+ *  trimming the outer side shelves. Never so far that more than the side shelves (258 px a side of the 1600 px room) is cut off. */
+export function fillZoom(w: number, h: number, roomH: number): number {
+  const zw = stageZoom(w, h)
+  if (h <= w || roomH * zw >= h) return zw
+  return Math.max(zw, Math.min(1.35, h / roomH, w / (1600 - 2 * 258)))
+}

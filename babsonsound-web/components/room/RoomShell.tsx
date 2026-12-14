@@ -1,6 +1,6 @@
 'use client'
 
-import { stageZoom } from './stageFit'
+import { fillZoom, stageZoom } from './stageFit'
 import './room.css'
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import Link from 'next/link'
@@ -100,7 +100,7 @@ export default function RoomShell({ page, shows, wall, children, front }: { page
 
   return (
     <Ctx.Provider value={ctx}>
-      <Stage fit={L.compact ? L.H : undefined}>
+      <Stage fit={L.compact ? L.H : undefined} fill={L.H}>
           <div ref={roomRef} className={`room m${L.mapKey}${club.on ? ' club' : ''}${decorating ? ' posting' : ''}`} style={{ width: L.W, height: L.H, ...club.style }}>
 
             {/* the wall unit: bays in perspective (the green is the room's painted wall) */}
@@ -205,7 +205,7 @@ export default function RoomShell({ page, shows, wall, children, front }: { page
 }
 
 /** The 1600 px room, zoomed to the window (CSS makes a first guess; this is exact and also covers browsers without the math functions). */
-export function Stage({ children, fit }: { children: ReactNode; fit?: number }) {
+export function Stage({ children, fit, fill }: { children: ReactNode; fit?: number; fill?: number }) {
   const stage = useRef<HTMLDivElement>(null)
   useEffect(() => {
     const el = stage.current
@@ -214,7 +214,9 @@ export function Stage({ children, fit }: { children: ReactNode; fit?: number }) 
     const fitIt = () => {
       const w = el.clientWidth
       if (w <= 0) return
-      const z = stageZoom(w, window.innerHeight, fit)
+      const z = fit ? stageZoom(w, window.innerHeight, fit) : fill ? fillZoom(w, window.innerHeight, fill) : stageZoom(w, window.innerHeight)
+      // how much of the room is cut off at each side (room px): the header moves its buttons in by that much
+      el.style.setProperty('--crop', `${z * 1600 > w ? Math.ceil((z * 1600 - w) / 2 / z) : 0}px`)
       el.style.setProperty('--rz', String(z))
       el.style.setProperty('--ml', z * 1600 > w ? `${(w / z - 1600) / 2}px` : 'auto')
       if (fit) el.style.height = `${Math.ceil(fit * z)}px` // the zoomed room's height (some browsers size the box from the unzoomed overflow)
@@ -224,7 +226,7 @@ export function Stage({ children, fit }: { children: ReactNode; fit?: number }) 
     ro.observe(el)
     window.addEventListener('resize', fitIt)
     return () => { ro.disconnect(); window.removeEventListener('resize', fitIt) }
-  }, [fit])
+  }, [fit, fill])
   return <div className={`room-stage${fit ? ' fit' : ''}`} ref={stage}><div className="room-zoom">{children}</div></div>
 }
 

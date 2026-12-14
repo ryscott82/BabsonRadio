@@ -635,3 +635,7 @@ main.hw-main:has(.room-page) { padding-top: var(--setup-h, 0px); padding-bottom:
    just above it; the rail comes back above the map only while its profile menu is open, so the menu reads clearly. */
 .room .lmap { z-index: 16; }
 .room .cornice:has(.pmenu) { z-index: 30; }
+
+/* Library (Ryan, Dec 13): short dividers under the full-width search bar. The paper card is just tall enough to stand on the shelf. */
+.room .divider.short .card { height: 72px; }
+.room .divider.short.on { transform: translateY(-10px); }

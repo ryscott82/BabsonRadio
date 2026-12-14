@@ -68,10 +68,11 @@ function SearchField({ id, q, setQ }: { id: string; q: string; setQ: (v: string)
 function Search({ q, setQ, cat, shows, count, onPlay }: { q: string; setQ: (v: string) => void; cat: string; shows: RoomShow[]; count: number; onPlay: (e: Ep) => void }) {
   const { L } = useRoom()
   const { hasLibraryAccess, found } = useEpisodeSearch(q)
-  const x = L.pX(L.cx0 + 30, 40), y = L.baseY(L.rowsC[0][0] + L.rowsC[0][1], 40) - 200
+  // The search bar runs across the whole top shelf; the short category dividers stand below it (Ryan, Dec 13).
+  const x = L.pX(L.cx0 + 30, 40), w = L.pX(L.cx0 + L.cw - 30, 40) - x, y = L.rowsC[0][0] + 26
   const line = cat ? `${count} ${count === 1 ? 'show' : 'shows'} in ${cat}` : q.trim() ? `${count} ${count === 1 ? 'show' : 'shows'} match` : `${shows.length} ${shows.length === 1 ? 'show' : 'shows'} on the shelf`
   return (
-    <div className="searchcard" style={{ left: x, top: y, width: 330, zIndex: 20 }}>
+    <div className="searchcard" style={{ left: x, top: y, width: w, zIndex: 20 }}>
       <label style={{ display: 'block', fontSize: 15, fontWeight: 700, marginBottom: 4 }} htmlFor="libsearch">{hasLibraryAccess ? 'Find a show or episode' : 'Find a show'}</label>
       <SearchField id="libsearch" q={q} setQ={setQ} />
       <div style={{ marginTop: 10, fontSize: 14, fontWeight: 600, color: '#45403a' }}>{line}</div>
@@ -91,14 +92,14 @@ function Search({ q, setQ, cat, shows, count, onPlay }: { q: string; setQ: (v: s
 
 function Dividers({ cat, setCat }: { cat: string; setCat: (c: string) => void }) {
   const { L } = useRoom()
-  const fy = L.rowsC[0][0] + L.rowsC[0][1]
+  const fy = L.rowsC[0][0] + L.rowsC[0][1], slot = (L.cw - 60) / 5
   return (
     <>
       {Object.entries(CATEGORY_COLORS).map(([label, c], i) => {
         const on = cat === label
         return (
-          <button key={label} type="button" className={`divider${on ? ' on' : ''}`} aria-pressed={on}
-                  style={{ left: L.pX(L.cx0 + 400 + i * 132, 120), top: L.baseY(fy, 120) - 270, ['--c' as string]: c }}
+          <button key={label} type="button" className={`divider short${on ? ' on' : ''}`} aria-pressed={on}
+                  style={{ left: L.pX(L.cx0 + 30 + i * slot, 120), width: L.pX(L.cx0 + 30 + (i + 1) * slot, 120) - L.pX(L.cx0 + 30 + i * slot, 120) - 8, top: L.baseY(fy, 120) - 112, ['--c' as string]: c }}
                   onClick={() => { click('switch'); setCat(on ? '' : label) }}>
             <span className="tab cat-tile" style={{ backgroundColor: c, color: '#fff', textShadow: 'none' }}>{label}</span>
             <span className="card" />

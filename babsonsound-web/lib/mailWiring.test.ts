@@ -17,10 +17,9 @@ function walk(dir: string, out: string[] = []): string[] {
 }
 const code = [...walk('app'), ...walk('lib'), ...walk('components')]
 
-test('only the mailer and the launch email talk to Resend, and the launch email reserves a slot from the send guard first', () => {
+test('only the mailer talks to Resend', () => {
   const talkers = code.filter(f => src(f).includes('api.resend.com'))
-  assert.deepEqual(talkers.sort(), ['lib/server/launchEmail.ts', 'lib/server/mailer.ts'])
-  assert.match(src('lib/server/launchEmail.ts'), /reserveMail\(db, 'C'\)/)
+  assert.deepEqual(talkers.sort(), ['lib/server/mailer.ts'])
 })
 
 test('every template key a call site uses exists', () => {

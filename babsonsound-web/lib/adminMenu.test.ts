@@ -21,7 +21,7 @@ test('nothing Admin-only is in the E-board menu, not even a heading, and no tab 
   assert.ok(adminOnly.length >= 8)
   for (const h of hrefs('director')) assert.ok(!adminOnly.includes(h), h)
   for (const s of menuFor('director').slice(1)) assert.ok(s.href || s.tiles.length > 0, s.id)
-  for (const h of ['/admin/server-load', '/admin/listening-limits', '/admin/expert', '/admin/site-text', '/admin/users', '/admin/launch-email', '/admin/feedback', '/admin/tests', '/admin/docs']) assert.ok(!hrefs('director').includes(h), h)
+  for (const h of ['/admin/server-load', '/admin/listening-limits', '/admin/expert', '/admin/site-text', '/admin/users', '/admin/feedback', '/admin/tests', '/admin/docs']) assert.ok(!hrefs('director').includes(h), h)
   assert.ok(!menuFor('director').some(s => s.id === 'advanced'))
 })
 test('tab membership matches the design', () => {
@@ -32,7 +32,7 @@ test('tab membership matches the design', () => {
   assert.equal(admin('content').groups[1].title, 'Content library')
   assert.deepEqual(admin('advanced').groups.map(g => g.title), ['Server', 'Limits and defaults', 'Site and content settings', 'Tools'])
   assert.deepEqual(admin('advanced').tiles.map(t => t.title).sort(),
-    ['Auto DJ', 'Bugs and ideas', 'Easter eggs', 'Email', 'Expert settings', 'Launch email', 'Listening limits', 'Page text', 'Server load', 'Stats', 'Studio form', 'Tests'].sort())
+    ['Auto DJ', 'Bugs and ideas', 'Easter eggs', 'Email', 'Expert settings', 'Listening limits', 'Page text', 'Server load', 'Stats', 'Studio form', 'Tests'].sort())
 })
 test('E-board Users tab has Training, Strikes and the Studio PC log; Auto DJ is in Advanced (E-board reach it by search); Content has Blocked words and no library settings', () => {
   const t = (id: string) => menuFor('director').find(s => s.id === id)!.tiles.map(x => x.href)
@@ -63,7 +63,7 @@ test('E-board keeps what they could open before: Stats is reachable from search 
 // ── old addresses ──
 test('every old URL still opens: in the menu exactly once, or a redirect page that exists', () => {
   const old = ['schedule', 'slots', 'show-updates', 'booth', 'library', 'music-library', 'media', 'autoschedule', 'requests', 'blocked-words',
-    'users', 'training', 'studio-form', 'phone-changes', 'phone-lookup', 'birthdays', 'launch-email', 'feedback', 'site-text',
+    'users', 'training', 'studio-form', 'phone-changes', 'phone-lookup', 'birthdays', 'feedback', 'site-text',
     'listening-limits', 'easter-eggs', 'stats', 'server-load', 'tests', 'docs'].map(p => `/admin/${p}`)
   const all = [...hrefs('admin'), ...menuFor('admin').flatMap(s => (s.href ? [s.href] : []))]
   for (const h of old) assert.equal(all.filter(x => x === h).length, 1, h)

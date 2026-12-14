@@ -247,7 +247,7 @@ const DESK_RULES = [
   'Report damage right away.',
   'Leave it clean: desk clear, mics off.',
   'Clean hours 6 AM to 8 PM: nothing explicit.',
-  'Quiet hours: weekdays 9 AM to 4 PM, every night 10 PM to 8 AM.',
+  'Quiet hours: weekdays 10 AM to 4:30 PM and 11 PM to 7 AM, weekends 2 AM to 8 AM.',
   'Cancel at least 12 hours ahead.',
   'Missed shows and bookings are strikes.',
 ]

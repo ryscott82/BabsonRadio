@@ -82,7 +82,6 @@ export const SECTIONS: MenuTab[] = [
       { href: '/admin/easter-eggs', icon: 'eggs', title: 'Easter eggs', text: 'Hidden surprises on the site', admin: true },
       { href: '/admin/site-text', icon: 'updates', title: 'Page text', text: 'Edit the words on About and other pages', admin: true },
       { href: '/admin/email', icon: 'mail', title: 'Email', text: 'Edit each email, turn it on or off, and see how many went out against the daily and monthly limits', admin: true },
-      { href: '/admin/launch-email', icon: 'mail', title: 'Launch email', text: 'Preview and send', admin: true },
     ] },
     { title: 'Tools', tiles: [
       { href: '/admin/stats', icon: 'stats', title: 'Stats', text: 'Listeners, hours and logs', eboard: true },

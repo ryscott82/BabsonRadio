@@ -44,7 +44,7 @@ test('menus: no admin-only page for E-board, no all caps, no word settings', () 
   const all = [...EBOARD_MENU, ...ARTS_MENU].flatMap(g => [g.title, ...g.links.flatMap(l => [l.title, l.text])])
   for (const s of all) { assert.notEqual(s, s.toUpperCase().replace(/[^A-Z]/g, '') ? s.toUpperCase() : '', s); assert.equal(/settings/i.test(s), false, s) }
   const hrefs = EBOARD_MENU.flatMap(g => g.links.map(l => l.href))
-  for (const bad of ['/admin/server-load', '/admin/expert', '/admin/users', '/admin/listening-limits', '/admin/launch-email', '/admin/tests', '/admin/media']) assert.equal(hrefs.includes(bad), false, bad)
+  for (const bad of ['/admin/server-load', '/admin/expert', '/admin/users', '/admin/listening-limits', '/admin/tests', '/admin/media']) assert.equal(hrefs.includes(bad), false, bad)
   assert.equal(ARTS_MENU.flatMap(g => g.links).some(l => l.href === '/arts/bans'), true)
   assert.equal(hrefs.includes('/arts/bans'), false)
 })
@@ -83,7 +83,7 @@ test('server wiring: bans need BabsonARTS, staff roles need BabsonARTS, people t
 import { developerLinks } from './developerLinks.ts'
 test('Developer settings group: admin-only pages, none of the E-board pages, no duplicates', () => {
   const hrefs = developerLinks().map(l => l.href)
-  for (const h of ['/admin/server-load', '/admin/expert', '/admin/users', '/admin/listening-limits', '/admin/launch-email']) assert.ok(hrefs.includes(h), h)
+  for (const h of ['/admin/server-load', '/admin/expert', '/admin/users', '/admin/listening-limits']) assert.ok(hrefs.includes(h), h)
   const eb = new Set(EBOARD_MENU.flatMap(g => g.links.map(l => l.href)))
   for (const h of hrefs) assert.equal(eb.has(h), false, h)
   assert.equal(new Set(hrefs).size, hrefs.length)

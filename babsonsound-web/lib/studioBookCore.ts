@@ -17,7 +17,7 @@ export interface StudioRules {
 }
 export const DEFAULT_STUDIO: StudioRules = {
   capacity: 12, openHour: 7, closeHour: 23, minMinutes: 30, maxMinutes: 90, maxHolds: 2, lookAheadDays: 30, cancelHours: 12, graceMinutes: 15,
-  quiet: 'Mon-Fri 9-16; Sun-Sat 22-8', studioNoShow: false, semesterEnd: '2026-12-18', lateCancelHours: 24,
+  quiet: 'Mon-Fri 10-16:30; Mon-Fri 23-7; Sat-Sun 2-8', studioNoShow: false, semesterEnd: '2026-12-18', lateCancelHours: 24,
 }
 export type StudioNumKey = 'capacity' | 'openHour' | 'closeHour' | 'minMinutes' | 'maxMinutes' | 'maxHolds' | 'lookAheadDays' | 'cancelHours' | 'graceMinutes' | 'lateCancelHours'
 export const STUDIO_RANGE: Record<StudioNumKey, [number, number]> = {

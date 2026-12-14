@@ -100,7 +100,7 @@ export const INFO = {
     'Studio bookings can be cancelled up to 12 hours ahead without a strike.',
   ],
   cleanHours: 'Clean hours are 6 AM to 8 PM Eastern: no explicit music or language on air. Not sure about a word? Check the Explicit phrase reference under Resources.',
-  quietHours: 'Quiet hours: Monday to Friday 9 AM to 4 PM, and every night 10 PM to 8 AM. No loud DJ sets, keep the volume as low as possible. Nothing is blocked.',
+  quietHours: 'Quiet hours: Monday to Friday 10 AM to 4:30 PM and 11 PM to 7 AM, and weekends 2 AM to 8 AM. No loud DJ sets, keep the volume as low as possible. Nothing is blocked.',
   contactNote: 'Questions? Write to the E-board. Anyone can reach us from the Support page.',
 }
 

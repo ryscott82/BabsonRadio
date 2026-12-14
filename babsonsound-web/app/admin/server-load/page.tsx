@@ -3,7 +3,7 @@
 import { useRouter } from 'next/navigation'
 import { useCallback, useEffect, useState } from 'react'
 import { useAuth } from '@/contexts/AuthContext'
-import { apiGet } from '@/lib/auth'
+import { api, apiGet } from '@/lib/auth'
 import type { Overview, UsageRow } from '@/lib/server/serverUsage'
 import AlertHistory from '@/components/admin/usage/AlertHistory'
 import Calibration from '@/components/admin/usage/Calibration'
@@ -46,6 +46,12 @@ export default function ServerLoadPage() {
   }, [])
   useEffect(() => { if (user && isAdmin) queueMicrotask(load) }, [user, isAdmin, load])
 
+  const pull = async () => {
+    setBusy(true); setError(''); setMsg('')
+    try { const r = await api<{ date: string; activeCpuHours: number | null }>('/api/admin/server-usage', { action: 'pull' }); await load(); setMsg(`Pulled from Vercel: ${r.activeCpuHours ?? 'no'} Active CPU hours so far this month.`) }
+    catch (e) { setError(e instanceof Error ? e.message : 'Could not reach Vercel.') }
+    setBusy(false)
+  }
   if (loading || !user || !isAdmin) return <div className="min-h-[60vh]" />
   const changed = async (m: string) => { setMsg(m); setEditing(null); await load() }
 
@@ -56,6 +62,7 @@ export default function ServerLoadPage() {
           <h1 className="text-3xl font-light leading-tight flex-1 min-w-[200px]">Server load</h1>
           <div className="flex items-center gap-3">
             {d && <span className="text-base opacity-90">Loaded {fmtWhen(d.now)}</span>}
+            <button type="button" className="ops-btn px-4 min-h-11 disabled:opacity-60" onClick={pull} disabled={busy}>Pull from Vercel</button>
             <button type="button" className="ops-btn px-4 min-h-11 disabled:opacity-60" onClick={() => { setMsg(''); load() }} disabled={busy}>{busy ? 'Refreshing…' : 'Refresh'}</button>
           </div>
         </header>

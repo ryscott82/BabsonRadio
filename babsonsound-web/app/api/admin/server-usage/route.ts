@@ -1,5 +1,6 @@
 import { adminDb } from '@/lib/server/admin'
 import { HttpError, handle, readJson, requireAdmin, str } from '@/lib/server/http'
+import { pullFromVercel } from '@/lib/server/vercelUsage'
 import { addUsage, deleteUsage, editUsage, listUsage } from '@/lib/server/serverUsage'
 
 export const runtime = 'nodejs'
@@ -18,6 +19,7 @@ export async function POST(req: Request) {
     const action = str(b.action, 8), id = str(b.id, 64)
     const by = t.email ?? t.uid
     const db = adminDb()
+    if (action === 'pull') { const p = await pullFromVercel(db, 'vercel'); if (!p.ok) throw new HttpError(502, p.error); return { ok: true, date: p.date, activeCpuHours: p.activeCpuHours } }
     if ((action === 'edit' || action === 'delete') && !id) throw new HttpError(400, 'Which entry?')
     const r = action === 'add' ? await addUsage(db, b, by)
       : action === 'edit' ? await editUsage(db, id, b, by)

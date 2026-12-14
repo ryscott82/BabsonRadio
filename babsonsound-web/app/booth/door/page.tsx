@@ -13,6 +13,18 @@ import { GhostButton, PrimaryButton } from '@/components/AuthUI'
 
 type State = 'wait' | 'sending' | 'done' | 'error'
 
+/** Asks the browser where the phone is (it shows its own permission prompt). Resolves quickly with {denied: true} when refused or unavailable; the server decides what that means. */
+function whereAmI(): Promise<{ lat?: number; lng?: number; accuracy?: number; denied?: boolean }> {
+  return new Promise(resolve => {
+    if (typeof navigator === 'undefined' || !navigator.geolocation) return resolve({ denied: true })
+    navigator.geolocation.getCurrentPosition(
+      p => resolve({ lat: p.coords.latitude, lng: p.coords.longitude, accuracy: p.coords.accuracy }),
+      () => resolve({ denied: true }),
+      { enableHighAccuracy: true, timeout: 10_000, maximumAge: 60_000 },
+    )
+  })
+}
+
 function Shell({ children }: { children: React.ReactNode }) {
   return <div className="max-w-md mx-auto my-8 text-center space-y-4">{children}</div>
 }
@@ -29,7 +41,9 @@ export default function DoorPage() {
   const send = useCallback(async () => {
     setState('sending'); setError('')
     try {
-      const r = await api<{ firstName: string; crew?: boolean; driverName?: string }>('/api/booth/door', {})
+      type R = { ok: boolean; needLocation?: boolean; firstName: string; crew?: boolean; driverName?: string }
+      let r = await api<R>('/api/booth/door', {})
+      if (r.needLocation) r = await api<R>('/api/booth/door', { geo: await whereAmI() }) // only when the studio checks location
       setName(r.firstName); setCrew(r.crew ? (r.driverName || 'someone') : ''); setState('done')
     } catch (e) { setError(e instanceof Error ? e.message : 'Something went wrong.'); setState('error') }
   }, [])

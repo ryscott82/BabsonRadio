@@ -1,6 +1,7 @@
 import { censor } from './wordFilter'
 import 'server-only'
 import { adminDb } from './admin'
+import { lightsFor } from '../showLights'
 import { loadConfig } from './autoschedule'
 import { colorOnByDefault } from '../autoschedule'
 import { currentOnAir, getColorChanging, getNote, hostPrefsFor, type LiveNote } from './live'
@@ -97,7 +98,8 @@ async function onAir(): Promise<Pick<NowPlayingInfo, 'showTitle' | 'blockTitle' 
     const cur = await currentOnAir(db)
     if (!cur) return none
     const [note, baseColor, prefs] = await Promise.all([getNote(db, cur.occId), getColorChanging(db, cur), hostPrefsFor(db, cur)])
-    const colorChanging = prefs.theme === 'art' ? true : prefs.theme === 'standard' ? false : baseColor || colorOnByDefault(await loadConfig(db), Date.now()) // weekend nights switch it on by themselves
+    const station = baseColor || colorOnByDefault(await loadConfig(db), Date.now()) // weekend nights switch it on by themselves
+    const colorChanging = cur.isShow ? lightsFor(cur.item.category, station) : station // by show type: music = album colors, talk = normal lights
     return {
       showTitle: cur.isShow ? cur.item.title : '', blockTitle: cur.item.title, color: cur.item.color, occId: cur.occId, isShow: cur.isShow,
       showStart: cur.item.startAt, showEnd: cur.item.endAt, note, colorChanging, hostEmojis: prefs.emojis, ratingsOn: true, hostNames: cur.item.hosts ?? [], eventNoMeta: cur.item.source === 'event' && cur.item.useAutoMeta !== true,

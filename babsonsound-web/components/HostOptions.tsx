@@ -2,12 +2,8 @@
 
 import { useEffect, useState } from 'react'
 import { api, apiGet } from '@/lib/auth'
-import { EMOJI_CHOICES, MAX_HOST_EMOJIS, type HostPrefs, type HostTheme } from '@/lib/profile'
+import { EMOJI_CHOICES, MAX_HOST_EMOJIS, type HostPrefs } from '@/lib/profile'
 import { ErrorText } from '@/components/AuthUI'
-
-const THEMES: { id: HostTheme; label: string }[] = [
-  { id: 'auto', label: 'Automatic' }, { id: 'standard', label: 'Standard' }, { id: 'art', label: 'Album art colors' },
-]
 
 /** A host's own options for their shows. Saved as you change them. */
 export default function HostOptions() {
@@ -30,15 +26,6 @@ export default function HostOptions() {
     <section className="space-y-4">
       <h2 className="font-display text-br-gold text-sm">Your show options</h2>
       <div className="sk-raised rounded-2xl p-5 space-y-5">
-        <div>
-          <p className="text-sm text-br-dk-text mb-2">Look during your show</p>
-          <div className="grid grid-cols-3 gap-2">
-            {THEMES.map(t => (
-              <button key={t.id} type="button" aria-pressed={p.theme === t.id} onClick={() => save({ ...p, theme: t.id })}
-                      className={`sk-key rounded-lg py-2 text-sm text-br-dk-text ${p.theme === t.id ? 'ring-2 ring-br-gold' : ''}`}>{t.label}</button>
-            ))}
-          </div>
-        </div>
         <div>
           <p className="text-sm text-br-dk-text">Reactions <span className="text-br-dk-sub">({p.emojis.length}/{MAX_HOST_EMOJIS})</span></p>
           <p className="text-sm text-br-dk-sub mb-2">{p.emojis.length ? 'Listeners see these during your show.' : 'None picked: listeners see the usual ones.'}</p>

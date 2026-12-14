@@ -5,6 +5,7 @@ import { notifyUsers } from '@/lib/server/push'
 import { runUnverifiedSweep } from '@/lib/server/unverified'
 import { runStudioExpiryNotices } from '@/lib/server/studioNotices'
 import { runUsageReminder } from '@/lib/server/serverUsage'
+import { pullFromVercel, vercelConfigured } from '@/lib/server/vercelUsage'
 import { runAutoApprove } from '@/lib/server/autoApprove'
 import { drainMailQueue } from '@/lib/server/mailer'
 import { sendBirthdayEmails } from '@/lib/server/birthdayEmail'
@@ -24,11 +25,12 @@ export async function GET(req: Request) {
     const sent = await notifyUsers('birthday', today.map(p => p.uid), { title: 'Happy birthday! 🎂', body: 'From everyone at Babson Radio. Tune in and we might play something for you.' })
     const cleanup = await runUnverifiedSweep().catch(e => { console.error('[unverified sweep]', e); return null })
     const training = await runStudioExpiryNotices().catch(e => { console.error('[studio notices]', e); return null })
+    const vercel = vercelConfigured() ? await pullFromVercel(adminDb()).catch(e => { console.error('[vercel pull]', e); return null }) : null
     const reminder = await runUsageReminder().catch(e => { console.error('[usage reminder]', e); return null })
     const slots = await runAutoApprove(adminDb()).catch(e => { console.error('[auto approve]', e); return null })
     const birthdayMail = await sendBirthdayEmails(adminDb(), today.map(p => p.uid)).catch(e => { console.error('[birthday mail]', e); return null })
     // Last: send the emails the guard held back (lib/mailGuard.ts), strikes and sign-in mail first.
     const queue = await drainMailQueue().catch(e => { console.error('[mail queue]', e); return null })
-    return { ok: true, birthdays: today.length, sent, cleanup, training, reminder, slots, birthdayMail, queue }
+    return { ok: true, birthdays: today.length, sent, cleanup, training, vercel, reminder, slots, birthdayMail, queue }
   })
 }

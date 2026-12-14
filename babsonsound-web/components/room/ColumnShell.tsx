@@ -14,7 +14,6 @@ export default function ColumnShell({ children }: { children: ReactNode }) {
         <TopBar />
         <div className="ccol">{children}</div>
         <div className="basep"><FooterPlate flow /></div>
-        <div className="floorp" />
       </div>
     </div>
   )

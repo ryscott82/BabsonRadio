@@ -37,6 +37,20 @@ const BEAVER = '/beaver.png'
  * footer plate on the cabinet. Pages put their own things on the centre shelves:
  * `wall` goes behind everything on the shelves (on the back wall), `children` stands on the shelves, `front` goes in front of the shelf edges.
  */
+/**
+ * The light maps are drawn for the page at its normal height. When a tall window makes the About room taller (`extra`), stretching the whole
+ * map moved every edge of light onto the wrong place (a dark band across the cards, a glow halfway down them). So the map is cut in three:
+ * the top and the bottom keep their size, and only the band that actually grows (the tall middle shelves) is stretched.
+ */
+function bands(L: ReturnType<typeof roomLayout>): { top: number; h: number; size: string; pos: string }[] {
+  const H0 = L.H - L.extra, y0 = L.T + 246, y1 = L.T + 440, f = (y1 - y0 + L.extra) / (y1 - y0)
+  return [
+    { top: 0, h: y0, size: `${L.W}px ${H0}px`, pos: '0 0' },
+    { top: y0, h: y1 - y0 + L.extra, size: `${L.W}px ${H0 * f}px`, pos: `0 ${-y0 * f}px` },
+    { top: y1 + L.extra, h: H0 - y1, size: `${L.W}px ${H0}px`, pos: `0 ${-y1}px` },
+  ]
+}
+
 export default function RoomShell({ page, shows, wall, children, front }: { page: RoomPage; shows: RoomShow[]; wall?: ReactNode; children?: ReactNode; front?: ReactNode }) {
   // The one-screen page grows to fill a tall window (the room is as wide as the window allows, so the spare height becomes taller shelves, not bare wood).
   const [extra, setExtra] = useState(0)
@@ -159,15 +173,16 @@ export default function RoomShell({ page, shows, wall, children, front }: { page
 
             {/* light: the day map multiplies the window light in; the evening map is the lamps (the strip, the lamp, the picture lights, the screens) */}
             <div className="lmap lm-day" style={{ top: 0 }}>
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={`/room/lm/${L.mapKey}/day.png`} alt="" />
+              {L.extra > 0
+                ? bands(L).map((b, i) => <div key={i} style={{ top: b.top, height: b.h, bottom: 'auto', backgroundImage: `url(/room/lm/${L.mapKey}/day.png)`, backgroundSize: b.size, backgroundPosition: b.pos, backgroundRepeat: 'no-repeat' }} />)
+                // eslint-disable-next-line @next/next/no-img-element
+                : <img src={`/room/lm/${L.mapKey}/day.png`} alt="" />}
             </div>
             <div className="lmap lm-night" style={{ top: 0 }}>
               <div className="amb" />
-              <div className="lt l-strip" style={{ background: 'var(--lc)' }} />
-              <div className="lt l-lamp" style={{ background: 'var(--lc)' }} />
-              <div className="lt l-pic" style={{ background: 'var(--lc)' }} />
-              <div className="lt l-disp" style={{ background: '#3ee695' }} />
+              {([['l-strip', 'var(--lc)'], ['l-lamp', 'var(--lc)'], ['l-pic', 'var(--lc)'], ['l-disp', '#3ee695']] as const).map(([c, bg]) => L.extra > 0
+                ? bands(L).map((b, i) => <div key={c + i} className={`lt ${c}`} style={{ background: bg, top: b.top, height: b.h, bottom: 'auto', WebkitMaskSize: b.size, maskSize: b.size, WebkitMaskPosition: b.pos, maskPosition: b.pos }} />)
+                : <div key={c} className={`lt ${c}`} style={{ background: bg }} />)}
               {fills.map((f, i) => <div key={i} className="l-fill" style={{ left: f.x, top: f.y, width: f.w, height: f.h }} />)}
             </div>
             <div className="night-only">

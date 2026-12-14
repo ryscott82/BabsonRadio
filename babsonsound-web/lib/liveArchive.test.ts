@@ -40,7 +40,7 @@ test('the site wires it together: live recordings skip the show-attach flow, are
   assert.match(read('app/api/booth/recordings/complete/route.ts'), /publishLiveEpisode\(db, id\)/)
   assert.match(read('app/api/recordings/mine/route.ts'), /kind'\) !== 'live'/)
   const audio = read('app/api/episodes/[id]/audio/route.ts')
-  assert.match(audio, /ondemand\/download/); assert.match(audio, /requireLibrary\(req\)/); assert.match(audio, /visibility'\) !== 'public'/)
+  assert.match(audio, /signStream\(id\)/); assert.match(audio, /\/stream\?t=/); assert.match(audio, /requireLibrary\(req\)/); assert.match(audio, /visibility'\) !== 'public'/)
   assert.match(read('lib/server/liveEpisode.ts'), /include_in_on_demand: true/)
 })
 

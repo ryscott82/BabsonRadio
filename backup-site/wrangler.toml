@@ -1,0 +1,8 @@
+name = "babsonradio-failover"
+main = "worker.js"
+compatibility_date = "2026-12-01"
+# Add after the domain is on Cloudflare:
+# routes = [{ pattern = "babsonradio.com/*", zone_name = "babsonradio.com" }, { pattern = "www.babsonradio.com/*", zone_name = "babsonradio.com" }]
+[vars]
+BACKUP_URL = "https://babsonradio-backup.pages.dev"
+TIMEOUT_MS = "6000"

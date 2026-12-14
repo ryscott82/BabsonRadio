@@ -202,3 +202,9 @@
 /* helper text on the dark screen: lighter so it reads (4.5 to 1 on the night screen) */
 .room.dk .k-app .k-sub { color: #45403a }
 .room.dk.k-night .k-app .k-sub { color: #c9ccd1 }
+/* Dec 14: the pass uses the room it has. Desktop: wider card on the wall. Tablets: above the rules, no row of its own. Phones: left out. */
+.room.dk .k-pass.k-pass-wide{width:250px}
+.room.dk.dkwall .k-side{display:grid;gap:18px;justify-items:center;max-width:460px}
+.room.dk.dkwall .k-side>.k-sheet2{width:100%}
+.room.dk.dkwall .k-pass.k-pass-tab{max-width:260px;width:100%}
+@media (max-width:699px){.room.dk.dkwall .k-pass.k-pass-tab{display:none}}

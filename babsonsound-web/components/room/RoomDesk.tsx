@@ -110,7 +110,7 @@ function DeskRoom({ m }: { m: Member }) {
         <span className="nail" style={{ left: 150, top: 92 }} />
         <span className="k-lanyard" style={{ left: 150, top: 96, height: 46, transform: 'rotate(-22deg)', transformOrigin: '50% 0' }} />
         <span className="k-lanyard" style={{ left: 152, top: 96, height: 46, transform: 'rotate(18deg)', transformOrigin: '50% 0' }} />
-        <div className="k-pass" style={{ left: 64, top: 132, transform: 'rotate(-2.5deg)' }}><Pass m={m} /></div>
+        <div className="k-pass k-pass-wide" style={{ left: 40, top: 132, transform: 'rotate(-2.5deg)' }}><Pass m={m} /></div>
 
         {/* on the wall, right: the studio rules and the damage report */}
         <div className="k-sheet2 k-rules" style={{ left: 1296, top: 96, width: 280, transform: 'rotate(0.8deg)' }}>
@@ -176,14 +176,13 @@ function DeskColumn({ m }: { m: Member }) {
         </div>
       </Bay>
       <Bay>
-        <div className={`room dk dkcol dkwall${n}`}>
-          <div className="k-pass"><Pass m={m} /></div>
-        </div>
-      </Bay>
-      <Bay>
+        {/* The pass is decoration: tablets pin it above the rules (no row of its own), phones leave it out */}
         <div className={`room dk dkcol dkwall${n}`}>
           <div className="clipb"><span className="clipm clipm2" /><div className="sheet k-dmg"><Damage m={m} /></div></div>
-          <div className="k-sheet2"><Rules /></div>
+          <div className="k-side">
+            <div className="k-pass k-pass-tab"><Pass m={m} /></div>
+            <div className="k-sheet2"><Rules /></div>
+          </div>
         </div>
       </Bay>
     </ColumnShell>

@@ -78,7 +78,6 @@ export default function HostShow() {
 
   const allDays = useMemo(() => buildDays(now, 7 * 9), [now])
   const weekDays = useMemo(() => allDays.slice(week * 7, week * 7 + 7), [allDays, week])
-  const activeDay = weekDays.find(d => d.key === dayKey) ?? weekDays[0]
   const lead = opts?.rules.minLeadHours ?? SLOT_RULES.minLeadHours
   const maxWeek = Math.min(8, Math.ceil((opts?.rules.maxAdvanceDays ?? SLOT_RULES.maxAdvanceDays) / 7) - 1)
   const weekOf = useCallback((ms: number) => Math.max(0, Math.floor(allDays.findLastIndex(d => d.startMs <= ms) / 7)), [allDays])
@@ -139,6 +138,11 @@ export default function HostShow() {
 
   const usesStudio = type === 'live' && !noStudio
   const rangesFor = useCallback((w: number): Range[] => { const d = weeks[w]; return d ? [...d.slots, ...(usesStudio ? d.studio : [])] : [] }, [weeks, usesStudio])
+  const next = useMemo(() => (weeks[week] ? nextOpen(rangesFor(week), now, lead, length) : []), [weeks, week, rangesFor, now, lead, length])
+  // The date picker opens on the next day with an open time, and that day's times show right under it (no separate "next open times" row).
+  const weekEnd = weekDays.length ? weekDays[weekDays.length - 1].startMs + 86_400_000 : 0
+  const firstOpenDay = next.length && next[0] < weekEnd ? weekDays.findLast(d => d.startMs <= next[0]) : undefined
+  const activeDay = weekDays.find(d => d.key === dayKey) ?? firstOpenDay ?? weekDays[0]
   const pop = popular[category]
 
   const cells: Cell[] = useMemo(() => {
@@ -159,7 +163,6 @@ export default function HostShow() {
   const pickOk = !!pick && !conflict && !tooSoon
   const quiet = type === 'live' && !!pick && !!weeks[weekOf(pick)] && touchesQuiet(weeks[weekOf(pick)].quiet, pick, pickEnd)
   const notice = pick && opts ? weekNotice(pick, opts.weekHasShow, { autoApproveHours: opts.rules.autoApproveHours }) : null
-  const next = useMemo(() => (weeks[week] ? nextOpen(rangesFor(week), now, lead, length) : []), [weeks, week, rangesFor, now, lead, length])
   const lengths = lengthsFor(type, opts?.rules.maxMinutes)
   const extra = moreLengths(type, opts?.rules.maxMinutes)
   const banned = bannedNotice(standing)
@@ -288,14 +291,6 @@ export default function HostShow() {
                 {type === 'live' && <p className="text-base text-br-dk-sub">Live shows are up to {opts.rules.liveMaxMinutes} minutes. {studioLine(type, noStudio)}</p>}
               </div>
 
-              {next.length > 0 && (
-                <div className="space-y-2">
-                  <p className={label}>Next open times</p>
-                  <div className="flex flex-wrap gap-2">
-                    {next.slice(0, 4).map(ms => <button key={ms} type="button" onClick={() => { setPick(ms); setWeek(weekOf(ms)); const d = allDays.findLast(x => x.startMs <= ms); if (d) setDayKey(d.key) }} aria-pressed={pick === ms} className={chip(pick === ms)}>{fmtWhen(ms)}</button>)}
-                  </div>
-                </div>
-              )}
 
               <DayTabs days={weekDays} dayKey={activeDay?.key ?? ''} onDay={setDayKey} weekLabel={weekLabel}
                        onPrev={() => { setWeek(w => w - 1); setDayKey('') }} onNext={() => { setWeek(w => w + 1); setDayKey('') }} canPrev={week > 0} canNext={week < maxWeek} />

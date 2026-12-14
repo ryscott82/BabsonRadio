@@ -24,10 +24,13 @@
 .room.tbar .avatar { width: 40px; height: 40px; font-size: 15px; }
 .room.tbar .holder { height: 36px; }
 .room.tbar .holder > span { font-size: 15px; min-width: 70px; padding: 0 11px; }
+/* Computers and wide tablets: the page links in the bar, never a hamburger. (These need .room.tbar: the plain .tbar rules lost to the
+   .room.tbar defaults above, so the bar kept its hamburger on desktop with the button stranded in the middle.) Narrower, the hamburger
+   sits right beside the profile picture. */
 @media (min-width: 820px) {
-  .tbar nav { display: flex; }
-  .tbar .burger { display: none; }
-  .tbar .right { margin-left: auto; }
+  .room.tbar nav { display: flex; }
+  .room.tbar .burger { display: none; }
+  .room.tbar .right { margin-left: auto; }
 }
 @media (min-width: 1200px) { .room.tbar .wide-only { display: inline-grid; } .tbar { padding: 0 28px; } }
 .room.tdrawer { overflow-y: auto; position: fixed; right: 0; top: calc(60px + var(--setup-h, 0px)); z-index: 49; width: min(260px, 80vw); max-height: calc(100dvh - 60px - var(--setup-h, 0px)); overflow-y: auto; padding: 10px; display: grid; gap: 8px;

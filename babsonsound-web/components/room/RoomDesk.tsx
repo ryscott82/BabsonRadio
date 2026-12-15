@@ -256,7 +256,7 @@ function Rules() {
   return (
     <>
       <h3>Studio rules</h3>
-      <ul style={{ fontSize: 14, fontWeight: 600 }}>
+      <ul style={{ fontSize: 14, fontWeight: 600, listStyle: 'disc', paddingLeft: 20, margin: 0 }}>
         {DESK_RULES.map(r => <li key={r}>{r}</li>)}
       </ul>
     </>

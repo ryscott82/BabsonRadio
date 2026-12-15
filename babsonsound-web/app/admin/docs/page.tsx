@@ -64,7 +64,7 @@ export default function DocsPage() {
                 <p className="text-sm opacity-80">{group}</p>
                 {items.map(d => (
                   <button key={d.id} type="button" onClick={() => setId(d.id)} aria-pressed={d.id === id}
-                          className={`ops-btn w-full text-left px-3 py-2 ${d.id === id ? 'underline underline-offset-4' : ''}`}>
+                          className="pp doc-nav-item">
                     {d.title}
                   </button>
                 ))}

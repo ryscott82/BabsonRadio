@@ -2,7 +2,7 @@
 
 import { useEffect, useState, type CSSProperties, type RefObject } from 'react'
 import { useNowPlaying } from '@/lib/nowplaying'
-import { useArtPalette } from '@/lib/artColor'
+import { useArtVivid } from '@/lib/artColor'
 import { audioPlaying, readBands } from '@/lib/spectrum'
 import { DEFAULT_LIGHTS, type LightTuning } from '@/lib/audioLight'
 import { getArtTest, onPartyChange, setColorChanging, useParty } from '@/lib/party'
@@ -24,7 +24,7 @@ export function toggleClub(): boolean {
   return on
 }
 
-const FALLBACK = ['hsl(330 100% 58%)', 'hsl(252 100% 64%)', 'hsl(187 100% 55%)'] // pink, violet, cyan
+const FALLBACK = ['hsl(330 100% 58%)', 'hsl(252 100% 64%)', 'hsl(187 100% 55%)'] // pink, violet, cyan: only while the cover is loading or unreadable
 
 /** A cover color as an LED would show it: same hue, full saturation, bright. Greys and near-blacks are dropped. */
 export function ledColor(hex: string): string | null {
@@ -69,7 +69,7 @@ export function useClub(): { on: boolean; style: CSSProperties | undefined } {
   const [preset, setPreset] = useState('')
   const [forced, setForced] = useState(false)
   useEffect(() => { const sync = () => { const t = getArtTest(); setPreset(t.on ? t.preset : ''); setForced(clubForced()) }; sync(); return onPartyChange(sync) }, [])
-  const cover = useArtPalette(np?.art || undefined)
+  const cover = useArtVivid(np?.art || undefined)
   const [c1, c2, c3] = ledPalette(preset && ART_PRESETS[preset] ? ART_PRESETS[preset].colors : cover)
   const on = party || forced
   const style = { '--c1': c1, '--c2': c2, '--c3': c3, '--k1': deepTone(c1), '--k2': deepTone(c2), '--k3': deepTone(c3),

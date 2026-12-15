@@ -844,3 +844,7 @@ main.hw-main:has(.room-page) { padding-top: var(--setup-h, 0px); padding-bottom:
 
 /* Vinyl: the sheen lives on the fixed glare layer (the photo itself is flattened), so highlights stay put while the disc spins. */
 .room .glare { background: url(/room/record-sheen.png) center / 100% 100% no-repeat; -webkit-mask: none; mask: none; }
+
+/* Club mode: the green wall takes the cover's deep color too (color blend keeps the wall's texture and shading). */
+.room.club .bay .back { background-image: linear-gradient(var(--k1, transparent), var(--k1, transparent)), url(/room/greenwall.jpg); background-blend-mode: color, normal; }
+.room.dk.club .k-wall { background-image: linear-gradient(var(--k1, transparent), var(--k1, transparent)), url(/room/greenwall.jpg); background-blend-mode: color, normal; }

@@ -159,3 +159,65 @@ export function useArtPalette(url: string | undefined): string[] {
   }, [url])
   return ART_THEME && url && state.url === url ? state.colors : []
 }
+
+/**
+ * Club-light colors, read straight from the cover (not averaged and not softened like the page theme): the hues that carry the most
+ * vivid pixels, strongest first, each as the most vivid real pixel color of its hue bin. Pale or grey covers (a snowman on white) still
+ * give their own tint (icy blue) instead of a stock color. Returns [] only for a truly colorless picture.
+ */
+export function vividFromPixels(px: ArrayLike<number>, N: number): string[] {
+  const BINS = 24
+  const bins = Array.from({ length: BINS }, () => ({ score: 0, best: -1, bh: 0, bs: 0, bl: 0 }))
+  const soft = Array.from({ length: BINS }, () => ({ score: 0, best: -1, bh: 0, bs: 0, bl: 0 }))
+  for (let i = 0; i < px.length; i += 4) {
+    const p = i / 4, col = p % N, row = Math.floor(p / N)
+    const [h, s, l] = hslOf(px[i], px[i + 1], px[i + 2])
+    if (l < 0.08 || l > 0.95) continue
+    const center = col >= N * 0.25 && col < N * 0.75 && row >= N * 0.2 && row < N * 0.8
+    if (skinLike(h, s, l) && center) continue
+    const b = Math.floor(h / (360 / BINS)) % BINS
+    const v = s * (1 - Math.abs(2 * l - 1))
+    const tgt = s >= 0.3 && l >= 0.22 && l <= 0.85 ? bins[b] : s >= 0.08 ? soft[b] : null
+    if (!tgt) continue
+    tgt.score += v
+    if (v > tgt.best) { tgt.best = v; tgt.bh = h; tgt.bs = s; tgt.bl = l }
+  }
+  const pick = (arr: typeof bins, minShare: number) => {
+    const total = arr.reduce((a, b) => a + b.score, 0)
+    const out: { h: number; s: number; l: number }[] = []
+    for (const b of [...arr].sort((x, y) => y.score - x.score)) {
+      if (b.score <= 0 || b.score < total * minShare) break
+      if (out.every(o => hueGap(o.h, b.bh) >= 30)) out.push({ h: b.bh, s: b.bs, l: b.bl })
+      if (out.length === 3) break
+    }
+    return out
+  }
+  let got = pick(bins, 0.04)
+  if (!got.length) got = pick(soft, 0.04)
+  return got.map(c => hexOf(c.h, Math.max(0.5, c.s), Math.max(0.45, Math.min(0.6, c.l))))
+}
+
+export function useArtVivid(url: string | undefined): string[] {
+  const [state, setState] = useState<{ url: string; colors: string[] }>({ url: '', colors: [] })
+  useEffect(() => {
+    if (!url) return
+    let alive = true
+    const img = new Image()
+    img.crossOrigin = 'anonymous'
+    img.onload = () => {
+      try {
+        const N = 64
+        const c = document.createElement('canvas')
+        c.width = c.height = N
+        const g = c.getContext('2d', { willReadFrequently: true })!
+        g.drawImage(img, 0, 0, N, N)
+        const colors = vividFromPixels(g.getImageData(0, 0, N, N).data, N)
+        if (alive) setState({ url, colors })
+      } catch { if (alive) setState({ url, colors: [] }) }
+    }
+    img.onerror = () => { if (alive) setState({ url, colors: [] }) }
+    img.src = artSrc(url)
+    return () => { alive = false }
+  }, [url])
+  return url && state.url === url ? state.colors : []
+}

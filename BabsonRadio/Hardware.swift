@@ -578,9 +578,18 @@ struct HWSplashModifier: ViewModifier {
         let dark = scheme == .dark
         let shape = RoundedRectangle(cornerRadius: 22, style: .continuous)
         ZStack {
-            if !(deskProvided || (globalDesk && !isPresented)) { HWDesk(album: nil) }
-            HWCardSurface(dark: dark, corner: 22)
-                .padding(.horizontal, 12).padding(.top, 10).padding(.bottom, 10)
+            // Mockup group A: the green wall between walnut rails, with a paper card by day and a dark metal card at night.
+            if !(deskProvided || (globalDesk && !isPresented)) { RoomBackdrop() }
+            Group {
+                if dark {
+                    HWCardSurface(dark: true, corner: 22)
+                } else {
+                    shape.fill(Color(hex: "F4EFE4"))
+                        .overlay(Image(RoomTex.paper).resizable(resizingMode: .tile).clipShape(shape))
+                        .shadow(color: .black.opacity(0.3), radius: 6, x: 0, y: 4)
+                }
+            }
+            .padding(.horizontal, 12).padding(.top, 10).padding(.bottom, 10)
             content
                 .scrollContentBackground(.hidden)
                 .safeAreaPadding(EdgeInsets(top: 14, leading: 14, bottom: 14, trailing: 14))

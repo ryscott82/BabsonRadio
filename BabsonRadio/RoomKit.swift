@@ -60,6 +60,29 @@ struct RoomSheet<Content: View>: View {
     }
 }
 
+/// The wall with a walnut rail down each side, for full-screen flows (sign-in, welcome, setup).
+struct RoomBackdrop: View {
+    @Environment(\.colorScheme) private var scheme
+    var body: some View {
+        ZStack {
+            RoomWall()
+            HStack(spacing: 0) {
+                rail
+                Spacer(minLength: 0)
+                rail
+            }
+        }
+        .ignoresSafeArea()
+    }
+    private var rail: some View {
+        ZStack {
+            Image(RoomTex.walnutV).resizable(resizingMode: .tile)
+            Color.black.opacity(scheme == .dark ? 0.35 : 0)
+        }
+        .frame(width: 10)
+    }
+}
+
 /// One bay with dark cards straight on the wall (no paper): everything inside is drawn with the dark colors.
 struct RoomDarkBay<Content: View>: View {
     @ViewBuilder var content: () -> Content

@@ -779,3 +779,7 @@ main.hw-main:has(.room-page) { padding-top: var(--setup-h, 0px); padding-bottom:
 .room.club .rcv::after, .room.club[data-beat] .rcv::after { content: ''; position: absolute; inset: 0; border-radius: inherit; z-index: 29; pointer-events: none; mix-blend-mode: screen;
   background: linear-gradient(180deg, color-mix(in srgb, var(--w2, #fff) 38%, transparent) 0, color-mix(in srgb, var(--k2, #6040c0) 42%, transparent) 22%, color-mix(in srgb, var(--k2, #6040c0) 10%, transparent) 55%, transparent 80%);
   opacity: calc(.45 + .4 * var(--e2, 0)); }
+
+/* Receiver, calmer (Ryan, Dec 15): no wash of its own, just a gentle tint of the room's own color so it sits in the room with everything else. */
+.room.club .rcv::after, .room.club[data-beat] .rcv::after { display: none; }
+.room.club .rcv::before { background: color-mix(in srgb, var(--k1, #3a3050) 25%, #6a6a74); }

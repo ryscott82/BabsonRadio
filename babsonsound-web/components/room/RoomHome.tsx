@@ -285,12 +285,15 @@ function Clipboard({ items, x = 0, y = 0, flow = false }: { items: SchedItem[] |
   const dn = new Date(now || 0)
   const other = picked !== null && !!now && picked !== dn.getDate()
   // Today: the next 3 hours of slots. Another day picked on the calendar: that day's slots, as many as fit on the board.
-  const pool = items !== null && items.length === 0 && SAMPLE_UP_NEXT ? sampleItems(now || Date.now(), other) : items ?? []
-  const next = pool.filter(it => {
+  const inWindow = (it: SchedItem) => {
     if (!now) return false
     if (other) { const sd = new Date(it.startAt); return sd.getFullYear() === dn.getFullYear() && sd.getMonth() === dn.getMonth() && sd.getDate() === picked }
     return it.endAt > now && it.startAt > now - 60_000 && it.startAt < now + 3 * HOUR
-  }).sort((p, q) => p.startAt - q.startAt).slice(0, other ? 6 : 3)
+  }
+  const pick = (list: SchedItem[]) => list.filter(inWindow).sort((p, q) => p.startAt - q.startAt).slice(0, other ? 6 : 3)
+  // the stand-in schedule shows whenever the real one has nothing in the window (see SAMPLE_UP_NEXT)
+  const real = pick(items ?? [])
+  const next = real.length === 0 && items !== null && SAMPLE_UP_NEXT && !!now ? pick(sampleItems(other ? new Date(dn.getFullYear(), dn.getMonth(), picked!, 12).getTime() : now, other)) : real
   async function vote(label: string) {
     if (!v || busy) return
     click('switch'); setBusy(true); setMsg('')

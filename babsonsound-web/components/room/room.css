@@ -828,3 +828,7 @@ main.hw-main:has(.room-page) { padding-top: var(--setup-h, 0px); padding-bottom:
 .room .clipb:not(.flow) { height: 304px; box-sizing: border-box; }
 .room .clipb:not(.flow) .sheet { height: 100%; box-sizing: border-box; overflow: hidden; }
 .room .clipb.flow .sheet { min-height: 340px; }
+
+/* Shelf gaps (Ryan, Dec 15): the form-field class .fl (margin-bottom: 8px) is also the name of each bay's floor face, so every floor was 8px short and a strip
+   of green wall showed between the floor and the board in front of it. Floors take no margin. */
+.room .bay .fl { margin-bottom: 0; }

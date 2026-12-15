@@ -11,7 +11,7 @@ export interface Plank { x: number; y: number; w: number; px: number }
 export interface Upright { x: number; h: number; px: number }
 export interface Pt { x: number; y: number }
 
-const D = 200, DC = 7000, EY = 400 // D is how deep the shelves look: 330 until Dec 15, when Ryan asked for less perspective shift down the long page
+const D = 140, DC = 7000, EY = 400 // D is how deep the shelves look: 330 until Dec 15, when Ryan asked for less perspective shift down the long page
 const sOf = (z: number) => DC / (DC + D - z)
 
 /** `extra` makes the one-screen page (About) taller by that many room pixels, so a tall window does not end in a strip of bare wood. */

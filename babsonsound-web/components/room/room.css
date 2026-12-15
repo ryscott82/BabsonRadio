@@ -664,3 +664,12 @@ main.hw-main:has(.room-page) { padding-top: var(--setup-h, 0px); padding-bottom:
 .room.club[data-beat] .lmap .l-strip { opacity: calc(1 - var(--d) * .3); }
 .room.club[data-beat] .lmap .l-lamp, .room.club[data-beat] .lmap .l-pic { opacity: calc(1 - var(--d) * .3); }
 .room.club[data-beat] .strip-led { filter: none; }
+
+/* Clipboard clip, Dec 15 (Ryan picked B): a thin lever clip, a flat steel plate with two rivets and a rounded lever, holding the top of the sheet */
+.room .clipb { padding-top: 22px; }
+.room .clipb .clipm.clipm2 { z-index: 2; top: 16px; width: 128px; height: 12px; margin-left: -64px; border-radius: 2px 2px 5px 5px;
+  background: linear-gradient(#dfe1e3, #9c9fa3 50%, #c4c6c9 60%, #76797d); box-shadow: 0 2px 3px rgba(0,0,0,.4), inset 0 1px 0 rgba(255,255,255,.7); }
+.room .clipb .clipm.clipm2::before { top: -10px; left: 18px; right: 18px; width: auto; height: 12px; margin-left: 0; border: 0; border-radius: 40px 40px 3px 3px;
+  background: linear-gradient(#f1f2f3, #a4a7ab 55%, #6d7074); box-shadow: 0 1px 2px rgba(0,0,0,.35); }
+.room .clipb .clipm.clipm2::after { content: ''; position: absolute; top: 3px; left: 7px; width: 5px; height: 5px; border-radius: 50%; background: #6b6e72;
+  box-shadow: 109px 0 0 #6b6e72, inset 0 1px 0 rgba(255,255,255,.6); }

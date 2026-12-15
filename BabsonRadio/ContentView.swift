@@ -12,6 +12,7 @@ struct ContentView: View {
     @ObservedObject private var profile = ProfileStore.shared
     @ObservedObject private var listen = ListenGuard.shared
     @ObservedObject private var push = PushManager.shared
+    @ObservedObject private var appConfig = AppConfigManager.shared
     @ObservedObject private var reminders = ReminderManager.shared
     @Environment(\.scenePhase) private var scenePhase
     @ObservedObject private var theme = ArtTheme.shared
@@ -55,7 +56,7 @@ struct ContentView: View {
                     BRTabIcon(systemName: "radio", label: "Live")
                 }
 
-            if !isGuest {
+            if !isGuest && appConfig.config.tabVisible("schedule") {
             ScheduleView()
                 .padding(.leading, sideW).padding(.top, sideW > 0 ? 64 : 0)
                 .environment(\.hwFlushBottom, sideW > 0)
@@ -67,7 +68,7 @@ struct ContentView: View {
                 }
             }
 
-            if !isGuest {
+            if !isGuest && appConfig.config.tabVisible("library") && appConfig.config.feature("library") {
             LibraryView()
                 .padding(.leading, sideW).padding(.top, sideW > 0 ? 64 : 0)
                 .environment(\.hwFlushBottom, sideW > 0)
@@ -81,6 +82,7 @@ struct ContentView: View {
 
             // Members is for everyone (guests and signed-out people see events and info only). The old Shows tab is part of
             // Library now, and the Host tab moved into Members: hosts see the Host panel at the top there.
+            if appConfig.config.tabVisible("members") {
             MembersView()
                 .padding(.leading, sideW).padding(.top, sideW > 0 ? 64 : 0)
                 .environment(\.hwFlushBottom, sideW > 0)
@@ -90,6 +92,7 @@ struct ContentView: View {
                 .tabItem {
                     BRTabIcon(systemName: "person.2", label: "Members")
                 }
+            }
 
             // Search lives on the Library tab; Profile is the circle button in the top corner of every page. Four tabs, no More tab.
         }
@@ -154,7 +157,10 @@ struct ContentView: View {
                 Text("You chose a notification, so iPhone will ask next. Babson Radio only sends what you turned on: show reminders, your birthday message or station news. They never include personal details, and you can turn them off here or in Settings.")
             }
             .onAppear { ActivityMonitor.install() }
-            .onChange(of: scenePhase) { _, p in if p == .active { listen.markActive() } }
+            .onChange(of: scenePhase) { _, p in
+                if p == .active { listen.markActive(); Task { await AppConfigManager.shared.refreshIfStale() } }
+            }
+            .task { await AppConfigManager.shared.refreshIfStale() }
             // The profile circle in the corner needs the chosen color from the start.
             .task(id: auth.isSignedIn) { if auth.isSignedIn { await ProfileStore.shared.load() } }
             .task(id: auth.isSignedIn) { await keepHostingFresh() }
@@ -190,6 +196,8 @@ struct ContentView: View {
         content
             .overlay { gateOverlay }
             .overlay { hostWelcome }
+            .overlay(alignment: .top) { UpdateRecommendedBanner() }
+            .overlay { AppGateView() }
             .overlay { splashOverlay }
     }
 

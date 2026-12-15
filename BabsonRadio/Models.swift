@@ -11,9 +11,10 @@ struct ScheduleItem: Identifiable {
 }
 
 enum ShowCategory: String, CaseIterable {
+    // Rainbow order from the Dec 13 brand ruling.
+    case news        = "News"
+    case talk        = "Talk"
     case music       = "Music"
     case interview   = "Interview"
     case podcast     = "Podcast"
-    case talk        = "Talk"
-    case news        = "News"
 }

@@ -694,9 +694,11 @@ struct PhoneLiveDesk<Drawer: View>: View {
             knobLabel("Skip").offset(x: 366 - 42 - 60, y: 288 - up + grow)
 
             // Reaction keys
-            LiveExtrasView(mode: .reactions)
-                .frame(width: 366)
-                .offset(x: 0, y: 312 - up + grow + air)
+            if AppConfigManager.shared.config.feature("reactions") {
+                LiveExtrasView(mode: .reactions)
+                    .frame(width: 366)
+                    .offset(x: 0, y: 312 - up + grow + air)
+            }
         }
         .frame(width: 366, height: ph, alignment: .topLeading)
         .offset(x: 12, y: 340 + dy)

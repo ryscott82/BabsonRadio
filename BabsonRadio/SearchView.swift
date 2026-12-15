@@ -161,28 +161,35 @@ struct CategoryTile: View {
 
     var body: some View {
         Button(action: onTap) {
-            HStack(spacing: 10) {
-                Image(systemName: iconName).font(.system(size: 17))
-                Text(category.rawValue).font(BRFont.body(16, .regular)).lineLimit(1).minimumScaleFactor(0.8)
-                Spacer(minLength: 0)
+            ZStack(alignment: .bottomLeading) {
+                tileColor
+                // Light brushed-metal grain over the flat color.
+                Image(HWTex.metalDay).resizable(resizingMode: .tile).opacity(0.18).blendMode(.overlay)
+                // Dark gradient at the bottom keeps the white label readable on every color.
+                LinearGradient(colors: [.clear, Color.black.opacity(0.42)], startPoint: .center, endPoint: .bottom)
+                HStack(spacing: 8) {
+                    Image(systemName: iconName).font(.system(size: 17, weight: .semibold))
+                    Text(category.rawValue).font(BRFont.body(19, .bold)).lineLimit(1).minimumScaleFactor(0.8)
+                    Spacer(minLength: 0)
+                }
+                .foregroundColor(.white)
+                .padding(.horizontal, 14).padding(.bottom, 10)
             }
-            .modifier(HWKeyInk())
-            .padding(.horizontal, 14)
-            .frame(maxWidth: .infinity, minHeight: 52)
-            .background(HWKeyFace(corner: 12, tint: keyColor))
+            .frame(maxWidth: .infinity, minHeight: 72)
+            .clipShape(RoundedRectangle(cornerRadius: 12))
         }
         .buttonStyle(.plain)
         .accessibilityLabel(category.rawValue)
     }
 
-    /// Wash over the steel key, one color per topic (music keeps the site green).
-    private var keyColor: Color {
+    /// Library tile colors, Dec 13 brand ruling.
+    private var tileColor: Color {
         switch category {
-        case .music:     return Color(hex: "0A7850")
-        case .interview: return Color(hex: "2457A0")
-        case .podcast:   return Color(hex: "B0620F")
-        case .talk:      return Color(hex: "6B36A8")
-        case .news:      return Color(hex: "A82B26")
+        case .news:      return Color(hex: "DA4882")
+        case .talk:      return Color(hex: "DD6849")
+        case .music:     return Color(hex: "C4BD3D")
+        case .interview: return Color(hex: "4A97D4")
+        case .podcast:   return Color(hex: "AC68D1")
         }
     }
 

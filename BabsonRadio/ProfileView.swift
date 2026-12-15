@@ -1975,6 +1975,7 @@ struct HelpLinksSection: View {
             row("Privacy Policy", "hand.raised", AppConfigManager.shared.config.link("privacy", default: "https://babsonradio.com/privacy"))
             row("Terms of Use", "doc.text", AppConfigManager.shared.config.link("terms", default: "https://babsonradio.com/terms"))
             row("Support and error codes", "questionmark.circle", AppConfigManager.shared.config.link("support", default: "https://babsonradio.com/support/errors"))
+            DataExportRow()
             row("Delete my account", "trash", AppConfigManager.shared.config.link("deleteAccount", default: "https://babsonradio.com/delete-account"))
             Button { showReport = true } label: {
                 HStack(spacing: 12) {
@@ -2029,6 +2030,53 @@ struct ReportContentButton: View {
             } catch {
                 failure = (error as? BackendError)?.message ?? error.localizedDescription
             }
+        }
+    }
+}
+
+
+/// Profile > Help: "Download my data". The server emails a link (POST /api/me/export).
+nonisolated private struct ExportResponse: Decodable { let ok: Bool?; let email: String? }
+
+struct DataExportRow: View {
+    @Environment(\.colorScheme) private var scheme
+    @State private var busy = false
+    @State private var note: String? = nil
+    @State private var isError = false
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Button { Task { await request() } } label: {
+                HStack(spacing: 12) {
+                    Image(systemName: "square.and.arrow.down").frame(width: 24)
+                    Text("Download my data").font(BRFont.body(15, .medium))
+                    Spacer()
+                    if busy { ProgressView() }
+                }
+                .foregroundColor(scheme == .dark ? .brAccent : .brGreen)
+                .padding(.vertical, 10)
+            }
+            .disabled(busy)
+            if let note {
+                Text(note)
+                    .font(BRFont.body(12, .regular))
+                    .foregroundColor(isError ? .brErrorText : (scheme == .dark ? .brDkSub : .brLtSub))
+            }
+        }
+    }
+
+    private func request() async {
+        busy = true; defer { busy = false }
+        do {
+            let r: ExportResponse = try await BackendAPI.post("/api/me/export", [:])
+            isError = false
+            note = "We emailed a link to \(r.email ?? AuthManager.shared.currentUser?.email ?? "your email"). It works for 30 days."
+        } catch {
+            let m = (error as? BackendError)?.message ?? ""
+            isError = true
+            if m.contains("BR-ACC-030") { note = "You already asked for your data recently. Try again later. (BR-ACC-030)" }
+            else if m.contains("401") || m.lowercased().contains("sign in") { note = "Sign in again, then try once more." }
+            else { note = m.isEmpty ? "Couldn't send that. Try again." : m }
         }
     }
 }

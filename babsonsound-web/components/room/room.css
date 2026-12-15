@@ -896,3 +896,13 @@ main.hw-main:has(.room-page) { padding-top: var(--setup-h, 0px); padding-bottom:
 
 /* Bay sides are the sides of the wood posts, so they carry the posts' own vertical grain and color (Ryan, Dec 15), not the boards' horizontal grain. */
 .room .bay .sd { background-image: linear-gradient(90deg, rgba(0,0,0,.22), rgba(0,0,0,.06)), url(/room/walnut-v.jpg); background-size: auto, auto 1300px; background-color: #4a2d1b; background-blend-mode: normal; }
+
+/* Club mode finishing touches (Ryan, Dec 15): progress bar, lamp and framed beaver take the album colors. */
+.room.club .prog > i { background: linear-gradient(color-mix(in srgb, var(--c1, #69e3a0) 62%, #fff), var(--c1, #23a86a)); box-shadow: 0 0 8px color-mix(in srgb, var(--c1, #23a86a) 70%, transparent); }
+.room.club .lamp2 .shade::before, .room.club .lamp2 .stem::before, .room.club .lamp2 .foot::before, .room.club .lamp2 .bulb::before {
+  content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; background: var(--c2, #b36bff); mix-blend-mode: color; opacity: .8; }
+.room.club .lamp2 .shade { box-shadow: 0 0 22px 4px color-mix(in srgb, var(--c2, #b36bff) 55%, transparent); }
+.room.club .lamp2 .bulb { background: color-mix(in srgb, var(--c2, #b36bff) 55%, #fff); box-shadow: 0 0 14px 6px color-mix(in srgb, var(--c2, #b36bff) 70%, transparent); }
+.room.club .frame .mat { position: relative; }
+.room.club .frame .mat::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: var(--c3, #38c); mix-blend-mode: color; opacity: .7; }
+.room.club .frame { box-shadow: inset 0 0 0 1px rgba(0,0,0,.45), inset 1px 1px 0 rgba(255,230,200,.2), 2px 3px 5px rgba(0,0,0,.45), 0 0 26px 2px color-mix(in srgb, var(--c3, #38c) 40%, transparent); }

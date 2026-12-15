@@ -13,10 +13,12 @@ struct MembersView: View {
     @State private var confirmCancel: StudioBooking?
     @State private var busyCancel = false
 
-    // Always the dark set: the monitor and the cards sit on the green wall whatever the phone's mode.
-    private var text: Color { .brDkText }
-    private var sub: Color { .brDkSub }
-    private var accent: Color { .brAccent }
+    // The booth PC's colors (desk-native-spec.md). They follow the light/dark of where they are drawn: the monitor's screen
+    // is light steel by day and dark at night, and the paper sheets on the wall always read as day.
+    private var text: Color { DeskInk.text }
+    private var sub: Color { DeskInk.sub }
+    private var accent: Color { DeskInk.accent }
+    @Environment(\.horizontalSizeClass) private var hSize
     private var isGuest: Bool { auth.currentUser?.isGuest == true }
     private var member: Bool { auth.isSignedIn && !isGuest }
 
@@ -29,15 +31,16 @@ struct MembersView: View {
             ScrollViewReader { proxy in
                 RoomPage {
                     // Everything on this tab is drawn dark (a monitor and dark cards on the green wall).
-                    if let e = store.error { RoomDarkBay { Text(e).font(BRFont.body(16, .regular)).foregroundColor(.brRed) } }
-                    if !member { RoomDarkBay { signInPrompt } }
+                    // The booth PC on its shelf, then papers pinned on the wall under it (the site's .dk.dkcol and .dk.dkwall).
+                    if let e = store.error { RoomSheet { Text(e).font(BRFont.body(16, .bold)).foregroundColor(DeskInk.err) } }
+                    if !member { RoomSheet { signInPrompt } }
                     if member {
                         monitor(proxy)
-                        passBay
+                        if hSize == .regular { passBay }   // the studio pass is for tablets; phones leave it out
                     }
-                    if AppConfigManager.shared.config.membersSectionVisible("events") { RoomDarkBay { clubEvents } }
-                    RoomDarkBay { info }
-                    if member && store.access?.isEBoard == true { RoomDarkBay { eboard } }
+                    if AppConfigManager.shared.config.membersSectionVisible("events") { RoomSheet { clubEvents } }
+                    RoomSheet { info }
+                    if member && store.access?.isEBoard == true { RoomSheet { eboard } }
                 }
                 .refreshable { await reload() }
             }
@@ -63,59 +66,49 @@ struct MembersView: View {
     private var cfg: AppConfigData { AppConfigManager.shared.config }
 
     @ViewBuilder private func monitor(_ proxy: ScrollViewProxy) -> some View {
-        let names = ["Bookings", "Shows", "Training"]
-        VStack(spacing: 0) {
-            VStack(spacing: 10) {
-                HStack(spacing: 8) {
-                    Image("LaunchLogo").resizable().scaledToFit().frame(width: 26, height: 26)
-                    HStack(spacing: 0) {
-                        ForEach(Array(names.enumerated()), id: \.offset) { i, n in
-                            Button { withAnimation(.easeInOut(duration: 0.15)) { segment = i } } label: {
-                                Text(n).font(BRFont.body(13, .semibold))
-                                    .foregroundColor(segment == i ? Color(hex: "70EE86") : Color.white.opacity(0.75))
-                                    .frame(maxWidth: .infinity, minHeight: 36)
-                                    .background(segment == i ? Color.black.opacity(0.55) : Color.clear)
+        let names = ["Bookings", "Shows", UIScreen.main.bounds.width < 480 ? "Account" : "Training"]
+        RoomBay {
+            VStack(spacing: 0) {
+                // the screen
+                VStack(spacing: 0) {
+                    DeskAppBar(onAir: audio.nowPlaying?.onAir ?? false, playing: audio.isPlaying)
+                    VStack(alignment: .leading, spacing: 10) {
+                        DeskSegments(names: names, selected: $segment)
+                        switch segment {
+                        case 0:
+                            DeskWell { nextUp }
+                            if cfg.feature("studioBooking") && cfg.membersSectionVisible("book") { DeskWell { studio(proxy) } }
+                        case 1:
+                            DeskWell {
+                                if cfg.feature("slotRequests") && cfg.membersSectionVisible("slots") { HostShowCard(compact: false) }
+                                else { Text("Show requests are off for now.").font(BRFont.body(14, .regular)).foregroundColor(sub) }
                             }
-                            .buttonStyle(.plain)
-                            .accessibilityAddTraits(segment == i ? .isSelected : [])
+                        default:
+                            DeskWell { standing }
+                            if cfg.membersSectionVisible("training") { DeskWell { training } }
                         }
                     }
-                    .background(Color.white.opacity(0.1)).clipShape(RoundedRectangle(cornerRadius: 6))
-                    let live = audio.nowPlaying?.onAir ?? false
-                    Text("On air").font(BRFont.body(11, .bold))
-                        .foregroundColor(live ? .white : Color.white.opacity(0.4))
-                        .padding(.horizontal, 8).frame(minHeight: 32)
-                        .background(RoundedRectangle(cornerRadius: 4).fill(live ? Color.brRed : Color(hex: "4A2420")))
+                    .padding(10)
+                    .frame(maxWidth: .infinity, alignment: .leading)
                 }
-                VStack(alignment: .leading, spacing: 20) {
-                    switch segment {
-                    case 0:
-                        nextUp
-                        if cfg.feature("studioBooking") && cfg.membersSectionVisible("book") { studio(proxy) }
-                    case 1:
-                        if cfg.feature("slotRequests") && cfg.membersSectionVisible("slots") { HostShowCard(compact: false) }
-                        else { Text("Show requests are off for now.").font(BRFont.body(14, .regular)).foregroundColor(sub) }
-                    default:
-                        standing
-                        if cfg.membersSectionVisible("training") { training }
-                    }
+                .background(DeskScreenFill())
+                .clipShape(RoundedRectangle(cornerRadius: 3))
+                .insetRing(.black, radius: 3)
+                // the bezel: logo and power light under the screen
+                ZStack {
+                    Text("Babson Radio").font(BRFont.body(14, .bold)).foregroundColor(Color(hex: "9A9DA1"))
+                    HStack { Spacer(); Circle().fill(Color(hex: "4DFF9E")).frame(width: 6, height: 6).shadow(color: Color(hex: "4DFF9E"), radius: 3).padding(.trailing, 12) }
                 }
-                .padding(12).frame(maxWidth: .infinity, alignment: .leading)
-                .background(RoundedRectangle(cornerRadius: 8).fill(LinearGradient(colors: [Color(hex: "3A3A38"), Color(hex: "262624")], startPoint: .top, endPoint: .bottom)))
-                HStack {
-                    Spacer()
-                    Text("Babson Sound").font(BRFont.body(11, .semibold)).foregroundColor(.white.opacity(0.7))
-                    Spacer()
-                    Circle().fill(Color(hex: "70EE86")).frame(width: 6, height: 6)
-                }
+                .frame(height: 30)
             }
-            .padding(12)
-            .background(RoundedRectangle(cornerRadius: 14).fill(Color(hex: "141414")).overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(Color.white.opacity(0.12), lineWidth: 1)))
-            .environment(\.colorScheme, .dark)
-            .padding(.horizontal, 14).padding(.vertical, 22)
-            .frame(maxWidth: .infinity)
-            .background(RoomWall())
-            RoomShelf()
+            .padding(.horizontal, 10).padding(.top, 10)
+            .background(
+                RoundedRectangle(cornerRadius: 14)
+                    .fill(LinearGradient(stops: [.init(color: Color(hex: "3A3C40"), location: 0), .init(color: Color(hex: "16171A"), location: 0.6)], startPoint: UnitPoint(x: 0.33, y: 0), endPoint: UnitPoint(x: 0.67, y: 1)))
+                    .insetEdges(top: Color.rgba("FFFFFF", 0.18), radius: 14)
+                    .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(Color(hex: "050506"), lineWidth: 1))
+            )
+            .cssShadow(.rgba("000000", 0.5), x: 10, y: 18, blur: 30)
         }
     }
 
@@ -388,5 +381,120 @@ struct MembersView: View {
             Image(systemName: "chevron.right").font(.system(size: 13, weight: .semibold)).foregroundColor(sub)
         }
         .padding(16).frame(maxWidth: .infinity, alignment: .leading).brCard()
+    }
+}
+
+
+// MARK: - The booth PC (desk-native-spec.md)
+
+/// Colors that follow the light/dark of where they're drawn: dark ink by day and on paper, light text on the night screen.
+enum DeskInk {
+    static func dyn(_ day: String, _ night: String) -> Color {
+        Color(UIColor { $0.userInterfaceStyle == .dark ? UIColor(Color(hex: night)) : UIColor(Color(hex: day)) })
+    }
+    static let text = dyn("2A2C2F", "DFE1E4")
+    static let sub = dyn("45403A", "C9CCD1")
+    static let accent = dyn("083D28", "70EE86")
+    static let err = dyn("8A1D14", "FF8A73")
+    static let ok = dyn("0B5236", "70EE86")
+}
+
+/// The screen: brushed steel, light by day and dark at night, with a glare across it.
+struct DeskScreenFill: View {
+    @Environment(\.colorScheme) private var scheme
+    var body: some View {
+        ZStack {
+            if scheme == .dark {
+                Color(hex: "24262A"); TexFill(tex: .steel, tile: 640).blendMode(.multiply)
+            } else {
+                Color(hex: "C6C9CD"); TexFill(tex: .steel, tile: 640).blendMode(.multiply).opacity(0.6)
+            }
+            LinearGradient(colors: [.rgba("FFFFFF", scheme == .dark ? 0.05 : 0.12), .clear], startPoint: .topLeading, endPoint: UnitPoint(x: 0.35, y: 0.25))
+        }
+    }
+}
+
+/// The app bar across the top of the screen: the beaver, "Members" and the ON AIR lamp.
+struct DeskAppBar: View {
+    let onAir: Bool
+    let playing: Bool
+    @Environment(\.colorScheme) private var scheme
+    var body: some View {
+        let night = scheme == .dark
+        HStack(spacing: 8) {
+            Image("LaunchLogo").resizable().scaledToFit().padding(3)
+                .frame(width: 26, height: 26)
+                .background(RoundedRectangle(cornerRadius: 6).fill(Color(hex: "0B5236")))
+                .overlay(RoundedRectangle(cornerRadius: 6).stroke(Color.rgba("000000", 0.4), lineWidth: 1).blur(radius: 1).clipShape(RoundedRectangle(cornerRadius: 6)))
+            Text("Members").font(BRFont.body(15, .bold))
+                .foregroundColor(night ? Color(hex: "DFE1E4") : Color(hex: "2A2C2F"))
+                .shadow(color: night ? .clear : .rgba("FFFFFF", 0.7), radius: 0, y: 1)
+            Spacer()
+            Text("ON AIR").font(BRFont.body(14, .bold))
+                .foregroundColor(onAir ? .white : Color(hex: "3A1410"))
+                .padding(.horizontal, 8).frame(height: 26)
+                .background(RoundedRectangle(cornerRadius: 4).fill(onAir ? Color(hex: "E8462B") : Color(hex: "5A2A22")))
+                .shadow(color: onAir ? .rgba("E8462B", 0.7) : .clear, radius: 5)
+                .accessibilityLabel(onAir ? "On air" : "Off air")
+        }
+        .padding(.horizontal, 10).frame(height: 46)
+        .background {
+            ZStack {
+                LinearGradient(colors: night ? [Color(hex: "3A3C41"), Color(hex: "25272B")] : [Color(hex: "E4E6E9"), Color(hex: "B6B9BD")], startPoint: .top, endPoint: .bottom)
+                if !night {
+                    Canvas { c, s in var x: CGFloat = 0; while x < s.width { c.fill(Path(CGRect(x: x, y: 0, width: 1, height: s.height)), with: .color(.rgba("FFFFFF", 0.05))); x += 3 } }
+                }
+            }
+        }
+        .insetEdges(top: night ? Color.rgba("FFFFFF", 0.12) : Color.white, bottom: Color.rgba("000000", night ? 0.6 : 0.35))
+    }
+}
+
+/// Segmented tabs (`k-seg`): steel buttons in a sunken track, the picked one lit LCD green.
+struct DeskSegments: View {
+    let names: [String]
+    @Binding var selected: Int
+    @Environment(\.colorScheme) private var scheme
+    var body: some View {
+        let night = scheme == .dark
+        HStack(spacing: 3) {
+            ForEach(names.indices, id: \.self) { i in
+                let on = selected == i
+                Button { UISelectionFeedbackGenerator().selectionChanged(); withAnimation(.easeInOut(duration: 0.15)) { selected = i } } label: {
+                    Text(names[i]).font(BRFont.body(14, .bold))
+                        .foregroundColor(on ? Color(hex: "0A2A12") : night ? Color(hex: "EEF0F2") : Color(hex: "24272A"))
+                        .frame(maxWidth: .infinity).frame(height: 34)
+                        .background(
+                            RoundedRectangle(cornerRadius: 7).fill(on
+                                ? AnyShapeStyle(Color(hex: "70EE86"))
+                                : AnyShapeStyle(LinearGradient(colors: night ? [Color(hex: "4A4D53"), Color(hex: "2C2E33")] : [Color(hex: "E9EBEE"), Color(hex: "C4C7CB")], startPoint: .top, endPoint: .bottom)))
+                        )
+                        .shadow(color: on ? .rgba("70EE86", 0.7) : .clear, radius: 4)
+                        .frame(minHeight: 44).contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityAddTraits(on ? .isSelected : [])
+            }
+        }
+        .padding(3)
+        .background(RoundedRectangle(cornerRadius: 9).fill(night ? Color(hex: "1A1B1E") : Color(hex: "9A9DA1"))
+            .overlay(RoundedRectangle(cornerRadius: 9).stroke(Color.rgba("000000", 0.4), lineWidth: 2).blur(radius: 1.5).offset(y: 1).clipShape(RoundedRectangle(cornerRadius: 9))))
+    }
+}
+
+/// A sunken well on the screen (`k-well`).
+struct DeskWell<Content: View>: View {
+    @ViewBuilder var content: () -> Content
+    @Environment(\.colorScheme) private var scheme
+    var body: some View {
+        let night = scheme == .dark
+        VStack(alignment: .leading, spacing: 12) { content() }
+            .padding(.horizontal, 14).padding(.vertical, 12)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(
+                RoundedRectangle(cornerRadius: 10).fill(Color.rgba("000000", night ? 0.22 : 0.05))
+                    .overlay(RoundedRectangle(cornerRadius: 10).stroke(Color.rgba("000000", night ? 0.6 : 0.3), lineWidth: 4).blur(radius: 4).offset(x: 2, y: 3).clipShape(RoundedRectangle(cornerRadius: 10)))
+                    .overlay(RoundedRectangle(cornerRadius: 10).stroke(Color.rgba("FFFFFF", night ? 0.07 : 0.55), lineWidth: 2).blur(radius: 1.5).offset(x: -1, y: -1).clipShape(RoundedRectangle(cornerRadius: 10)))
+            )
     }
 }

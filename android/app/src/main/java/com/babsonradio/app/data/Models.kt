@@ -112,6 +112,10 @@ data class Me(
     val invisible: Boolean = false,
     val radioTrained: Boolean = false,
     val studioTrained: Boolean = false,
+    val avatarColor: String = "babson-green",
+    val gradYear: String = "",
+    val instagram: String = "",
+    val hasPhone: Boolean = false,
 ) {
     val isStudent: Boolean get() = isBabson || level in setOf("student", "director", "admin")
 }

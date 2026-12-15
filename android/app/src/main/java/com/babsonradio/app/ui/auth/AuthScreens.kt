@@ -42,6 +42,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.shadow
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -117,13 +118,16 @@ fun GreenKey(text: String, modifier: Modifier = Modifier, enabled: Boolean = tru
     }
 }
 
+/** RoomSteelKeyStyle (room-native-spec change log): steel #E6E8EA to #A2A7AC, a #3B3E42 drop under it, 46 tall, radius 8. Same in both themes. */
 @Composable
 fun SteelKey(text: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
-    val dark = com.babsonradio.app.ui.LocalDark.current
-    Box(modifier.fillMaxWidth().height(44.dp).shadow(3.dp, RoundedCornerShape(8.dp)).clip(RoundedCornerShape(8.dp))
-        .background(androidx.compose.ui.graphics.Brush.verticalGradient(if (dark) listOf(androidx.compose.ui.graphics.Color(0xFF4A4D53), androidx.compose.ui.graphics.Color(0xFF2C2E33)) else listOf(androidx.compose.ui.graphics.Color(0xFFEEF0F2), androidx.compose.ui.graphics.Color(0xFFC4C7CB))))
-        .clickable(onClick = onClick), contentAlignment = Alignment.Center) {
-        Text(text, fontFamily = com.babsonradio.app.ui.HeadFont, fontWeight = FontWeight.Bold, fontSize = 17.sp, color = if (dark) androidx.compose.ui.graphics.Color(0xFFEEF0F2) else androidx.compose.ui.graphics.Color(0xFF1B1914))
+    val r = RoundedCornerShape(8.dp)
+    Box(modifier.fillMaxWidth().padding(bottom = 3.dp).height(46.dp)
+        .drawBehind { drawRoundRect(androidx.compose.ui.graphics.Color(0xFF3B3E42), androidx.compose.ui.geometry.Offset(0f, 3.dp.toPx()), size, androidx.compose.ui.geometry.CornerRadius(8.dp.toPx())) }
+        .shadow(2.dp, r).clip(r)
+        .background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(androidx.compose.ui.graphics.Color(0xFFE6E8EA), androidx.compose.ui.graphics.Color(0xFFA2A7AC))))
+        .clickable(role = androidx.compose.ui.semantics.Role.Button, onClick = onClick), contentAlignment = Alignment.Center) {
+        Text(text, fontFamily = com.babsonradio.app.ui.HeadFont, fontWeight = FontWeight.Bold, fontSize = 17.sp, color = androidx.compose.ui.graphics.Color(0xFF1B1914))
     }
 }
 

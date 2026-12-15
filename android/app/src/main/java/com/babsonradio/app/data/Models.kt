@@ -10,6 +10,9 @@ import kotlinx.serialization.json.JsonElement
 data class NextSong(val title: String = "", val artist: String = "")
 
 @Serializable
+data class LiveNote(val headline: String = "", val message: String = "", val updatedAt: Double = 0.0, val by: String = "")
+
+@Serializable
 data class NowPlaying(
     val configured: Boolean = true,
     val title: String = "",
@@ -29,7 +32,7 @@ data class NowPlaying(
     val isShow: Boolean = false,
     val showStart: Double = 0.0,
     val showEnd: Double = 0.0,
-    val note: JsonElement? = null,
+    val note: LiveNote? = null,
 )
 
 @Serializable

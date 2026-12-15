@@ -51,7 +51,7 @@
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
-                <data android:scheme="https" android:host="babsonradio.com" android:pathPrefix="/door" />
+                <data android:scheme="https" android:host="babsonradio.com" android:pathPrefix="/booth/door" />
                 <data android:scheme="https" android:host="babsonradio.com" android:pathPrefix="/live" />
             </intent-filter>
         </activity>

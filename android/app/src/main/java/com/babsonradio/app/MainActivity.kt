@@ -24,7 +24,17 @@ class MainActivity : ComponentActivity() {
         ListenGuard.deviceId = app.deviceId
         // Config: cold start, and again on return to the foreground (ConfigStore itself refuses to fetch more than once per 10 minutes).
         lifecycleScope.launch { repeatOnLifecycle(Lifecycle.State.STARTED) { app.configStore.refresh() } }
+        handleLink(intent)
         setContent { BabsonTheme { AppRoot(app) } }
+    }
+
+    override fun onNewIntent(intent: android.content.Intent) {
+        super.onNewIntent(intent)
+        handleLink(intent)
+    }
+
+    private fun handleLink(intent: android.content.Intent?) {
+        if (intent?.data?.path?.startsWith("/booth/door") == true) com.babsonradio.app.data.DoorSignIn.pendingLink.value = true
     }
 
     override fun onResume() {

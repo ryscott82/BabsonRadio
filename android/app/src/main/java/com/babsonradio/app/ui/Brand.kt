@@ -10,7 +10,9 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
+import com.babsonradio.app.R
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 
@@ -43,9 +45,15 @@ object Tok {
 /** Dark text on the yellow Music tile, white on the rest (spec: flat yellow needs dark text). */
 fun libraryOnColor(id: String): Color = if (id == "music") Color(0xFF1A1710) else Color.White
 
-// TODO(fonts): bundle Barlow and Barlow Condensed as res/font/*.ttf (OFL) and point these two at them. Until then the system font is used.
-val BodyFont: FontFamily = FontFamily.Default
-val HeadFont: FontFamily = FontFamily.Default
+// Barlow (body) and Barlow Condensed (headings), copied from the iOS app's Fonts folder into res/font.
+val BodyFont: FontFamily = FontFamily(
+    Font(R.font.barlow_regular, FontWeight.Normal), Font(R.font.barlow_medium, FontWeight.Medium),
+    Font(R.font.barlow_semibold, FontWeight.SemiBold), Font(R.font.barlow_bold, FontWeight.Bold),
+)
+val HeadFont: FontFamily = FontFamily(
+    Font(R.font.barlowcondensed_semibold, FontWeight.Normal), Font(R.font.barlowcondensed_semibold, FontWeight.SemiBold),
+    Font(R.font.barlowcondensed_bold, FontWeight.Bold),
+)
 
 val BrTypography = Typography(
     headlineLarge = TextStyle(fontFamily = HeadFont, fontWeight = FontWeight.Bold, fontSize = 32.sp),

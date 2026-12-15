@@ -6,6 +6,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
@@ -79,33 +80,43 @@ fun AppRoot(app: BabsonApp) {
     if (signedIn != null && !signedIn.verified && !laterVerify) { VerifyScreen(signedIn.user.email.orEmpty()) { laterVerify = true }; return }
 
     NotificationAsk(enabled = signedIn != null)
+    DoorLink(signedIn != null)
 
     val tabs = config.visibleTabs().mapNotNull { ALL_TABS[it] }.let { list ->
         // Guests only get Live (existing iOS rule); anything else sends them to sign in.
         if (signedIn == null) list.filter { it.id == "live" } else list
     }
+    // Tablets and foldables (spec section 2): Live stays on the left half, the other tabs fill the right half.
+    val wide = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp >= 840 && signedIn != null
+    val navTabs = if (wide) tabs.filter { it.id != "live" }.ifEmpty { tabs } else tabs
     var current by rememberSaveable { mutableStateOf("live") }
-    if (tabs.none { it.id == current }) current = tabs.first().id
+    if (navTabs.none { it.id == current }) current = navTabs.first().id
     val isStudent = me?.isStudent == true
+
+    @Composable
+    fun Content(id: String) {
+        when (id) {
+            "live" -> LiveScreen(config, signedIn != null)
+            "schedule" -> ScheduleScreen(config, signedIn != null)
+            "library" -> if (config.features.library) LibraryScreen(config, isStudent) { AuthRepo.guestMode.value = false } else Unit
+            "members" -> MembersScreen(config, me, isStudent) { AuthRepo.guestMode.value = false }
+            "profile" -> ProfileScreen(config, me, signedIn != null) { AuthRepo.guestMode.value = false }
+        }
+    }
 
     Scaffold(
         bottomBar = {
-            if (tabs.size > 1) NavigationBar { tabs.forEach { t ->
+            if (navTabs.size > 1) NavigationBar { navTabs.forEach { t ->
                 NavigationBarItem(selected = current == t.id, onClick = { current = t.id }, icon = { Icon(t.icon, null) }, label = { Text(t.label) })
             } } else if (signedIn == null) NavigationBar { NavigationBarItem(selected = true, onClick = {}, icon = { Icon(Icons.Filled.Radio, null) }, label = { Text("Live") })
                 NavigationBarItem(selected = false, onClick = { AuthRepo.guestMode.value = false; wantsSignIn = true }, icon = { Icon(Icons.Filled.Person, null) }, label = { Text("Sign in") }) }
         },
         contentWindowInsets = WindowInsets(0),
     ) { pad ->
-        Box(Modifier.fillMaxSize().padding(pad)) {
-            when (current) {
-                "live" -> LiveScreen(config, signedIn != null)
-                "schedule" -> ScheduleScreen(config, signedIn != null)
-                "library" -> if (config.features.library) LibraryScreen(config, isStudent) { AuthRepo.guestMode.value = false } else Unit
-                "members" -> MembersScreen(config, me, isStudent) { AuthRepo.guestMode.value = false }
-                "profile" -> ProfileScreen(config, me, signedIn != null) { AuthRepo.guestMode.value = false }
-            }
-        }
+        if (wide) Row(Modifier.fillMaxSize().padding(pad)) {
+            Box(Modifier.weight(1f).fillMaxSize()) { Content("live") }
+            Box(Modifier.weight(1f).fillMaxSize()) { Content(current) }
+        } else Box(Modifier.fillMaxSize().padding(pad)) { Content(current) }
     }
 }
 
@@ -122,4 +133,16 @@ private fun NotificationAsk(enabled: Boolean) {
         confirmButton = { TextButton({ prefs.edit().putBoolean("notif_asked", true).apply(); show = false; launcher.launch(Manifest.permission.POST_NOTIFICATIONS) }) { Text("Continue") } },
         dismissButton = { TextButton({ prefs.edit().putBoolean("notif_asked", true).apply(); show = false }) { Text("Not now") } },
     )
+}
+
+/** A scan of the studio door QR: sign-in required, then ask the studio PC to sign the person in. */
+@Composable
+private fun DoorLink(signedIn: Boolean) {
+    val pending by com.babsonradio.app.data.DoorSignIn.pendingLink.collectAsStateWithLifecycle()
+    var text by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(pending, signedIn) {
+        if (pending && signedIn) { text = com.babsonradio.app.data.DoorSignIn.run(); com.babsonradio.app.data.DoorSignIn.pendingLink.value = false }
+        else if (pending) text = "Sign in to your Babson Radio account first, then scan the code again."
+    }
+    text?.let { AlertDialog({ text = null; com.babsonradio.app.data.DoorSignIn.pendingLink.value = false }, title = { Text("Studio door") }, text = { Text(it) }, confirmButton = { TextButton({ text = null; com.babsonradio.app.data.DoorSignIn.pendingLink.value = false }) { Text("OK") } }) }
 }

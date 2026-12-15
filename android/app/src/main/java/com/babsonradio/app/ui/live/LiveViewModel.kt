@@ -3,6 +3,8 @@ package com.babsonradio.app.ui.live
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.babsonradio.app.data.NowPlaying
+import com.babsonradio.app.data.ScheduleItem
+import com.babsonradio.app.data.ScheduleReply
 import com.babsonradio.app.data.Net
 import com.babsonradio.app.data.OkReply
 import com.babsonradio.app.data.obj
@@ -25,6 +27,8 @@ class LiveViewModel : ViewModel() {
     val emojis: StateFlow<List<String>> = _emojis
     private val _toast = MutableStateFlow<String?>(null)
     val toast: StateFlow<String?> = _toast
+    private val _schedule = MutableStateFlow<List<ScheduleItem>>(emptyList())
+    val schedule: StateFlow<List<ScheduleItem>> = _schedule
     private var poll: Job? = null
     private val cid = UUID.randomUUID().toString().replace("-", "").take(12)
 
@@ -39,6 +43,15 @@ class LiveViewModel : ViewModel() {
         }
     }
     fun stopPolling() { poll?.cancel(); poll = null }
+
+    /** Today and tomorrow, public and edge-cached; feeds Up next, the calendar note and the featured shows. */
+    fun loadSchedule() = viewModelScope.launch {
+        runCatching { Net.getPublic("/api/schedule?days=14", ScheduleReply.serializer()) }.onSuccess { _schedule.value = it.items }
+    }
+
+    fun skip() = viewModelScope.launch {
+        say(runCatching { Net.post("/api/skip", obj(), OkReply.serializer()) }.isSuccess, "Skip vote sent.")
+    }
 
     fun loadEmojis() = viewModelScope.launch {
         runCatching { Net.get("/api/live/emojis", EmojiReply.serializer()) }.onSuccess { _emojis.value = it.top.ifEmpty { it.emojis } }

@@ -68,7 +68,7 @@ data class MyBookings(val upcoming: List<Booking> = emptyList(), val past: List<
 @Serializable
 data class BookReply(val id: String = "", val startAt: Double = 0.0, val endAt: Double = 0.0, val quiet: Boolean = false, val warning: String? = null)
 
-private enum class Sub { Home, Book, Mine }
+private enum class Sub { Home, Book, Mine, Training, Slots, Host }
 
 /**
  * Members tab (E1 to E10), the front desk. The SERVER is the only authority on booking limits and quiet hours; this screen shows what the API
@@ -86,24 +86,36 @@ fun MembersScreen(config: AppConfig, me: Me?, isStudent: Boolean, onSignIn: () -
     }
     var sub by remember { mutableStateOf(Sub.Home) }
     when (sub) {
-        Sub.Home -> Home(config, me, { sub = Sub.Book }, { sub = Sub.Mine })
+        Sub.Home -> Home(config, me, { sub = Sub.Book }, { sub = Sub.Mine }, { sub = Sub.Training }, { sub = Sub.Slots }, { sub = Sub.Host })
         Sub.Book -> BookStudio(me) { sub = Sub.Home }
         Sub.Mine -> MyBookingsList { sub = Sub.Home }
+        Sub.Training -> TrainingScreen { sub = Sub.Home }
+        Sub.Slots -> SlotsScreen { sub = Sub.Home }
+        Sub.Host -> HostScreen { sub = Sub.Home }
     }
 }
 
 @Composable
-private fun Home(config: AppConfig, me: Me?, onBook: () -> Unit, onMine: () -> Unit) {
+private fun Home(config: AppConfig, me: Me?, onBook: () -> Unit, onMine: () -> Unit, onTraining: () -> Unit, onSlots: () -> Unit, onHost: () -> Unit) {
+    val visible = config.members.sections.filter { it.visible }.map { it.id }.toSet().ifEmpty { setOf("book", "training", "slots", "host", "events") }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text("Front desk", style = MaterialTheme.typography.headlineMedium)
         Text("Radio training: " + if (me?.radioTrained == true) "done" else "not yet", color = if (me?.radioTrained == true) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
         Text("Studio training: " + if (me?.studioTrained == true) "done" else "not yet", color = if (me?.studioTrained == true) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
-        if (config.features.studioBooking) {
+        if ("training" in visible && me?.studioTrained != true) Button(onTraining, Modifier.fillMaxWidth()) { Text("Studio training") }
+        if (config.features.studioBooking && "book" in visible) {
             if (me?.studioTrained == true) {
                 Button(onBook, Modifier.fillMaxWidth()) { Text("Book the studio") }
                 OutlinedButton(onMine, Modifier.fillMaxWidth()) { Text("My bookings") }
-            } else Text("Finish studio training to book the room. Training check-in and the quiz open on babsonradio.com/members for now.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+            } else Text("Finish studio training to book the room.", color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
+        if (config.features.slotRequests && "slots" in visible) OutlinedButton(onSlots, Modifier.fillMaxWidth()) { Text("My shows and slot requests") }
+        if ("host" in visible) OutlinedButton(onHost, Modifier.fillMaxWidth()) { Text("Host panel") }
+        val ctx = androidx.compose.ui.platform.LocalContext.current
+        var door by remember { mutableStateOf<String?>(null) }
+        val scope = rememberCoroutineScope()
+        OutlinedButton({ scope.launch { door = com.babsonradio.app.data.DoorSignIn.run() } }, Modifier.fillMaxWidth()) { Text("Sign in at the studio door") }
+        door?.let { m -> AlertDialog({ door = null }, title = { Text("Studio door") }, text = { Text(m) }, confirmButton = { TextButton({ door = null }) { Text("OK") } }) }
         if (config.text.quietHoursNotice.isNotBlank()) Text(config.text.quietHoursNotice, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }

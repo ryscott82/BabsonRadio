@@ -802,3 +802,14 @@ main.hw-main:has(.room-page) { padding-top: var(--setup-h, 0px); padding-bottom:
 .room.club .record.record-photo, .room.club .lean2 .cover, .room.club .sleeves .sp { filter: brightness(1.4) saturate(1.12); }
 .room.club .record.record-photo .label { filter: brightness(1.15); }
 .room.club .wposter, .room.club .clipb, .room.club .corkb { filter: brightness(.72) saturate(.9); }
+
+/* More diffusion (Ryan, Dec 15): the small lights over the plants read as stray hard spots. Soften the floor uplight's cone, glow and lens and
+   the can spots' lens and beam, so they read as light, not as dots. */
+.room .up-cone { --ub: 10px; } .room .up-glow { --ub: 6px; } .room .up-lens { --ub: 4px; }
+.room .up-cone, .room .up-glow, .room .up-lens { filter: blur(var(--ub)); }
+@keyframes club-up { 0%, 100% { filter: hue-rotate(0deg) blur(var(--ub, 0px)); } 50% { filter: hue-rotate(-70deg) blur(var(--ub, 0px)); } }
+.room .up-lens { box-shadow: 0 0 18px 10px rgba(255,226,170,.6); }
+.room.club .up-lens { box-shadow: 0 0 18px 10px var(--c3); }
+.room.club .cspot-lens { box-shadow: 0 0 16px 9px color-mix(in srgb, var(--pc) 70%, transparent); filter: blur(2.5px); }
+.room.club .cspot-beam { filter: blur(9px); }
+.room.club .cspot-pool { filter: blur(6px); }

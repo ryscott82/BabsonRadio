@@ -10,7 +10,9 @@ import com.babsonradio.app.data.OkReply
 import com.babsonradio.app.data.obj
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
@@ -29,6 +31,9 @@ class LiveViewModel : ViewModel() {
     val toast: StateFlow<String?> = _toast
     private val _schedule = MutableStateFlow<List<ScheduleItem>>(emptyList())
     val schedule: StateFlow<List<ScheduleItem>> = _schedule
+    private val _rain = MutableSharedFlow<String>(extraBufferCapacity = 16)
+    /** Emoji to rain on this screen (your own taps; the server throttles what it stores). */
+    val rain: SharedFlow<String> = _rain
     private var poll: Job? = null
     private val cid = UUID.randomUUID().toString().replace("-", "").take(12)
 
@@ -58,6 +63,7 @@ class LiveViewModel : ViewModel() {
     }
 
     fun react(emoji: String) = viewModelScope.launch {
+        _rain.tryEmit(emoji)
         runCatching { Net.post("/api/live/reactions", obj("emoji" to emoji, "cid" to cid), OkReply.serializer()) }
     }
 

@@ -96,7 +96,7 @@ fun AppRoot(app: BabsonApp) {
     @Composable
     fun Content(id: String) {
         when (id) {
-            "live" -> LiveScreen(config, signedIn != null)
+            "live" -> LiveScreen(config, signedIn != null, me?.invisible == true)
             "schedule" -> ScheduleScreen(config, signedIn != null)
             "library" -> if (config.features.library) LibraryScreen(config, isStudent) { AuthRepo.guestMode.value = false } else Unit
             "members" -> MembersScreen(config, me, isStudent) { AuthRepo.guestMode.value = false }
@@ -106,7 +106,9 @@ fun AppRoot(app: BabsonApp) {
 
     Scaffold(
         bottomBar = {
-            if (navTabs.size > 1) NavigationBar { navTabs.forEach { t ->
+            val cfg = androidx.compose.ui.platform.LocalConfiguration.current
+            val boardMode = !wide && current == "live" && cfg.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
+            if (boardMode) Unit else if (navTabs.size > 1) NavigationBar { navTabs.forEach { t ->
                 NavigationBarItem(selected = current == t.id, onClick = { current = t.id }, icon = { Icon(t.icon, null) }, label = { Text(t.label) })
             } } else if (signedIn == null) NavigationBar { NavigationBarItem(selected = true, onClick = {}, icon = { Icon(Icons.Filled.Radio, null) }, label = { Text("Live") })
                 NavigationBarItem(selected = false, onClick = { AuthRepo.guestMode.value = false; wantsSignIn = true }, icon = { Icon(Icons.Filled.Person, null) }, label = { Text("Sign in") }) }

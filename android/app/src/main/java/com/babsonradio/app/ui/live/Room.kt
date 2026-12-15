@@ -58,11 +58,12 @@ val PosterGreen = Color(0xFF1B5A3B)
 
 /** Column frame: greenwall behind, walnut rails left and right. */
 @Composable
-fun RoomColumn(dark: Boolean, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+fun RoomColumn(dark: Boolean, hue: Color? = null, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
     val wall = texture(R.drawable.greenwall)
     val wood = texture(R.drawable.walnut_v)
     Box(modifier.fillMaxSize().background(wall)) {
         if (dark) Box(Modifier.fillMaxSize().background(Color(0x66000000)))
+        hue?.let { Box(Modifier.fillMaxSize().background(it.copy(alpha = 0.45f))) }
         Row(Modifier.fillMaxSize()) {
             Box(Modifier.width(10.dp).fillMaxHeight().background(wood))
             Box(Modifier.weight(1f).fillMaxHeight()) { content() }

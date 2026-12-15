@@ -22,6 +22,7 @@ class BabsonApp : Application() {
         super.onCreate()
         FirebaseApp.initializeApp(this)
         AppCheckInstaller.install()
+        com.babsonradio.app.data.Prefs.init(this)
         configStore = ConfigStore(this)
         createChannels()
     }

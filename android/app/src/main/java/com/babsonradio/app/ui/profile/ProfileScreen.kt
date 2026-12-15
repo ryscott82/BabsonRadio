@@ -36,6 +36,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.babsonradio.app.BuildConfig
 import com.babsonradio.app.contacts.ContactSync
 import com.babsonradio.app.data.AppConfig
@@ -104,6 +105,13 @@ fun ProfileScreen(config: AppConfig, me: Me?, signedIn: Boolean, onSignIn: () ->
         Section("Privacy")
         if (config.features.invisibleMode) ListItem(headlineContent = { Text("Invisible mode") }, supportingContent = { Text("Hide that you're tuned in.") },
             trailingContent = { Switch(invisible, { v -> invisible = v; scope.launch { runCatching { Net.post("/api/me", obj("invisible" to v), OkReply.serializer()) }.onFailure { invisible = !v } } }) })
+
+        if (config.features.albumHue) {
+            val hue by com.babsonradio.app.data.Prefs.albumHue.collectAsStateWithLifecycle()
+            Section("Appearance")
+            ListItem(headlineContent = { Text("Album colors") }, supportingContent = { Text("Tint the Live room with the cover's color.") },
+                trailingContent = { Switch(hue, { com.babsonradio.app.data.Prefs.setAlbumHue(it) }) })
+        }
 
         Section("Notifications")
         ListItem(headlineContent = { Text("Station announcements") }, trailingContent = { Switch(push.announcements, { setPush(announcements = it) }) })

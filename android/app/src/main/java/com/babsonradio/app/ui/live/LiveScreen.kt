@@ -8,6 +8,8 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -73,7 +75,7 @@ import kotlin.math.pow
 /** Live tab (B1 to B9): the site's phone bookshelf column, option A. Scrolls as one wall unit; nothing is pinned. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun LiveScreen(config: AppConfig, signedIn: Boolean, vm: LiveViewModel = viewModel()) {
+fun LiveScreen(config: AppConfig, signedIn: Boolean, invisible: Boolean = false, vm: LiveViewModel = viewModel()) {
     val np by vm.nowPlaying.collectAsStateWithLifecycle()
     val schedule by vm.schedule.collectAsStateWithLifecycle()
     val playing by PlayerConnection.playing.collectAsStateWithLifecycle()
@@ -84,6 +86,12 @@ fun LiveScreen(config: AppConfig, signedIn: Boolean, vm: LiveViewModel = viewMod
     val ctx = LocalContext.current
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     val dark = LocalDark.current
+    val hueOn by com.babsonradio.app.data.Prefs.albumHue.collectAsStateWithLifecycle()
+    val hue by rememberAlbumColor(np.art, hueOn && config.features.albumHue)
+    val cfg = androidx.compose.ui.platform.LocalConfiguration.current
+    // Sideways on a phone: the full screen board (B8). Tablets keep the two-pane layout.
+    val landscape = cfg.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE && cfg.screenWidthDp < 840
+    val reduceMotion = remember { android.provider.Settings.Global.getFloat(ctx.contentResolver, android.provider.Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f }
     var volume by remember { mutableFloatStateOf(12f / 17f) }
     var sheet by remember { mutableStateOf(false) }
 
@@ -110,7 +118,7 @@ fun LiveScreen(config: AppConfig, signedIn: Boolean, vm: LiveViewModel = viewMod
     val todays = schedule.filter { Instant.ofEpochMilli(it.startAt.toLong()).atZone(zone).toLocalDate() == today && it.source != "auto" }
     val featured = schedule.filter { it.source != "auto" && it.format != "playlist" }.distinctBy { it.showSlug.ifBlank { it.title } }.take(6)
 
-    Column(Modifier.fillMaxSize()) {
+    if (landscape) Board(np, emojis, signedIn && config.features.reactions && !invisible, { vm.react(it) }, hue, vm.rain, reduceMotion) else Column(Modifier.fillMaxSize()) {
         Row(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface).padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
             Text("Live", style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
             if (np.listeners > 0) Text("${np.listeners} listening", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -120,7 +128,7 @@ fun LiveScreen(config: AppConfig, signedIn: Boolean, vm: LiveViewModel = viewMod
             }) { Icon(Icons.Filled.Share, "Share") }
         }
 
-        RoomColumn(dark) {
+        RoomColumn(dark, hue) {
             Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(0.dp)) {
                 if (config.text.liveBanner.isNotBlank()) Poster(Modifier.padding(12.dp), header = { Text("Station notice", color = Color.White, fontSize = 12.sp) }, body = { Text(config.text.liveBanner, color = PaperInk) })
 
@@ -170,9 +178,10 @@ fun LiveScreen(config: AppConfig, signedIn: Boolean, vm: LiveViewModel = viewMod
                     })
 
                 // Reaction strip (Fire, Love, Beaver, Rock from the server's list).
-                if (signedIn && config.features.reactions && emojis.isNotEmpty()) Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
+                if (signedIn && !invisible && config.features.reactions && emojis.isNotEmpty()) Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
                     emojis.forEach { e -> HwKey(e, { vm.react(e) }, description = "React $e") }
                 }
+                if (signedIn && invisible) Text("Invisible mode is on. Others can't see you tuned in, so reactions are off.", Modifier.padding(12.dp), color = Color(0xFFEFE9D6), fontSize = 13.sp)
                 if (!signedIn) Text("Sign in to react and rate.", Modifier.padding(12.dp), color = Color(0xFFEFE9D6), fontSize = 13.sp)
                 if (signedIn && (config.features.rateSong || config.features.rateShow)) Box(Modifier.fillMaxWidth().padding(12.dp), contentAlignment = Alignment.Center) { HwKey("Set list and ratings", { sheet = true }) }
                 Shelf()
@@ -216,6 +225,7 @@ fun LiveScreen(config: AppConfig, signedIn: Boolean, vm: LiveViewModel = viewMod
                 toast?.let { Text(it, Modifier.padding(12.dp), color = Tok.greenDark) }
                 Spacer(Modifier.height(24.dp))
             }
+            EmojiRain(vm.rain, reduceMotion)
         }
     }
 
@@ -254,5 +264,31 @@ private fun Stars(onPick: (Int) -> Unit) {
     var picked by remember { mutableStateOf(0) }
     Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
         for (i in 1..5) HwKey(if (i <= picked) "★" else "☆", { picked = i; onPick(i) }, description = "$i stars")
+    }
+}
+
+/** B8: full screen board for a sideways phone: big cover, title, reaction keys and the QR. */
+@Composable
+private fun Board(np: com.babsonradio.app.data.NowPlaying, emojis: List<String>, canReact: Boolean, onReact: (String) -> Unit, hue: Color?, rain: kotlinx.coroutines.flow.Flow<String>, reduceMotion: Boolean) {
+    Box(Modifier.fillMaxSize().background(Color(0xFF0E0E0E)).background(hue?.copy(alpha = 0.4f) ?: Color.Transparent)) {
+        Row(Modifier.fillMaxSize().padding(20.dp), horizontalArrangement = Arrangement.spacedBy(24.dp), verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.fillMaxHeight().aspectRatio(1f).background(Color(0xFF111111))) {
+                if (np.art.startsWith("http")) AsyncImage(np.art, "Album art for ${np.title}", Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+            }
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                if (np.isLive) HwOnAir()
+                Text(np.title.ifBlank { "Babson Radio" }, color = Color.White, fontFamily = HeadFont, fontWeight = FontWeight.Bold, fontSize = 40.sp, maxLines = 3)
+                if (np.artist.isNotBlank()) Text(np.artist, color = Color(0xFFD8D2BE), fontSize = 22.sp)
+                val show = np.showTitle.ifBlank { np.blockTitle }
+                if (show.isNotBlank()) Text(show, color = Color(0xFFB1AA94), fontSize = 16.sp)
+                if (np.listeners > 0) Text("${np.listeners} listening", color = Tok.greenDark, fontSize = 16.sp)
+            }
+            Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                if (canReact) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { emojis.take(4).forEach { e -> HwKey(e, { onReact(e) }, description = "React $e") } }
+                androidx.compose.foundation.Image(androidx.compose.ui.res.painterResource(com.babsonradio.app.R.drawable.qr_board), "QR code: scan to react", Modifier.size(120.dp))
+                Text("Scan to react", color = Color(0xFFB1AA94), fontSize = 13.sp)
+            }
+        }
+        EmojiRain(rain, reduceMotion)
     }
 }

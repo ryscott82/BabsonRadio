@@ -30,7 +30,8 @@ struct ContentView: View {
 
     var body: some View {
         // An open foldable in landscape, on any tab but Live: the player stays on the left half, the tab fills the right half.
-        let customBar = hSize == .regular && paneSize.width > paneSize.height
+        // Dec 15 mockup group H: the split is used on every wide window (iPads in either direction), not only in landscape.
+        let customBar = hSize == .regular && paneSize.width >= 600
         // The left page is always exactly half of the real screen (the window), the same width it has on the Live tab, so it
         // does not shift or rescale when you change tabs. The system's right-hand strip is not part of the tab area.
         let windowW = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first?.keyWindow?.bounds.width ?? paneSize.width

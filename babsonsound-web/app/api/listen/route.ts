@@ -32,6 +32,9 @@ export const runtime = 'nodejs'
 //   - 'beat' is what older apps send every minute: it still works, but a beat from a session this server already looked at in the last 5
 //     minutes is answered from memory with no Firestore work. Their idle / session limits stop being enforced by the server.
 
+/** The phone apps (iOS and Android) count as "the app"; everything else is a web browser. */
+const isApp = (d: unknown) => d === 'ios' || d === 'android'
+
 type Deny = { ok: false; reason: string; message: string; device?: string }
 const deny = (reason: string, message: string): Deny => ({ ok: false, reason, message })
 
@@ -59,7 +62,7 @@ export async function POST(req: Request) {
       const s = await sref.get()
       if (s.get('sessionId') === sessionId) {
         await sref.delete()
-        await recordPresence(db, t.uid, false, s.get('device') === 'ios' ? 'ios' : 'web', now).catch(() => {}) // "no longer tuned in" at once, when the stop arrives
+        await recordPresence(db, t.uid, false, isApp(s.get('device')) ? 'ios' : 'web', now).catch(() => {}) // "no longer tuned in" at once, when the stop arrives
       }
       return { ok: true }
     }
@@ -93,7 +96,7 @@ export async function POST(req: Request) {
         const age = now - ((s.get('lastBeat') as Timestamp | undefined)?.toMillis() ?? 0)
         const sameDevice = !!deviceId && s.get('deviceId') === deviceId
         if (age < PRESENCE_TTL_MS && !sameDevice) {
-          const where = s.get('device') === 'ios' ? 'the app on your phone or tablet' : 'a web browser'
+          const where = isApp(s.get('device')) ? 'the app on your phone or tablet' : 'a web browser'
           return { ...deny('elsewhere', `You are already listening on ${where}. Switch to this device?`), device: s.get('device') ?? '' }
         }
       }
@@ -103,7 +106,7 @@ export async function POST(req: Request) {
         if (policy.liveOnly) return deny('budget', 'The station is saving listening time this month. Live shows are still on.')
       }
 
-      const platform = (action === 'start' ? device : String(s.get('device') ?? '')) === 'ios' ? 'ios' : 'web'
+      const platform = isApp(action === 'start' ? device : String(s.get('device') ?? '')) ? 'ios' : 'web' // 'ios' here means "the phone app" (iOS or Android)
       if (action === 'start' || !s.exists) {
         await sref.set({ sessionId, uid: t.uid, startedAt: Timestamp.fromMillis(now), lastBeat: Timestamp.fromMillis(now), device, deviceId, presenceAt: Timestamp.fromMillis(now) })
       } else {

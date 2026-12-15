@@ -788,3 +788,11 @@ main.hw-main:has(.room-page) { padding-top: var(--setup-h, 0px); padding-bottom:
 .room.club .rcv .eng, .room.club .rcv .ticks { z-index: 28; }
 .room.club .rcv .pkey { z-index: 28; }
 .room.club .rcv::before { background: color-mix(in srgb, var(--k1, #3a3050) 15%, #8c8c96); }
+
+/* Clipboard board: light cork (Ryan, Dec 15), the room's own cork photo instead of the dark concrete */
+.room .clipb { background: linear-gradient(140deg, rgba(255,255,255,.12), rgba(0,0,0,.08)), #c9a066 url(/room/cork.jpg) 0 0 / 360px auto; background-blend-mode: normal, multiply; }
+
+/* Club lights more saturated again (Ryan, Dec 15): deeper tone is brighter and fully saturated, the room takes more of its tint */
+.room.club .lmap .amb { background: color-mix(in srgb, var(--k1, #18132a) 38%, #0d0c12); }
+.room.club .cspot-pool, .room.club[data-beat] .cspot-pool {
+  background: radial-gradient(ellipse at 50% 55%, color-mix(in srgb, var(--pw, #fff) 90%, transparent) 0, color-mix(in srgb, var(--pw, #fff) 60%, transparent) 14%, var(--pk) 30%, color-mix(in srgb, var(--pk) 75%, transparent) 50%, transparent 74%); }

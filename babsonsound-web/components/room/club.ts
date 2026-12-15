@@ -52,7 +52,7 @@ export function ledPalette(colors: string[]): [string, string, string] {
  *  the cover color for the hot center and a deep, saturated color with the hue turned 35 degrees for the edges. */
 export function deepTone(led: string): string {
   const m = /^hsl\((\d+) /.exec(led)
-  return m ? `hsl(${(Number(m[1]) + 325) % 360} 100% 34%)` : led
+  return m ? `hsl(${(Number(m[1]) + 325) % 360} 100% 46%)` : led
 }
 export function whiteTone(led: string): string {
   const m = /^hsl\((\d+) /.exec(led)

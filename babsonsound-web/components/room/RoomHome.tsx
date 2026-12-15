@@ -46,6 +46,7 @@ import RoomShell, { type RoomShow } from './RoomShell'
 import ColumnShell, { Bay, Scaled } from './ColumnShell'
 import Sleeves, { featuredItems } from './Sleeves'
 import { bayTop, homeSpots, roomLayout } from './geometry'
+import { Arm3D, Pivot3D } from './Arm3D'
 import { click, scratch } from './sound'
 
 const COVER = '/room/cover.jpg'
@@ -521,20 +522,12 @@ function Turntable({ a, art, x, y, h, armOn }: { a: LiveAudio; art: string; x: n
             <radialGradient id="rbase" cx=".4" cy=".35" r=".7"><stop offset="0" stopColor="#e2e4e6" /><stop offset="1" stopColor="#6d7074" /></radialGradient>
           </defs>
           <circle cx="404" cy="318" r="9" fill="url(#rbase)" /><rect x="400" y="312" width="8" height="5" rx="1" fill="#2a2a2b" />
-          <circle cx="392" cy="56" r="24" fill="url(#rbase)" /><circle cx="392" cy="56" r="14" fill="#222324" stroke="#9a9da1" strokeWidth="2" />
         </svg>
         <span className="armshadow" style={{ transform: `translate(9px, 12px) rotate(${armOn ? 31.8 : -2}deg)` }}><i /></span>
-        <span className="stand3 metal3" style={{ left: 380, top: 36, width: 24, height: 20, borderRadius: '3px 3px 0 0' }} />
+        <Pivot3D cx={392} cy={56} />
         <span className="stand3 metal3" style={{ left: 398, top: 296, width: 8, height: 22, borderRadius: '3px 3px 0 0' }} />
         <span className="stand3" style={{ left: 352, top: 92, width: 6, height: 26, borderRadius: 3, background: 'linear-gradient(90deg, #2a2b2d, #8a8d91, #2a2b2d)' }} />
-        <div className="rig" style={{ transform: `translateZ(22px) rotate(${armOn ? 31.8 : -2}deg)` }}>
-          <span className="cw" />
-          <span className="tube metal3" />
-          <span className="hs">
-            <span className="hang3" style={{ left: 5, top: 10, width: 14, height: 18, background: 'linear-gradient(90deg, #8f1d16, #d83a2c 45%, #7a1711)', borderRadius: '0 0 2px 2px' }} />
-            <span className="hang3" style={{ left: 10, top: 22, width: 3, height: 21, background: '#d8dadc' }} />
-          </span>
-        </div>
+        <div className="rig" style={{ transform: `rotate(${armOn ? 31.8 : -2}deg)` }}><Arm3D /></div>
       </div>
       <div className="front" style={{ bottom: 0 }}>
         <span className="badge alu">Babson Sound</span>

@@ -1962,10 +1962,10 @@ struct HelpLinksSection: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
-            row("Privacy Policy", "hand.raised", "https://babsonradio.com/privacy")
-            row("Terms of Use", "doc.text", "https://babsonradio.com/terms")
-            row("Support and error codes", "questionmark.circle", "https://babsonradio.com/support/errors")
-            row("Delete my account", "trash", "https://babsonradio.com/delete-account")
+            row("Privacy Policy", "hand.raised", AppConfigManager.shared.config.link("privacy", default: "https://babsonradio.com/privacy"))
+            row("Terms of Use", "doc.text", AppConfigManager.shared.config.link("terms", default: "https://babsonradio.com/terms"))
+            row("Support and error codes", "questionmark.circle", AppConfigManager.shared.config.link("support", default: "https://babsonradio.com/support/errors"))
+            row("Delete my account", "trash", AppConfigManager.shared.config.link("deleteAccount", default: "https://babsonradio.com/delete-account"))
             Button { showReport = true } label: {
                 HStack(spacing: 12) {
                     Image(systemName: "envelope").frame(width: 24)

@@ -125,6 +125,11 @@ nonisolated struct AppConfigData: Codable, Equatable {
     func tabVisible(_ id: String) -> Bool { tabs.first(where: { $0.id == id })?.visible ?? true }
     func categoryVisible(_ id: String) -> Bool { libraryCategories.first(where: { $0.id == id })?.visible ?? true }
     func membersSectionVisible(_ id: String) -> Bool { membersSections.first(where: { $0.id == id })?.visible ?? true }
+    /// A link from the admin settings, or the built-in one when blank or not a web address.
+    func link(_ key: String, default def: String) -> String {
+        let v = (links[key] ?? "").trimmingCharacters(in: .whitespaces)
+        return v.lowercased().hasPrefix("https://") ? v : def
+    }
     func limit(_ key: String, default def: Int) -> Int { limits[key] ?? def }
     func textValue(_ key: String, default def: String = "") -> String {
         let v = text[key] ?? ""

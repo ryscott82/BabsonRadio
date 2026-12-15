@@ -650,6 +650,7 @@ private struct DetailBellRow: View {
 
     var body: some View {
         let on = reminders.isOn(entry)
+        if AppConfigManager.shared.config.feature("reminders") {
         Button { Task { await reminders.toggle(entry) } } label: {
             HStack(spacing: 8) {
                 Image(systemName: on ? "bell.fill" : "bell")
@@ -661,5 +662,6 @@ private struct DetailBellRow: View {
             .brCard()
         }
         .buttonStyle(.plain)
+        }
     }
 }

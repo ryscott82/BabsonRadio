@@ -227,7 +227,7 @@ struct LivePlayerView: View {
                     .background(HWKeyFace(corner: 12))
             } }
             HStack(spacing: 22) {
-                Link("Privacy", destination: BabsonLinks.privacy)
+                Link("Privacy", destination: URL(string: AppConfigManager.shared.config.link("privacy", default: BabsonLinks.privacy.absoluteString)) ?? BabsonLinks.privacy)
                 if let ig = BabsonLinks.instagram {
                     Link(destination: ig) { HStack(spacing: 6) { InstagramGlyph(size: 16); Text("Instagram") } }
                 }

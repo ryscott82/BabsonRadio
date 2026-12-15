@@ -58,7 +58,7 @@ struct ContentView: View {
                 }
 
             if !isGuest && appConfig.config.tabVisible("schedule") {
-            ScheduleView()
+            RoomWebTabOrNative(tab: .schedule) { ScheduleView() }
                 .padding(.leading, sideW).padding(.top, sideW > 0 ? 64 : 0)
                 .environment(\.hwFlushBottom, sideW > 0)
                 .ignoresSafeArea(.container, edges: sideW > 0 ? .bottom : [])
@@ -70,7 +70,7 @@ struct ContentView: View {
             }
 
             if !isGuest && appConfig.config.tabVisible("library") && appConfig.config.feature("library") {
-            LibraryView()
+            RoomWebTabOrNative(tab: .library) { LibraryView() }
                 .padding(.leading, sideW).padding(.top, sideW > 0 ? 64 : 0)
                 .environment(\.hwFlushBottom, sideW > 0)
                 .ignoresSafeArea(.container, edges: sideW > 0 ? .bottom : [])
@@ -84,7 +84,7 @@ struct ContentView: View {
             // Members is for everyone (guests and signed-out people see events and info only). The old Shows tab is part of
             // Library now, and the Host tab moved into Members: hosts see the Host panel at the top there.
             if appConfig.config.tabVisible("members") {
-            MembersView()
+            RoomWebTabOrNative(tab: .members) { MembersView() }
                 .padding(.leading, sideW).padding(.top, sideW > 0 ? 64 : 0)
                 .environment(\.hwFlushBottom, sideW > 0)
                 .ignoresSafeArea(.container, edges: sideW > 0 ? .bottom : [])
@@ -420,6 +420,21 @@ struct VerifyEmailBanner: View {
             .padding(.leading, 16)
             .background(.ultraThinMaterial)
             .transition(.move(edge: .top).combined(with: .opacity))
+        }
+    }
+}
+
+
+/// The site's room page for this tab when the admin switch `roomWeb` is on, the native screen otherwise (and whenever the page can't load).
+struct RoomWebTabOrNative<Native: View>: View {
+    let tab: RoomWebTab
+    @ViewBuilder var native: () -> Native
+    @ObservedObject private var cfg = AppConfigManager.shared
+    var body: some View {
+        if cfg.config.feature("roomWeb", default: false) {
+            RoomWebTabView(tab: tab, fallback: native)
+        } else {
+            native()
         }
     }
 }

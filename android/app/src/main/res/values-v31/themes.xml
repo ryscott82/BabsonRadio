@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.BabsonRadio" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@drawable/splash_walnut</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <!-- Android 12+ system splash: walnut color with the beaver; the app then shows the full walnut splash (same picture on iOS). -->
+        <item name="android:windowSplashScreenBackground">#4A2D1B</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/ic_launcher_fg_beaver</item>
+    </style>
+</resources>

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A1: one full-screen walnut splash (the site's walnut-v), beaver sticker in the middle. -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item><bitmap android:src="@drawable/walnut_v" android:tileMode="repeat" /></item>
+    <item android:width="160dp" android:height="160dp" android:gravity="center"><bitmap android:src="@drawable/beaver" android:gravity="center" /></item>
+</layer-list>

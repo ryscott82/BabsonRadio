@@ -38,6 +38,20 @@ import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import com.babsonradio.app.data.AuthRepo
 import com.babsonradio.app.data.BackendError
 import com.babsonradio.app.ui.HwDesk
@@ -48,33 +62,77 @@ import kotlinx.coroutines.launch
 
 private enum class Page { Welcome, SignIn, SignUp, Forgot }
 
-/** A2 to A6. Plain Material fields on a leather panel: the controls are the platform's, the surroundings are the Radio look. */
+/** A2 to A6: Welcome sits over the real Live room, dimmed; sign-in pages are paper cards in a green bay under a native top bar. */
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
-fun AuthFlow(startOnSignIn: Boolean = false) {
+fun AuthFlow(config: com.babsonradio.app.data.AppConfig, startOnSignIn: Boolean = false) {
     var page by remember { mutableStateOf(if (startOnSignIn) Page.SignIn else Page.Welcome) }
-    HwDesk {
-        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
-            Text("Babson Radio", style = MaterialTheme.typography.headlineLarge, color = Tok.textDark)
-            Text("The sound of campus.", style = MaterialTheme.typography.bodyLarge, color = Tok.subDark)
-            Spacer(Modifier.height(24.dp))
-            HwPanel(Modifier.fillMaxWidth()) {
-                when (page) {
-                    Page.Welcome -> Welcome({ page = Page.SignIn }, { page = Page.SignUp })
-                    Page.SignIn -> SignIn({ page = Page.Forgot }, { page = Page.SignUp }, { page = Page.Welcome })
-                    Page.SignUp -> SignUp({ page = Page.SignIn })
-                    Page.Forgot -> Forgot { page = Page.SignIn }
+    val dark = com.babsonradio.app.ui.LocalDark.current
+    androidx.activity.compose.BackHandler(page != Page.Welcome) { page = if (page == Page.Forgot) Page.SignIn else Page.Welcome }
+    if (page == Page.Welcome) {
+        Box(Modifier.fillMaxSize()) {
+            com.babsonradio.app.ui.live.LiveScreen(config, signedIn = false)
+            Box(Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Color.Black.copy(.45f)).clickable(enabled = true, onClick = {}))
+            Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().windowInsetsPadding(androidx.compose.foundation.layout.WindowInsets.navigationBars).padding(16.dp)) {
+                com.babsonradio.app.ui.room.PaperCard(dark, Modifier.padding(top = 56.dp)) {
+                    Spacer(Modifier.height(36.dp))
+                    Text("Welcome to Babson Radio", Modifier.fillMaxWidth(), fontFamily = com.babsonradio.app.ui.HeadFont, fontWeight = FontWeight.Bold, fontSize = 30.sp, textAlign = TextAlign.Center, color = ink(dark))
+                    Text("Babson DJs, podcasts, interviews and new music, live.", Modifier.fillMaxWidth().padding(top = 6.dp, bottom = 16.dp), fontSize = 16.sp, textAlign = TextAlign.Center, color = ink(dark).copy(.75f))
+                    Welcome({ page = Page.SignIn }, { page = Page.SignUp })
+                }
+                androidx.compose.foundation.Image(androidx.compose.ui.res.painterResource(com.babsonradio.app.R.drawable.beaver), null, Modifier.align(Alignment.TopCenter).size(104.dp))
+            }
+        }
+        return
+    }
+    val title = when (page) { Page.SignIn -> "Sign in"; Page.SignUp -> "Create account"; else -> "Forgot password" }
+    androidx.compose.material3.Scaffold(topBar = {
+        androidx.compose.material3.TopAppBar(title = { Text(title, fontFamily = com.babsonradio.app.ui.HeadFont, fontWeight = FontWeight.Bold) },
+            navigationIcon = { androidx.compose.material3.IconButton({ page = if (page == Page.Forgot) Page.SignIn else Page.Welcome }) { Icon(androidx.compose.material.icons.Icons.AutoMirrored.Filled.ArrowBack, "Back") } })
+    }) { pad ->
+        com.babsonradio.app.ui.room.ColumnFrame(dark, Modifier.fillMaxSize().padding(pad).verticalScroll(rememberScrollState())) {
+            com.babsonradio.app.ui.room.Bay(dark, Modifier.heightIn(min = 640.dp)) {
+                com.babsonradio.app.ui.room.PaperCard(dark) {
+                    when (page) {
+                        Page.SignIn -> SignIn({ page = Page.Forgot }, { page = Page.SignUp }, { page = Page.Welcome })
+                        Page.SignUp -> SignUp({ page = Page.SignIn })
+                        else -> Forgot { page = Page.SignIn }
+                    }
                 }
             }
         }
     }
 }
 
+private fun ink(dark: Boolean) = if (dark) com.babsonradio.app.ui.room.InkNight else com.babsonradio.app.ui.room.Ink
+
+/** The site's green key (#0A5F41 gradient, white label) and the light steel secondary key. */
+@Composable
+fun GreenKey(text: String, modifier: Modifier = Modifier, enabled: Boolean = true, big: Boolean = true, busy: Boolean = false, onClick: () -> Unit) {
+    Box(modifier.fillMaxWidth().height(if (big) 56.dp else 46.dp).shadow(if (enabled) 4.dp else 0.dp, RoundedCornerShape(8.dp)).clip(RoundedCornerShape(8.dp))
+        .background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(androidx.compose.ui.graphics.Color(0xFF15835A), androidx.compose.ui.graphics.Color(0xFF0A5F41))))
+        .clickable(enabled = enabled && !busy, onClick = onClick), contentAlignment = Alignment.Center) {
+        if (busy) CircularProgressIndicator(Modifier.size(22.dp), color = androidx.compose.ui.graphics.Color.White, strokeWidth = 2.dp)
+        else Text(text, fontFamily = com.babsonradio.app.ui.HeadFont, fontWeight = FontWeight.Bold, fontSize = if (big) 20.sp else 17.sp, color = androidx.compose.ui.graphics.Color.White.copy(if (enabled) 1f else .55f))
+    }
+}
+
+@Composable
+fun SteelKey(text: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    val dark = com.babsonradio.app.ui.LocalDark.current
+    Box(modifier.fillMaxWidth().height(44.dp).shadow(3.dp, RoundedCornerShape(8.dp)).clip(RoundedCornerShape(8.dp))
+        .background(androidx.compose.ui.graphics.Brush.verticalGradient(if (dark) listOf(androidx.compose.ui.graphics.Color(0xFF4A4D53), androidx.compose.ui.graphics.Color(0xFF2C2E33)) else listOf(androidx.compose.ui.graphics.Color(0xFFEEF0F2), androidx.compose.ui.graphics.Color(0xFFC4C7CB))))
+        .clickable(onClick = onClick), contentAlignment = Alignment.Center) {
+        Text(text, fontFamily = com.babsonradio.app.ui.HeadFont, fontWeight = FontWeight.Bold, fontSize = 17.sp, color = if (dark) androidx.compose.ui.graphics.Color(0xFFEEF0F2) else androidx.compose.ui.graphics.Color(0xFF1B1914))
+    }
+}
+
 @Composable
 private fun Welcome(onSignIn: () -> Unit, onCreate: () -> Unit) {
-    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Button(onCreate, Modifier.fillMaxWidth().height(60.dp)) { Text("Create account") }
-        OutlinedButton(onSignIn, Modifier.fillMaxWidth().height(44.dp)) { Text("Sign in") }
-        TextButton({ AuthRepo.guestMode.value = true }, Modifier.fillMaxWidth()) { Text("Just listen for now") }
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        GreenKey("Create account", onClick = onCreate)
+        SteelKey("Sign in", onClick = onSignIn)
+        TextButton({ AuthRepo.guestMode.value = true }) { Text("Just listen for now", textDecoration = androidx.compose.ui.text.style.TextDecoration.Underline) }
     }
 }
 
@@ -105,22 +163,18 @@ private fun SignIn(onForgot: () -> Unit, onCreate: () -> Unit, onBack: () -> Uni
     var busy by remember { mutableStateOf(false) }; var err by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text("Sign in", style = MaterialTheme.typography.titleLarge, color = Tok.textDark)
         UserField(user) { user = it }
         PasswordField(pw, "Password") { pw = it }
         ErrorLine(err)
-        Button({
+        GreenKey("Sign in", enabled = user.isNotBlank() && pw.isNotEmpty(), big = false, busy = busy) {
             busy = true; err = null
             scope.launch { try { AuthRepo.signIn(user, pw) } catch (e: BackendError) { err = e.message } finally { busy = false } }
-        }, Modifier.fillMaxWidth().height(52.dp), enabled = !busy && user.isNotBlank() && pw.isNotEmpty()) {
-            if (busy) CircularProgressIndicator(Modifier.height(20.dp)) else Text("Sign in")
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             TextButton(onForgot) { Text("Forgot password?") }
             TextButton(onCreate) { Text("New here? Create an account") }
         }
-        Text("Babson students can type just their username.", style = MaterialTheme.typography.bodySmall, color = Tok.subDark)
-        TextButton(onBack, Modifier.fillMaxWidth()) { Text("Back") }
+        Text("Babson students can type just their username.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 
@@ -132,17 +186,16 @@ private fun SignUp(onHaveAccount: () -> Unit) {
     val scope = rememberCoroutineScope()
     val ready = first.isNotBlank() && last.isNotBlank() && user.isNotBlank() && pw.length >= 8
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text("Create account", style = MaterialTheme.typography.titleLarge, color = Tok.textDark)
         OutlinedTextField(first, { first = it }, Modifier.fillMaxWidth(), label = { Text("First name") }, singleLine = true)
         OutlinedTextField(last, { last = it }, Modifier.fillMaxWidth(), label = { Text("Last name") }, singleLine = true)
         UserField(user) { user = it }
         PasswordField(pw, "Password (8 or more characters)", new = true) { pw = it }
-        Text("By creating an account you agree to the Terms of Use and Privacy Policy at babsonradio.com. Any email works. A Babson, Olin or Wellesley email unlocks the studio.", style = MaterialTheme.typography.bodySmall, color = Tok.subDark)
+        Text("By creating an account you agree to the Terms of Use and Privacy Policy at babsonradio.com. Any email works. A Babson, Olin or Wellesley email unlocks the studio.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         ErrorLine(err)
-        Button({
+        GreenKey("Create account", enabled = ready, busy = busy) {
             busy = true; err = null
             scope.launch { try { AuthRepo.signUp(first, last, user, pw) } catch (e: BackendError) { err = e.message } finally { busy = false } }
-        }, Modifier.fillMaxWidth().height(52.dp), enabled = !busy && ready) { if (busy) CircularProgressIndicator(Modifier.height(20.dp)) else Text("Create account") }
+        }
         TextButton(onHaveAccount, Modifier.fillMaxWidth()) { Text("I already have an account") }
     }
 }
@@ -154,7 +207,6 @@ private fun Forgot(onDone: () -> Unit) {
     var cooldown by remember { mutableStateOf(0) }
     val scope = rememberCoroutineScope()
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text("Forgot password", style = MaterialTheme.typography.titleLarge, color = Tok.textDark)
         UserField(user) { user = it }
         if (sent) Text("If that account exists, a reset link is on its way. Check your inbox and spam.", color = Tok.greenDark)
         ErrorLine(err)
@@ -179,7 +231,7 @@ fun VerifyScreen(email: String, onLater: () -> Unit) {
             HwPanel(Modifier.fillMaxWidth()) {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Text("Verify your email", style = MaterialTheme.typography.titleLarge, color = Tok.textDark)
-                    Text("We sent a link to $email. Open it, then come back and tap the button.", color = Tok.subDark)
+                    Text("We sent a link to $email. Open it, then come back and tap the button.", color = MaterialTheme.colorScheme.onSurfaceVariant)
                     msg?.let { Text(it, color = Tok.greenDark) }
                     Button({ busy = true; scope.launch { msg = if (AuthRepo.checkVerified()) "Verified." else "Not verified yet. Open the link in the email first."; busy = false } }, Modifier.fillMaxWidth().height(52.dp), enabled = !busy) { Text("I verified it") }
                     OutlinedButton({ scope.launch { msg = try { AuthRepo.resendVerification(); "Sent again." } catch (e: BackendError) { e.message } } }, Modifier.fillMaxWidth().height(52.dp)) { Text("Resend email") }

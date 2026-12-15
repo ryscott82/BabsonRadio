@@ -5,6 +5,9 @@ import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.size
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -77,12 +80,16 @@ fun AppRoot(app: BabsonApp) {
     var wantsSignIn by rememberSaveable { mutableStateOf(false) }
 
     LaunchedEffect(session) { if (session is Session.SignedIn) AuthRepo.refreshMe() }
+    // A1: the walnut splash; the lamp glow switches on when the app is ready
+    var splash by rememberSaveable { mutableStateOf(true) }
+    LaunchedEffect(Unit) { kotlinx.coroutines.delay(900); splash = false }
+    if (splash) { WalnutSplash(); return }
 
     if (config.maintenance.on) { Maintenance(config) { /* config refreshes on resume; retry forces it */ }; return }
     if (BuildConfig.VERSION_CODE < config.update.minVersion) { UpdateNeeded(config); return }
 
     val signedIn = session as? Session.SignedIn
-    if (signedIn == null && !guest) { AuthFlow(startOnSignIn = wantsSignIn); return }
+    if (signedIn == null && !guest) { AuthFlow(config, startOnSignIn = wantsSignIn); return }
     // No verify wall (sign-in plan 2): listening, schedule and library never need it. Only a top banner, which opens the verify sheet.
     var showVerify by rememberSaveable { mutableStateOf(false) }
     if (signedIn != null && showVerify && !signedIn.verified) { VerifyScreen(signedIn.user.email.orEmpty()) { showVerify = false }; return }
@@ -168,4 +175,17 @@ private fun DoorLink(signedIn: Boolean) {
         else if (pending) text = "Sign in to your Babson Radio account first, then scan the code again."
     }
     text?.let { AlertDialog({ text = null; com.babsonradio.app.data.DoorSignIn.pendingLink.value = false }, title = { Text("Studio door") }, text = { Text(it) }, confirmButton = { TextButton({ text = null; com.babsonradio.app.data.DoorSignIn.pendingLink.value = false }) { Text("OK") } }) }
+}
+
+/** A1: one full-screen walnut splash on both platforms, beaver in the middle; a warm lamp glow fades in when ready. */
+@Composable
+private fun WalnutSplash() {
+    val wood = com.babsonradio.app.ui.room.tex(com.babsonradio.app.R.drawable.walnut_v, tileH = 1300.dp)
+    val glow = remember { androidx.compose.animation.core.Animatable(0f) }
+    LaunchedEffect(Unit) { kotlinx.coroutines.delay(350); glow.animateTo(1f, androidx.compose.animation.core.tween(450)) }
+    Box(Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Color(0xFF4A2D1B)).background(wood)
+        .drawBehind { drawRect(androidx.compose.ui.graphics.Brush.radialGradient(listOf(androidx.compose.ui.graphics.Color(0xFFFFAA5F).copy(.35f * glow.value), androidx.compose.ui.graphics.Color.Transparent), center, size.maxDimension * .6f)) },
+        contentAlignment = androidx.compose.ui.Alignment.Center) {
+        androidx.compose.foundation.Image(androidx.compose.ui.res.painterResource(com.babsonradio.app.R.drawable.beaver), "Babson Radio", Modifier.size(160.dp))
+    }
 }

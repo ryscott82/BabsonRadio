@@ -87,7 +87,7 @@ fun AppRoot(app: BabsonApp) {
         if (signedIn == null) list.filter { it.id == "live" } else list
     }
     // Tablets and foldables (spec section 2): Live stays on the left half, the other tabs fill the right half.
-    val wide = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp >= 840 && signedIn != null
+    val wide = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp >= 600 && signedIn != null
     val navTabs = if (wide) tabs.filter { it.id != "live" }.ifEmpty { tabs } else tabs
     var current by rememberSaveable { mutableStateOf("live") }
     if (navTabs.none { it.id == current }) current = navTabs.first().id

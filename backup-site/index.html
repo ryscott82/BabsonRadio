@@ -3,123 +3,193 @@
 <title>Babson Radio</title>
 <meta name="robots" content="noindex">
 <style>
-:root{--g:#0B6B47;--ink:#1d1d1b;--paper:#f6f1e3;--card:#fbf7ea;--sub:#5d594d;--line:rgba(0,0,0,.14);--wood:url(img/oak-light.jpg);--metal:url(img/metal-day.png);--plate-ink:#1a1a1a}
-html[data-night]{--ink:#f1ead6;--paper:#2a2622;--card:#332e29;--sub:#c1b9a4;--line:rgba(255,255,255,.14);--wood:url(img/oak-dark.jpg);--metal:url(img/metal-night.png);--plate-ink:#e9e3d3}
+:root{--lc:#ffb36b;--paperink:#1b1914;--green:#124a31;--ink2:#083d28}
 *{box-sizing:border-box}
-body{margin:0;font-family:"Barlow Semi Condensed",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--ink);line-height:1.4;background:#3a2414 var(--wood) 0 0/700px auto;min-height:100vh}
-html[data-night] body{background-color:#17110c}
-main{max-width:560px;margin:0 auto;padding:14px 14px 48px}
-.top{display:flex;align-items:center;gap:10px;margin:6px 0 12px}
-.plate{flex:1;display:flex;align-items:center;gap:10px;padding:8px 12px;background:#c9ccd0 var(--metal) center/cover;color:var(--plate-ink);border-radius:5px;box-shadow:2px 3px 0 rgba(0,0,0,.45),inset 1px 1px 0 rgba(255,255,255,.6),inset -1px -1px 0 rgba(0,0,0,.3);font-weight:700;font-size:20px}
-.plate img{height:30px;width:auto}
-.key{width:48px;height:48px;border:0;border-radius:9px;background:linear-gradient(#fbf7ea,#e1dac3);box-shadow:0 2px 0 #9d9378,0 3px 6px rgba(0,0,0,.45);font-size:22px;cursor:pointer;color:#222}
-.paper{background:var(--paper);border-radius:7px;box-shadow:0 3px 9px rgba(0,0,0,.45);padding:14px 16px;margin:12px 0}
-.banner{background:#fff3c9;color:#4a3600;border-left:6px solid #d9a400;font-weight:600}
-html[data-night] .banner{background:#4a3c14;color:#ffe9a8}
-h2{margin:0 0 8px;font-size:19px;letter-spacing:.02em}
-.np{display:flex;gap:14px;align-items:center}.np img{width:88px;height:88px;border-radius:8px;object-fit:cover;background:#d8d2bd;flex:none;box-shadow:0 2px 5px rgba(0,0,0,.4)}
-.t{font-size:21px;font-weight:700;margin:0;line-height:1.2}.a{margin:2px 0 0;color:var(--sub)}.s{color:var(--sub);font-size:14px}
-.go{display:block;width:100%;min-height:54px;border:0;border-radius:11px;background:linear-gradient(#2fae78,#0B6B47);color:#fff;font-size:21px;font-weight:700;box-shadow:0 2px 0 #06402a,0 3px 7px rgba(0,0,0,.4);margin-top:14px;cursor:pointer}
-.go:disabled{opacity:.55}
-.day{font-weight:700;font-size:15px;color:var(--g);margin:12px 0 2px;text-transform:uppercase;letter-spacing:.06em}html[data-night] .day{color:#6fcf93}
-ul{list-style:none;margin:0;padding:0}li{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-top:1px solid var(--line)}li:first-child{border-top:0}
-li b{font-weight:700}li .when{white-space:nowrap;color:var(--sub);font-size:14px;padding-top:2px}
-.pill{display:inline-block;font-size:12px;font-weight:700;padding:1px 8px;border-radius:99px;background:var(--g);color:#fff;margin-left:6px;vertical-align:1px}
-.foot{color:#e7dcc2;font-size:13px;text-align:center;margin-top:18px;opacity:.85}
+html,body{margin:0}
+body{font-family:"Barlow Semi Condensed","Arial Narrow",system-ui,sans-serif;color:var(--paperink);line-height:1.25;background:#1c120b;min-height:100vh}
+/* the room: walnut frame around a green wall, shelves, plant */
+.room{position:relative;min-height:100vh;overflow:hidden;background:#1f4a34 url(img/greenwall.jpg) 0 0/700px auto}
+.room::before{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 30%,rgba(255,220,170,.10),rgba(0,0,0,.55) 100%)}
+html[data-night] .room::before{background:radial-gradient(ellipse at 50% 30%,rgba(255,179,107,.10),rgba(0,0,0,.75) 100%)}
+.bar{position:relative;z-index:3;display:flex;align-items:center;gap:10px;padding:8px 12px;background:#4a2d1b url(img/walnut-h.jpg) 0 0/1300px auto;box-shadow:0 3px 10px rgba(0,0,0,.6),inset 0 -2px 0 rgba(255,226,190,.25)}
+.plate{display:flex;align-items:center;gap:8px;padding:6px 12px;border-radius:5px;background:#c9ccd0 url(img/metal-day.png) center/cover;color:#1a1a1a;font-weight:700;font-size:19px;box-shadow:2px 3px 0 rgba(0,0,0,.45),inset 1px 1px 0 rgba(255,255,255,.6),inset -1px -1px 0 rgba(0,0,0,.3)}
+.plate img{height:26px}
+.key{margin-left:auto;width:42px;height:42px;border:0;border-radius:8px;background:linear-gradient(#fbf7ea,#e1dac3);box-shadow:0 2px 0 #9d9378,0 3px 6px rgba(0,0,0,.45);font-size:20px;cursor:pointer}
+.wall{position:relative;z-index:2;max-width:1100px;margin:0 auto;padding:18px 14px 40px;display:grid;gap:22px;grid-template-columns:1fr;align-items:start}
+@media(min-width:860px){.wall{grid-template-columns:330px 1fr 290px;gap:28px;padding:26px 24px 50px}.wall .c1{grid-column:1}.wall .c2{grid-column:2}.wall .c3{grid-column:3}}
+/* shelf plank under each group */
+.shelf{position:relative;padding-bottom:16px}
+.shelf::after{content:"";position:absolute;left:-10px;right:-10px;bottom:0;height:14px;border-radius:2px;background:linear-gradient(rgba(255,232,200,.32),rgba(0,0,0,0) 30%,rgba(0,0,0,.35)),url(img/walnut-h.jpg) 0 0/1300px auto;box-shadow:0 5px 9px rgba(0,0,0,.55)}
+/* paper pieces (copied from the main site's room) */
+.paper{position:relative;background:#efe8d4 url(img/paper.jpg) 0 0/400px auto;box-shadow:0 1px 1px rgba(0,0,0,.25),1px 2px 4px rgba(0,0,0,.35)}
+.tack{position:absolute;width:12px;height:12px;border-radius:50%;z-index:2;background:radial-gradient(circle at 35% 30%,#fff,#b7babd 50%,#5d6064);box-shadow:1px 2px 2px rgba(0,0,0,.5)}
+.poster{padding:0 0 16px;transform:rotate(.5deg)}
+.poster .head{position:relative;padding:14px 18px 12px;color:#fffaf0;background:var(--green);overflow:hidden}
+.poster .head::before{content:"";position:absolute;inset:0;opacity:.22;background:radial-gradient(circle,#000 1px,rgba(0,0,0,0) 1.4px) 0 0/6px 6px}
+.poster .head>*{position:relative}
+.poster .top{display:flex;justify-content:space-between;font-size:14px;font-weight:700;padding:0 10px}
+.poster h2{margin:8px 0 0;font-size:34px;font-weight:700;line-height:.95;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.poster .body{padding:12px 18px 0}
+.poster .artist{font-size:21px;font-weight:700;line-height:1.1}
+.poster .line{font-size:15px;margin-top:8px;padding:6px 0;border-top:1px solid rgba(27,25,20,.25);border-bottom:1px solid rgba(27,25,20,.25)}
+.poster .note{font-size:14px;color:#2b2721;margin-top:8px}
+.prog{margin-top:12px;height:7px;background:rgba(27,25,20,.2);border-radius:4px;overflow:hidden}.prog i{display:block;height:100%;width:0;background:var(--green)}
+.cover{aspect-ratio:1;width:100%;max-width:250px;margin:0 auto;background:#123 center/cover;box-shadow:0 8px 18px rgba(0,0,0,.6);transform:perspective(1400px) rotateX(5deg)}
+.beaver{width:150px;display:block;margin:0 auto -6px;filter:drop-shadow(0 6px 8px rgba(0,0,0,.5))}
+/* receiver: black panel with the green equalizer and the Play key */
+.rcv{position:relative;display:flex;gap:12px;align-items:center;padding:12px;border-radius:7px;background:#1b1c1e url(img/metal-night.png) center/cover;box-shadow:0 6px 16px rgba(0,0,0,.7),inset 0 1px 0 rgba(255,255,255,.12)}
+.screen{flex:1;min-width:0;height:62px;border-radius:5px;padding:5px 8px;background:linear-gradient(#0a1a12,#06100a);box-shadow:inset 0 2px 6px #000,0 0 0 1px #2c3a30;color:#7fe7a6;font:14px/1.1 "VT323",ui-monospace,monospace;display:flex;flex-direction:column;justify-content:space-between}
+.eq{display:flex;gap:2px;align-items:flex-end;height:30px}.eq b{flex:1;background:#4fe08a;height:4px;border-radius:1px;transition:height .25s}
+.playkey{width:78px;height:62px;border:0;border-radius:6px;background:linear-gradient(#3a3a3a,#171717);color:#e8e8e8;font:700 14px "Barlow Semi Condensed",sans-serif;box-shadow:0 3px 0 #000,0 4px 8px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.2);cursor:pointer}
+.playkey:disabled{opacity:.5}
+.playkey svg{display:block;margin:0 auto 2px}
+/* clipboard */
+.clipb{position:relative;padding:18px 0 0;background:#7a5230 url(img/walnut-v.jpg) 0 0/auto 700px;border-radius:5px;box-shadow:0 5px 12px rgba(0,0,0,.6);padding:34px 12px 12px;transform:rotate(-.3deg)}
+.clipm{position:absolute;left:50%;top:10px;width:118px;height:34px;margin-left:-59px;border-radius:6px 6px 3px 3px;background:linear-gradient(#b9bcbf,#6e7175 45%,#9a9da1 60%,#55585c);box-shadow:0 3px 4px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.5)}
+.sheet{padding:22px 14px 10px;background:#f6f2e6 url(img/paper.jpg) 0 0/300px auto;box-shadow:0 1px 2px rgba(0,0,0,.3)}
+.sheet h3{margin:0;font-size:24px}
+.ur{display:grid;grid-template-columns:74px 1fr;gap:6px;padding:6px 1px;border-bottom:1px solid rgba(27,25,20,.18);font-size:15px}
+.ur:last-child{border-bottom:0}.ur b{color:#a3241a}.ur .auto{color:#083d28}
+.sheet .sm{font-size:13px;color:#45403a;margin:6px 0 0}
+/* wall calendar */
+.cal{padding:20px 16px 12px;background:#f6f1e4 url(img/paper.jpg) 0 0/360px auto;transform:rotate(-.5deg);box-shadow:0 1px 1px rgba(0,0,0,.25),1px 2px 4px rgba(0,0,0,.35);position:relative}
+.cal .rings{position:absolute;left:20px;right:20px;top:-6px;height:16px}
+.cal .rings::before{content:"";position:absolute;left:0;right:0;top:0;height:12px;background:repeating-linear-gradient(90deg,rgba(0,0,0,0) 0 4px,#c9ccd0 4px 6px,#6c6f73 6px 8px,rgba(0,0,0,0) 8px 14px)}
+.cal .rings::after{content:"";position:absolute;left:0;right:0;top:10px;height:6px;background:radial-gradient(circle at 50% 50%,#2a2a28 0 2.5px,rgba(0,0,0,0) 3px) 0 0/14px 6px repeat-x}
+.cal h3{margin:0;font-size:24px;color:#083d28;display:flex;justify-content:space-between;align-items:baseline}.cal h3 span{font-size:15px;color:#45403a;font-weight:600}
+.cg{display:grid;grid-template-columns:repeat(7,1fr);border-top:2px solid #1b1914;margin-top:6px}
+.cg>*{height:28px;padding:3px 4px;font-size:13px;font-weight:600;border-right:1px solid rgba(27,25,20,.2);border-bottom:1px solid rgba(27,25,20,.2);position:relative}
+.cg .dow{height:20px;font-size:12px;color:#3f3b34;border-bottom:1px solid rgba(27,25,20,.45)}.cg .mute{color:#6d6553}.cg .today{background:rgba(23,87,58,.15)}.cg .has{color:#0b5236;font-weight:700}
+.cring{position:absolute;left:-2px;top:-2px;width:30px;height:26px;border:2px solid #c22f22;border-radius:50%;transform:rotate(-8deg);opacity:.85}
+.cal .n{margin-top:7px;font-size:13px;font-weight:600;color:#3d3a32}
+/* banners */
+.banner{padding:12px 14px;background:#fff3c9;color:#4a3600;border-left:6px solid #d9a400;font-weight:600;box-shadow:0 3px 8px rgba(0,0,0,.5);border-radius:2px;font-size:16px}
+.stack{display:grid;gap:14px}
+.plant{position:absolute;pointer-events:none;z-index:1;right:-30px;top:60px;width:200px}@media(max-width:859px){.plant{width:110px;right:-14px;opacity:.55}}
+.foot{position:relative;z-index:2;text-align:center;color:#e7dcc2;font-size:13px;opacity:.85;padding:0 0 22px}
+/* club lights: soft strips that fade on the beat, one group after another */
+.lights{position:absolute;left:0;right:0;top:56px;z-index:1;display:flex;justify-content:space-around;pointer-events:none}
+.lights i{width:22%;height:3px;border-radius:2px;background:color-mix(in srgb,var(--lc) 40%,#fff);box-shadow:0 0 8px 3px color-mix(in srgb,var(--lc) 70%,transparent),0 0 26px 10px color-mix(in srgb,var(--lc) 30%,transparent);opacity:.1;transition:opacity .35s ease-out}
+.glow{position:absolute;inset:0;z-index:1;pointer-events:none;opacity:0;background:radial-gradient(ellipse at 50% 0%,color-mix(in srgb,var(--lc) 35%,transparent),transparent 65%);transition:opacity .4s ease-out}
+html:not([data-night]) .lights,html:not([data-night]) .glow{display:none}
+@media(prefers-reduced-motion:reduce){.lights i,.glow{transition:none}}
 [hidden]{display:none}
-</style></head><body><main>
-
-<div class="top"><div class="plate"><img src="img/sound-logo.png" alt=""> Babson Radio</div><button class="key" id="mode" type="button" aria-label="Switch day and night">☾</button></div>
-
-<div class="paper banner" id="notice">Our main website is taking a short break. <b>The radio is still on.</b> Sign-ins, bookings and member pages are paused until it is back.</div>
-<div class="paper banner" id="ann" hidden></div>
-
-<div class="paper">
-  <div class="np"><img id="art" alt="" src="" hidden><div><p class="s" id="state">Loading…</p><p class="t" id="title">&nbsp;</p><p class="a" id="artist"></p></div></div>
-  <button class="go" id="play" type="button" disabled>Listen live</button>
-  <audio id="audio" preload="none"></audio>
+</style></head><body>
+<div class="room" id="room">
+  <div class="bar"><div class="plate"><img src="img/sound-logo.png" alt=""> Babson Radio</div><button class="key" id="mode" type="button" aria-label="Switch day and night">☾</button></div>
+  <div class="glow" id="glow"></div>
+  <div class="lights" id="lights"><i></i><i></i><i></i><i></i></div>
+  <div class="wall">
+    <div class="c1 stack">
+      <div class="banner" id="notice"><b>We’re working on the main site!</b> Here’s a mini-version in the meantime.</div>
+      <div class="banner" id="ann" hidden></div>
+      <div class="shelf">
+        <div class="rcv">
+          <div class="screen"><span id="scr">Babson Radio · live</span><div class="eq" id="eq"></div></div>
+          <button class="playkey" id="play" type="button" disabled><svg id="ico" width="22" height="22" viewBox="0 0 24 24" fill="#e8e8e8"><path d="M7 4l13 8-13 8z"/></svg><span id="plab">Loading</span></button>
+        </div>
+        <audio id="audio" preload="none"></audio>
+      </div>
+      <div class="shelf">
+        <div class="cover" id="cover" role="img" aria-label="Cover" style="background-image:url(img/cover.jpg)"></div>
+      </div>
+    </div>
+    <div class="c2 stack">
+      <div class="shelf">
+        <div class="paper poster"><span class="tack" style="left:8px;top:8px"></span><span class="tack" style="right:8px;top:8px"></span>
+          <div class="head"><div class="top"><span id="state">Now playing</span><span>Babson Radio</span></div><h2 id="title">Babson Radio</h2></div>
+          <div class="body"><div class="artist" id="artist"></div><div class="line" id="line">Music around the clock</div>
+            <div class="prog" id="progw" hidden><i id="prog"></i></div><div class="note" id="next" hidden></div></div></div>
+      </div>
+      <div class="shelf"><div class="cal" id="cal"><span class="rings"></span></div></div>
+    </div>
+    <div class="c3 stack">
+      <div class="shelf"><div class="clipb"><span class="clipm"></span><div class="sheet"><h3>Up next</h3><div id="up"><div class="ur"><b class="auto">All day</b><span>Music around the clock</span></div></div>
+        <p class="sm" id="asof" hidden></p></div></div></div>
+      <div class="shelf"><div class="clipb" id="evbox" hidden><span class="clipm"></span><div class="sheet"><h3>Events</h3><div id="ev"></div></div></div></div>
+    </div>
+  </div>
+  <img class="plant" src="img/pothos-trail.webp" alt="">
+  <p class="foot">Babson Sound · the radio keeps playing even when the website rests</p>
 </div>
-
-<div class="paper"><h2>Coming up</h2><div id="sched"><p class="s">Loading the schedule…</p></div><p class="s" id="asof" hidden></p></div>
-<div class="paper" id="evbox" hidden><h2>Events</h2><ul id="events"></ul></div>
-
-<p class="foot">Babson Sound · the radio keeps playing even when the website rests</p>
-</main>
 <script>
-// Everything here is read straight from AzuraCast's public pages and one public Firebase document, so it works with the main site completely down.
-// Change these lines if the station or the Firebase project moves. FIREBASE_API_KEY is the public web key (the same one the website ships).
-const BASE = 'https://a12.asurahosting.com', STATION = 'babson_radio'
-const FIREBASE_PROJECT = 'babson-radio', FIREBASE_API_KEY = 'AIzaSyApnh0zzzpewz4vyvlbdoLhOp8JJ-g3F-I'
-const $ = id => document.getElementById(id), audio = $('audio'), play = $('play')
-
-// Day and night: night after 7 PM and before 7 AM unless a person picks one (the key remembers it for this browser).
-const root = document.documentElement
-function setNight(n) { n ? root.setAttribute('data-night', '') : root.removeAttribute('data-night'); $('mode').textContent = n ? '☀' : '☾' }
-const saved = (() => { try { return localStorage.getItem('br-mode') } catch { return null } })()
-const h = new Date().getHours()
-setNight(saved ? saved === 'night' : (h >= 19 || h < 7))
-$('mode').onclick = () => { const n = !root.hasAttribute('data-night'); setNight(n); try { localStorage.setItem('br-mode', n ? 'night' : 'day') } catch {} }
-
-let listenUrl = ''
-play.onclick = () => {
-  if (!audio.paused) { audio.pause(); audio.removeAttribute('src'); audio.load(); play.textContent = 'Listen live'; return }
-  audio.src = listenUrl + (listenUrl.includes('?') ? '&' : '?') + 't=' + Date.now()
-  audio.play().then(() => { play.textContent = 'Pause' }).catch(() => { play.textContent = 'Could not start. Tap to try again' })
+const BASE='https://a12.asurahosting.com',STATION='babson_radio',FIREBASE_PROJECT='babson-radio',FIREBASE_API_KEY='AIzaSyApnh0zzzpewz4vyvlbdoLhOp8JJ-g3F-I'
+const $=id=>document.getElementById(id),audio=$('audio'),play=$('play'),root=document.documentElement
+const el=(t,x,c)=>{const e=document.createElement(t);if(x!=null)e.textContent=x;if(c)e.className=c;return e}
+const clock=t=>new Date(t).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})
+// day / night (night after 7 PM) — the key remembers a choice
+function setNight(n){n?root.setAttribute('data-night',''):root.removeAttribute('data-night');$('mode').textContent=n?'☀':'☾'}
+const saved=(()=>{try{return localStorage.getItem('br-mode')}catch{return null}})(),h=new Date().getHours()
+setNight(saved?saved==='night':(h>=19||h<7))
+$('mode').onclick=()=>{const n=!root.hasAttribute('data-night');setNight(n);try{localStorage.setItem('br-mode',n?'night':'day')}catch{}}
+// equalizer bars + club lights: every beat fades the next light group on and the last one off
+const eq=$('eq');for(let i=0;i<22;i++)eq.append(document.createElement('b'))
+const bars=[...eq.children],lights=[...$('lights').children],glow=$('glow')
+let beat=0,playing=false,BPM=118
+function tick(){
+  beat++;const on=beat%lights.length
+  lights.forEach((l,i)=>l.style.opacity=i===on?.95:(i===(on+lights.length-1)%lights.length?.35:.08))
+  glow.style.opacity=beat%2?.55:.25
+  bars.forEach((b,i)=>b.style.height=(playing?4+Math.random()*26*(1-Math.abs(i-11)/16):3)+'px')
 }
-async function nowPlaying() {
-  try {
-    const d = await (await fetch(`${BASE}/api/nowplaying/${STATION}`, { cache: 'no-store' })).json()
-    const s = d.now_playing && d.now_playing.song || {}
-    listenUrl = d.station && d.station.listen_url || listenUrl
-    $('title').textContent = s.title || 'Babson Radio'; $('artist').textContent = s.artist || ''
-    $('state').textContent = d.live && d.live.is_live ? 'Live now' : 'Now playing'
-    if (s.art) { $('art').src = s.art; $('art').hidden = false }
-    play.disabled = !listenUrl
-  } catch { $('state').textContent = 'Reconnecting…' }
+setInterval(tick,60000/BPM)
+// live stream
+let listenUrl=''
+play.onclick=()=>{
+  if(!audio.paused){audio.pause();audio.removeAttribute('src');audio.load();playing=false;$('plab').textContent='Play';return}
+  audio.src=listenUrl+(listenUrl.includes('?')?'&':'?')+'t='+Date.now()
+  audio.play().then(()=>{playing=true;$('plab').textContent='Pause'}).catch(()=>{$('plab').textContent='Retry'})
 }
-
-const day = t => new Date(t).toLocaleDateString([], { weekday: 'long', month: 'short', day: 'numeric' })
-const clock = t => new Date(t).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })
-const el = (tag, text, cls) => { const e = document.createElement(tag); if (text != null) e.textContent = text; if (cls) e.className = cls; return e }
-
-// The snapshot: the site saves the next two weeks of shows, events and the banner message into one public document every day.
-async function snapshot() {
-  if (!FIREBASE_API_KEY) return null
-  const r = await fetch(`https://firestore.googleapis.com/v1/projects/${FIREBASE_PROJECT}/databases/(default)/documents/backupSnapshot/current?key=${FIREBASE_API_KEY}`, { cache: 'no-store' })
-  if (!r.ok) throw new Error('snapshot ' + r.status)
-  const f = (await r.json()).fields || {}
-  return JSON.parse(f.json && f.json.stringValue || 'null')
+let np=null
+async function nowPlaying(){
+  try{
+    const d=await(await fetch(`${BASE}/api/nowplaying/${STATION}`,{cache:'no-store'})).json()
+    np=d.now_playing||{};const s=np.song||{}
+    listenUrl=d.station&&d.station.listen_url||listenUrl
+    $('title').textContent=s.title||'Babson Radio';$('artist').textContent=s.artist||''
+    $('state').textContent=d.live&&d.live.is_live?'On air':'Now playing'
+    $('line').textContent=d.live&&d.live.is_live?'Live show':'Music around the clock'
+    if(s.art)$('cover').style.backgroundImage=`url(${s.art})`
+    const nx=d.playing_next&&d.playing_next.song;if(nx&&nx.title){$('next').hidden=false;$('next').textContent='Next: '+nx.title+(nx.artist?' · '+nx.artist:'')}
+    if(!playing)$('plab').textContent=listenUrl?'Play':'Loading';play.disabled=!listenUrl
+    $('scr').textContent=(s.title||'Babson Radio')+' · live'
+    if(np.duration>0){$('progw').hidden=false;np._t=Date.now()}
+  }catch{$('scr').textContent='Reconnecting…'}
 }
-function drawSchedule(snap) {
-  const box = $('sched'); box.textContent = ''
-  const now = Date.now()
-  const items = (snap.schedule || []).filter(i => i.endAt > now && i.format !== 'playlist').sort((a, b) => a.startAt - b.startAt).slice(0, 14)
-  if (!items.length) { box.append(el('p', 'No shows listed. Music keeps playing.', 's')); return }
-  let last = ''
-  for (const i of items) {
-    const d = day(i.startAt)
-    if (d !== last) { box.append(el('div', d, 'day')); last = d; var ul = el('ul') ; box.append(ul) }
-    const li = el('li'); const left = el('div'); const b = el('b', i.title || 'Show')
-    if (i.startAt <= now) b.append(el('span', 'On now', 'pill'))
-    left.append(b); if (i.hosts && i.hosts.length) left.append(el('div', 'with ' + i.hosts.join(', '), 's'))
-    li.append(left, el('span', clock(i.startAt), 'when')); ul.append(li)
-  }
-  const age = now - (snap.generatedAt || 0)
-  if (age > 36 * 3600e3) { $('asof').hidden = false; $('asof').textContent = 'Schedule saved ' + day(snap.generatedAt) + '. It may be out of date.' }
+setInterval(()=>{if(np&&np.duration>0){const e=Math.min(np.duration,np.elapsed+(Date.now()-np._t)/1000);$('prog').style.width=(e/np.duration*100)+'%'}},1000)
+// snapshot: shows, events, banner
+async function snapshot(){
+  const r=await fetch(`https://firestore.googleapis.com/v1/projects/${FIREBASE_PROJECT}/databases/(default)/documents/backupSnapshot/current?key=${FIREBASE_API_KEY}`,{cache:'no-store'})
+  if(!r.ok)throw new Error(r.status);const f=(await r.json()).fields||{};return JSON.parse(f.json&&f.json.stringValue||'null')
 }
-function drawEvents(snap) {
-  const ev = (snap.events || []).filter(e => e.endAt > Date.now()).sort((a, b) => a.startAt - b.startAt).slice(0, 6)
-  if (!ev.length) return
-  $('evbox').hidden = false
-  for (const e of ev) { const li = el('li'); const left = el('div'); left.append(el('b', e.title)); if (e.place) left.append(el('div', e.place, 's')); li.append(left, el('span', day(e.startAt).replace(/^\w+, /, '') + ' · ' + clock(e.startAt), 'when')); $('events').append(li) }
+function drawCal(items){
+  const c=$('cal');c.querySelectorAll(':scope>:not(.rings)').forEach(e=>e.remove())
+  const d=new Date(),yr=d.getFullYear(),mo=d.getMonth(),today=d.getDate()
+  const first=new Date(yr,mo,1).getDay(),days=new Date(yr,mo+1,0).getDate(),prev=new Date(yr,mo,0).getDate()
+  const live=new Map();for(const i of items){const s=new Date(i.startAt);if(s.getFullYear()===yr&&s.getMonth()===mo)live.set(s.getDate(),[...(live.get(s.getDate())||[]),i])}
+  const hd=el('h3',d.toLocaleDateString([],{month:'long'}));hd.append(el('span',yr));c.append(hd)
+  const g=el('div',null,'cg');for(const w of['Sun','Mon','Tue','Wed','Thu','Fri','Sat'])g.append(el('span',w,'dow'))
+  const cells=[];for(let i=first-1;i>=0;i--)cells.push([prev-i,1]);for(let n=1;n<=days;n++)cells.push([n,0]);for(let n=1;cells.length%7;n++)cells.push([n,1])
+  for(const[n,m]of cells){const s=el('span',n,m?'mute':(n===today?'today':'')+(!m&&live.has(n)?' has':''));if(!m&&live.has(n))s.append(el('i',null,'cring'));g.append(s)}
+  c.append(g);const l=(live.get(today)||[]).sort((a,b)=>a.startAt-b.startAt)
+  c.append(el('div',d.toLocaleDateString([],{month:'short',day:'numeric'})+': '+(l.length?l.map(i=>i.title+', '+clock(i.startAt)).join('; ')+'. Music the rest of the day.':'No live shows. Music all day.'),'n'))
 }
-async function load() {
-  try {
-    const snap = await snapshot()
-    if (!snap) throw new Error('none')
-    drawSchedule(snap); drawEvents(snap)
-    if (snap.announcement && snap.announcement.text) { $('ann').hidden = false; $('ann').textContent = snap.announcement.text }
-  } catch { $('sched').textContent = ''; $('sched').append(el('p', 'The schedule is not available right now. Music keeps playing.', 's')) }
+function drawUp(items){
+  const up=$('up');up.textContent='';const now=Date.now()
+  const nx=items.filter(i=>i.endAt>now&&i.format!=='playlist').sort((a,b)=>a.startAt-b.startAt).slice(0,3)
+  if(!nx.length){up.append(Object.assign(el('div',null,'ur'),{}));up.lastChild.append(el('b','All day','auto'),el('span','Music around the clock'));return}
+  for(const i of nx){const r=el('div',null,'ur');r.append(el('b',clock(i.startAt)),el('span',i.title+(i.hosts&&i.hosts[0]?' with '+i.hosts[0]:'')));up.append(r)}
 }
-nowPlaying(); load(); setInterval(nowPlaying, 15000); setInterval(load, 600000)
+function drawEvents(ev){
+  ev=(ev||[]).filter(e=>e.endAt>Date.now()).sort((a,b)=>a.startAt-b.startAt).slice(0,5);if(!ev.length)return
+  $('evbox').hidden=false;const b=$('ev');b.textContent=''
+  for(const e of ev){const r=el('div',null,'ur');r.style.gridTemplateColumns='84px 1fr';r.append(el('b',new Date(e.startAt).toLocaleDateString([],{month:'short',day:'numeric'})),el('span',e.title+(e.place?' · '+e.place:'')));b.append(r)}
+}
+async function load(){
+  let s=null;try{s=await snapshot()}catch{}
+  const items=(s&&s.schedule)||[]
+  drawCal(items);drawUp(items);if(s){drawEvents(s.events);if(s.announcement&&s.announcement.text){$('ann').hidden=false;$('ann').textContent=s.announcement.text}
+    if(Date.now()-(s.generatedAt||0)>36*3600e3){$('asof').hidden=false;$('asof').textContent='Schedule saved '+new Date(s.generatedAt).toLocaleDateString()+'. It may be out of date.'}}
+}
+nowPlaying();load();setInterval(nowPlaying,15000);setInterval(load,600000)
 </script></body></html>

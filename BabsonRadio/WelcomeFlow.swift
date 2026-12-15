@@ -3,7 +3,7 @@ import SwiftUI
 // MARK: - Sign-in splash and "about you" step
 //
 // Flow: launch splash -> WelcomeView (Continue with email, or Just listen for now as a guest) -> OnboardingView (name, phone,
-// grad year, birthday or age range). Email and password is the only way to sign in. ContentView decides which step to show
+// grad year, optional birthday). Email and password is the only way to sign in. ContentView decides which step to show
 // from AuthManager's flags.
 
 // MARK: Shared look (green accent, no yellow)
@@ -101,7 +101,7 @@ struct WelcomeView: View {
     }
 }
 
-// MARK: - About you: contact details and birthday (or age range)
+// MARK: - About you: contact details and optional birthday
 
 struct OnboardingView: View {
     @ObservedObject private var auth = AuthManager.shared
@@ -112,29 +112,20 @@ struct OnboardingView: View {
     @State private var gradYear = ""
     @State private var birthday = Calendar.current.date(byAdding: .year, value: -20, to: Date()) ?? Date()
     @State private var birthdayPicked = false
-    @State private var useRange = false
-    @State private var range = ""          // under13, 13-17, 18-24, 25plus
-    @State private var parentOK = false
+    @State private var over18 = false
     @State private var saving = false
     private var style: FlowStyle { FlowStyle(scheme: scheme) }
 
-    private static let ranges: [(value: String, label: String)] =
-        [("under13", "Under 13"), ("13-17", "13–17"), ("18-24", "18–24"), ("25plus", "25+")]
-
-    /// Age from the birthday, or the middle of the chosen range. nil until something is picked.
+    /// Age from the birthday. nil when no birthday was picked (it's optional).
     private var age: Int? {
-        if useRange {
-            switch range { case "under13": return 12; case "13-17": return 15; case "18-24": return 20; case "25plus": return 30; default: return nil }
-        }
         guard birthdayPicked else { return nil }
         return Calendar.current.dateComponents([.year], from: birthday, to: Date()).year
     }
-    private var isMinor: Bool { (age ?? 99) >= 13 && (age ?? 99) < 18 }
     private var isUnder13: Bool { (age ?? 99) < 13 }
     private var phoneDigits: String { PhoneField.digits(phone) }
     private var canContinue: Bool {
         !firstName.trimmingCharacters(in: .whitespaces).isEmpty && !lastName.trimmingCharacters(in: .whitespaces).isEmpty
-            && phoneDigits.count == 10 && !gradYear.isEmpty && age != nil && (!isMinor || parentOK) && !saving
+            && phoneDigits.count == 10 && !gradYear.isEmpty && !isUnder13 && !saving
     }
 
     var body: some View {
@@ -162,46 +153,29 @@ struct OnboardingView: View {
                 .font(BRFont.body(16, .regular)).foregroundColor(style.text)
                 .modifier(fieldBox(style))
 
-                // Birthday, or an age range for people who would rather not share it.
+                // Birthday is optional (Dec 15): no age range, no parent or guardian step.
                 VStack(alignment: .leading, spacing: 8) {
-                    Text(useRange ? "Your age range" : "Your birthday")
+                    Text("Your birthday (optional)")
                         .font(BRFont.body(15, .semibold)).foregroundColor(style.text)
-                    if useRange {
-                        Picker("Age range", selection: $range) {
-                            ForEach(Self.ranges, id: \.value) { Text($0.label).tag($0.value) }
-                        }
-                        .pickerStyle(.segmented)
-                        if isUnder13 {
-                            Text("That birthday isn't valid. Enter the birthday of a parent or guardian instead.")
-                                .font(BRFont.body(12, .regular)).foregroundColor(.brRed)
-                        }
-                    } else {
-                        DatePicker("Birthday", selection: $birthday, in: ...Date(), displayedComponents: .date)
-                            .datePickerStyle(.wheel).labelsHidden()
-                            .onChange(of: birthday) { _, _ in birthdayPicked = true }
-                            .frame(maxWidth: .infinity)
-                        if isUnder13 {
-                            Text("That birthday isn't valid. Enter the birthday of a parent or guardian instead.")
-                                .font(BRFont.body(12, .regular)).foregroundColor(.brRed)
-                        }
+                    DatePicker("Birthday", selection: $birthday, in: ...Date(), displayedComponents: .date)
+                        .datePickerStyle(.wheel).labelsHidden()
+                        .onChange(of: birthday) { _, _ in birthdayPicked = true }
+                        .frame(maxWidth: .infinity)
+                    if isUnder13 {
+                        Text("That birthday isn't valid. Enter the birthday of a parent or guardian instead.")
+                            .font(BRFont.body(12, .regular)).foregroundColor(.brRed)
                     }
-                    Button(useRange ? "Use birthday instead" : "use age range instead") {
-                        withAnimation { useRange.toggle() }
-                    }
-                    .font(BRFont.body(12, .regular)).foregroundColor(style.sub).underline()
                     Text("Never shown to others.")
                         .font(BRFont.body(11, .regular)).foregroundColor(style.sub)
                 }
 
-                if isMinor {
-                    Toggle(isOn: $parentOK) {
-                        Text("A parent or guardian knows I'm using Babson Radio and is okay with it.")
-                            .font(BRFont.body(13, .regular)).foregroundColor(style.text)
-                    }
-                    .tint(style.accent)
+                Toggle(isOn: $over18) {
+                    Text("I'm 18 or older (optional)")
+                        .font(BRFont.body(13, .regular)).foregroundColor(style.text)
                 }
+                .tint(style.accent)
 
-                PrimaryButton(title: saving ? "SAVING…" : "CONTINUE", style: style, enabled: canContinue) { save() }
+                PrimaryButton(title: saving ? "Saving…" : "Continue", style: style, enabled: canContinue) { save() }
 
                 if let error = auth.errorMessage {
                     Text(error).font(BRFont.body(13, .regular)).foregroundColor(.brRed)
@@ -234,8 +208,7 @@ struct OnboardingView: View {
                 firstName: firstName.trimmingCharacters(in: .whitespaces),
                 lastName: lastName.trimmingCharacters(in: .whitespaces),
                 phone: phoneDigits, gradYear: gradYear,
-                birthdate: useRange ? nil : comps, ageRange: useRange ? range : nil,
-                parentalConsent: isMinor && parentOK)
+                birthdate: birthdayPicked ? comps : nil, over18: over18)
             saving = false
         }
     }

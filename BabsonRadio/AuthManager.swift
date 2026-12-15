@@ -52,7 +52,7 @@ class AuthManager: ObservableObject {
     @Published var hasResolvedAuth = false
     /// On the beta tester list.
     @Published var isTester = false
-    /// A student account that hasn't done the one-time "about you" step (name, phone, birthday or age range).
+    /// A student account that hasn't done the one-time "about you" step (name, phone, optional birthday).
     @Published var needsOnboarding = false
 
     func setInvisible(_ value: Bool) {
@@ -574,14 +574,12 @@ class AuthManager: ObservableObject {
     /// The one-time "about you" step. Under 13: the server answers BR-AGE-001 and we show it inline.
     @discardableResult
     func submitOnboarding(firstName: String, lastName: String, phone: String, gradYear: String,
-                          birthdate: DateComponents?, ageRange: String?, parentalConsent: Bool) async -> Bool {
+                          birthdate: DateComponents?, over18: Bool) async -> Bool {
         errorMessage = nil
         var body: [String: Any] = ["firstName": firstName, "lastName": lastName, "phone": phone,
-                                   "gradYear": gradYear, "parentalConsent": parentalConsent]
+                                   "gradYear": gradYear, "over18": over18]
         if let b = birthdate, let y = b.year, let m = b.month, let d = b.day {
             body["birthdate"] = ["year": y, "month": m, "day": d]
-        } else if let r = ageRange {
-            body["ageRange"] = r
         }
         do {
             let _: EmptyResponse = try await BackendAPI.post("/api/me/onboarding", body)
@@ -660,7 +658,7 @@ class AuthManager: ObservableObject {
 
     @discardableResult
     func submitOnboarding(firstName: String, lastName: String, phone: String, gradYear: String,
-                          birthdate: DateComponents?, ageRange: String?, parentalConsent: Bool) async -> Bool { errorMessage = Self.setupMessage; return false }
+                          birthdate: DateComponents?, over18: Bool) async -> Bool { errorMessage = Self.setupMessage; return false }
 
     func resendVerification() {}
     func checkVerification() {}

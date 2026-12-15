@@ -135,3 +135,20 @@ struct FeaturedSleeves: View {
 
 /// Inside width of a bay on this screen (column max 900, rails 12, bay padding 14).
 func roomInnerWidth(_ screen: CGFloat) -> CGFloat { min(screen, 900) - 24 - 28 }
+
+
+/// The site's steel key (`.key`): light brushed steel, dark lettering, a hard drop under it. `lit` adds a green lamp tint.
+struct RoomSteelKeyStyle: ButtonStyle {
+    var lit = false
+    func makeBody(configuration: Configuration) -> some View {
+        let p = configuration.isPressed
+        configuration.label
+            .font(BRFont.body(16, .bold)).foregroundColor(lit ? RInk.green : Color(hex: "24272A"))
+            .padding(.horizontal, 16).frame(minHeight: 46)
+            .background(RoundedRectangle(cornerRadius: 8).fill(LinearGradient(colors: p ? [Color(hex: "C9CDD1"), Color(hex: "989DA2")] : [Color(hex: "E6E8EA"), Color(hex: "A2A7AC")], startPoint: .top, endPoint: .bottom)))
+            .insetEdges(top: Color.rgba("FFFFFF", 0.7), radius: 8)
+            .background(RoundedRectangle(cornerRadius: 8).fill(Color(hex: "3B3E42")).offset(y: p ? 1 : 3))
+            .cssShadow(.rgba("000000", 0.3), y: p ? 2 : 4, blur: p ? 3 : 6)
+            .offset(y: p ? 2 : 0)
+    }
+}

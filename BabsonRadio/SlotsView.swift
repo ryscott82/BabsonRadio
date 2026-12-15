@@ -679,56 +679,91 @@ private struct ScheduleEntryRow: View {
     }
 }
 
+/// Mockup C2: tapping a show opens a paper sheet with a grabber: cover, time, host, description, Listen live / Remind me / Share,
+/// and ink links to the show page and its past episodes.
 struct ScheduleDetailView: View {
     let entry: ScheduleEntry
     @ObservedObject private var auth = AuthManager.shared
+    @ObservedObject private var reminders = ReminderManager.shared
+    @ObservedObject private var shows = ShowsManager.shared
+    @ObservedObject private var audio = AudioPlayerManager.shared
     @Environment(\.dismiss) private var dismiss
-    @Environment(\.colorScheme) var scheme
+    @State private var openShow: ShowItem? = nil
+
+    private var live: Bool { entry.source != "auto" }
+    private var onNow: Bool { entry.startAt <= Date() && entry.endAt > Date() }
+    private var show: ShowItem? { entry.showSlug.isEmpty ? nil : shows.shows.first { $0.slug == entry.showSlug } }
+    private var kind: String {
+        switch entry.format { case "live": return "Live"; case "prerecorded": return "Recorded"; case "playlist": return "Music"; default: return entry.category.isEmpty ? "Show" : entry.category.capitalized }
+    }
+    private var meta: String {
+        let day = entry.startAt.formatted(.dateTime.weekday(.abbreviated).month(.abbreviated).day())
+        let t = "\(entry.startAt.formatted(date: .omitted, time: .shortened)) to \(entry.endAt.formatted(date: .omitted, time: .shortened))"
+        return "\(day) · \(t) · \(kind)"
+    }
 
     var body: some View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
-                    ScheduleArt(entry: entry)
-                        .frame(maxWidth: .infinity)
-                        .frame(height: 240)
-                        .clipped()
-                    VStack(alignment: .leading, spacing: 12) {
-                        Text(entry.formatLabel + (entry.category.isEmpty ? "" : " · \(entry.category.uppercased())"))
-                            .font(BRFont.display(12))
-                            .foregroundColor(scheme == .dark ? .brAccent : .brGreen)
-                        Text(entry.title)
-                            .font(BRFont.display(32))
-                            .foregroundColor(scheme == .dark ? .brDkText : .brLtText)
-                        if !entry.hosts.isEmpty {
-                            Text("with \(entry.hosts.joined(separator: ", "))")
-                                .font(BRFont.body(15, .regular))
-                                .foregroundColor(scheme == .dark ? .brDkSub : .brLtSub)
-                        }
-                        Text("\(entry.startAt.formatted(.dateTime.weekday(.wide).month(.wide).day()))\n\(entry.startAt.formatted(date: .omitted, time: .shortened)) – \(entry.endAt.formatted(date: .omitted, time: .shortened))")
-                            .font(BRFont.body(14, .regular))
-                            .foregroundColor(scheme == .dark ? .brDkSub : .brLtSub)
-                        DetailBellRow(entry: entry)
-                        // An open Auto DJ stretch: one tap starts Host a show at this time.
-                        if entry.source == "auto", entry.startAt > Date(), auth.isSignedIn, auth.currentUser?.isGuest != true {
-                            NavigationLink { HostShowView(preStart: entry.startAt, preLength: min(90, max(30, Int(entry.endAt.timeIntervalSince(entry.startAt) / 60)))) } label: {
-                                Label("Host here", systemImage: "mic.fill").font(BRFont.body(16, .semibold)).frame(minHeight: 44)
+                    HStack(alignment: .top, spacing: 14) {
+                        ScheduleArt(entry: entry).frame(width: 84, height: 84).clipped()
+                            .cssShadow(.rgba("000000", 0.35), x: 1, y: 2, blur: 4)
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text(live ? entry.title : entry.title + " music").font(BRFont.display(26)).foregroundColor(RInk.ink)
+                                .fixedSize(horizontal: false, vertical: true)
+                            Text(meta).font(BRFont.body(14, .regular)).foregroundColor(RInk.sub)
+                            if !entry.hosts.isEmpty {
+                                Text("Host: \(entry.hosts.joined(separator: ", "))").font(BRFont.body(14, .regular)).foregroundColor(RInk.sub)
                             }
                         }
-                        if !entry.description.isEmpty {
-                            Text(entry.description)
-                                .font(BRFont.body(15, .regular))
-                                .foregroundColor(scheme == .dark ? .brDkText : .brLtText)
+                    }
+                    if !entry.description.isEmpty {
+                        Text(entry.description).font(BRFont.body(16, .regular)).foregroundColor(RInk.ink)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    // Keys: green Listen live only while it's on, steel Remind me, steel Share.
+                    HStack(spacing: 10) {
+                        if onNow {
+                            Button { audio.play(); dismiss() } label: { Label("Listen live", systemImage: "play.fill") }
+                                .buttonStyle(RoomGreenKeyStyle())
+                        }
+                        if live && AppConfigManager.shared.config.feature("reminders") && entry.endAt > Date() {
+                            let on = reminders.isOn(entry)
+                            Button { UISelectionFeedbackGenerator().selectionChanged(); Task { await reminders.toggle(entry) } } label: {
+                                Label(on ? "Reminder on" : "Remind me", systemImage: on ? "bell.fill" : "bell")
+                            }
+                            .buttonStyle(RoomSteelKeyStyle(lit: on))
+                        }
+                        ShareLink(item: URL(string: "https://babsonradio.com" + (entry.showSlug.isEmpty ? "/schedule" : "/shows/\(entry.showSlug)"))!,
+                                  message: Text("\(entry.title) on Babson Radio, \(meta)")) { Text("Share") }
+                            .buttonStyle(RoomSteelKeyStyle())
+                    }
+                    // An open music stretch: one tap starts Host a show at this time.
+                    if entry.source == "auto", entry.startAt > Date(), auth.isSignedIn, auth.currentUser?.isGuest != true {
+                        NavigationLink { HostShowView(preStart: entry.startAt, preLength: min(90, max(30, Int(entry.endAt.timeIntervalSince(entry.startAt) / 60)))) } label: {
+                            Text("Host a show here").font(BRFont.body(14, .semibold)).foregroundColor(RInk.link)
+                                .overlay(alignment: .bottom) { Rectangle().fill(Color.rgba("0C5A3C", 0.4)).frame(height: 1).offset(y: 1) }
+                                .frame(minHeight: 44)
                         }
                     }
-                    .padding(.horizontal, 20)
-                    .padding(.bottom, 30)
+                    if let show {
+                        HStack(spacing: 18) {
+                            InkLink(title: "See the show") { openShow = show }
+                            InkLink(title: "Past episodes") { openShow = show }
+                        }
+                    }
                 }
+                .padding(.horizontal, 20).padding(.top, 22).padding(.bottom, 30)
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
-            .hwPage()
-            .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
+            .background(PaperFill().ignoresSafeArea())
+            .environment(\.colorScheme, .light)   // paper stays day-bright at night (site rule)
+            .navigationDestination(item: $openShow) { ShowDetailView(show: $0) }
         }
-        .presentationDetents([.large])
+        .presentationDetents([.medium, .large])
+        .presentationDragIndicator(.visible)
+        .presentationBackground { PaperFill() }
     }
 }
 

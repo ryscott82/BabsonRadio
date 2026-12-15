@@ -68,7 +68,7 @@ html[data-night] .room::before{background:radial-gradient(ellipse at 50% 30%,rgb
 .cal .n{margin-top:7px;font-size:13px;font-weight:600;color:#3d3a32}
 /* banners */
 .banner{padding:12px 14px;background:#fff3c9;color:#4a3600;border-left:6px solid #d9a400;font-weight:600;box-shadow:0 3px 8px rgba(0,0,0,.5);border-radius:2px;font-size:16px}
-.stack{display:grid;gap:14px}
+.stack{display:grid;gap:14px}.c3.stack{gap:30px;margin-top:-6px}.hang{position:relative}
 .plant{position:absolute;pointer-events:none;z-index:1;right:-30px;top:60px;width:200px}@media(max-width:859px){.plant{width:110px;right:-14px;opacity:.55}}
 .foot{position:relative;z-index:2;text-align:center;color:#e7dcc2;font-size:13px;opacity:.85;padding:0 0 22px}
 /* club lights: soft strips that fade on the beat, one group after another */
@@ -108,9 +108,9 @@ html:not([data-night]) .lights,html:not([data-night]) .glow{display:none}
       <div class="shelf"><div class="cal" id="cal"><span class="rings"></span></div></div>
     </div>
     <div class="c3 stack">
-      <div class="shelf"><div class="clipb"><span class="clipm"></span><div class="sheet"><h3>Up next</h3><div id="up"><div class="ur"><b class="auto">All day</b><span>Music around the clock</span></div></div>
+      <div class="hang"><div class="clipb"><span class="clipm"></span><div class="sheet"><h3>Up next</h3><div id="up"><div class="ur"><b class="auto">All day</b><span>Music around the clock</span></div></div>
         <p class="sm" id="asof" hidden></p></div></div></div>
-      <div class="shelf"><div class="clipb" id="evbox" hidden><span class="clipm"></span><div class="sheet"><h3>Events</h3><div id="ev"></div></div></div></div>
+      <div class="hang" id="evwrap"><div class="clipb" id="evbox" hidden><span class="clipm"></span><div class="sheet"><h3>Events</h3><div id="ev"></div></div></div></div>
     </div>
   </div>
   <img class="plant" src="img/pothos-trail.webp" alt="">
@@ -187,8 +187,14 @@ function drawEvents(ev){
   $('evbox').hidden=false;const b=$('ev');b.textContent=''
   for(const e of ev){const r=el('div',null,'ur');r.style.gridTemplateColumns='84px 1fr';r.append(el('b',new Date(e.startAt).toLocaleDateString([],{month:'short',day:'numeric'})),el('span',e.title+(e.place?' · '+e.place:'')));b.append(r)}
 }
+
+// DEMO: until the daily snapshot has real shows, show a sample schedule so the layout can be judged. Set DEMO=false to remove.
+const DEMO=true
+function demoData(){const d=new Date();d.setMinutes(0,0,0);const H=36e5,t=(day,hr)=>{const x=new Date(d);x.setDate(x.getDate()+day);x.setHours(hr,0,0,0);return x.getTime()},e=(a,b,c,x)=>({title:a,hosts:b,startAt:c,endAt:c+H,category:x,format:'show'})
+ return{schedule:[e('The Morning Drive',['Sam'],t(0,Math.max(d.getHours()+1,8)),'music'),e('Indie Hour',['Priya'],t(1,14),'music'),e('Talk Tuesday',['Alex','Dana'],t(1,19),'talk'),e('Jazz at Night',['Jordan'],t(3,21),'music'),e('Sports Roundup',['Mika'],t(5,18),'talk')],events:[{title:'Open mic night',place:'Sorenson Center',startAt:t(2,19),endAt:t(2,21)},{title:'Spring DJ showcase',place:'Knight Auditorium',startAt:t(8,20),endAt:t(8,23)}],generatedAt:Date.now(),announcement:null}}
 async function load(){
   let s=null;try{s=await snapshot()}catch{}
+  if(DEMO&&!(s&&s.schedule&&s.schedule.length))s=demoData()
   const items=(s&&s.schedule)||[]
   drawCal(items);drawUp(items);if(s){drawEvents(s.events);if(s.announcement&&s.announcement.text){$('ann').hidden=false;$('ann').textContent=s.announcement.text}
     if(Date.now()-(s.generatedAt||0)>36*3600e3){$('asof').hidden=false;$('asof').textContent='Schedule saved '+new Date(s.generatedAt).toLocaleDateString()+'. It may be out of date.'}}

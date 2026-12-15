@@ -393,6 +393,7 @@ struct ScheduleView: View {
 
     var body: some View {
         NavigationStack {
+          ScrollViewReader { proxy in
             RoomPage {
                 RoomSheet {
                     VStack(alignment: .leading, spacing: 12) {
@@ -403,7 +404,8 @@ struct ScheduleView: View {
                         HStack {
                             RoomCheck(title: "Show music", isOn: $showMusic)
                             Spacer()
-                            Button("Events") { TabRouter.shared.request = 3 }
+                            // Mockup C5: Events is a second paper further down this tab.
+                            Button("Events") { withAnimation(.easeInOut(duration: 0.35)) { proxy.scrollTo("events", anchor: .top) } }
                                 .font(BRFont.body(14, .bold)).foregroundColor(RoomInk.green).frame(minHeight: 44)
                         }
                     }
@@ -432,6 +434,9 @@ struct ScheduleView: View {
                     }
                     .buttonStyle(.plain)
                 }
+                if AppConfigManager.shared.config.membersSectionVisible("events") {
+                    RoomSheet { RoomEventsPaper() }.id("events")
+                }
                 // Like the site's phone Schedule: the wall calendar and the featured records under the list (Ryan, Dec 14)
                 RoomBay { RoomWallCalendar(feed: slots.feed, picked: $calDay).padding(.top, 18) }
                 RoomBay(label: "Featured shows") {
@@ -439,6 +444,7 @@ struct ScheduleView: View {
                 }
             }
             .refreshable { await slots.loadFeed() }
+          }
             .sheet(item: $openShowItem) { s in NavigationStack { ShowDetailView(show: s) } }
             .onChange(of: calDay) { _, d in
                 // A day picked on the wall calendar shows that day in the list above.

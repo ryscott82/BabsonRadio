@@ -152,3 +152,121 @@ struct RoomSteelKeyStyle: ButtonStyle {
             .offset(y: p ? 2 : 0)
     }
 }
+
+
+// MARK: - Events (mockup C5)
+
+/// The Events paper on the Schedule tab: Campus Groups and Babson Sound events with a flyer square, bell, and
+/// "Add to my calendar" (the site's events.ics feed). Tapping one opens the event sheet.
+struct RoomEventsPaper: View {
+    @ObservedObject private var store = MembersStore.shared
+    @ObservedObject private var auth = AuthManager.shared
+    @State private var open: ClubEvent? = nil
+    @Environment(\.openURL) private var openURL
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Text("Events").font(BRFont.display(30)).foregroundColor(RInk.green)
+            Text("From Campus Groups and Babson Sound.").font(BRFont.body(14, .regular)).foregroundColor(RInk.sub).padding(.bottom, 8)
+            let list = store.events.filter { $0.endAt > Date() }.sorted { $0.startAt < $1.startAt }
+            if list.isEmpty {
+                Text(store.loaded ? "No events are planned yet." : "Loading…").font(BRFont.body(14, .regular)).foregroundColor(RInk.sub).padding(.vertical, 8)
+            }
+            ForEach(Array(list.prefix(8).enumerated()), id: \.element.id) { i, e in
+                Button { open = e } label: { RoomEventRow(event: e, index: i) }.buttonStyle(.plain)
+            }
+            InkLink(title: "Add to my calendar") {
+                if let u = URL(string: "webcal://babsonradio.com/api/events.ics") { openURL(u) }
+            }
+            .padding(.top, 6)
+        }
+        .task { if store.events.isEmpty { await store.load(signedIn: auth.isSignedIn, guest: auth.currentUser?.isGuest == true) } }
+        .sheet(item: $open) { RoomEventSheet(event: $0) }
+    }
+}
+
+/// Flyer colors in order, from the Library set so the column stays in the brand's palette.
+enum EventFlyer {
+    static let colors = ["4A97D4", "0B5236", "AC68D1", "DD6849", "DA4882"]
+    static func color(_ i: Int) -> Color { Color(hex: colors[i % colors.count]) }
+    static func when(_ d: Date) -> String {
+        let cal = Calendar.current
+        let t = d.formatted(date: .omitted, time: .shortened)
+        if cal.isDateInToday(d) { return "Tonight \(t)" }
+        if cal.isDateInTomorrow(d) { return "Tomorrow \(t)" }
+        let days = cal.dateComponents([.day], from: cal.startOfDay(for: Date()), to: cal.startOfDay(for: d)).day ?? 0
+        return days < 7 ? "\(d.formatted(.dateTime.weekday(.abbreviated))) \(t)" : "\(d.formatted(.dateTime.month(.abbreviated).day())) \(t)"
+    }
+}
+
+struct RoomEventRow: View {
+    let event: ClubEvent
+    let index: Int
+    var body: some View {
+        HStack(alignment: .center, spacing: 12) {
+            Text("Flyer").font(BRFont.body(12, .bold)).foregroundColor(.white)
+                .frame(width: 50, height: 62).background(EventFlyer.color(index))
+                .cssShadow(.rgba("000000", 0.3), x: 1, y: 2, blur: 3)
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(EventFlyer.when(event.startAt)).font(BRFont.body(12, .bold)).foregroundColor(RInk.green)
+                Text(event.title).font(BRFont.body(16, .bold)).foregroundColor(RInk.ink).multilineTextAlignment(.leading)
+                if !event.place.isEmpty { Text(event.place).font(BRFont.body(13, .regular)).foregroundColor(RInk.sub) }
+            }
+            Spacer(minLength: 4)
+            Image(systemName: "chevron.right").font(.system(size: 13, weight: .semibold)).foregroundColor(RInk.sub)
+        }
+        .padding(.vertical, 10)
+        .contentShape(Rectangle())
+        .overlay(alignment: .bottom) { Rectangle().fill(Color.rgba("1B1914", 0.18)).frame(height: 1) }
+    }
+}
+
+/// Event detail: a paper sheet with the flyer on top, title, time and place, details, and keys.
+struct RoomEventSheet: View {
+    let event: ClubEvent
+    @ObservedObject private var audio = AudioPlayerManager.shared
+    @Environment(\.openURL) private var openURL
+    @Environment(\.dismiss) private var dismiss
+    private var onNow: Bool { event.startAt <= Date() && event.endAt > Date() }
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 12) {
+                ZStack {
+                    LinearGradient(colors: [Color(hex: "4A97D4"), Color(hex: "0B5236")], startPoint: .topLeading, endPoint: .bottomTrailing)
+                    Text(event.title.components(separatedBy: ":").first ?? event.title)
+                        .font(BRFont.display(32)).foregroundColor(.white).multilineTextAlignment(.center).padding(.horizontal, 20)
+                }
+                .frame(height: 156)
+                VStack(alignment: .leading, spacing: 10) {
+                    Text(event.title).font(BRFont.display(26)).foregroundColor(RInk.ink)
+                    Text("\(StationTime.range(event.startAt, event.endAt))\(event.place.isEmpty ? "" : " · \(event.place)")")
+                        .font(BRFont.body(14, .regular)).foregroundColor(RInk.sub)
+                    if !event.details.isEmpty {
+                        Text(event.details).font(BRFont.body(16, .regular)).foregroundColor(RInk.ink).fixedSize(horizontal: false, vertical: true)
+                    }
+                    HStack(spacing: 10) {
+                        if onNow {
+                            Button { audio.play(); dismiss() } label: { Label("Listen live", systemImage: "play.fill") }
+                                .buttonStyle(RoomGreenKeyStyle())
+                        }
+                        if !event.place.isEmpty, let q = event.place.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed),
+                           let u = URL(string: "https://maps.apple.com/?q=\(q)%20Babson%20College") {
+                            Button("Directions") { openURL(u) }.buttonStyle(RoomSteelKeyStyle())
+                        }
+                    }
+                    InkLink(title: "Open in Campus Groups") {
+                        if let u = URL(string: "https://belong.babson.edu/BCR/events") { openURL(u) }
+                    }
+                }
+                .padding(.horizontal, 20).padding(.bottom, 30)
+            }
+        }
+        .background(PaperFill().ignoresSafeArea())
+        .environment(\.colorScheme, .light)
+        .presentationDetents([.medium, .large])
+        .presentationDragIndicator(.visible)
+        .presentationBackground { PaperFill() }
+    }
+}

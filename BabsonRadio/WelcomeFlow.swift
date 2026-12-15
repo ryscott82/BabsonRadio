@@ -172,7 +172,7 @@ struct OnboardingView: View {
                         }
                         .pickerStyle(.segmented)
                         if isUnder13 {
-                            Text("Babson Radio is for people 13 and older. If you continue, your account will be deleted.")
+                            Text("That birthday isn't valid. Enter the birthday of a parent or guardian instead.")
                                 .font(BRFont.body(12, .regular)).foregroundColor(.brRed)
                         }
                     } else {
@@ -181,7 +181,7 @@ struct OnboardingView: View {
                             .onChange(of: birthday) { _, _ in birthdayPicked = true }
                             .frame(maxWidth: .infinity)
                         if isUnder13 {
-                            Text("Babson Radio is for people 13 and older. If you continue, your account will be deleted.")
+                            Text("That birthday isn't valid. Enter the birthday of a parent or guardian instead.")
                                 .font(BRFont.body(12, .regular)).foregroundColor(.brRed)
                         }
                     }

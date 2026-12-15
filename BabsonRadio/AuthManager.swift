@@ -577,7 +577,7 @@ class AuthManager: ObservableObject {
         }
     }
 
-    /// The one-time "about you" step. Under 13: the server deletes the account and we sign out.
+    /// The one-time "about you" step. Under 13: the server answers BR-AGE-001 and we show it inline.
     @discardableResult
     func submitOnboarding(firstName: String, lastName: String, phone: String, gradYear: String,
                           birthdate: DateComponents?, ageRange: String?, parentalConsent: Bool) async -> Bool {
@@ -600,8 +600,10 @@ class AuthManager: ObservableObject {
             return true
         } catch {
             let message = (error as? BackendError)?.message ?? "Couldn't save that. Try again."
-            if message.contains("BR-AGE-001") { signOut() }   // the server already deleted everything
-            errorMessage = message
+            // Under 13: the server keeps the account and asks for a parent's or guardian's birthday. Stay signed in.
+            errorMessage = message.contains("BR-AGE-001")
+                ? "That birthday isn't valid. Enter the birthday of a parent or guardian instead."
+                : message
             return false
         }
     }

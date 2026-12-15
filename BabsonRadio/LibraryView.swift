@@ -99,69 +99,82 @@ struct LibraryView: View {
     private var sub: Color { RoomInk.sub }
     private var canUse: Bool { auth.canAccessLibrary }
 
+    @ObservedObject private var showsMgr = ShowsManager.shared
+    @State private var cat = ""
+    @State private var openShow: ShowItem?
+    @FocusState private var searchFocused: Bool
+
+    /// Shows that match the search and the picked kind (the site's LibraryColumn `match`).
+    private var shelfShows: [ShowItem] {
+        let q = query.trimmingCharacters(in: .whitespaces).lowercased()
+        return showsMgr.shows.filter { s in
+            (cat.isEmpty || s.category.lowercased() == cat.lowercased())
+            && (q.isEmpty || s.name.lowercased().contains(q) || s.category.lowercased().contains(q) || s.hosts.lowercased().contains(q) || s.description.lowercased().contains(q))
+        }
+    }
+
     var body: some View {
         NavigationStack {
-            RoomPage {
-                if !canUse {
-                    RoomSheet {
-                        Text(auth.isSignedIn
-                             ? "Ask a Babson student to sponsor you."
-                             : "Sign in with your Babson email to save episodes.")
-                            .font(BRFont.body(14, .regular)).foregroundColor(sub)
+            GeometryReader { geo in
+                let inner = roomInnerWidth(geo.size.width)
+                RoomPage {
+                    // 1. the search card and the kinds of show as thin divider tabs
+                    RoomBay {
+                        VStack(alignment: .leading, spacing: 14) {
+                            searchCard
+                            categoryTabs
+                        }
                     }
-                } else {
-                    if let e = lib.error { RoomSheet { Text(e).font(BRFont.body(13, .regular)).foregroundColor(.brRed) } }
-
                     if searchingNow {
                         RoomSheet {
-                            VStack(alignment: .leading, spacing: 12) {
-                                if results.isEmpty {
-                                    Text("Nothing matches \"\(query)\". Try a show, episode or topic.").font(BRFont.body(14, .regular)).foregroundColor(sub)
+                            VStack(alignment: .leading, spacing: 0) {
+                                if shelfShows.isEmpty { Text("No shows match. Try another word.").font(BRFont.body(16, .regular)) }
+                                ForEach(shelfShows) { s in
+                                    Button { UISelectionFeedbackGenerator().selectionChanged(); openShow = s } label: {
+                                        (Text(s.name).foregroundColor(RInk.link).fontWeight(.semibold)
+                                         + Text(s.category.isEmpty ? "" : " · \(s.category)").foregroundColor(RInk.sub))
+                                            .font(BRFont.body(17, .regular)).frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                                    }
+                                    .buttonStyle(.plain)
                                 }
-                                ForEach(results) { EpisodeListRow(ep: $0) }
                             }
                         }
                     } else {
-                        // Topics (mockup group D): a 2 by 2 grid and a wide Podcast tile. One tap searches for it, a second tap clears it.
-                        RoomSheet {
-                            let cats = ShowCategory.allCases.filter { AppConfigManager.shared.config.categoryVisible($0.rawValue.lowercased()) }
-                            VStack(alignment: .leading, spacing: 12) {
-                                Text("Library").font(BRFont.display(32)).foregroundColor(RoomInk.green)
-                                LazyVGrid(columns: [GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12)], spacing: 12) {
-                                    ForEach(cats.filter { $0 != .podcast }, id: \.self) { cat in
-                                        CategoryTile(category: cat, onTap: { query = (query == cat.rawValue) ? "" : cat.rawValue })
-                                    }
-                                }
-                                ForEach(cats.filter { $0 == .podcast }, id: \.self) { cat in
-                                    CategoryTile(category: cat, onTap: { query = (query == cat.rawValue) ? "" : cat.rawValue })
-                                }
+                        // 2. the shelf of records, six to a shelf, filled out with blank sleeves and a white label
+                        let rows = shelfRows
+                        ForEach(rows.indices, id: \.self) { ri in
+                            RoomBay(label: ri == 0 ? (cat.isEmpty ? "All shows" : "\(cat) shows") : nil) {
+                                shelf(rows[ri], inner: inner).padding(.top, 8)
                             }
                         }
-
-                        RoomSheet { ShowsSection() }
-
+                    }
+                    if canUse {
+                        if let e = lib.error { RoomSheet { Text(e).font(BRFont.body(14, .regular)).foregroundColor(RInk.live) } }
                         RoomSheet {
                             VStack(alignment: .leading, spacing: 12) {
-                                BRSectionHeader(title: "Saved")
+                                Text("Saved").font(BRFont.display(24)).foregroundColor(RInk.green)
                                 if lib.saved.isEmpty {
-                                    Text(lib.loaded ? "Nothing saved yet." : "Loading…")
-                                        .font(BRFont.body(14, .regular)).foregroundColor(sub)
+                                    Text(lib.loaded ? "Nothing saved yet." : "Loading…").font(BRFont.body(15, .regular)).foregroundColor(sub)
                                 }
                                 ForEach(lib.saved) { EpisodeListRow(ep: $0) }
                             }
                         }
-
-                        // Anything you star moves up to Saved right away, so it leaves this list.
+                        // Anything you save moves up to Saved right away, so it leaves this list.
                         let fresh = lib.forYou.filter { !lib.savedIds.contains($0.id) }
                         if !fresh.isEmpty {
                             RoomSheet {
                                 VStack(alignment: .leading, spacing: 12) {
-                                    BRSectionHeader(title: lib.basedOnInterests ? "Based on your interests" : "New episodes")
+                                    Text(lib.basedOnInterests ? "Based on your interests" : "New episodes").font(BRFont.display(24)).foregroundColor(RInk.green)
                                     ForEach(fresh) { EpisodeListRow(ep: $0) }
                                 }
                             }
                         }
                         RoomSheet { HostShowCard(compact: false) }
+                    } else {
+                        RoomSheet {
+                            Text(auth.isSignedIn ? "Ask a Babson student to sponsor you to play episodes." : "Sign in with your school email to play and save episodes.")
+                                .font(BRFont.body(16, .regular))
+                        }
                     }
                 }
             }
@@ -170,13 +183,146 @@ struct LibraryView: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .topBarLeading) { Text("Library").font(BRFont.display(24)).foregroundColor(scheme == .dark ? .brDkText : .brLtText) } }
             .profileButton()
-            .searchable(text: $query, isPresented: $isSearching, placement: .navigationBarDrawer(displayMode: .always), prompt: "Search shows and episodes")
-            .onChange(of: isSearching) { _, now in SearchState.shared.active = now }
+            .onChange(of: searchFocused) { _, now in SearchState.shared.active = now }
             .onDisappear { SearchState.shared.active = false }
             .navigationDestination(for: ShowItem.self) { ShowDetailView(show: $0) }
-            .refreshable { if canUse { await ShowsManager.shared.load(); await lib.loadLibrary(); await lib.loadAll() } }
+            .sheet(item: $openShow) { s in NavigationStack { ShowDetailView(show: s) } }
+            .refreshable { await showsMgr.load(); if canUse { await lib.loadLibrary(); await lib.loadAll() } }
         }
+        .task { if showsMgr.shows.isEmpty { await showsMgr.load() } }
         .task(id: canUse) { if canUse { await lib.loadLibrary(); await lib.loadAll() } }
+    }
+
+    // MARK: the site's search card (`.searchcard`, `.sbar`)
+
+    private var searchCard: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(canUse ? "Find a show or episode" : "Find a show").font(BRFont.body(16, .bold))
+            HStack(spacing: 8) {
+                Image(systemName: "magnifyingglass").font(.system(size: 16, weight: .semibold)).foregroundColor(Color(hex: "57524A"))
+                TextField("", text: $query, prompt: Text("Search").foregroundColor(Color(hex: "57524A")))
+                    .font(BRFont.body(19, .semibold)).foregroundColor(RInk.ink)
+                    .focused($searchFocused).submitLabel(.search).autocorrectionDisabled()
+                if !query.isEmpty {
+                    Button { query = "" } label: {
+                        Image(systemName: "xmark").font(.system(size: 11, weight: .bold)).foregroundColor(Color(hex: "F6F1E4"))
+                            .frame(width: 26, height: 26).background(Circle().fill(Color.rgba("1B1914", 0.35)))
+                            .frame(width: 44, height: 44)
+                    }
+                    .buttonStyle(.plain).accessibilityLabel("Clear the search")
+                }
+            }
+            .padding(.leading, 12).padding(.trailing, query.isEmpty ? 8 : 0)
+            .frame(height: 44)
+            .background(RoundedRectangle(cornerRadius: 12).fill(Color.rgba("1B1914", searchFocused ? 0.14 : 0.1)))
+            .overlay(RoundedRectangle(cornerRadius: 12).stroke(Color.rgba("1B1914", 0.25), lineWidth: 1).blur(radius: 1).offset(y: 1).clipShape(RoundedRectangle(cornerRadius: 12)))
+            .overlay(RoundedRectangle(cornerRadius: 12).stroke(Color(hex: "0B4A30"), lineWidth: searchFocused ? 2 : 0).padding(-1))
+            Text("\(shelfShows.count) \(shelfShows.count == 1 ? "show" : "shows")\(cat.isEmpty ? "" : " in \(cat)")")
+                .font(BRFont.body(14, .semibold)).foregroundColor(RInk.sub).padding(.top, 4)
+            if searchingNow && canUse {
+                VStack(alignment: .leading, spacing: 0) {
+                    Rectangle().fill(Color.rgba("1B1914", 0.2)).frame(height: 1)
+                    if results.isEmpty { Text("No episodes match.").font(BRFont.body(14, .regular)).foregroundColor(RInk.sub).padding(.top, 6) }
+                    ForEach(results.prefix(12)) { EpisodeListRow(ep: $0).padding(.vertical, 4) }
+                }
+                .padding(.top, 8)
+            }
+        }
+        .roomSheet(padding: EdgeInsets(top: 18, leading: 20, bottom: 18, trailing: 20))
+    }
+
+    // MARK: kinds of show: thin tabs in the category colors (Ryan's mockup ruling), the brushed tile look
+
+    private var categoryTabs: some View {
+        let cats = ShowCategory.allCases.filter { AppConfigManager.shared.config.categoryVisible($0.rawValue.lowercased()) }
+        return WrapLayout(h: 8, v: 8) {
+            ForEach(cats, id: \.self) { c in
+                let on = cat == c.rawValue
+                Button { UISelectionFeedbackGenerator().selectionChanged(); cat = on ? "" : c.rawValue } label: {
+                    Text(c.rawValue).font(BRFont.body(19, .bold)).foregroundColor(.white)
+                        .shadow(color: .rgba("000000", 0.35), radius: 0.5, y: 1)
+                        .padding(.horizontal, 14).frame(height: 40)
+                        .background { CatTileFill(color: c.color) }
+                        .clipShape(UnevenRoundedRectangle(topLeadingRadius: 6, topTrailingRadius: 6))
+                        .overlay(UnevenRoundedRectangle(topLeadingRadius: 6, topTrailingRadius: 6).stroke(Color(hex: "F2C94C"), lineWidth: on ? 3 : 0).padding(-1.5))
+                        .cssShadow(.rgba("000000", on ? 0 : 0.35), y: 2, blur: 3)
+                        .opacity(!cat.isEmpty && !on ? 0.6 : 1)
+                }
+                .buttonStyle(.plain)
+                .accessibilityAddTraits(on ? .isSelected : [])
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    // MARK: shelves: real shows first, then blank sleeves and the white label, at least two shelves of six
+
+    private var shelfRows: [[(Int, ShowItem?)]] {
+        let list = shelfShows
+        let total = max(12, Int(ceil(Double(list.count + 1) / 6)) * 6)
+        let items: [(Int, ShowItem?)] = (0..<total).map { i in (i, i < list.count ? list[i] : nil) }
+        return stride(from: 0, to: items.count, by: 6).map { Array(items[$0..<min($0 + 6, items.count)]) }
+    }
+
+    private func shelf(_ row: [(Int, ShowItem?)], inner: CGFloat) -> some View {
+        let cols = inner >= 648 ? 3 : 2
+        let side = (inner - CGFloat(cols - 1) * 14) / CGFloat(cols)
+        let leans: [Double] = [6, 4, 7, 5, 4, 6]
+        let lastIndex = shelfRows.last?.last?.0 ?? -1
+        return LazyVGrid(columns: Array(repeating: GridItem(.fixed(side), spacing: 14), count: cols), spacing: 14) {
+            ForEach(row, id: \.0) { item in
+                let (i, show) = item
+                Group {
+                    if let s = show {
+                        Button { UISelectionFeedbackGenerator().selectionChanged(); openShow = s } label: {
+                            RoomSleeve(lean: leans[i % 6], perspective: 900, name: s.name, nameSize: 16,
+                                       tag: s.category.isEmpty ? nil : (s.category, ShowCategory(rawValue: s.category.capitalized)?.color ?? Color(hex: "46463F"))) {
+                                ZStack {
+                                    (ShowCategory(rawValue: s.category.capitalized)?.color ?? Color(hex: "1D6B4A"))
+                                    AsyncImage(url: URL(string: s.artworkURL)) { img in img.resizable().scaledToFill() } placeholder: { Color.clear }
+                                }
+                            }
+                        }
+                        .buttonStyle(SleeveLiftStyle())
+                        .accessibilityLabel("\(s.name): episodes")
+                    } else if i == lastIndex {
+                        Button { TabRouter.shared.request = 3 } label: { RoomSleeve(lean: leans[i % 6], perspective: 900) { WhiteLabel() } }
+                            .buttonStyle(SleeveLiftStyle())
+                            .accessibilityLabel("Your show here: how to host a show")
+                    } else {
+                        RoomSleeve(lean: leans[i % 6], perspective: 900) { SleeveBG.gradient(i) }.accessibilityHidden(true)
+                    }
+                }
+                .frame(width: side, height: side)
+            }
+        }
+    }
+}
+
+/// A Library category fill: the flat color, a dark gradient toward the label, and a light brushed grain (spec §14 `.cat-tile`).
+struct CatTileFill: View {
+    let color: Color
+    var body: some View {
+        ZStack {
+            color
+            LinearGradient(stops: [.init(color: .rgba("000000", 0.45), location: 0), .init(color: .rgba("000000", 0.28), location: 0.38), .init(color: .clear, location: 0.85)], startPoint: .bottom, endPoint: .top)
+            Canvas { c, s in
+                let cols: [Color] = [.rgba("FFFFFF", 0.55), .rgba("BEBEBE", 0.9), .rgba("EBEBEB", 0.8), .rgba("AAAAAA", 0.9)]
+                var y: CGFloat = 0; var k = 0
+                while y < s.height { c.fill(Path(CGRect(x: 0, y: y, width: s.width, height: 1)), with: .color(cols[k % 4])); y += 1; k += 1 }
+            }
+            .blendMode(.multiply).opacity(0.5)
+        }
+    }
+}
+
+extension ShowCategory {
+    /// Dec 13 Library colors (site CATEGORY_COLORS).
+    var color: Color {
+        switch self {
+        case .news: Color(hex: "DA4882"); case .talk: Color(hex: "DD6849"); case .music: Color(hex: "C4BD3D")
+        case .interview: Color(hex: "4A97D4"); case .podcast: Color(hex: "AC68D1")
+        }
     }
 }
 

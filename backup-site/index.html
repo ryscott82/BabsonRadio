@@ -3,6 +3,11 @@
 <title>Babson Radio</title>
 <meta name="robots" content="noindex">
 <style>
+@font-face{font-family:'Barlow Semi Condensed';font-weight:400;font-style:normal;font-display:swap;src:url(fonts/barlow-semi-condensed-latin-400-normal.woff2) format('woff2')}
+@font-face{font-family:'Barlow Semi Condensed';font-weight:500;font-style:normal;font-display:swap;src:url(fonts/barlow-semi-condensed-latin-500-normal.woff2) format('woff2')}
+@font-face{font-family:'Barlow Semi Condensed';font-weight:600;font-style:normal;font-display:swap;src:url(fonts/barlow-semi-condensed-latin-600-normal.woff2) format('woff2')}
+@font-face{font-family:'Barlow Semi Condensed';font-weight:700;font-style:normal;font-display:swap;src:url(fonts/barlow-semi-condensed-latin-700-normal.woff2) format('woff2')}
+@font-face{font-family:'VT323';font-weight:400;font-display:swap;src:url(fonts/vt323-latin-400-normal.woff2) format('woff2')}
 :root{--lc:#ffb36b;--paperink:#1b1914;--green:#124a31;--ink2:#083d28}
 *{box-sizing:border-box}
 html,body{margin:0}
@@ -37,10 +42,9 @@ html[data-night] .room::before{background:radial-gradient(ellipse at 50% 30%,rgb
 .cover{aspect-ratio:1;width:100%;max-width:250px;margin:0 auto;background:#123 center/cover;box-shadow:0 8px 18px rgba(0,0,0,.6);transform:perspective(1400px) rotateX(5deg)}
 .beaver{width:150px;display:block;margin:0 auto -6px;filter:drop-shadow(0 6px 8px rgba(0,0,0,.5))}
 /* receiver: black panel with the green equalizer and the Play key */
-.rcv{position:relative;display:flex;gap:12px;align-items:center;padding:12px;border-radius:7px;background:#1b1c1e url(img/metal-night.png) center/cover;box-shadow:0 6px 16px rgba(0,0,0,.7),inset 0 1px 0 rgba(255,255,255,.12)}
-.screen{flex:1;min-width:0;height:62px;border-radius:5px;padding:5px 8px;background:linear-gradient(#0a1a12,#06100a);box-shadow:inset 0 2px 6px #000,0 0 0 1px #2c3a30;color:#7fe7a6;font:14px/1.1 "VT323",ui-monospace,monospace;display:flex;flex-direction:column;justify-content:space-between}
-.eq{display:flex;gap:2px;align-items:flex-end;height:30px}.eq b{flex:1;background:#4fe08a;height:4px;border-radius:1px;transition:height .25s}
-.playkey{width:78px;height:62px;border:0;border-radius:6px;background:linear-gradient(#3a3a3a,#171717);color:#e8e8e8;font:700 14px "Barlow Semi Condensed",sans-serif;box-shadow:0 3px 0 #000,0 4px 8px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.2);cursor:pointer}
+.rcv{position:relative;display:flex;gap:16px;align-items:center;padding:18px;border-radius:9px;background:#1b1c1e url(img/metal-night.png) center/cover;box-shadow:0 6px 16px rgba(0,0,0,.7),inset 0 1px 0 rgba(255,255,255,.12)}
+.screen #scr{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}.screen{flex:1;min-width:0;height:96px;border-radius:6px;padding:10px 12px;background:linear-gradient(#0a1a12,#06100a);box-shadow:inset 0 2px 6px #000,0 0 0 1px #2c3a30;color:#7fe7a6;font:22px/1.1 "VT323",ui-monospace,monospace;display:flex;flex-direction:column;justify-content:center;gap:6px}
+.playkey{width:112px;height:96px;border:0;border-radius:6px;background:linear-gradient(#3a3a3a,#171717);color:#e8e8e8;font:700 19px "Barlow Semi Condensed",sans-serif;box-shadow:0 3px 0 #000,0 4px 8px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.2);cursor:pointer}
 .playkey:disabled{opacity:.5}
 .playkey svg{display:block;margin:0 auto 2px}
 /* clipboard */
@@ -84,14 +88,14 @@ html:not([data-night]) .lights,html:not([data-night]) .glow{display:none}
       <div class="banner" id="notice"><b>We’re working on the main site!</b> Here’s a mini-version in the meantime.</div>
       <div class="banner" id="ann" hidden></div>
       <div class="shelf">
-        <div class="rcv">
-          <div class="screen"><span id="scr">Babson Radio · live</span><div class="eq" id="eq"></div></div>
-          <button class="playkey" id="play" type="button" disabled><svg id="ico" width="22" height="22" viewBox="0 0 24 24" fill="#e8e8e8"><path d="M7 4l13 8-13 8z"/></svg><span id="plab">Loading</span></button>
-        </div>
-        <audio id="audio" preload="none"></audio>
+        <div class="cover" id="cover" role="img" aria-label="Cover" style="background-image:url(img/cover.jpg)"></div>
       </div>
       <div class="shelf">
-        <div class="cover" id="cover" role="img" aria-label="Cover" style="background-image:url(img/cover.jpg)"></div>
+        <div class="rcv">
+          <div class="screen"><span id="scr">Babson Radio · live</span></div>
+          <button class="playkey" id="play" type="button" disabled><svg id="ico" width="32" height="32" viewBox="0 0 24 24" fill="#e8e8e8"><path d="M7 4l13 8-13 8z"/></svg><span id="plab">Loading</span></button>
+        </div>
+        <audio id="audio" preload="none"></audio>
       </div>
     </div>
     <div class="c2 stack">
@@ -123,14 +127,12 @@ const saved=(()=>{try{return localStorage.getItem('br-mode')}catch{return null}}
 setNight(saved?saved==='night':(h>=19||h<7))
 $('mode').onclick=()=>{const n=!root.hasAttribute('data-night');setNight(n);try{localStorage.setItem('br-mode',n?'night':'day')}catch{}}
 // equalizer bars + club lights: every beat fades the next light group on and the last one off
-const eq=$('eq');for(let i=0;i<22;i++)eq.append(document.createElement('b'))
-const bars=[...eq.children],lights=[...$('lights').children],glow=$('glow')
+const lights=[...$('lights').children],glow=$('glow')
 let beat=0,playing=false,BPM=118
 function tick(){
   beat++;const on=beat%lights.length
   lights.forEach((l,i)=>l.style.opacity=i===on?.95:(i===(on+lights.length-1)%lights.length?.35:.08))
   glow.style.opacity=beat%2?.55:.25
-  bars.forEach((b,i)=>b.style.height=(playing?4+Math.random()*26*(1-Math.abs(i-11)/16):3)+'px')
 }
 setInterval(tick,60000/BPM)
 // live stream
@@ -152,7 +154,7 @@ async function nowPlaying(){
     if(s.art)$('cover').style.backgroundImage=`url(${s.art})`
     const nx=d.playing_next&&d.playing_next.song;if(nx&&nx.title){$('next').hidden=false;$('next').textContent='Next: '+nx.title+(nx.artist?' · '+nx.artist:'')}
     if(!playing)$('plab').textContent=listenUrl?'Play':'Loading';play.disabled=!listenUrl
-    $('scr').textContent=(s.title||'Babson Radio')+' · live'
+    $('scr').textContent=s.title||'Babson Radio'
     if(np.duration>0){$('progw').hidden=false;np._t=Date.now()}
   }catch{$('scr').textContent='Reconnecting…'}
 }

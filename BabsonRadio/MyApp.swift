@@ -6,6 +6,9 @@ import FirebaseMessaging
 #endif
 #if canImport(FirebaseCore)
 import FirebaseCore
+#if canImport(FirebaseAuth)
+import FirebaseAuth
+#endif
 #endif
 
 /// Passes the phone's push token to Firebase (only matters once an admin turns notifications on).
@@ -26,6 +29,10 @@ final class AppDelegate: NSObject, UIApplicationDelegate {
         if Bundle.main.path(forResource: "GoogleService-Info", ofType: "plist") != nil {
             BRAppCheck.install() // must come before configure()
             FirebaseApp.configure()
+#if DEBUG && canImport(FirebaseAuth)
+            // Demo data on the laptop: sign in against the Auth emulator that `npm run emulators` starts (test-*@babson.edu accounts).
+            if let host = BackendConfig.localHost { Auth.auth().useEmulator(withHost: host, port: 9099) }
+#endif
         }
 #endif
         Self.styleNavigationBars()

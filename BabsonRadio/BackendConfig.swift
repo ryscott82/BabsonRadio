@@ -7,7 +7,29 @@ import Security
 // A phone can't reach "localhost", so this must be a real URL.
 
 enum BackendConfig {
-    static let baseURLString = "https://babsonradio.com"
+    static let liveURLString = "https://babsonradio.com"
+
+    /// Testing on the laptop's demo data (Ryan, Dec 15: Vercel is down until January). Debug builds only:
+    /// - Simulator: uses the Mac's `npm run dev:emulated` server at http://localhost:3000 by default.
+    /// - iPhone: set the scheme's launch argument `-br.localServer http://<Mac name>.local:3000` (Mac and phone on the same Wi-Fi).
+    /// - `-br.localServer live` goes back to babsonradio.com. Release builds always use babsonradio.com.
+    static var localServer: String? {
+#if DEBUG
+        let v = UserDefaults.standard.string(forKey: "br.localServer")?.trimmingCharacters(in: .whitespaces) ?? ""
+        if v == "live" { return nil }
+        if !v.isEmpty { return v.hasSuffix("/") ? String(v.dropLast()) : v }
+#if targetEnvironment(simulator)
+        return "http://localhost:3000"
+#else
+        return nil
+#endif
+#else
+        return nil
+#endif
+    }
+    static var baseURLString: String { localServer ?? liveURLString }
+    /// The host of the local server, for the Firebase Auth emulator (port 9099) that holds the demo accounts.
+    static var localHost: String? { localServer.flatMap { URL(string: $0)?.host } }
 
     /// Pre-launch only: the site is locked to developers until release. Put the same value as
     /// PRELAUNCH_PASSWORD (from Vercel) here for your TestFlight/dev builds, and clear it before

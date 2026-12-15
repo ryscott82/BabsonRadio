@@ -879,3 +879,7 @@ main.hw-main:has(.room-page) { padding-top: var(--setup-h, 0px); padding-bottom:
 .room.club .lean2 .cover { filter: none; }
 .room.club .lean2 .cover::before { content: ''; position: absolute; inset: 0; z-index: 1; pointer-events: none; background: color-mix(in srgb, var(--k1, #3a3050) 35%, #d8d8d8); mix-blend-mode: multiply; }
 .room.club .lean2 .cover::after { z-index: 2; }
+
+/* two holes (the part above the record player, and the part beside it), so the whole cover gets the same light */
+.room.club .lmap { -webkit-mask: linear-gradient(#000 0 0), linear-gradient(#000 0 0) var(--hx, 0px) var(--hy, 0px) / var(--hw, 0px) var(--hh, 0px) no-repeat, linear-gradient(#000 0 0) var(--hx2, 0px) var(--hy2, 0px) / var(--hw2, 0px) var(--hh2, 0px) no-repeat; -webkit-mask-composite: xor, xor;
+  mask: linear-gradient(#000 0 0), linear-gradient(#000 0 0) var(--hx, 0px) var(--hy, 0px) / var(--hw, 0px) var(--hh, 0px) no-repeat, linear-gradient(#000 0 0) var(--hx2, 0px) var(--hy2, 0px) / var(--hw2, 0px) var(--hh2, 0px) no-repeat; mask-composite: exclude, exclude; }

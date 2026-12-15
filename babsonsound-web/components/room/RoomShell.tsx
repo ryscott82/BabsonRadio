@@ -53,7 +53,7 @@ function bands(L: ReturnType<typeof roomLayout>): { top: number; h: number; size
   ]
 }
 
-export default function RoomShell({ page, shows, wall, children, front, clear }: { page: RoomPage; shows: RoomShow[]; wall?: ReactNode; children?: ReactNode; front?: ReactNode; clear?: { x: number; y: number; w: number; h: number } }) {
+export default function RoomShell({ page, shows, wall, children, front, clear }: { page: RoomPage; shows: RoomShow[]; wall?: ReactNode; children?: ReactNode; front?: ReactNode; clear?: { x: number; y: number; w: number; h: number }[] }) {
   // The one-screen page grows to fill a tall window (the room is as wide as the window allows, so the spare height becomes taller shelves, not bare wood).
   const [extra, setExtra] = useState(0)
   useEffect(() => {
@@ -364,8 +364,10 @@ export function RoomHeader() {
 }
 
 /** A rectangle of the room the light maps leave alone in club mode (the album cover keeps its true colors). */
-function holeVars(c?: { x: number; y: number; w: number; h: number }): CSSProperties {
-  return c ? { ['--hx' as string]: `${c.x}px`, ['--hy' as string]: `${c.y}px`, ['--hw' as string]: `${c.w}px`, ['--hh' as string]: `${c.h}px` } : {}
+function holeVars(c?: { x: number; y: number; w: number; h: number }[]): CSSProperties {
+  const o: Record<string, string> = {}
+  ;(c ?? []).slice(0, 2).forEach((r, i) => { const k = i ? '2' : ''; o[`--hx${k}`] = `${r.x}px`; o[`--hy${k}`] = `${r.y}px`; o[`--hw${k}`] = `${r.w}px`; o[`--hh${k}`] = `${r.h}px` })
+  return o as CSSProperties
 }
 
 /** The snake plant's floor uplight: always a small black can by the stand; in the evening it lights the leaves from below and throws their shadow up the wall (album colors in club mode). */

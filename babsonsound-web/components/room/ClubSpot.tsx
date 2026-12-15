@@ -15,17 +15,21 @@ interface Spot {
   dir: 1 | -1
   group: Group
   color: 'var(--c1)' | 'var(--c2)' | 'var(--c3)'
+  /** the room y where the board above this bay ends: the light is cut off there, like a real shelf blocks it (0 = no board) */
+  top?: number
 }
 
 const TILT = 20 // degrees the can leans toward the plant
 
 /** Draw this just BEFORE the plant: the pool of light on the wall and the plant's shadow in it (the plant then covers its own base). */
-export function SpotWall({ x, y, w, src, fx, fy, dir, group, color }: Spot) {
+export function SpotWall({ x, y, w, src, fx, fy, dir, group, color, top = 0 }: Spot) {
   const vars = { ['--pc' as string]: color, ['--pk' as string]: color.replace('--c', '--k'), ['--pw' as string]: color.replace('--c', '--w') } as CSSProperties
   const pw = Math.round(w * 1.5), ph = Math.round(w * 1.35)
-  const pool: CSSProperties = { ...vars, left: fx + dir * w * 0.35 - pw / 2, top: fy - w * 0.55 - ph / 2, width: pw, height: ph }
+  const poolTop = fy - w * 0.55 - ph / 2
+  const cut = (t: number) => (top > t ? { clipPath: `inset(${Math.round(top - t)}px 0 0 0)` } : {})
+  const pool: CSSProperties = { ...vars, left: fx + dir * w * 0.35 - pw / 2, top: poolTop, width: pw, height: ph, ...cut(poolTop) }
   // The shadow grows and leans away from the light, pinned at the light's height on the wall.
-  const shadow: CSSProperties = { left: x, top: y, width: w, transformOrigin: `${fx - x}px ${fy - y}px`, transform: `translate(${dir * Math.round(w * 0.2)}px, -${Math.round(w * 0.12)}px) skewX(${-dir * 14}deg) scale(1.25)` }
+  const shadow: CSSProperties = { left: x, top: y, width: w, transformOrigin: `${fx - x}px ${fy - y}px`, transform: `translate(${dir * Math.round(w * 0.2)}px, -${Math.round(w * 0.12)}px) skewX(${-dir * 14}deg) scale(1.25)`, ...cut(y) }
   return (
     <>
       <span className={`cspot-pool g-${group}`} style={pool} />
@@ -35,9 +39,11 @@ export function SpotWall({ x, y, w, src, fx, fy, dir, group, color }: Spot) {
 }
 
 /** Draw this AFTER the plant: a soft beam, the can and its lens. */
-export function SpotLight({ w, fx, fy, dir, group, color }: Spot) {
+export function SpotLight({ w, fx, fy, dir, group, color, top = 0 }: Spot) {
   const vars = { ['--pc' as string]: color, ['--pk' as string]: color.replace('--c', '--k'), ['--pw' as string]: color.replace('--c', '--w') } as CSSProperties
-  const bw = Math.round(w * 1.2), bh = Math.round(w * 1.1)
+  const bw = Math.round(w * 1.2)
+  // the beam stops at the board above (it leans TILT degrees, so its reach up is a little less than its length)
+  const bh = top > 0 ? Math.max(12, Math.min(Math.round(w * 1.1), Math.round((fy - top) / Math.cos(TILT * Math.PI / 180)))) : Math.round(w * 1.1)
   return (
     <>
       <span className={`cspot-beam g-${group}`} style={{ ...vars, left: fx - bw / 2, top: fy - bh, width: bw, height: bh, transform: `rotate(${dir * TILT}deg)` }} />

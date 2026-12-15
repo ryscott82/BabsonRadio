@@ -12,7 +12,7 @@ import { activeHref, linksFor, profileMenu } from '@/lib/siteNav'
 import { avatarHex } from '@/lib/profile'
 import { useLiveBundle } from '@/lib/liveStore'
 import { flipTheme } from '@/components/ThemeToggle'
-import { roomLayout, sideRecords, type RoomLayout, type RoomPage } from './geometry'
+import { bayTop, roomLayout, sideRecords, type RoomLayout, type RoomPage } from './geometry'
 import { click } from './sound'
 import { toggleClub, useClub, useClubBeat } from './club'
 import PulledCard from './PulledCard'
@@ -84,8 +84,8 @@ export default function RoomShell({ page, shows, wall, children, front }: { page
   const recs = useMemo(() => sideRecords(L, names ? names.split('\n') : []), [L, names])
   const S = L.shell
   // club spot lights: a can beside each shelf plant's pot (see ClubSpot.tsx)
-  const spot3 = { x: S.pothos3.x, y: S.pothos3.y, w: 200, src: '/room/pothos-small.webp', fx: S.pothos3.x + 38, fy: S.pothos3.y + 114, dir: 1, group: 'bs', color: 'var(--c1)' } as const
-  const spot2 = S.pothos2 ? { x: S.pothos2.x, y: S.pothos2.y, w: 230, src: '/room/pothos-floor.webp', fx: S.pothos2.x + 185, fy: S.pothos2.y + 142, dir: -1, group: 'b3', color: 'var(--c2)' } as const : null
+  const spot3 = { x: S.pothos3.x, y: S.pothos3.y, w: 200, src: '/room/pothos-small.webp', fx: S.pothos3.x + 38, fy: S.pothos3.y + 114, dir: 1, group: 'bs', color: 'var(--c1)', top: bayTop(L, S.pothos3.x + 38, S.pothos3.y + 114) } as const
+  const spot2 = S.pothos2 ? { x: S.pothos2.x, y: S.pothos2.y, w: 230, src: '/room/pothos-floor.webp', fx: S.pothos2.x + 185, fy: S.pothos2.y + 142, dir: -1, group: 'b3', color: 'var(--c2)', top: bayTop(L, S.pothos2.x + 185, S.pothos2.y + 142) } as const : null
   const clubState = useClub()
   const evening = useEvening()
   // club lights only exist in the evening look: in the day look nothing blinks (Ryan, Dec 15)
@@ -199,7 +199,7 @@ export default function RoomShell({ page, shows, wall, children, front }: { page
             <div className="night-only">
               {L.leds.map((l, i) => <span key={i} className="emis strip-led" style={{ left: l.x, top: l.y, width: l.w }} />)}
             </div>
-            <Uplight x={S.snake.x} y={S.snake.y} w={S.snake.w} h={S.snake.h} />
+            <Uplight x={S.snake.x} y={S.snake.y} w={S.snake.w} h={S.snake.h} boards={L.planks.filter(p => p.x > L.W / 2).map(p => p.y)} />
 
             <RoomHeader />
 
@@ -360,11 +360,18 @@ export function RoomHeader() {
 }
 
 /** The snake plant's floor uplight: always a small black can by the stand; in the evening it lights the leaves from below and throws their shadow up the wall (album colors in club mode). */
-function Uplight({ x, y, w, h }: { x: number; y: number; w: number; h: number }) {
+function Uplight({ x, y, w, h, boards }: { x: number; y: number; w: number; h: number; boards: number[] }) {
+  // The shelf boards stand between the floor light and the wall: just above each board's top edge the wall is in its shadow (a soft dark band).
+  const top = y - Math.round(260 * h / 845), ch = Math.round(980 * h / 845)
+  const stops = boards.filter(b => b > top && b < top + ch).sort((a, b) => a - b).flatMap(b => {
+    const r = b - top
+    return [`#000 ${Math.max(0, r - 90)}px`, `rgba(0,0,0,.25) ${Math.max(0, r - 12)}px`, `rgba(0,0,0,.25) ${r}px`, `#000 ${r + 26}px`]
+  })
+  const shade = stops.length ? { WebkitMaskImage: `linear-gradient(180deg, ${stops.join(', ')})`, maskImage: `linear-gradient(180deg, ${stops.join(', ')})` } : {}
   return (
     <>
       <div className="uplit night-only">
-        <span className="up-cone" style={{ left: x - Math.round(120 * w / 236), top: y - Math.round(260 * h / 845), width: Math.round(520 * w / 236), height: Math.round(980 * h / 845) }} />
+        <span className="up-cone" style={{ ...shade, left: x - Math.round(120 * w / 236), top: y - Math.round(260 * h / 845), width: Math.round(520 * w / 236), height: Math.round(980 * h / 845) }} />
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img className="up-shadow" src="/room/snake-stand.webp" alt="" style={{ left: x, top: y, width: w }} />
         {/* eslint-disable-next-line @next/next/no-img-element */}

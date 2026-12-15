@@ -21,12 +21,12 @@ import { setHeldMute, useLedSpectrum } from '@/lib/spectrum'
 import { SpotLight, SpotWall } from './ClubSpot'
 
 // the club spot for the trailing pothos on the home wall: a can right of its pot, aiming up and left
-const trailSpot = (p: { x: number; y: number }) => ({ x: p.x, y: p.y, w: 290, src: '/room/pothos-trail.webp', fx: p.x + 221, fy: p.y + 156, dir: -1, group: 'b2', color: 'var(--c3)' } as const)
+const trailSpot = (p: { x: number; y: number }, top = 0) => ({ x: p.x, y: p.y, w: 290, src: '/room/pothos-trail.webp', fx: p.x + 221, fy: p.y + 156, dir: -1, group: 'b2', color: 'var(--c3)', top } as const)
 import type { NowPlaying } from '@/lib/nowplaying'
 import RoomShell, { type RoomShow } from './RoomShell'
 import ColumnShell, { Bay, Scaled } from './ColumnShell'
 import Sleeves, { featuredItems } from './Sleeves'
-import { homeSpots, roomLayout } from './geometry'
+import { bayTop, homeSpots, roomLayout } from './geometry'
 import { click, scratch } from './sound'
 
 const COVER = '/room/cover.jpg'
@@ -97,10 +97,10 @@ function HomeLive({ shows }: { shows: RoomShow[] }) {
           <Sleeves items={featuredItems(shows, 6)} firstRow={2} />
         </>}
         front={<>
-          <SpotWall {...trailSpot(P.pothos)} />
+          <SpotWall {...trailSpot(P.pothos, bayTop(L, P.pothos.x + 221, P.pothos.y + 156))} />
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img className="plant" src="/room/pothos-trail.webp" alt="" style={{ left: P.pothos.x, top: P.pothos.y, width: 290 }} />
-          <SpotLight {...trailSpot(P.pothos)} />
+          <SpotLight {...trailSpot(P.pothos, bayTop(L, P.pothos.x + 221, P.pothos.y + 156))} />
           <div className="night-only"><span className="spec" style={{ left: P.spec.x, top: P.spec.y, width: 300, height: 8, background: 'radial-gradient(ellipse, color-mix(in srgb, var(--lc) 45%, transparent), transparent 70%)' }} /></div>
         </>}>
         <div className="rlid" style={{ left: P.lid.x, top: P.lid.y, height: P.lid.h }} />

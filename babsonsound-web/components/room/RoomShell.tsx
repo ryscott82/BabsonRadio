@@ -197,7 +197,7 @@ export default function RoomShell({ page, shows, wall, children, front }: { page
               {L.leds.map((l, i) => <span key={i} className="emis strip-led" style={{ left: l.x, top: l.y, width: l.w }} />)}
             </div>
             <Uplight x={S.snake.x} y={S.snake.y} w={S.snake.w} h={S.snake.h} />
-            {/* club mode: three moving-head spots on the ceiling behind you, swinging to a new place on each beat (club.ts useClubBeat) */}
+            {/* club mode: three fixed ceiling spots behind you, one on the receiver; brightness follows the music (club.ts useClubBeat) */}
             <div className="cheads" aria-hidden><span className="chead h1" /><span className="chead h2" /><span className="chead h3" /></div>
 
             <RoomHeader />

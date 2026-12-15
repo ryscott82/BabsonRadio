@@ -693,15 +693,21 @@ main.hw-main:has(.room-page) { padding-top: var(--setup-h, 0px); padding-bottom:
 .room .pot.pot-blue { background-image: url(/room/pot-blue.webp); }
 .room .pot.pot-terra .rim, .room .pot.pot-blue .rim { display: none; }
 
-/* Club moving heads (Dec 15): pools of colored light from ceiling spots behind the viewer. They glide to a new place on every beat and their
-   brightness follows bass (h1), mids (h2) and highs (h3). They sit above the receiver and cards, so everything on the wall catches the light. */
+/* Club ceiling spots (Dec 15): three fixed pools of colored light from spots behind the viewer, one of them on the receiver. Their brightness
+   follows bass (h1), mids (h2) and highs (h3). They sit above the receiver and cards, so everything on the wall catches the light. */
 .room .cheads { display: none; }
 .room.club .cheads { display: block; position: absolute; inset: 0; pointer-events: none; z-index: 24; overflow: hidden; }
-.room.club .chead { position: absolute; left: 0; top: 0; width: 480px; height: 360px; margin: -180px 0 0 -240px; border-radius: 50%; mix-blend-mode: screen; opacity: 0;
-  transition: transform var(--swing, .5s) cubic-bezier(.45, 0, .2, 1), opacity .25s;
+.room.club .chead { position: absolute; width: 520px; height: 380px; margin: -190px 0 0 -260px; border-radius: 50%; mix-blend-mode: screen; opacity: .25; transition: opacity .25s;
   background: radial-gradient(ellipse at 50% 50%, color-mix(in srgb, var(--hc) 70%, transparent) 0, color-mix(in srgb, var(--hc) 32%, transparent) 38%, transparent 66%); }
-.room.club[data-beat] .chead.h1 { --hc: var(--c1); transform: translate(var(--h1x), var(--h1y)); opacity: calc(.12 + .5 * var(--e1, 0)); }
-.room.club[data-beat] .chead.h2 { --hc: var(--c2); transform: translate(var(--h2x), var(--h2y)); opacity: calc(.12 + .5 * var(--e2, 0)); }
-.room.club[data-beat] .chead.h3 { --hc: var(--c3); transform: translate(var(--h3x), var(--h3y)); opacity: calc(.12 + .5 * var(--e3, 0)); }
-/* the receiver sits above the room's light map, so in club mode it is dimmed to match the room and lit by the moving heads */
-.room.club .es2 { filter: brightness(.62) saturate(.9); }
+.room.club .chead.h1 { --hc: var(--c1); left: 17%; top: 19%; }
+.room.club .chead.h2 { --hc: var(--c2); left: 49%; top: 24%; }
+.room.club .chead.h3 { --hc: var(--c3); left: 83%; top: 21%; }
+.room.club[data-beat] .chead.h1 { opacity: calc(.12 + .5 * var(--e1, 0)); }
+.room.club[data-beat] .chead.h2 { opacity: calc(.12 + .5 * var(--e2, 0)); }
+.room.club[data-beat] .chead.h3 { opacity: calc(.12 + .5 * var(--e3, 0)); }
+/* the receiver's knob, keys and labels sit above the room's light map (z 26), so in club mode they are dimmed to match the room and the
+   ceiling spot washes over them (::after, screen blend), both following the mids */
+.room.club .rcv .vknob, .room.club .rcv .pkey, .room.club .rcv .ticks { filter: brightness(.6) saturate(.9); }
+.room.club[data-beat] .rcv .vknob, .room.club[data-beat] .rcv .pkey, .room.club[data-beat] .rcv .ticks { filter: brightness(calc(.5 + .45 * var(--e2, 0))) saturate(.9); }
+.room.club[data-beat] .rcv::after { content: ''; position: absolute; inset: -14px; z-index: 27; pointer-events: none; mix-blend-mode: screen; border-radius: 8px;
+  background: radial-gradient(ellipse at 50% 35%, color-mix(in srgb, var(--c2) 50%, transparent), transparent 72%); opacity: calc(.1 + .6 * var(--e2, 0)); }

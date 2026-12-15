@@ -69,8 +69,7 @@ export function useClub(): { on: boolean; style: CSSProperties | undefined } {
  *  - Levels: bass, mids and highs each drive their own lights. Each band is measured against its own recent quiet and loud (so a quiet song
  *    still moves), rises fast (attack about 50 ms) and falls slowly (release from the tuning), so lights breathe with the music instead of flashing.
  *    --e1 bass, --e2 mids, --e3 highs (0..1); the older names follow them: --bs and --bp = bass, --b2 = mids, --b3 = highs.
- *  - Movement: the bass is listened to for beats (with a minimum gap). On each beat the three ceiling moving-head spots swing to new places on the
- *    wall, taking about one beat to get there (--h1x/--h1y ... --h3x/--h3y in pixels of the element, --swing in seconds).
+ *  - The three ceiling spots stay put (Ryan, Dec 15: no moving heads); only their brightness follows the music.
  * Without the stream's analyser (or when nothing plays) it clears everything and the slow CSS look stays.
  */
 // The light tuning (Admin > Audio and lighting). Read on every frame, so a change on the admin page shows at once.
@@ -78,12 +77,7 @@ let tune: LightTuning = { ...DEFAULT_LIGHTS }
 export function setClubTuning(t: LightTuning) { tune = { ...t } }
 export const clubTuning = () => tune
 
-/** Places on the wall the moving heads aim at (fractions of the room's width and height). */
-export const HEAD_SPOTS: [number, number][] = [[0.18, 0.3], [0.5, 0.22], [0.82, 0.3], [0.32, 0.55], [0.66, 0.5], [0.86, 0.66], [0.14, 0.7], [0.46, 0.78], [0.72, 0.82]]
-/** Where head `h` (0..2) aims after beat `n`: the three heads never share a spot, and each walks its own path. */
-export const headSpot = (h: number, n: number) => HEAD_SPOTS[(n * (h + 2) + h * 3) % HEAD_SPOTS.length]
-
-const VARS = ['--e1', '--e2', '--e3', '--bs', '--bp', '--b2', '--b3', '--h1x', '--h1y', '--h2x', '--h2y', '--h3x', '--h3y', '--swing', '--club-depth', '--club-chase']
+const VARS = ['--e1', '--e2', '--e3', '--bs', '--bp', '--b2', '--b3', '--club-depth', '--club-chase']
 
 export function useClubBeat(ref: RefObject<HTMLElement | null>, on: boolean) {
   useEffect(() => {
@@ -94,19 +88,15 @@ export function useClubBeat(ref: RefObject<HTMLElement | null>, on: boolean) {
     const env = [0, 0, 0], lo = [0, 0, 0], hi = [0.3, 0.3, 0.3]
     const shown: Record<string, string> = {}
     const put = (k: string, v: string) => { if (shown[k] !== v) { el.style.setProperty(k, v); shown[k] = v } }
-    let avg = 0, prev = 0, lastBeat = 0, gap = 500, count = 0, raf = 0, t0 = performance.now()
+    let raf = 0, t0 = performance.now()
     const clear = () => { delete el.dataset.beat; for (const k of VARS) el.style.removeProperty(k); for (const k in shown) delete shown[k] }
-    const aim = (n: number) => {
-      const w = el.clientWidth || 1, h = el.clientHeight || 1
-      for (let i = 0; i < 3; i++) { const [fx, fy] = headSpot(i, n); put(`--h${i + 1}x`, `${Math.round(fx * w)}px`); put(`--h${i + 1}y`, `${Math.round(fy * h)}px`) }
-    }
     const tick = (now: number) => {
       raf = requestAnimationFrame(tick)
       const dt = Math.min(0.1, (now - t0) / 1000); t0 = now
       if (document.hidden) return
       if (!audioPlaying() || !readBands(out)) { if (el.dataset.beat) clear(); return }
       const t = tune
-      if (!el.dataset.beat) { el.dataset.beat = '1'; aim(0) }
+      if (!el.dataset.beat) el.dataset.beat = '1'
       put('--club-depth', String(t.depth)); put('--club-chase', `${t.chaseSec}s`)
       // levels: each band against its own recent floor and peak, fast up, slow down
       const up = 1 - Math.exp(-dt / 0.05), down = 1 - Math.exp(-dt / Math.min(1.2, Math.max(0.2, t.fadeSec * 2.5)))
@@ -120,17 +110,6 @@ export function useClubBeat(ref: RefObject<HTMLElement | null>, on: boolean) {
       const r = (x: number) => String(Math.round(x * 50) / 50)
       put('--e1', r(env[0])); put('--e2', r(env[1])); put('--e3', r(env[2]))
       put('--bs', r(env[0])); put('--bp', r(env[0])); put('--b2', r(env[1])); put('--b3', r(env[2]))
-      // movement: a beat = the bass jumping well above its recent average; the heads swing to new places over about one beat
-      const bass = out[0]
-      const rising = bass > avg * t.sensitivity + t.floor && bass > prev
-      avg += (bass - avg) * Math.min(1, dt * 1.5)
-      prev = bass
-      if (rising && now - lastBeat > t.minGapMs) {
-        if (lastBeat && now - lastBeat < 2000) gap += (now - lastBeat - gap) * 0.3
-        lastBeat = now
-        put('--swing', `${Math.round(Math.min(1.2, Math.max(0.25, gap / 1000 * 0.9)) * 100) / 100}s`)
-        aim(++count)
-      }
     }
     raf = requestAnimationFrame(tick)
     return () => { cancelAnimationFrame(raf); clear() }

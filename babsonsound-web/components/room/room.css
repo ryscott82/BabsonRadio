@@ -796,3 +796,9 @@ main.hw-main:has(.room-page) { padding-top: var(--setup-h, 0px); padding-bottom:
 .room.club .lmap .amb { background: color-mix(in srgb, var(--k1, #18132a) 38%, #0d0c12); }
 .room.club .cspot-pool, .room.club[data-beat] .cspot-pool {
   background: radial-gradient(ellipse at 50% 55%, color-mix(in srgb, var(--pw, #fff) 90%, transparent) 0, color-mix(in srgb, var(--pw, #fff) 60%, transparent) 14%, var(--pk) 30%, color-mix(in srgb, var(--pk) 75%, transparent) 50%, transparent 74%); }
+
+/* Club brightness hierarchy (Ryan, Dec 15): the album art is the star, so it is the brightest thing in the room; posters and clipboards sit
+   a step back, and the wall, shelves and plants fade into the background under the room's dark tint. */
+.room.club .record.record-photo, .room.club .lean2 .cover, .room.club .sleeves .sp { filter: brightness(1.4) saturate(1.12); }
+.room.club .record.record-photo .label { filter: brightness(1.15); }
+.room.club .wposter, .room.club .clipb, .room.club .corkb { filter: brightness(.72) saturate(.9); }

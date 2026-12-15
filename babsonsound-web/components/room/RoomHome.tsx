@@ -1,6 +1,7 @@
 'use client'
 
 import { shortTitle, shortArtist } from '@/lib/shortTrack'
+import { PlantTint } from './PlantTint'
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties } from 'react'
 import Link from 'next/link'
 import { useAuth } from '@/contexts/AuthContext'
@@ -120,6 +121,7 @@ function HomeLive({ shows }: { shows: RoomShow[] }) {
           <SpotWall {...trailSpot(P.pothos, bayTop(L, P.pothos.x + 221, P.pothos.y + 156))} />
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img className="plant" src="/room/pothos-trail.webp" alt="" style={{ left: P.pothos.x, top: P.pothos.y, width: 290 }} />
+          <PlantTint src="/room/pothos-trail.webp" color="c3" style={{ left: P.pothos.x, top: P.pothos.y, width: 290 }} />
           <SpotLight {...trailSpot(P.pothos, bayTop(L, P.pothos.x + 221, P.pothos.y + 156))} />
           <div className="night-only"><span className="spec" style={{ left: P.spec.x, top: P.spec.y, width: 300, height: 8, background: 'radial-gradient(ellipse, color-mix(in srgb, var(--lc) 45%, transparent), transparent 70%)' }} /></div>
         </>}>
@@ -182,6 +184,7 @@ function HomeColumn({ shows }: { shows: RoomShow[] }) {
             <div className="pot pot-blue" style={{ left: 12, bottom: 0, top: 'auto', width: 96, height: 74, borderRadius: '4px 4px 36% 36% / 4px 4px 26% 26%' }}><span className="rim" /></div>
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img className="plant" src="/room/pothos-small.webp" alt="" style={{ left: -40, top: 'calc(100% - 118px)', width: 200, zIndex: 3 }} />
+            <PlantTint src="/room/pothos-small.webp" color="c1" style={{ left: -40, top: 'calc(100% - 118px)', width: 200, zIndex: 3 }} />
           </div>
           <LeaningRecs />
         </Bay>

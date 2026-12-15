@@ -848,3 +848,10 @@ main.hw-main:has(.room-page) { padding-top: var(--setup-h, 0px); padding-bottom:
 /* Club mode: the green wall takes the cover's deep color too (color blend keeps the wall's texture and shading). */
 .room.club .bay .back { background-image: linear-gradient(var(--k1, transparent), var(--k1, transparent)), url(/room/greenwall.jpg); background-blend-mode: color, normal; }
 .room.dk.club .k-wall { background-image: linear-gradient(var(--k1, transparent), var(--k1, transparent)), url(/room/greenwall.jpg); background-blend-mode: color, normal; }
+
+/* Club mode: plants take the album colors (a wash cut out in the plant's own shape), and the big color spots are eased off so the
+   album art keeps its real colors. */
+.room .ptint { display: none; }
+.room.club .ptint { display: block; position: absolute; pointer-events: none; background: var(--pt); mix-blend-mode: color; opacity: .6;
+  -webkit-mask: var(--pm) center / 100% 100% no-repeat; mask: var(--pm) center / 100% 100% no-repeat; }
+.room.club .chead, .room.club[data-beat] .chead { filter: opacity(.62); }

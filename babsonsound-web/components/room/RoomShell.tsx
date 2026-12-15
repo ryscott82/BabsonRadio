@@ -1,6 +1,7 @@
 'use client'
 
 import { fillZoom, stageZoom } from './stageFit'
+import { PlantTint } from './PlantTint'
 import './room.css'
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import Link from 'next/link'
@@ -163,10 +164,12 @@ export default function RoomShell({ page, shows, wall, children, front }: { page
 
             {/* eslint-disable-next-line @next/next/no-img-element */}
             {S.pothos2 && <img className="plant" src="/room/pothos-floor.webp" alt="" style={{ left: S.pothos2.x, top: S.pothos2.y, width: 230 }} />}
+            {S.pothos2 && <PlantTint src="/room/pothos-floor.webp" color="c2" style={{ left: S.pothos2.x, top: S.pothos2.y, width: 230 }} />}
             {spot2 && <SpotLight {...spot2} />}
             <SpotWall {...spot3} />
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img className="plant" src="/room/pothos-small.webp" alt="" style={{ left: S.pothos3.x, top: S.pothos3.y, width: 200 }} />
+            <PlantTint src="/room/pothos-small.webp" color="c1" style={{ left: S.pothos3.x, top: S.pothos3.y, width: 200 }} />
             <SpotLight {...spot3} />
             {front}
 
@@ -180,6 +183,7 @@ export default function RoomShell({ page, shows, wall, children, front }: { page
             <div className="floorb" style={{ height: 60 }} />
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img className="plant snake" src="/room/snake-stand.webp" alt="" style={{ left: S.snake.x, top: S.snake.y, width: S.snake.w }} />
+            <PlantTint src="/room/snake-stand.webp" color="c3" style={{ left: S.snake.x, top: S.snake.y, width: S.snake.w }} />
             <span className="upfix" style={{ left: S.snake.x - 26, top: L.H - 50 }}><i /></span>
 
             {/* light: the day map multiplies the window light in; the evening map is the lamps (the strip, the lamp, the picture lights, the screens) */}

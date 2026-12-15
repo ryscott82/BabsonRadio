@@ -19,7 +19,7 @@ export const APP_MEMBERS_SECTIONS = ['book', 'slots', 'training', 'host', 'event
 export const APP_FEATURES = [
   ['reactions', 'Reaction keys'], ['rateSong', 'Rate the song'], ['rateShow', 'Rate the show'], ['library', 'Library tab'],
   ['studioBooking', 'Studio booking'], ['slotRequests', 'Show requests'], ['contactSuggestions', 'Contact friend suggestions'],
-  ['invisibleMode', 'Invisible mode'], ['instagram', 'Instagram handle'], ['phone', 'Phone number'], ['volumeBoost', 'Volume boost'], ['reminders', 'Show reminders'],
+  ['invisibleMode', 'Invisible mode'], ['instagram', 'Instagram handle'], ['phone', 'Phone number'], ['volumeBoost', 'Volume boost'], ['reminders', 'Show reminders'], ['roomLive', 'New Live room look (bookshelf column)'],
 ] as const
 
 export const APP_ROWS: readonly RawDef[] = [

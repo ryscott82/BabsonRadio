@@ -74,8 +74,14 @@ struct LivePlayerView: View {
                     duoContent(trailingInset: strip)
                         .frame(width: geo.size.width + strip, height: geo.size.height)
                 } else {
-                    PhoneLiveDesk(canPlay: canPlay, drawerOpen: $drawerOpen, lockedNote: phoneNote) { drawerContent }
-                        .frame(width: geo.size.width, height: geo.size.height)
+                    if AppConfigManager.shared.config.feature("roomLive") {
+                        // The bookshelf column (mockup group B). Turn off with the admin switch "New Live room look" to get the old desk back.
+                        LiveRoomView(canPlay: canPlay, lockedNote: phoneNote) { drawerContent }
+                            .frame(width: geo.size.width, height: geo.size.height)
+                    } else {
+                        PhoneLiveDesk(canPlay: canPlay, drawerOpen: $drawerOpen, lockedNote: phoneNote) { drawerContent }
+                            .frame(width: geo.size.width, height: geo.size.height)
+                    }
                 }
             }
             .frame(width: geo.size.width, height: geo.size.height, alignment: .topLeading)

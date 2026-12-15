@@ -297,6 +297,7 @@ extension View {
     /// A sheet of paper on the wall. Paper keeps its brightness at night, so everything on it is drawn in day colors.
     func roomSheet(tile: CGFloat = 300, base: Color = Color(hex: "F6F2E6"), radius: CGFloat = 0, padding: EdgeInsets = EdgeInsets(top: 18, leading: 18, bottom: 16, trailing: 18)) -> some View {
         self.environment(\.colorScheme, .light)
+            .environment(\.onPaper, true)
             .foregroundColor(RInk.ink)
             .padding(padding)
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -572,5 +573,15 @@ struct LeaningRecords: View {
         }
         .frame(width: W, height: 180, alignment: .bottomLeading)
         .accessibilityHidden(true)
+    }
+}
+
+
+/// True inside a paper sheet: cards drawn there become ruled boxes on the paper instead of a second card (the site's `.paper .box`).
+private struct OnPaperKey: EnvironmentKey { static let defaultValue = false }
+extension EnvironmentValues {
+    var onPaper: Bool {
+        get { self[OnPaperKey.self] }
+        set { self[OnPaperKey.self] = newValue }
     }
 }

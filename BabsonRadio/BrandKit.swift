@@ -124,8 +124,16 @@ struct HWCardSurface: View {
 struct BRCardModifier: ViewModifier {
     @Environment(\.colorScheme) var scheme
 
-    func body(content: Content) -> some View {
-        content.background(HWCardSurface(dark: scheme == .dark)).textRenderer(HWInscribedText(light: scheme != .dark))
+    @Environment(\.onPaper) var onPaper
+
+    @ViewBuilder func body(content: Content) -> some View {
+        if onPaper {
+            // On a paper sheet: a pencil-ruled box, no second card (room-native-spec.md, paper boxes).
+            content.background(RoundedRectangle(cornerRadius: 6).fill(Color.rgba("FFFFFF", 0.35)))
+                .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(Color.rgba("1B1914", 0.2), lineWidth: 1).allowsHitTesting(false))
+        } else {
+            content.background(HWCardSurface(dark: scheme == .dark)).textRenderer(HWInscribedText(light: scheme != .dark))
+        }
     }
 }
 

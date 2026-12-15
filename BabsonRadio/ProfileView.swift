@@ -64,28 +64,28 @@ private struct SignedInProfileView: View {
 
                     // ── Account card ───────────────────────────────
                     accountCard
-                        .padding(.horizontal, 20)
+                        .padding(.horizontal, 2)
                         .padding(.top, 16)
                         .padding(.bottom, 24)
 
                     // The same order as the website's profile.
                     goOnAirRow
-                        .padding(.horizontal, 20)
+                        .padding(.horizontal, 2)
                         .padding(.bottom, 16)
 
                     emojiUnlocksRow
-                        .padding(.horizontal, 20)
+                        .padding(.horizontal, 2)
                         .padding(.bottom, 16)
 
                     if store.hosting || user.isAdmin {
                         hostRow
-                            .padding(.horizontal, 20)
+                            .padding(.horizontal, 2)
                             .padding(.bottom, 16)
                     }
 
                     if let me = store.me, !me.answered {
                         AboutYouSection()
-                            .padding(.horizontal, 20)
+                            .padding(.horizontal, 2)
                             .padding(.bottom, 16)
                     }
 
@@ -100,7 +100,7 @@ private struct SignedInProfileView: View {
                     }
 
                     ProfileDisclosure(title: "Notifications") { NotificationChoicesSection(bare: true) }
-                        .padding(.horizontal, 20)
+                        .padding(.horizontal, 2)
                         .padding(.bottom, 16)
 
                     if AppConfigManager.shared.config.feature("invisibleMode") {
@@ -110,25 +110,25 @@ private struct SignedInProfileView: View {
 
                     if let me = store.me, me.answered {
                         ProfileDisclosure(title: "About you") { AboutYouSection(bare: true) }
-                            .padding(.horizontal, 20)
+                            .padding(.horizontal, 2)
                             .padding(.bottom, 16)
                     }
 
                     if user.isDeveloper {
                         BeatDelayRow()
-                            .padding(.horizontal, 20)
+                            .padding(.horizontal, 2)
                             .padding(.bottom, 16)
                     }
 
                     if !user.isGuest && AppConfigManager.shared.config.feature("phone") {
                         ProfileDisclosure(title: "Phone number") { PhoneChangeSection() }
-                            .padding(.horizontal, 20)
+                            .padding(.horizontal, 2)
                             .padding(.bottom, 16)
                     }
 
                     if !user.isGuest && AppConfigManager.shared.config.feature("instagram") {
                         ProfileDisclosure(title: "Instagram") { InstagramSection() }
-                            .padding(.horizontal, 20)
+                            .padding(.horizontal, 2)
                             .padding(.bottom, 16)
                     }
 
@@ -137,16 +137,16 @@ private struct SignedInProfileView: View {
               RoomSheet {
                 VStack(alignment: .leading, spacing: 0) {
                     reportRow
-                        .padding(.horizontal, 20)
+                        .padding(.horizontal, 2)
                         .padding(.bottom, 16)
 
                     ProfileDisclosure(title: "Help") { HelpLinksSection() }
-                        .padding(.horizontal, 20)
+                        .padding(.horizontal, 2)
                         .padding(.bottom, 16)
 
                     if user.isAdmin {
                         adminRow
-                            .padding(.horizontal, 20)
+                            .padding(.horizontal, 2)
                             .padding(.bottom, 32)
                     }
 
@@ -161,7 +161,7 @@ private struct SignedInProfileView: View {
                     }
 
                     DeleteAccountButton()
-                        .padding(.horizontal, 20)
+                        .padding(.horizontal, 2)
                         .padding(.bottom, 16)
 
                     DesignedByCredit()

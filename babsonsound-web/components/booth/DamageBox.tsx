@@ -3,7 +3,7 @@
 import { useState } from 'react'
 import { api } from '@/lib/auth'
 import { errText } from './helper'
-import Modal from './Modal'
+import { Area, Key, Pop, T } from './es2/Stage'
 
 // The same list as the damage report on the Members page.
 const ITEMS = ['Microphone', 'Headphones', 'Mixer or controller', 'Turntable', 'Speakers', 'Computer or screen', 'Cables', 'Furniture or room', 'Something else']
@@ -24,32 +24,26 @@ export default function DamageBox({ onClose }: { onClose: () => void }) {
     } catch (e) { setError(errText(e)) } finally { setBusy(false) }
   }
   return (
-    <Modal onClose={onClose}>
-      <div className="space-y-5">
-        <h2 className="hw-title text-4xl">Report damage</h2>
-        {sent ? (
-          <>
-            <p className="lbl text-2xl">Sent. Thank you, the E-board has it.</p>
-            <button type="button" onClick={onClose} className="gbtn gbtn-go h-16 w-full text-2xl">Done</button>
-          </>
-        ) : (
-          <>
-            <p className="lbl text-xl">Anything broken or not working right. The E-board gets it straight away.</p>
-            <div className="grid grid-cols-3 gap-2">
-              {ITEMS.map(i => (
-                <button key={i} type="button" onClick={() => setItem(i)} aria-pressed={item === i} className={`gbtn h-14 text-lg ${item === i ? 'gbtn-go' : ''}`}>{i}</button>
-              ))}
-            </div>
-            <textarea value={what} onChange={e => setWhat(e.target.value)} maxLength={1500} rows={3} autoFocus aria-label="What happened"
-                      placeholder="Mic 2 headphones cut out." className="gfield w-full p-4 text-xl resize-none" />
-            {error && <p className="text-lg warn" role="alert">{error}</p>}
-            <div className="grid grid-cols-2 gap-3">
-              <button type="button" onClick={onClose} className="gbtn h-16 text-2xl">Cancel</button>
-              <button type="button" onClick={send} disabled={busy} className="gbtn gbtn-go h-16 text-2xl">{busy ? 'Sending…' : 'Send report'}</button>
-            </div>
-          </>
-        )}
-      </div>
-    </Modal>
+    <Pop id="pop-damage" title="Report damage" onClose={onClose} lg>
+      {sent ? (
+        <>
+          <T b>Sent. Thank you, the E-board has it.</T>
+          <div className="keys"><Key size="green-150x28" onClick={onClose}>Done</Key></div>
+        </>
+      ) : (
+        <>
+          <T>Anything broken or not working right. The E-board gets it straight away.</T>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 220px)', gap: '8px 10px', flex: 'none' }} role="group" aria-label="What is broken">
+            {ITEMS.map(i => <Key key={i} size="metal-220x28" on={item === i} aria-pressed={item === i} onClick={() => setItem(i)}>{i}</Key>)}
+          </div>
+          <Area rows={5} value={what} onChange={e => setWhat(e.target.value)} maxLength={1500} autoFocus aria-label="What happened" placeholder="What happened? Mic 2 headphones cut out." />
+          {error && <T warn role="alert">{error}</T>}
+          <div className="keys">
+            <Key onClick={onClose}>Cancel</Key>
+            <Key size="green-150x28" onClick={send} disabled={busy}>{busy ? 'Sending…' : 'Send report'}</Key>
+          </div>
+        </>
+      )}
+    </Pop>
   )
 }

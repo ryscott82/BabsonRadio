@@ -1,14 +1,13 @@
 'use client'
 
 import { useCallback, useEffect, useState } from 'react'
-import { createPortal } from 'react-dom'
 import { doc, onSnapshot } from 'firebase/firestore'
 import { signInWithCustomToken } from 'firebase/auth'
 import { auth, db } from '@/lib/firebase'
 import { hostsWith, type CrewPerson } from '@/lib/crew'
 import { attestHeaders, boothFetch, helper } from './helper'
 import type { Show } from './ShowInfo'
-import { DoorQr } from './IdleScreen'
+import { DoorCode, Field, Key, Pop, T, Tick } from './es2/Stage'
 
 /** The studio crew, on the studio PC while someone is signed in (the In the studio window on the panel). Other people who scan the door code join the crew (named on screen, added to the show's
  *  hosts); a crew member can take over with "Take control" (not while on air or recording). Takes the crew from each check-in (crew prop). */
@@ -77,7 +76,6 @@ export default function CrewPanel({ crew, driverName, sessionId, onAir, getToken
     } catch (e) { setErr(e instanceof Error ? e.message : 'Something went wrong.'); setBusy(false) }
   }
 
-  const body = typeof document === 'undefined' ? null : document.body
   return (
     <>
       <div id="hostlist" className="lw row px" aria-label="In the studio">
@@ -91,44 +89,38 @@ export default function CrewPanel({ crew, driverName, sessionId, onAir, getToken
         <button type="button" className="px" title="Add another user: members scan the code, guests type their name" onClick={() => { setErr(''); setAdding(true) }}><span className="inv">&nbsp;+ Add&nbsp;</span></button>
       </div>
       {list.length > 0 && <div className="eng s hint">{onAir ? 'Take control opens when the show ends' : 'Tap a name to hand over control'}</div>}
-      {/* The question still uses the old look, above the panel. */}
-      {adding && body && createPortal(
-        <div className="fixed inset-0 z-[96] grid place-items-center bg-black/85" role="dialog" aria-label="Add another user">
-          <div className="hw-screen p-10 max-w-4xl w-full flex gap-10 items-start">
-          <div className="space-y-3">
-            <p className="hw-title text-4xl">Members</p>
-            <p className="text-xl lbl max-w-[15rem]">Scan the code with your phone to join the studio. You are added to the show.</p>
-            <DoorQr />
-          </div>
-          <form className="space-y-5 flex-1 min-w-0" onSubmit={e => { e.preventDefault(); void addGuest() }}>
-            <p className="hw-title text-4xl">Guests (no account)</p>
-            <input className="gfield w-full h-16 px-4 text-2xl" placeholder="Name" value={gName} maxLength={60} autoFocus onChange={e => setGName(e.target.value)} />
-            <input className="gfield w-full h-16 px-4 text-2xl" placeholder="Email" type="email" value={gEmail} maxLength={200} onChange={e => setGEmail(e.target.value)} />
-            <label className="flex items-center gap-3 text-xl"><input type="checkbox" className="h-6 w-6" checked={gOk} onChange={e => setGOk(e.target.checked)} />Email me a link to the show</label>
-            <p className="text-base lbl">Their name is listed as a host. We keep the email with this show.</p>
-            {err && <p className="text-lg warn">{err}</p>}
-            <div className="flex gap-4 justify-center">
-              <button type="button" className="gbtn h-16 px-10 text-2xl" onClick={() => setAdding(false)} disabled={busy}>Cancel</button>
-              <button type="submit" className="gbtn gbtn-go h-16 px-10 text-2xl" disabled={busy || !gName.trim() || !gEmail.trim()}>Add guest</button>
+      {adding && (
+        <Pop id="pop-crew" title="Add someone to the studio" onClose={() => setAdding(false)} plain>
+          <div className="row" style={{ alignItems: 'flex-start', gap: 16 }}>
+            <div style={{ width: 150, display: 'flex', flexDirection: 'column', gap: 6 }}>
+              <T b>Members</T>
+              <T s>Scan with your phone to join the studio. You are added to the show.</T>
+              <DoorCode size={132} caption="Scan to join" />
             </div>
-          </form>
+            <form style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 8 }} onSubmit={e => { e.preventDefault(); void addGuest() }}>
+              <T b>Guests (no account)</T>
+              <Field placeholder="Name" value={gName} maxLength={60} autoFocus aria-label="Guest name" onChange={e => setGName(e.target.value)} />
+              <Field placeholder="Email" type="email" value={gEmail} maxLength={200} aria-label="Guest email" onChange={e => setGEmail(e.target.value)} />
+              <Tick id="gok" on={gOk} onChange={setGOk}>Email me a link to the show</Tick>
+              <T s>Listed as a host. We keep the email with this show.</T>
+              {err && <T warn role="alert">{err}</T>}
+              <div className="keys">
+                <Key onClick={() => setAdding(false)} disabled={busy}>Cancel</Key>
+                <Key size="green-150x28" onClick={() => void addGuest()} disabled={busy || !gName.trim() || !gEmail.trim()}>Add guest</Key>
+              </div>
+            </form>
           </div>
-        </div>,
-        body,
+        </Pop>
       )}
-      {pick && body && createPortal(
-        <div className="fixed inset-0 z-[96] grid place-items-center bg-black/85" role="alertdialog" aria-label="Take control">
-          <div className="hw-screen p-10 text-center space-y-5 max-w-xl">
-            <p className="hw-title text-5xl">Take control as {pick.firstName || pick.name}?</p>
-            <p className="text-xl lbl">{driverName} stays in the studio.</p>
-            {err && <p className="text-lg warn">{err}</p>}
-            <div className="flex gap-4 justify-center">
-              <button type="button" className="gbtn h-16 px-10 text-2xl" onClick={() => setPick(null)} disabled={busy}>Cancel</button>
-              <button type="button" className="gbtn gbtn-go h-16 px-10 text-2xl" onClick={() => void takeOver()} disabled={busy}>Take control</button>
-            </div>
+      {pick && (
+        <Pop id="pop-take" title={`Take control as ${pick.firstName || pick.name}?`} onClose={() => setPick(null)} plain>
+          <T>{driverName} stays in the studio. {pick.firstName || pick.name} runs the panel from now on.</T>
+          {err && <T warn role="alert">{err}</T>}
+          <div className="keys">
+            <Key onClick={() => setPick(null)} disabled={busy}>Cancel</Key>
+            <Key size="green-150x28" onClick={() => void takeOver()} disabled={busy}>Take control</Key>
           </div>
-        </div>,
-        body,
+        </Pop>
       )}
     </>
   )

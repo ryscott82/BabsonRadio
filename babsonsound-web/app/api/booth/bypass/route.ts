@@ -7,7 +7,7 @@ export const runtime = 'nodejs'
 
 // The booth with nobody signed in: the "Admin PIN" key on the idle screen. Only works on the studio PC (signed nonce).
 // There is no way in without the PIN any more (everyone else signs in). With the PIN (BOOTH_EMERGENCY_PIN, for admins, or when
-// sign-in or the internet is down) the token can go live. The session is logged as "Studio PC (emergency)", with live start and
+// sign-in or the internet is down) the whole booth opens: the token can go live and record. The session is logged as "Studio PC (emergency)", with live start and
 // stop events, so the E-board can see it in the studio PC log.
 // Wrong PINs lock the PIN for 5 minutes after 5 tries (per server instance).
 const tries = { n: 0, until: 0 }
@@ -41,12 +41,12 @@ export async function POST(req: Request) {
     const tokenExp = now + TOKEN_TTL_MS
     const [ads, note, next, showRunning] = await Promise.all([adPlan(db), latestNote(db, now).catch(() => null), nextOnAir(db, now, now).catch(() => null), showOnAirNow(db, now)])
     return {
-      sessionId, name, firstName: 'Studio', level: 'bypass', role: 'student', canGoLive: emergency, canRecord: false,
+      sessionId, name, firstName: 'Studio', level: 'bypass', role: 'student', canGoLive: emergency, canRecord: emergency,
       // Nobody signed in: Go live is offered when no scheduled show is on air, and pressing it asks for a sign in (the page does that).
       signInToLive: !emergency && !showRunning,
       reason: emergency ? '' : showRunning ? 'A scheduled show is on air right now.' : 'Press Go live and sign in.',
       show: null, nextShow: null, ads, note: shownNote(note), next,
-      token: signToken(secret, { u: BYPASS_UID, n: name, s: sessionId, l: emergency, r: false, x: false, exp: tokenExp }),
+      token: signToken(secret, { u: BYPASS_UID, n: name, s: sessionId, l: emergency, r: emergency, x: false, exp: tokenExp }),
       tokenExp,
     }
   })

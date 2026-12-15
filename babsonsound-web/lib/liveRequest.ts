@@ -29,7 +29,7 @@ export function requestKey(st: LiveRequestStatus | 'sending', canRequest: boolea
   if (!canRequest) return { main: 'Go live', sub: 'Training needed', disabled: true }
   if (st === 'sending') return { main: 'Asking…', sub: '', disabled: true }
   if (st === 'pending') return { main: 'Asked', sub: 'Waiting for E-board', disabled: true }
-  if (st === 'denied') return { main: 'Not this time', sub: 'Tap to ask again', disabled: false }
+  if (st === 'denied') return { main: 'Request denied', sub: 'Tap to ask again', disabled: false }
   return { main: 'Request to go live', sub: 'Asks the E-board', disabled: false }
 }
 

@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import { createPortal } from 'react-dom'
 import { mountStage } from './painter'
 import { loadPref, savePref } from '../helper'
 
@@ -63,8 +64,8 @@ export function Sw({ id, on, onChange, label, lg, disabled, title }: { id: strin
 }
 
 /** A tick box, drawn on the panel (the tick is CSS). */
-export function Ck({ id, on, onChange, label, disabled }: { id: string; on: boolean; onChange: (v: boolean) => void; label: string; disabled?: boolean }) {
-  return <button type="button" role="checkbox" aria-checked={on} aria-label={label} id={id} className="ck" disabled={disabled} onClick={() => { snd.sw(!on); onChange(!on) }} />
+export function Ck({ id, on, onChange, label, disabled, need }: { id: string; on: boolean; onChange: (v: boolean) => void; label: string; disabled?: boolean; /** Still to tick: it pulses. */ need?: boolean }) {
+  return <button type="button" role="checkbox" aria-checked={on} aria-label={label} id={id} className={`ck ${need ? 'need' : ''}`} disabled={disabled} onClick={() => { snd.sw(!on); onChange(!on) }} />
 }
 
 /** A rotary knob. The body is baked into the faceplate; this adds the orange value arc, the name (top left, 45 degrees) and the value window. */
@@ -264,26 +265,70 @@ export function Note({ show, led = 'orange', head, body, buttons = [], block }: 
   )
 }
 
-export function Pop({ id, title, onClose, children }: { id: string; title: string; onClose: () => void; children: ReactNode }) {
-  return (
+export function Pop({ id, title, onClose, children, plain, lg }: {
+  id: string; title: string; onClose?: () => void; children: ReactNode
+  /** A blank plate with the content in normal flow (forms and lists), and the big one. */
+  plain?: boolean; lg?: boolean
+}) {
+  const [w, h] = lg ? [720, 440] : [520, 330]
+  // Drawn on the stage itself (wherever in the panel it is opened from), so it sits over the whole panel and is painted at panel size.
+  const [host, setHost] = useState<HTMLElement | null>(null)
+  useEffect(() => { queueMicrotask(() => setHost(document.getElementById('stage'))) }, [])
+  useEffect(() => {
+    if (!onClose) return
+    const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose() }
+    window.addEventListener('keydown', esc)
+    return () => window.removeEventListener('keydown', esc)
+  }, [onClose])
+  if (!host) return null
+  return createPortal(
     <>
       <div id="veil" onClick={onClose} />
-      <div className="pop" id={id} data-layer="" role="dialog" aria-label={title}>
+      <div className={`pop ${plain || lg ? 'plain' : ''} ${lg ? 'lg' : ''}`} id={id} data-layer="" role="dialog" aria-modal="true" aria-label={title}>
         <h2 className="eng">{title}</h2>
-        <Btn className="x" title="Close" aria-label="Close" onClick={onClose}><Ic n="x" /></Btn>
-        {children}
-        <canvas className="txl" width={520} height={330} />
+        {onClose && <Btn className="x" title="Close" aria-label="Close" onClick={onClose}><Ic n="x" /></Btn>}
+        {plain || lg ? <div className="pf">{children}</div> : children}
+        <canvas className="txl" width={w} height={h} />
       </div>
-    </>
+    </>,
+    host,
   )
 }
 
-const DOCS: readonly [string, string][] = [
-  ['Going live', 'Say something into the mic so Mic check ticks, flip Clean music only, then press Go live and wait for On air to light. Press End show when you are done.'],
-  ['Loudness', 'Aim for the Sweet spot. The top cells mean too loud: turn the mixer down. If the bar sits low, turn the mixer up or move closer to the mic.'],
-  ['Background music', 'Pick a track and it fades in. The Music dial sets how loud the tracks are. Keep them well under your voice. Fade out ends a track gently.'],
-  ['Sound board', 'Tap a pad, or press 1 to 8, to fire a sound. Tap it again to stop it. The Effects dial sets how loud the pads are.'],
-  ['Studio rules', 'Clean music only. Respect quiet hours. Leave the studio as you found it. Stuck? Message the support group on the sheet by the door.'],
+// ---------- parts for the plain pop-ups ----------
+type KeySize = 'metal-110x28' | 'metal-150x28' | 'metal-104x26' | 'metal-220x28' | 'green-150x28' | 'green-220x34' | 'green-320x34'
+/** A key that sits in the flow of a plain pop-up, in one of the baked sizes. */
+export function Key({ size = 'metal-110x28', className = '', ...rest }: { size?: KeySize } & Omit<Parameters<typeof Btn>[0], 'kind'>) {
+  return <Btn kind={size.startsWith('green') ? 'gr' : 'm'} className={`k-${size} ${className}`} {...rest} />
+}
+/** A one-line LCD field. */
+export function Field(p: React.InputHTMLAttributes<HTMLInputElement>) {
+  return <div className="lcdc f lw"><input autoComplete="off" spellCheck={false} {...p} /></div>
+}
+/** A multi-line LCD field (the painter wraps it). */
+export function Area({ rows = 4, ...p }: React.TextareaHTMLAttributes<HTMLTextAreaElement> & { rows?: number }) {
+  return <div className="lcdc lw" style={{ height: rows * 16 + 10, flex: 'none' }}><textarea spellCheck={false} {...p} /></div>
+}
+/** Plain words on the plate. */
+export function T({ children, s, b, warn, role }: { children: ReactNode; s?: boolean; b?: boolean; warn?: boolean; role?: string }) {
+  return <p className={`t eng ${s ? 's' : ''} ${b ? 'b' : ''} ${warn ? 'warn' : ''}`} role={role}>{children}</p>
+}
+/** A tick box with its words, for the plain pop-ups. */
+export function Tick({ id, on, onChange, children }: { id: string; on: boolean; onChange: (v: boolean) => void; children: ReactNode }) {
+  return <label className="ckrow"><Ck id={id} on={on} onChange={onChange} label={typeof children === 'string' ? children : id} /><span className="t eng">{children}</span></label>
+}
+/** The door code on a plate: scan it to sign in. */
+export function DoorCode({ size = 132, caption = 'Scan to sign in' }: { size?: number; caption?: string }) {
+  return <div className="qr"><div className="lcdc" data-mx="soft"><LowQr src="/booth/door-qr.svg" size={size} alt="QR code to sign in at the studio" /></div><span className="t eng s">{caption}</span></div>
+}
+
+/** Short tips, one line each: what people actually need when they are stuck. */
+const DOCS: readonly [string, string[]][] = [
+  ['Going live', ['Say something into the mic: Mic check ticks itself', 'Tick Clean show or Explicit show', 'Pick a Show type', 'Press Go live and wait for On air to light up', 'Done? Press End show']],
+  ['Loudness', ['Aim for Sweet spot', 'Too loud: turn the mixer down', 'Too quiet: turn the mixer up, or get closer to the mic', 'Clipping: back off the mic or turn the gain down']],
+  ['Background music', ['Tap a track: it fades in', 'Music dial: keep tracks well under your voice', 'Fade out ends a track gently', 'Show Digital DJ Decks to mix two tracks']],
+  ['Sound board', ['Tap a pad, or press 1 to 8', 'Tap it again to stop it', 'Effects dial sets how loud the pads are']],
+  ['Studio rules', ['Explicit shows only go live from 8 PM to 6 AM', 'Respect quiet hours', 'Leave the studio as you found it', 'Stuck? Message the support group on the sheet by the door']],
 ]
 
 export function HelpPop({ onClose }: { onClose: () => void }) {
@@ -291,7 +336,10 @@ export function HelpPop({ onClose }: { onClose: () => void }) {
   return (
     <Pop id="pop-help" title="Get help" onClose={onClose}>
       {DOCS.map((d, j) => <Btn key={d[0]} id={`doc${j}`} className="docb" on={i === j} onClick={() => setI(j)}><span>{d[0]}</span></Btn>)}
-      <div id="docview" className="lw"><b className="px inv">{DOCS[i][0]}</b><span className="px blk">{DOCS[i][1]}</span></div>
+      <div id="docview" className="lw">
+        <b className="px inv">{DOCS[i][0]}</b>
+        <ul>{DOCS[i][1].map(t => <li key={t}><i className="px">•</i><span className="px">{t}</span></li>)}</ul>
+      </div>
     </Pop>
   )
 }

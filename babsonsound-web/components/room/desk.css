@@ -44,7 +44,7 @@
 .room.dk .k-p30.k-booked{background:#6a2a1c;box-shadow:inset 0 0 0 1px #e8462b}
 .room.dk .k-p30.k-mine{background:#70ee86;box-shadow:0 0 6px rgba(112,238,134,.8)}
 .room.dk .k-p30.k-sel{background:#f2c94c;box-shadow:0 0 6px rgba(242,201,76,.85)}
-.room.dk .k-app .k-lcd{position:relative;border-radius:8px;padding:8px 12px;color:#70ee86;font-family:'VT323',monospace;font-size:22px;line-height:1.05;text-shadow:0 0 6px rgba(112,238,134,.55);background:radial-gradient(ellipse at 50% 70%,rgba(112,238,134,.1),rgba(0,0,0,0) 70%),#07100b;box-shadow:inset 0 2px 7px rgba(0,0,0,.95),0 0 0 2px #121210}
+.room.dk .k-app .k-lcd{position:relative;border-radius:8px;padding:8px 12px;color:#70ee86;font-family:'LcdSans','DejaVu Sans',sans-serif;font-size:15px;line-height:1.5;text-shadow:0 0 6px rgba(112,238,134,.55);background:radial-gradient(ellipse at 50% 70%,rgba(112,238,134,.1),rgba(0,0,0,0) 70%),#07100b;box-shadow:inset 0 2px 7px rgba(0,0,0,.95),0 0 0 2px #121210}
 .room.dk .k-app .k-lcd .dim{color:rgba(112,238,134,.68)}
 .room.dk .k-app h4{margin:0 0 8px;font-size:16px;font-weight:700}
 .room.dk .k-chk{display:flex;gap:10px;align-items:flex-start;font-size:14px;font-weight:600;line-height:1.3;cursor:pointer}

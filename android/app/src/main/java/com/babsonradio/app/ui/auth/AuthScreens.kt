@@ -80,6 +80,7 @@ fun AuthFlow(config: com.babsonradio.app.data.AppConfig, startOnSignIn: Boolean 
                     Text("Welcome to Babson Radio", Modifier.fillMaxWidth(), fontFamily = com.babsonradio.app.ui.HeadFont, fontWeight = FontWeight.Bold, fontSize = 30.sp, textAlign = TextAlign.Center, color = ink(dark))
                     Text("Babson DJs, podcasts, interviews and new music, live.", Modifier.fillMaxWidth().padding(top = 6.dp, bottom = 16.dp), fontSize = 16.sp, textAlign = TextAlign.Center, color = ink(dark).copy(.75f))
                     Welcome({ page = Page.SignIn }, { page = Page.SignUp })
+                    if (config.auth.social && config.auth.googleClientId.isNotBlank()) GoogleKey(config.auth.googleClientId)
                 }
                 androidx.compose.foundation.Image(androidx.compose.ui.res.painterResource(com.babsonradio.app.R.drawable.beaver), null, Modifier.align(Alignment.TopCenter).size(104.dp))
             }
@@ -244,5 +245,23 @@ fun VerifyScreen(email: String, onLater: () -> Unit) {
                 }
             }
         }
+    }
+}
+
+
+/** "Continue with Google" (sign-in plan: behind auth.social, off by default). Google's own mark rules: white key, dark label. */
+@Composable
+fun GoogleKey(clientId: String) {
+    val act = androidx.compose.ui.platform.LocalContext.current as? android.app.Activity ?: return
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    var err by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf<String?>(null) }
+    Column(Modifier.fillMaxWidth().padding(top = 10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        Box(Modifier.fillMaxWidth().height(46.dp).shadow(2.dp, RoundedCornerShape(8.dp)).clip(RoundedCornerShape(8.dp))
+            .background(androidx.compose.ui.graphics.Color.White)
+            .clickable(role = androidx.compose.ui.semantics.Role.Button) { err = null; scope.launch { try { AuthRepo.signInWithGoogle(act, clientId) } catch (e: com.babsonradio.app.data.BackendError) { err = e.text } } },
+            contentAlignment = Alignment.Center) {
+            Text("Continue with Google", fontWeight = FontWeight.SemiBold, fontSize = 16.sp, color = androidx.compose.ui.graphics.Color(0xFF1F1F1F))
+        }
+        err?.let { Text(it, Modifier.padding(top = 6.dp), fontSize = 14.sp, color = androidx.compose.ui.graphics.Color(0xFFA3241A)) }
     }
 }

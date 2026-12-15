@@ -100,6 +100,11 @@ data class ListenReply(
 data class OkReply(val ok: Boolean = true)
 
 /** GET /api/me. Fields beyond these are ignored. `level` is guest, student, director (E-board) or admin. */
+@Serializable data class SetupStep(val id: String = "", val done: Boolean = false, val required: Boolean = false)
+/** /api/me `setup` (lib/setup.ts): next = the one step to ask about now (verifyEmail, name, host, birthday, gradYear, phone). */
+@Serializable data class SetupState(val steps: List<SetupStep> = emptyList(), val next: String? = null, val gradGuess: String? = null, val doneCount: Int = 0, val total: Int = 0)
+@Serializable data class SetupReply(val ok: Boolean = false, val setup: SetupState? = null)
+
 @Serializable
 data class Me(
     val uid: String = "",
@@ -116,6 +121,7 @@ data class Me(
     val gradYear: String = "",
     val instagram: String = "",
     val hasPhone: Boolean = false,
+    val setup: SetupState? = null,
 ) {
     val isStudent: Boolean get() = isBabson || level in setOf("student", "director", "admin")
 }

@@ -78,6 +78,8 @@ fun AppRoot(app: BabsonApp) {
     val me by AuthRepo.me.collectAsStateWithLifecycle()
     var laterVerify by rememberSaveable { mutableStateOf(false) }
     var wantsSignIn by rememberSaveable { mutableStateOf(false) }
+    var setupOpen by rememberSaveable { mutableStateOf(false) }
+    var setupLater by rememberSaveable { mutableStateOf(false) }
 
     LaunchedEffect(session) { if (session is Session.SignedIn) AuthRepo.refreshMe() }
     // A1: the walnut splash; the lamp glow switches on when the app is ready
@@ -95,6 +97,7 @@ fun AppRoot(app: BabsonApp) {
     if (signedIn != null && showVerify && !signedIn.verified) { VerifyScreen(signedIn.user.email.orEmpty()) { showVerify = false }; return }
 
     NotificationAsk(enabled = signedIn != null)
+    if (setupOpen) me?.let { m -> com.babsonradio.app.ui.auth.SetupSheet(m) { setupOpen = false; setupLater = true } }
     DoorLink(signedIn != null)
 
     val tabs = config.visibleTabs().mapNotNull { ALL_TABS[it] }.let { list ->
@@ -113,7 +116,7 @@ fun AppRoot(app: BabsonApp) {
         when (id) {
             "live" -> LiveScreen(config, signedIn != null, me?.invisible == true)
             "schedule" -> ScheduleScreen(config, signedIn != null)
-            "library" -> if (config.features.library) LibraryScreen(config, isStudent) { AuthRepo.guestMode.value = false } else Unit
+            "library" -> if (config.features.library) LibraryScreen(config, isStudent, me) { AuthRepo.guestMode.value = false } else Unit
             "members" -> MembersScreen(config, me, isStudent) { AuthRepo.guestMode.value = false }
             "profile" -> ProfileScreen(config, me, signedIn != null) { AuthRepo.guestMode.value = false }
         }
@@ -132,6 +135,8 @@ fun AppRoot(app: BabsonApp) {
                     IconButton({ laterVerify = true }) { Icon(Icons.Filled.Close, "Dismiss") }
                 }
             }
+            // A7: the Complete Sign Up banner stays on Live until the open setup steps are done (one prompt per visit).
+            else if (signedIn != null && current == "live" && !setupLater) com.babsonradio.app.ui.auth.SetupBanner(me) { setupOpen = true }
         },
         bottomBar = {
             val cfg = androidx.compose.ui.platform.LocalConfiguration.current

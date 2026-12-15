@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- G4: the widget fills its space with the walnut column and a green-wall inset (textures from the site). -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item>
+        <shape android:shape="rectangle">
+            <corners android:radius="22dp" />
+            <solid android:color="#4A2D1B" />
+        </shape>
+    </item>
+    <item android:left="8dp" android:top="8dp" android:right="8dp" android:bottom="8dp">
+        <shape android:shape="rectangle">
+            <corners android:radius="15dp" />
+            <gradient android:startColor="#1F5A3F" android:endColor="#0F3A28" android:angle="270" />
+        </shape>
+    </item>
+</layer-list>

@@ -33,6 +33,9 @@ import okhttp3.Request
     val deleteAccount: String = "https://babsonradio.com/delete-account", val support: String = "https://babsonradio.com/support",
 )
 
+/** Social sign-in (Apple and Google), off by default (sign-in plan). googleClientId = the Firebase project's web OAuth client id. */
+@Serializable data class AuthCfg(val social: Boolean = false, val googleClientId: String = "")
+
 @Serializable
 data class AppConfig(
     val schema: Int = 1,
@@ -46,6 +49,7 @@ data class AppConfig(
     val library: LibraryCfg = LibraryCfg(),
     val members: MembersCfg = MembersCfg(),
     val links: Links = Links(),
+    val auth: AuthCfg = AuthCfg(),
 ) {
     /** Tabs this build knows about, in server order, hidden ones removed. Unknown ids are ignored (spec 4.3 rule 5). */
     fun visibleTabs(): List<String> {

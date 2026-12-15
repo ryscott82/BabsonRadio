@@ -30,8 +30,13 @@ object PlayerConnection {
                 override fun onPlaybackStateChanged(state: Int) { _loading.value = state == Player.STATE_BUFFERING && c.playWhenReady }
             })
             _playing.value = c.isPlaying
+            if (playWhenConnected) { playWhenConnected = false; toggle() }
         }, MoreExecutors.directExecutor())
     }
+
+    /** The widget's play key opens the app; play starts as soon as the controller is connected. */
+    @Volatile var playWhenConnected = false
+    fun playSoon() { if (controller != null) { if (!_playing.value) toggle() } else playWhenConnected = true }
 
     fun toggle() {
         val c = controller ?: return

@@ -1,6 +1,8 @@
 # Versions were chosen from knowledge, not from a build (no Gradle in the build session).
 # First sync may suggest newer ones; bump freely, but keep Kotlin and the Compose plugin in step.
 [versions]
+credentials = "1.5.0"
+googleid = "1.1.1"
 agp = "8.13.0"
 kotlin = "2.2.20"
 googleServices = "4.4.3"
@@ -20,6 +22,9 @@ palette = "1.0.0"
 crashlytics = "3.0.6"
 
 [libraries]
+androidx-credentials = { module = "androidx.credentials:credentials", version.ref = "credentials" }
+androidx-credentials-play = { module = "androidx.credentials:credentials-play-services-auth", version.ref = "credentials" }
+googleid = { module = "com.google.android.libraries.identity.googleid:googleid", version.ref = "googleid" }
 androidx-core-ktx = { module = "androidx.core:core-ktx", version.ref = "coreKtx" }
 androidx-activity-compose = { module = "androidx.activity:activity-compose", version.ref = "activityCompose" }
 androidx-navigation-compose = { module = "androidx.navigation:navigation-compose", version.ref = "navigationCompose" }

@@ -34,6 +34,7 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun handleLink(intent: android.content.Intent?) {
+        if (intent?.action == com.babsonradio.app.widget.NowPlayingWidget.ACTION_PLAY) PlayerConnection.playSoon()
         if (intent?.data?.path?.startsWith("/booth/door") == true) com.babsonradio.app.data.DoorSignIn.pendingLink.value = true
     }
 

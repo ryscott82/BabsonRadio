@@ -96,4 +96,37 @@ object AuthRepo {
         Net.post("/api/me/delete", obj("confirm" to "DELETE"), OkReply.serializer())
         signOut()
     }
+
+    /**
+     * A8: a guest who is a student adds their school email (same steps as the site's lib/auth.ts addSchoolEmail): re-enter the
+     * password, save the details on the server, then Firebase emails a confirmation link to the school address.
+     */
+    suspend fun addSchoolEmail(email: String, password: String, firstName: String, lastName: String, gradYear: String) {
+        val u = auth.currentUser ?: throw BackendError("Sign in first.", "BR-AUTH-002", status = 401)
+        val current = u.email ?: throw BackendError("Sign in first.", "BR-AUTH-002", status = 401)
+        val school = fullEmail(email.trim()).lowercase()
+        try { u.reauthenticate(com.google.firebase.auth.EmailAuthProvider.getCredential(current, password)).await() }
+        catch (e: Exception) { throw BackendError("That password is not right.", "BR-AUTH-003", status = 400) }
+        Net.post("/api/me/school-email", obj("email" to school, "firstName" to firstName.trim(), "lastName" to lastName.trim(), "gradYear" to gradYear), OkReply.serializer())
+        try { u.verifyBeforeUpdateEmail(school).await() }
+        catch (e: Exception) { throw BackendError("Could not send the link. Try again in a minute.", "BR-ACC-031", status = 503) }
+    }
+
+    /**
+     * Google sign-in through Credential Manager, then Firebase. Only offered when app config auth.social is on and has a client id.
+     * The server makes the profile on first /api/me (ensureProfile); a non-school Google account becomes a guest, as on the site.
+     */
+    suspend fun signInWithGoogle(activity: android.app.Activity, clientId: String) {
+        val cm = androidx.credentials.CredentialManager.create(activity)
+        val option = com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption.Builder(clientId).build()
+        val req = androidx.credentials.GetCredentialRequest.Builder().addCredentialOption(option).build()
+        val cred = try { cm.getCredential(activity, req).credential }
+            catch (e: androidx.credentials.exceptions.GetCredentialCancellationException) { return }
+            catch (e: Exception) { throw BackendError("Google sign-in isn't available on this phone.", "BR-AUTH-020", status = 503) }
+        if (cred !is androidx.credentials.CustomCredential || cred.type != com.google.android.libraries.identity.googleid.GoogleIdTokenCredential.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL)
+            throw BackendError("Google sign-in didn't work. Try email instead.", "BR-AUTH-021", status = 400)
+        val token = com.google.android.libraries.identity.googleid.GoogleIdTokenCredential.createFrom(cred.data).idToken
+        try { auth.signInWithCredential(com.google.firebase.auth.GoogleAuthProvider.getCredential(token, null)).await() }
+        catch (e: Exception) { throw friendly(e) }
+    }
 }

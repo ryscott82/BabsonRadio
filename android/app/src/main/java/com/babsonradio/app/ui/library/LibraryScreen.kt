@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
+import androidx.compose.ui.draw.blur
 import com.babsonradio.app.ui.room.ruledBox
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -80,15 +81,8 @@ private val CATEGORY_NAMES = mapOf("news" to "News", "talk" to "Talk", "music" t
 
 /** Library tab (D1 to D6). Students only: guests and signed-out people see the locked prompt (D6). */
 @Composable
-fun LibraryScreen(config: AppConfig, isStudent: Boolean, onSignIn: () -> Unit) {
-    if (!isStudent) {
-        Column(Modifier.fillMaxSize().padding(32.dp), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
-            Text("The Library is for Babson students", style = MaterialTheme.typography.titleLarge)
-            Text("Sign in with your school email to browse and save episodes.", Modifier.padding(top = 8.dp, bottom = 16.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
-            androidx.compose.material3.Button(onSignIn) { Text("Sign in") }
-        }
-        return
-    }
+fun LibraryScreen(config: AppConfig, isStudent: Boolean, me: com.babsonradio.app.data.Me? = null, onSignIn: () -> Unit) {
+    if (!isStudent) { LibraryLocked(signedIn = me != null, me = me, onSignIn = onSignIn); return }
 
     var category by remember { mutableStateOf<String?>(null) }
     var query by remember { mutableStateOf("") }
@@ -327,4 +321,41 @@ private fun ShowSheet(first: Episode, eps: List<Episode>, saved: Set<String>, on
             }
         }
     }
+}
+
+
+/**
+ * D6: locked for guests. The Library's shelves sit behind frosted glass (blurred sleeves on the shelf, a milky pane over them),
+ * with one paper prompt: sign in, or, for a signed-in guest, add a school email (A8).
+ */
+@Composable
+private fun LibraryLocked(signedIn: Boolean, me: com.babsonradio.app.data.Me?, onSignIn: () -> Unit) {
+    val dark = com.babsonradio.app.ui.LocalDark.current
+    var addEmail by remember { mutableStateOf(false) }
+    val ink = if (dark) com.babsonradio.app.ui.room.InkNight else com.babsonradio.app.ui.room.Ink
+    com.babsonradio.app.ui.room.ColumnFrame(dark, Modifier.fillMaxSize().verticalScroll(androidx.compose.foundation.rememberScrollState())) {
+        repeat(2) { row ->
+            com.babsonradio.app.ui.room.Bay(dark) {
+                Box(Modifier.fillMaxWidth().height(150.dp)) {
+                    Row(Modifier.fillMaxWidth().blur(9.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        listOf("news", "talk", "music", "interview", "podcast").shuffled(kotlin.random.Random(row)).take(3).forEach { c ->
+                            Box(Modifier.weight(1f).aspectRatio(1f).shadow(3.dp).background(libraryColor(c)))
+                        }
+                    }
+                    Box(Modifier.matchParentSize().background(Color.White.copy(if (dark) .10f else .28f)))
+                }
+            }
+            com.babsonradio.app.ui.room.ShelfBoard(dark)
+        }
+        com.babsonradio.app.ui.room.Bay(dark) {
+            com.babsonradio.app.ui.room.PaperCard(dark) {
+                Text("The Library is for students", fontFamily = com.babsonradio.app.ui.HeadFont, fontWeight = FontWeight.Bold, fontSize = 24.sp, color = ink)
+                Text(if (signedIn) "Add your Babson, Olin or Wellesley email to browse and save shows." else "Sign in with your school email to browse and save shows.",
+                    Modifier.padding(top = 6.dp, bottom = 14.dp), fontSize = 15.sp, color = ink.copy(.8f))
+                if (signedIn) com.babsonradio.app.ui.auth.GreenKey("Add your school email", Modifier.fillMaxWidth()) { addEmail = true }
+                else com.babsonradio.app.ui.auth.GreenKey("Sign in", Modifier.fillMaxWidth()) { onSignIn() }
+            }
+        }
+    }
+    if (addEmail) com.babsonradio.app.ui.auth.SchoolEmailSheet(me) { addEmail = false }
 }

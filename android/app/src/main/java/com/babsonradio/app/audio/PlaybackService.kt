@@ -84,7 +84,13 @@ class PlaybackService : MediaLibraryService() {
         session = MediaLibrarySession.Builder(this, guarded, LibraryCallback()).setSessionActivity(openApp).build()
 
         exo.addListener(object : Player.Listener {
-            override fun onIsPlayingChanged(isPlaying: Boolean) { if (isPlaying) startPolling() else stopPolling() }
+            override fun onIsPlayingChanged(isPlaying: Boolean) {
+                if (isPlaying) startPolling() else stopPolling()
+                com.babsonradio.app.widget.NowPlayingWidget.update(this@PlaybackService, isPlaying, exo.mediaMetadata.title?.toString(), exo.mediaMetadata.artist?.toString())
+            }
+            override fun onMediaMetadataChanged(md: MediaMetadata) {
+                com.babsonradio.app.widget.NowPlayingWidget.update(this@PlaybackService, exo.isPlaying, md.title?.toString(), md.artist?.toString())
+            }
         })
     }
 
@@ -146,6 +152,8 @@ class PlaybackService : MediaLibraryService() {
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        // The widget's pause key (only offered while playing, so the service is already in the foreground).
+        if (intent?.action == com.babsonradio.app.widget.NowPlayingWidget.ACTION_PAUSE) { exo.stop(); ListenGuard.end() }
         if (intent?.action == ACTION_STILL) {
             ListenGuard.markActive()
             getSystemService(NotificationManager::class.java).cancel(STILL_NOTIFICATION_ID)

@@ -67,6 +67,11 @@ import com.babsonradio.app.data.ScheduleItem
 import com.babsonradio.app.data.ScheduleReply
 import com.babsonradio.app.data.obj
 import kotlinx.coroutines.launch
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.Spacer
+import kotlinx.serialization.Serializable
+import androidx.compose.ui.layout.positionInParent
+import androidx.compose.ui.layout.onGloballyPositioned
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -107,7 +112,13 @@ fun ScheduleScreen(config: AppConfig, signedIn: Boolean) {
     val dayList = items.filter { day(it) == sel && (showMusic || it.source != "auto") }.sortedBy { it.startAt }
     val ctx = androidx.compose.ui.platform.LocalContext.current
 
-    ColumnFrame(dark, Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+    val scroll = rememberScrollState()
+    var eventsY by remember { mutableStateOf(0) }
+    var events by remember { mutableStateOf<List<SoundEvent>?>(null) }
+    var event by remember { mutableStateOf<SoundEvent?>(null) }
+    LaunchedEffect(Unit) { events = runCatching { Net.get("/api/events/all", EventsReply.serializer(), anonymous = true).events }.getOrDefault(emptyList()) }
+
+    ColumnFrame(dark, Modifier.fillMaxSize().verticalScroll(scroll)) {
         Bay(dark) {
             PaperCard(dark) {
                 Text("Schedule", fontFamily = HeadFont, fontWeight = FontWeight.Bold, fontSize = 30.sp, color = green)
@@ -136,7 +147,7 @@ fun ScheduleScreen(config: AppConfig, signedIn: Boolean) {
                         }
                         Text("Show music", fontSize = 15.sp, color = ink)
                     }
-                    Text("Events", Modifier.clickable { ctx.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse("https://babsonradio.com/events"))) }.padding(6.dp),
+                    Text("Events", Modifier.clickable { scope.launch { scroll.animateScrollTo(eventsY) } }.padding(6.dp),
                         fontWeight = FontWeight.SemiBold, fontSize = 14.sp, color = if (dark) green else Color(0xFF083D28))
                 }
             }
@@ -163,6 +174,34 @@ fun ScheduleScreen(config: AppConfig, signedIn: Boolean) {
             }
         }
         ShelfBoard(dark)
+        // C5: Events (Babson Sound and Campus Groups) are a second paper on the Schedule tab; the Events link scrolls here.
+        Bay(dark, Modifier.onGloballyPositioned { eventsY = it.positionInParent().y.toInt() }) {
+            PaperCard(dark) {
+                Text("Events", fontFamily = HeadFont, fontWeight = FontWeight.Bold, fontSize = 28.sp, color = green)
+                Text("From Campus Groups and Babson Sound.", fontSize = 14.sp, color = ink.copy(.75f))
+                Spacer(Modifier.height(8.dp))
+                val ev = events
+                when {
+                    ev == null -> Text("Loading…", color = ink.copy(.7f))
+                    ev.isEmpty() -> Text("No events coming up.", fontSize = 15.sp, color = ink.copy(.8f))
+                }
+                ev.orEmpty().take(12).forEachIndexed { i, e ->
+                    Row(Modifier.fillMaxWidth().clickable { event = e }.drawBehind { if (i < ev!!.size.coerceAtMost(12) - 1) drawRect(ink.copy(.18f), Offset(0f, size.height - 1f), Size(size.width, 1f)) }.padding(vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Flyer(e, Modifier.size(50.dp, 62.dp), small = true)
+                        Column(Modifier.weight(1f)) {
+                            Text(eventWhen(e, zone, today), fontSize = 12.sp, fontWeight = FontWeight.Bold, color = green)
+                            Text(e.title, fontSize = 16.sp, fontWeight = FontWeight.Bold, color = ink, lineHeight = 19.sp)
+                            if (e.place.isNotBlank()) Text(e.place, fontSize = 13.sp, color = ink.copy(.75f))
+                        }
+                        Icon(Icons.Outlined.Notifications, "Add to my calendar", tint = ink.copy(.7f), modifier = Modifier.size(20.dp).clickable { addToCalendar(ctx, e) })
+                    }
+                }
+                Spacer(Modifier.height(8.dp))
+                com.babsonradio.app.ui.room.InkLink("Add all to my calendar") { ctx.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse("webcal://babsonradio.com/api/events.ics"))) }
+            }
+        }
+        ShelfBoard(dark)
         Bay(dark) {
             Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
                 WallCalendar(java.time.YearMonth.from(sel), sel.dayOfMonth, liveDays.filter { java.time.YearMonth.from(it) == java.time.YearMonth.from(sel) }.map { it.dayOfMonth }.toSet(),
@@ -171,6 +210,8 @@ fun ScheduleScreen(config: AppConfig, signedIn: Boolean) {
             }
         }
     }
+
+    event?.let { e -> EventSheet(e, zone, today) { event = null } }
 
     detail?.let { item ->
         var on by remember(item.id) { mutableStateOf(false) }
@@ -209,6 +250,75 @@ fun ScheduleScreen(config: AppConfig, signedIn: Boolean) {
                     com.babsonradio.app.ui.room.InkLink("See the show") { ctx.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse("https://babsonradio.com/shows/${item.showSlug}"))) }
                     com.babsonradio.app.ui.room.InkLink("Past episodes") { ctx.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse("https://babsonradio.com/shows/${item.showSlug}#episodes"))) }
                 }
+            }
+        }
+    }
+}
+
+
+@Serializable data class SoundEvent(val id: String = "", val title: String = "", val startAt: Double = 0.0, val endAt: Double = 0.0,
+    val place: String = "", val details: String = "", val source: String = "club", val belongUrl: String = "")
+@Serializable data class EventsReply(val events: List<SoundEvent> = emptyList())
+
+/** "Tonight 7:30 PM", "Thu 6:00 PM", "Dec 22 6:00 PM" (the Events kicker). */
+private fun eventWhen(e: SoundEvent, zone: ZoneId, today: LocalDate): String {
+    val t = Instant.ofEpochMilli(e.startAt.toLong()).atZone(zone)
+    val time = t.format(DateTimeFormatter.ofPattern("h:mm a", Locale.US))
+    val d = t.toLocalDate()
+    return when {
+        d == today -> if (t.hour >= 17) "Tonight $time" else "Today $time"
+        d == today.plusDays(1) -> "Tomorrow $time"
+        d.isBefore(today.plusDays(7)) -> t.format(DateTimeFormatter.ofPattern("EEE", Locale.US)) + " " + time
+        else -> t.format(DateTimeFormatter.ofPattern("MMM d", Locale.US)) + " " + time
+    }
+}
+
+/** Events have no images on the server, so the flyer is a colored card: Babson Sound green for ours, Campus Groups blue for Belong's. */
+@Composable
+private fun Flyer(e: SoundEvent, modifier: Modifier, small: Boolean) {
+    val c = if (e.source == "belong") listOf(Color(0xFF4A97D4), Color(0xFF1D5E8C)) else listOf(Color(0xFF1D7850), Color(0xFF0B4D33))
+    Box(modifier.shadow(if (small) 2.dp else 0.dp).background(androidx.compose.ui.graphics.Brush.linearGradient(c)), contentAlignment = Alignment.Center) {
+        Text(if (small) "Flyer" else e.title.split(":").first(), Modifier.padding(8.dp), fontFamily = HeadFont, fontWeight = FontWeight.Bold,
+            fontSize = if (small) 12.sp else 34.sp, color = Color.White, textAlign = androidx.compose.ui.text.style.TextAlign.Center, maxLines = 2)
+    }
+}
+
+private fun addToCalendar(ctx: android.content.Context, e: SoundEvent) = runCatching {
+    ctx.startActivity(android.content.Intent(android.content.Intent.ACTION_INSERT).setData(android.provider.CalendarContract.Events.CONTENT_URI)
+        .putExtra(android.provider.CalendarContract.Events.TITLE, e.title)
+        .putExtra(android.provider.CalendarContract.Events.EVENT_LOCATION, e.place)
+        .putExtra(android.provider.CalendarContract.Events.DESCRIPTION, e.details)
+        .putExtra(android.provider.CalendarContract.EXTRA_EVENT_BEGIN_TIME, e.startAt.toLong())
+        .putExtra(android.provider.CalendarContract.EXTRA_EVENT_END_TIME, e.endAt.toLong()))
+}
+
+/** C5 detail: paper sheet in day colors with the flyer on top (room-native-spec change log). */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun EventSheet(e: SoundEvent, zone: ZoneId, today: LocalDate, onDismiss: () -> Unit) {
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    val paper = com.babsonradio.app.ui.room.tex(com.babsonradio.app.R.drawable.paper, tileW = 300.dp)
+    val s = Instant.ofEpochMilli(e.startAt.toLong()).atZone(zone); val en = Instant.ofEpochMilli(e.endAt.toLong()).atZone(zone)
+    val tf = DateTimeFormatter.ofPattern("h:mm a", Locale.US)
+    val now = System.currentTimeMillis()
+    ModalBottomSheet(onDismissRequest = onDismiss, containerColor = Color(0xFFF6F2E6), contentColor = Ink) {
+        Column(Modifier.fillMaxWidth().background(paper).padding(bottom = 28.dp)) {
+            Flyer(e, Modifier.fillMaxWidth().height(150.dp), small = false)
+            Column(Modifier.padding(horizontal = 20.dp, vertical = 14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text(e.title, fontFamily = HeadFont, fontWeight = FontWeight.Bold, fontSize = 24.sp, color = Ink)
+                val day = when (s.toLocalDate()) { today -> if (s.hour >= 17) "Tonight" else "Today"; else -> s.format(DateTimeFormatter.ofPattern("EEE, MMM d", Locale.US)) }
+                Text(listOf(day, s.format(tf) + " to " + en.format(tf), e.place).filter { it.isNotBlank() }.joinToString(" · "), fontSize = 14.sp, color = Color(0xFF45403A))
+                if (e.details.isNotBlank()) Text(e.details, fontSize = 16.sp, color = Ink)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    if (e.startAt <= now && e.endAt > now) com.babsonradio.app.ui.auth.GreenKey("▶ Listen live", Modifier.weight(1f), big = false) {
+                        com.babsonradio.app.audio.PlayerConnection.let { if (!it.playing.value) it.toggle() }; onDismiss()
+                    }
+                    com.babsonradio.app.ui.auth.SteelKey("🔔 Remind me", Modifier.weight(1f)) { addToCalendar(ctx, e) }
+                    if (e.place.isNotBlank()) com.babsonradio.app.ui.auth.SteelKey("Directions", Modifier.weight(1f)) {
+                        runCatching { ctx.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse("geo:0,0?q=" + android.net.Uri.encode(e.place + ", Babson College")))) }
+                    }
+                }
+                if (e.belongUrl.isNotBlank()) com.babsonradio.app.ui.room.InkLink("Open in Campus Groups") { ctx.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(e.belongUrl))) }
             }
         }
     }

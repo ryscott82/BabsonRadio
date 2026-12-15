@@ -301,6 +301,11 @@ private fun Home(config: AppConfig, me: Me?, friendCount: Int?, ratings: MyRatin
         }
     }
     val g = head()
+    var addEmail by remember { mutableStateOf(false) }
+    if (me != null && me.level == "guest") Sheet {
+        SheetRow("Add your school email", "Students get the Library and the studio.", ring = "@" to g, last = true, onClick = { addEmail = true })
+    }
+    if (addEmail) com.babsonradio.app.ui.auth.SchoolEmailSheet(me) { addEmail = false }
     Sheet {
         SheetRow("Edit profile", ring = "✎" to g, onClick = { go(Page.Edit) })
         if (config.features.contactSuggestions && me?.isStudent == true)

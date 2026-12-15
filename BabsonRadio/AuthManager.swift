@@ -35,6 +35,10 @@ class AuthManager: ObservableObject {
     /// While the 7-day window is running and the email hasn't been verified: the day the link is needed by.
     @Published var verifyDeadline: Date? = nil
     @Published var pendingEmail = ""
+    /// Signed in but the email link hasn't been opened yet. Shows the drop-down banner; never blocks anything.
+    @Published var emailUnverified = false
+    /// "Not now" on the banner hides it until the next launch.
+    @Published var verifyBannerDismissed = false
     /// Guest-only: sponsor pass and Library access from /api/guest/status.
     @Published var guestStatus: GuestStatus? = nil
     private var expiryTimer: Timer?
@@ -177,15 +181,9 @@ class AuthManager: ObservableObject {
         // Non-Babson, non-developer accounts are guests: live radio for everyone signed in; the Library needs a sponsor's pass or a student connection.
         if !isDev && !Self.isBabsonEmail(email) {
             // Guests are on the same clock as students: 7 days, then the app shows only "Verify your email".
-            let guestGraceMs = (claims?.claims["graceUntil"] as? NSNumber)?.doubleValue ?? 0
-            if !user.isEmailVerified && guestGraceMs <= Date().timeIntervalSince1970 * 1000 {
-                pendingEmail = email
-                needsEmailVerification = true
-                verifyDeadline = nil
-                isSignedIn = false
-                currentUser = nil
-                return
-            }
+            // No verify wall any more (Dec 15): an unverified guest gets the drop-down banner instead.
+            pendingEmail = email
+            emailUnverified = !user.isEmailVerified
             needsEmailVerification = false
             guestStatus = try? await BackendAPI.get("/api/guest/status")
             isTester = false
@@ -207,16 +205,12 @@ class AuthManager: ObservableObject {
         // New accounts can use the app for 7 days before email verification is required (the server and rules agree).
         let graceMs = (claims?.claims["graceUntil"] as? NSNumber)?.doubleValue ?? 0
         let inGrace = graceMs > Date().timeIntervalSince1970 * 1000
-        if !isDev && !user.isEmailVerified && !inGrace {
-            pendingEmail = email
-            needsEmailVerification = true
-            verifyDeadline = nil
-            isSignedIn = false
-            currentUser = nil
-            return
-        }
+        // No verify wall any more (Dec 15): unverified accounts keep working and see a dismissible banner.
+        _ = inGrace
+        pendingEmail = email
+        emailUnverified = !isDev && !user.isEmailVerified
         needsEmailVerification = false
-        verifyDeadline = (!isDev && !user.isEmailVerified && inGrace) ? Date(timeIntervalSince1970: graceMs / 1000) : nil
+        verifyDeadline = nil
 
         // Pre-launch: admins, directors and radio-trained students trade their sign-in for a launch pass (good for 12 hours),
         // so no shared password is needed in the app. After launch the server says "open" and the pass is dropped.
@@ -623,6 +617,7 @@ class AuthManager: ObservableObject {
         currentUser = nil
         isSignedIn = false
         needsEmailVerification = false
+        emailUnverified = false
         needsOnboarding = false
         verifyDeadline = nil
         guestStatus = nil

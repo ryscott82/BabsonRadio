@@ -208,7 +208,7 @@ struct ContentView: View {
         content
             .overlay { gateOverlay }
             .overlay { hostWelcome }
-            .overlay(alignment: .top) { VStack(spacing: 0) { UpdateRecommendedBanner(); LiveBannerStrip() } }
+            .overlay(alignment: .top) { VStack(spacing: 0) { VerifyEmailBanner(); UpdateRecommendedBanner(); LiveBannerStrip() } }
             .overlay { AppGateView() }
             .overlay { splashOverlay }
     }
@@ -389,4 +389,37 @@ struct TabBarStyle: ViewModifier {
 final class TabRouter: ObservableObject {
     static let shared = TabRouter()
     @Published var request: Int?
+}
+
+
+/// Drop-down banner for an unverified email (replaces the old full-screen verify wall). Dismissible; nothing is locked.
+struct VerifyEmailBanner: View {
+    @ObservedObject private var auth = AuthManager.shared
+    @Environment(\.colorScheme) private var scheme
+
+    var body: some View {
+        if auth.isSignedIn && auth.emailUnverified && !auth.verifyBannerDismissed {
+            HStack(spacing: 12) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Check your email to confirm it's you.")
+                        .font(BRFont.body(14, .semibold))
+                    Text(auth.pendingEmail)
+                        .font(BRFont.body(12, .regular))
+                        .foregroundColor(scheme == .dark ? .brDkSub : .brLtSub)
+                        .lineLimit(1)
+                }
+                .foregroundColor(scheme == .dark ? .brDkText : .brLtText)
+                Spacer(minLength: 0)
+                Button("Resend") { auth.resendVerification() }
+                    .font(BRFont.body(14, .bold))
+                    .foregroundColor(scheme == .dark ? .brAccent : .brGreen)
+                Button { withAnimation { auth.verifyBannerDismissed = true } } label: { Image(systemName: "xmark") }
+                    .accessibilityLabel("Dismiss")
+                    .frame(width: 44, height: 44)
+            }
+            .padding(.leading, 16)
+            .background(.ultraThinMaterial)
+            .transition(.move(edge: .top).combined(with: .opacity))
+        }
+    }
 }

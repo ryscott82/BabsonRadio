@@ -35,6 +35,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.size
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.stateDescription
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.babsonradio.app.BuildConfig
@@ -97,46 +106,52 @@ fun ProfileScreen(config: AppConfig, me: Me?, signedIn: Boolean, onSignIn: () ->
         if (Build.VERSION.SDK_INT >= 33 && ContextCompat.checkSelfPermission(ctx, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) notifLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
     }
 
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+    val dark = com.babsonradio.app.ui.LocalDark.current
+    com.babsonradio.app.ui.room.ColumnFrame(dark, Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+      com.babsonradio.app.ui.room.Bay(dark) {
+       com.babsonradio.app.ui.room.PaperCard(dark) {
         Text(listOf(me?.firstName, me?.lastName).filter { !it.isNullOrBlank() }.joinToString(" ").ifBlank { "Your profile" }, Modifier.padding(16.dp), style = MaterialTheme.typography.headlineMedium)
         me?.email?.takeIf { it.isNotBlank() }?.let { Text(it, Modifier.padding(horizontal = 16.dp), color = MaterialTheme.colorScheme.onSurfaceVariant) }
         msg?.let { Text(it, Modifier.padding(16.dp), color = MaterialTheme.colorScheme.primary) }
 
         Section("Privacy")
-        if (config.features.invisibleMode) ListItem(headlineContent = { Text("Invisible mode") }, supportingContent = { Text("Hide that you're tuned in.") },
-            trailingContent = { Switch(invisible, { v -> invisible = v; scope.launch { runCatching { Net.post("/api/me", obj("invisible" to v), OkReply.serializer()) }.onFailure { invisible = !v } } }) })
+        if (config.features.invisibleMode) PaperListItem(headlineContent = { Text("Invisible mode") }, supportingContent = { Text("Hide that you're tuned in.") },
+            trailingContent = { MetalSwitch(invisible, { v -> invisible = v; scope.launch { runCatching { Net.post("/api/me", obj("invisible" to v), OkReply.serializer()) }.onFailure { invisible = !v } } }) })
 
         if (config.features.albumHue) {
             val hue by com.babsonradio.app.data.Prefs.albumHue.collectAsStateWithLifecycle()
             Section("Appearance")
-            ListItem(headlineContent = { Text("Album colors") }, supportingContent = { Text("Tint the Live room with the cover's color.") },
-                trailingContent = { Switch(hue, { com.babsonradio.app.data.Prefs.setAlbumHue(it) }) })
+            PaperListItem(headlineContent = { Text("Album colors") }, supportingContent = { Text("Tint the Live room with the cover's color.") },
+                trailingContent = { MetalSwitch(hue, { com.babsonradio.app.data.Prefs.setAlbumHue(it) }) })
         }
 
         Section("Notifications")
-        ListItem(headlineContent = { Text("Station announcements") }, trailingContent = { Switch(push.announcements, { setPush(announcements = it) }) })
-        ListItem(headlineContent = { Text("Birthday message") }, trailingContent = { Switch(push.birthday, { setPush(birthday = it) }) })
+        PaperListItem(headlineContent = { Text("Station announcements") }, trailingContent = { MetalSwitch(push.announcements, { setPush(announcements = it) }) })
+        PaperListItem(headlineContent = { Text("Birthday message") }, trailingContent = { MetalSwitch(push.birthday, { setPush(birthday = it) }) })
 
         if (config.features.contactSuggestions && me?.isStudent == true) {
             Section("Friends")
-            ListItem(headlineContent = { Text("Find friends from your contacts") }, supportingContent = { Text("See who in your contacts is on Babson Radio.") }, modifier = Modifier.clickable { explain = true })
+            PaperListItem(headlineContent = { Text("Find friends from your contacts") }, supportingContent = { Text("See who in your contacts is on Babson Radio.") }, modifier = Modifier.clickable { explain = true })
             friends?.let { f ->
                 if (f.isEmpty()) Text("No matches yet.", Modifier.padding(horizontal = 16.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
-                f.forEach { ListItem(headlineContent = { Text(it) }) }
+                f.forEach { PaperListItem(headlineContent = { Text(it) }) }
             }
         }
 
         Section("About")
-        ListItem(headlineContent = { Text("Contact William") }, modifier = Modifier.clickable { open("mailto:${config.text.supportEmail}") })
-        ListItem(headlineContent = { Text("Support and bug reports") }, modifier = Modifier.clickable { open(config.links.support) })
-        ListItem(headlineContent = { Text("Privacy policy") }, modifier = Modifier.clickable { open(config.links.privacy) })
-        ListItem(headlineContent = { Text("Terms of use") }, modifier = Modifier.clickable { open(config.links.terms) })
-        ListItem(headlineContent = { Text("Version") }, trailingContent = { Text(BuildConfig.VERSION_NAME) })
+        PaperListItem(headlineContent = { Text("Contact William") }, modifier = Modifier.clickable { open("mailto:${config.text.supportEmail}") })
+        PaperListItem(headlineContent = { Text("Support and bug reports") }, modifier = Modifier.clickable { open(config.links.support) })
+        PaperListItem(headlineContent = { Text("Privacy policy") }, modifier = Modifier.clickable { open(config.links.privacy) })
+        PaperListItem(headlineContent = { Text("Terms of use") }, modifier = Modifier.clickable { open(config.links.terms) })
+        PaperListItem(headlineContent = { Text("Version") }, trailingContent = { Text(BuildConfig.VERSION_NAME) })
         HorizontalDivider()
-        ListItem(headlineContent = { Text("Sign out") }, modifier = Modifier.clickable { signOut = true })
-        ListItem(headlineContent = { Text("Download my data") }, supportingContent = { Text("We email you a link. It works for 30 days.") },
+        PaperListItem(headlineContent = { Text("Sign out") }, modifier = Modifier.clickable { signOut = true })
+        PaperListItem(headlineContent = { Text("Download my data") }, supportingContent = { Text("We email you a link. It works for 30 days.") },
             modifier = Modifier.clickable { scope.launch { msg = try { Net.post("/api/me/export", obj(), OkReply.serializer()); "We emailed a link to ${me?.email ?: "your account email"}. It works for 30 days." } catch (e: BackendError) { when (e.status) { 404 -> "Data download isn't switched on yet."; 401 -> "Sign in again, then try once more."; 429 -> "You already asked today. Try again tomorrow."; else -> e.message } } } })
-        ListItem(headlineContent = { Text("Delete account", color = MaterialTheme.colorScheme.error) }, modifier = Modifier.clickable { delete = true })
+        PaperListItem(headlineContent = { Text("Delete account", color = MaterialTheme.colorScheme.error) }, modifier = Modifier.clickable { delete = true })
+       }
+      }
+
     }
 
     if (explain) AlertDialog(
@@ -169,4 +184,25 @@ private fun DeleteDialog(onDismiss: () -> Unit) {
         } },
         confirmButton = { TextButton({ busy = true; scope.launch { try { AuthRepo.deleteAccount(pw); onDismiss() } catch (e: BackendError) { err = e.message } finally { busy = false } } }, enabled = pw.isNotEmpty() && !busy) { Text("Delete account", color = MaterialTheme.colorScheme.error) } },
         dismissButton = { TextButton(onDismiss) { Text("Cancel") } })
+}
+
+/** F: Profile rows on paper (Babson Radio styling, not the phone's Settings look). */
+@Composable
+private fun PaperListItem(headlineContent: @Composable () -> Unit, modifier: Modifier = Modifier, supportingContent: (@Composable () -> Unit)? = null, trailingContent: (@Composable () -> Unit)? = null) =
+    androidx.compose.material3.ListItem(headlineContent = headlineContent, modifier = modifier, supportingContent = supportingContent, trailingContent = trailingContent,
+        colors = androidx.compose.material3.ListItemDefaults.colors(containerColor = androidx.compose.ui.graphics.Color.Transparent))
+
+/** The room's metal-knob switch: a recessed track (green when on) with a brushed-steel knob. */
+@Composable
+private fun MetalSwitch(checked: Boolean, onCheckedChange: (Boolean) -> Unit) {
+    val x by androidx.compose.animation.core.animateDpAsState(if (checked) 22.dp else 2.dp, label = "knob")
+    androidx.compose.foundation.layout.Box(Modifier.size(52.dp, 30.dp)
+        .semantics { role = androidx.compose.ui.semantics.Role.Switch; stateDescription = if (checked) "On" else "Off" }
+        .clickable { onCheckedChange(!checked) }
+        .clip(androidx.compose.foundation.shape.RoundedCornerShape(15.dp))
+        .background(if (checked) androidx.compose.ui.graphics.Color(0xFF0B6B47) else androidx.compose.ui.graphics.Color(0xFF6B6F74))
+        .drawWithContent { drawContent(); drawRect(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(androidx.compose.ui.graphics.Color.Black.copy(.45f), androidx.compose.ui.graphics.Color.Transparent), 0f, 6.dp.toPx())) }) {
+        androidx.compose.foundation.layout.Box(Modifier.offset(x = x, y = 2.dp).size(26.dp).shadow(3.dp, androidx.compose.foundation.shape.CircleShape)
+            .background(androidx.compose.ui.graphics.Brush.radialGradient(listOf(androidx.compose.ui.graphics.Color(0xFFF4F5F6), androidx.compose.ui.graphics.Color(0xFF8D9094))), androidx.compose.foundation.shape.CircleShape))
+    }
 }

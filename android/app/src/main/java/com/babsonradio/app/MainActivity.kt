@@ -13,6 +13,8 @@ import com.babsonradio.app.data.AuthRepo
 import com.babsonradio.app.ui.AppRoot
 import com.babsonradio.app.ui.BabsonTheme
 import kotlinx.coroutines.launch
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -25,7 +27,12 @@ class MainActivity : ComponentActivity() {
         // Config: cold start, and again on return to the foreground (ConfigStore itself refuses to fetch more than once per 10 minutes).
         lifecycleScope.launch { repeatOnLifecycle(Lifecycle.State.STARTED) { app.configStore.refresh() } }
         handleLink(intent)
-        setContent { BabsonTheme { AppRoot(app) } }
+        setContent {
+            // The lamp in the room picks day or evening (remembered); club lights force evening for the session.
+            val pick by com.babsonradio.app.data.Prefs.theme.collectAsState()
+            val sys = androidx.compose.foundation.isSystemInDarkTheme()
+            BabsonTheme(dark = com.babsonradio.app.ui.room.Club.on || when (pick) { "day" -> false; "evening" -> true; else -> sys }) { AppRoot(app) }
+        }
     }
 
     override fun onNewIntent(intent: android.content.Intent) {

@@ -35,6 +35,9 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
@@ -276,8 +279,13 @@ fun WhiteLabel(modifier: Modifier = Modifier) {
 /** The blue pot with the pothos hanging over it (120 wide, the bay's full height). */
 @Composable
 fun PotPlant(modifier: Modifier = Modifier) {
+    // Ryan's phone review: the plant sits in its pot. Pot = 96x74 box at left 12 on the floor; pothos at left -40, its top 118
+    // above the floor, 200 wide, drawn first and cut at the floor so the pot sits in front of its stems.
     val concrete = tex(R.drawable.concrete, tileW = 300.dp)
-    Box(modifier.width(120.dp)) {
+    androidx.compose.foundation.layout.BoxWithConstraints(modifier.width(120.dp)) {
+        Box(Modifier.offset(x = (-40).dp, y = maxHeight - 118.dp).size(200.dp, 118.dp).clipToBounds().decor()) {
+            Image(painterResource(R.drawable.pothos_small), null, Modifier.fillMaxWidth(), contentScale = ContentScale.FillWidth, alignment = Alignment.TopCenter)
+        }
         val pot = RoundedCornerShape(topStartPercent = 5, topEndPercent = 5, bottomStartPercent = 36, bottomEndPercent = 36)
         Box(Modifier.align(Alignment.BottomStart).offset(x = 12.dp).size(96.dp, 74.dp).shadow(4.dp, pot).clip(pot)
             .background(Color(0xFF3E6E9E)).background(concrete, alpha = .25f)
@@ -288,7 +296,43 @@ fun PotPlant(modifier: Modifier = Modifier) {
         Canvas(Modifier.align(Alignment.BottomStart).offset(x = 12.dp, y = (-66).dp).size(96.dp, 16.dp).decor()) {
             drawOval(Brush.radialGradient(0f to Color(0xFF241C14), .5f to Color(0xFF241C14), .55f to Color(0xFFCFCBC2), .72f to Color(0xFFF4F2EC), 1f to Color(0xFFB9B5AC), center = Offset(size.width / 2, size.height * .62f), radius = size.width / 2))
         }
-        Image(painterResource(R.drawable.pothos_small), null, Modifier.align(Alignment.BottomStart).offset(x = (-40).dp, y = (570 - 118).dp).width(200.dp).decor(), contentScale = ContentScale.FillWidth)
+    }
+}
+
+/**
+ * The site's .lamp2 (78 x 156), standing in the plant bay between the plant and the records. Tap = day / evening (remembered),
+ * double-tap = club lights (session only, forces evening). Evening: the bulb glows warm, or in the LED colors in club.
+ */
+@Composable
+fun RoomLamp(dark: Boolean, onTap: () -> Unit, onDoubleTap: () -> Unit, modifier: Modifier = Modifier) {
+    val steel = tex(R.drawable.hw_steel, tileW = 300.dp)
+    val glow = if (Club.on) Club.leds().first else Color(0xFFFFC27A)
+    Box(modifier.size(78.dp, 156.dp)
+        .semantics { role = androidx.compose.ui.semantics.Role.Button; contentDescription = if (dark) "Lamp. Tap for day, double-tap for club lights" else "Lamp. Tap for evening, double-tap for club lights" }
+        .pointerInput(Unit) { detectTapGestures(onTap = { onTap() }, onDoubleTap = { onDoubleTap() }) }) {
+        // glow behind the shade, evening only
+        if (dark) Canvas(Modifier.offset(x = (-30).dp, y = 10.dp).size(138.dp, 90.dp).decor()) {
+            drawOval(Brush.radialGradient(listOf(glow.copy(.55f), glow.copy(.18f), Color.Transparent)), size = size)
+        }
+        // stem and foot
+        Box(Modifier.offset(x = 37.dp, y = 40.dp).size(4.dp, 100.dp).background(Brush.horizontalGradient(0f to Color(0xFF6E7175), .45f to Color(0xFFF4F5F6), 1f to Color(0xFF85888C))).decor())
+        Box(Modifier.align(Alignment.BottomStart).offset(x = 14.dp).size(50.dp, 14.dp)
+            .clip(RoundedCornerShape(topStartPercent = 50, topEndPercent = 50, bottomStartPercent = 30, bottomEndPercent = 30))
+            .background(Brush.horizontalGradient(0f to Color(0xFF6E7175), .35f to Color(0xFFEEF0F1), .7f to Color(0xFFA3A6AA), 1f to Color(0xFF5C5F63))).decor())
+        // bulb
+        Box(Modifier.offset(x = 25.dp, y = 36.dp).size(28.dp, 8.dp)
+            .then(if (dark) Modifier.shadow(10.dp, androidx.compose.foundation.shape.CircleShape, ambientColor = glow, spotColor = glow) else Modifier)
+            .background(if (dark) Color(0xFFFFF6DC) else Color(0xFF5D5A52), androidx.compose.foundation.shape.CircleShape).decor())
+        // shade: steel with the site's light sweep, dark rim underneath
+        Box(Modifier.offset(x = 4.dp, y = 0.dp).size(70.dp, 40.dp).clip(RoundedCornerShape(topStart = 40.dp, topEnd = 40.dp, bottomStart = 5.dp, bottomEnd = 5.dp))
+            .background(Color(0xFFB8BBBE)).background(steel)
+            .drawWithContent {
+                drawContent()
+                drawRect(Brush.linearGradient(0f to Color.Black.copy(.35f), .32f to Color.White.copy(.35f), .5f to Color.Transparent, 1f to Color.Black.copy(.45f), start = Offset.Zero, end = Offset(size.width, size.height * .2f)))
+                drawRect(Color.Black.copy(.35f), Offset(0f, size.height - 2.dp.toPx()), Size(size.width, 2.dp.toPx()))
+                if (Club.on) drawRect(Club.leds().second, alpha = .8f, blendMode = androidx.compose.ui.graphics.BlendMode.Color)
+            }.decor())
+        Box(Modifier.offset(x = 7.dp, y = 37.dp).size(64.dp, 6.dp).background(Color(0xFF1C1D1F), androidx.compose.foundation.shape.CircleShape).decor())
     }
 }
 

@@ -16,6 +16,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawWithContent
@@ -100,36 +103,76 @@ fun ColumnFrame(dark: Boolean, modifier: Modifier = Modifier, content: @Composab
 val LocalRoomHue = androidx.compose.runtime.staticCompositionLocalOf<Color?> { null }
 
 /**
- * .pb: one green bay of the column (greenwall 700 wide) with its inset shadows. Night: warm lamp glow from the top
- * (radial rgba(255,170,95,.30)), a dark layer rgba(6,10,8,.55 -> .72) and the lit amber strip along the top edge.
- * [cork] = the cork board bay.
+ * Club lights (Ryan's phone review, Dec 15): double-tap the lamp. Session only, forces evening. The wall paint comes from the cover
+ * (cover color mixed 45% black) and the strip light pulses ~120 bpm in two LED colors made from the cover (hue exact, sat >= 72%,
+ * light 50-62%). [cover] is set by Live from the album color.
+ */
+object Club {
+    var on by androidx.compose.runtime.mutableStateOf(false)
+    var cover by androidx.compose.runtime.mutableStateOf<Color?>(null)
+    fun leds(): Pair<Color, Color> {
+        val c = cover ?: Color(0xFF1FBF7F)
+        val hsv = FloatArray(3); android.graphics.Color.colorToHSV(c.toArgb(), hsv)
+        fun led(h: Float): Color {
+            val hsl = FloatArray(3); androidx.core.graphics.ColorUtils.colorToHSL(c.toArgb(), hsl)
+            return Color(androidx.core.graphics.ColorUtils.HSLToColor(floatArrayOf((h + 360f) % 360f, maxOf(hsl[1], .72f), hsl[2].coerceIn(.50f, .62f))))
+        }
+        return led(hsv[0]) to led(hsv[0] + 40f)
+    }
+    fun paint(): Color = (cover ?: Color(0xFF1F4A34)).let { Color(it.red * .55f, it.green * .55f, it.blue * .55f) }
+}
+
+/**
+ * .pb: one bay of the column. Phones (Ryan's phone review): painted drywall, paint #1F4A34 (club: cover color mixed 45% black) with
+ * room/drywall.webp in hard light at 300, frame shadows top .55 -> .18 at 16% -> 0 at 38%, sides .4 -> 0 at 12%.
+ * Night: warm lamp glow from the top, a dark layer and the lit strip along the top edge (club: two LED colors, pulsing).
+ * [cork] = the cork board bay. [bottom] = bottom padding (0 where things stand on the shelf).
  */
 @Composable
-fun Bay(dark: Boolean, modifier: Modifier = Modifier, cork: Boolean = false, content: @Composable BoxScope.() -> Unit) {
-    val wall = if (cork) tex(R.drawable.cork, tileW = 420.dp) else tex(R.drawable.greenwall, tileW = 700.dp)
+fun Bay(dark: Boolean, modifier: Modifier = Modifier, cork: Boolean = false, bottom: Dp = 20.dp, content: @Composable BoxScope.() -> Unit) {
+    val wall = if (cork) tex(R.drawable.cork, tileW = 420.dp) else tex(R.drawable.drywall, tileW = 300.dp)
     val hue = LocalRoomHue.current
+    val club = Club.on && !cork
+    val beat = if (club) androidx.compose.animation.core.rememberInfiniteTransition(label = "club").animateFloat(.35f, 1f,
+        androidx.compose.animation.core.infiniteRepeatable(androidx.compose.animation.core.tween(250), androidx.compose.animation.core.RepeatMode.Reverse), label = "beat") else null
+    val leds = if (club) Club.leds() else null
     Box(modifier.fillMaxWidth()
-        .background(if (cork) Color(0xFFB98A5A) else Color(0xFF1F4A34)).background(wall)
+        .background(if (cork) Color(0xFFB98A5A) else if (club) Club.paint() else Color(0xFF1F4A34))
         .drawWithContent {
+            if (!cork) drawRect(wall, blendMode = androidx.compose.ui.graphics.BlendMode.Hardlight) else drawRect(wall)
+            if (!cork) {
+                drawRect(Brush.verticalGradient(0f to Color.Black.copy(.55f), .16f to Color.Black.copy(.18f), .38f to Color.Transparent))
+                drawRect(Brush.horizontalGradient(0f to Color.Black.copy(.4f), .12f to Color.Transparent, .88f to Color.Transparent, 1f to Color.Black.copy(.4f)))
+            }
             if (dark) {
                 if (cork) drawRect(Brush.verticalGradient(listOf(Color(0x730A0602), Color(0x990A0602))))
                 else {
                     drawRect(Brush.verticalGradient(listOf(Color(0xFF060A08).copy(.55f), Color(0xFF060A08).copy(.72f))))
-                    drawRect(Brush.radialGradient(listOf(Color(0xFFFFAA5F).copy(.30f), Color.Transparent),
+                    drawRect(Brush.radialGradient(listOf((leds?.first ?: Color(0xFFFFAA5F)).copy(.30f * (beat?.value ?: 1f)), Color.Transparent),
                         center = Offset(size.width / 2, 0f), radius = size.width * .85f))
                 }
             }
-            if (hue != null && !cork) drawRect(hue, alpha = if (dark) .38f else .28f, blendMode = androidx.compose.ui.graphics.BlendMode.Color)
+            if (hue != null && !cork && !club) drawRect(hue, alpha = if (dark) .38f else .28f, blendMode = androidx.compose.ui.graphics.BlendMode.Color)
             drawContent()
-            edges(14.dp.toPx(), 14.dp.toPx(), 14.dp.toPx(), 10.dp.toPx(), .6f, .55f, .35f)
             if (dark && !cork) {
-                // the lit strip: 2 high, 10 in from each side, amber with a soft glow
-                val y = 1.dp.toPx(); val x = 10.dp.toPx()
-                drawRect(Brush.verticalGradient(listOf(Color(0xFFFFB36B).copy(.35f), Color.Transparent), 0f, 18.dp.toPx()), size = Size(size.width, 18.dp.toPx()))
-                drawRect(Color(0xFFFFD9B5), Offset(x, y), Size(size.width - 2 * x, 2.dp.toPx()))
+                // the lit strip: 2 high, 10 in from each side; amber, or two LED colors pulsing in club
+                val y = 1.dp.toPx(); val x = 10.dp.toPx(); val a = beat?.value ?: 1f
+                val glow = leds?.let { Brush.horizontalGradient(listOf(it.first.copy(.45f * a), it.second.copy(.45f * a), it.first.copy(.45f * a))) }
+                if (glow != null) drawRect(glow, size = Size(size.width, 18.dp.toPx()), alpha = 1f)
+                else drawRect(Brush.verticalGradient(listOf(Color(0xFFFFB36B).copy(.35f), Color.Transparent), 0f, 18.dp.toPx()), size = Size(size.width, 18.dp.toPx()))
+                if (leds != null) drawRect(Brush.horizontalGradient(listOf(Color.White, leds.first, Color.White, leds.second, Color.White)), Offset(x, y), Size(size.width - 2 * x, 2.dp.toPx()))
+                else drawRect(Color(0xFFFFD9B5), Offset(x, y), Size(size.width - 2 * x, 2.dp.toPx()))
             }
         }
-        .padding(start = 14.dp, end = 14.dp, top = 18.dp, bottom = 20.dp), content = content)
+        .padding(start = 14.dp, end = 14.dp, top = 18.dp, bottom = bottom), content = content)
+}
+
+/** Phones end the column on a 26 high walnut plinth (no footer plaque, Ryan's phone review). */
+@Composable
+fun WalnutPlinth(dark: Boolean) {
+    val wood = tex(R.drawable.walnut_h, tileW = 1300.dp, offX = (-100).dp, offY = (-300).dp)
+    Box(Modifier.fillMaxWidth().height(26.dp).background(Color(0xFF4A2D1B)).background(wood)
+        .drawWithContent { if (dark) drawRect(Color.Black.copy(.45f)); drawContent(); drawRect(Brush.verticalGradient(listOf(Color.Black.copy(.5f), Color.Transparent), 0f, 6.dp.toPx())) }.decor())
 }
 
 /** .shelf: 20 high walnut board with the lit front edge; an aluminum label plate can sit on it. Night: 70% brightness. */

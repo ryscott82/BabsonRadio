@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
@@ -280,18 +281,19 @@ private fun Receiver(s: RigState, onToggle: () -> Unit, onSkip: () -> Unit, onVo
                 VolumeKnob(s.volume, s.volumeLabel, night, onVolume)
                 Eng("Volume", night)
             }
-            Dial(Modifier.weight(1f), s, night)
+            Dial(Modifier.size(168.dp, 70.dp), s, night)
+            Spacer(Modifier.weight(1f))
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Led(s.playing, Color(0xFF4DFF9E), Modifier.width(84.dp)); Led(s.skipAsked, Color(0xFFFF5A3C), Modifier.width(84.dp))
+                    Led(s.playing, Color(0xFF4DFF9E), Modifier.width(112.dp)); Led(s.skipAsked, Color(0xFFFF5A3C), Modifier.width(112.dp))
                 }
                 Row(Modifier.padding(vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    PKey(if (s.playing) "Pause" else "Play", on = s.playing, night = night, onClick = onToggle) { c -> if (s.playing) { drawRect(c, Offset(size.width * .2f, 0f), Size(size.width * .2f, size.height)); drawRect(c, Offset(size.width * .6f, 0f), Size(size.width * .2f, size.height)) } else drawPath(Path().apply { moveTo(size.width * .2f, 0f); lineTo(size.width * .9f, size.height / 2); lineTo(size.width * .2f, size.height); close() }, c) }
-                    PKey("Skip", on = s.skipAsked, night = night, enabled = s.canSkip, onClick = onSkip) { c -> drawPath(Path().apply { moveTo(size.width * .1f, 0f); lineTo(size.width * .7f, size.height / 2); lineTo(size.width * .1f, size.height); close() }, c); drawRect(c, Offset(size.width * .74f, 0f), Size(size.width * .14f, size.height)) }
+                    PKey(if (s.playing) "Pause" else "Play", on = s.playing, night = night, iconSize = 30.dp, onClick = onToggle) { c -> if (s.playing) { drawRect(c, Offset(size.width * .2f, 0f), Size(size.width * .2f, size.height)); drawRect(c, Offset(size.width * .6f, 0f), Size(size.width * .2f, size.height)) } else drawPath(Path().apply { moveTo(size.width * .2f, 0f); lineTo(size.width * .9f, size.height / 2); lineTo(size.width * .2f, size.height); close() }, c) }
+                    PKey("Skip", on = s.skipAsked, night = night, enabled = s.canSkip, iconSize = 27.dp, onClick = onSkip) { c -> drawPath(Path().apply { moveTo(size.width * .1f, 0f); lineTo(size.width * .7f, size.height / 2); lineTo(size.width * .1f, size.height); close() }, c); drawRect(c, Offset(size.width * .74f, 0f), Size(size.width * .14f, size.height)) }
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Box(Modifier.width(84.dp), contentAlignment = Alignment.Center) { Eng(if (s.loading) "Loading" else if (s.playing) "Pause" else "Play", night) }
-                    Box(Modifier.width(84.dp), contentAlignment = Alignment.Center) { Eng(s.skipLabel, night) }
+                    Box(Modifier.width(112.dp), contentAlignment = Alignment.Center) { Eng(if (s.loading) "Loading" else if (s.playing) "Pause" else "Play", night) }
+                    Box(Modifier.width(112.dp), contentAlignment = Alignment.Center) { Eng(s.skipLabel, night) }
                 }
             }
         }
@@ -312,15 +314,15 @@ private fun Led(on: Boolean, color: Color, modifier: Modifier) = Box(modifier, c
     Box(Modifier.size(6.dp).then(if (on) Modifier.shadow(6.dp, CircleShape, ambientColor = color, spotColor = color) else Modifier).background(if (on) color else Color(0xFF2A1310), CircleShape))
 }
 
-/** .pkey: steel key 84 x 48 (Ryan: Play/Skip big); pressed or on = sunk 3 pt with no side. */
+/** .pkey: steel key 112 x 56 (Ryan's phone review: bigger Pause/Skip, icons 30/27); pressed or on = sunk 3 pt with no side. */
 @Composable
-private fun PKey(label: String, on: Boolean, night: Boolean, enabled: Boolean = true, onClick: () -> Unit, icon: DrawScope.(Color) -> Unit) {
+private fun PKey(label: String, on: Boolean, night: Boolean, enabled: Boolean = true, iconSize: androidx.compose.ui.unit.Dp = 22.dp, onClick: () -> Unit, icon: DrawScope.(Color) -> Unit) {
     val src = remember { MutableInteractionSource() }
     val pressed by src.collectIsPressedAsState()
     val down = pressed || on
     val steel = tex(R.drawable.hw_steel, tileW = 300.dp)
-    Box(Modifier.size(84.dp, 51.dp)) {
-        Box(Modifier.offset(y = if (down) 3.dp else 0.dp).size(84.dp, 48.dp)
+    Box(Modifier.size(112.dp, 59.dp)) {
+        Box(Modifier.offset(y = if (down) 3.dp else 0.dp).size(112.dp, 56.dp)
             .drawBehind { if (!down) drawRoundRect(Color(0xFF050506), Offset(0f, 3.dp.toPx()), size, CornerRadius(3.dp.toPx())) }
             .shadow(if (down) 0.dp else 5.dp, RoundedCornerShape(3.dp))
             .clip(RoundedCornerShape(3.dp)).background(Color(0xFF2D2E30)).background(steel, alpha = .25f)
@@ -332,7 +334,7 @@ private fun PKey(label: String, on: Boolean, night: Boolean, enabled: Boolean = 
             }
             .semantics { role = Role.Button; contentDescription = label }
             .clickable(src, null, enabled = enabled) { onClick() }, contentAlignment = Alignment.Center) {
-            Canvas(Modifier.size(22.dp)) { icon(if (night) Color.White else Color(0xFFE6E7E8).copy(if (enabled) 1f else .4f)) }
+            Canvas(Modifier.size(iconSize)) { icon(if (night) Color.White else Color(0xFFE6E7E8).copy(if (enabled) 1f else .4f)) }
         }
     }
 }
@@ -365,12 +367,12 @@ private fun VolumeKnob(v: Float, label: String, night: Boolean, onChange: (Float
     }
 }
 
-/** The green dial: readout line and the 16 column LED EQ (green, then yellow from 70 %, red from 88 %, Ryan's ruling). */
+/** The green dial, 168 x 70 on phones (Ryan's phone review): readout line and the 16 column LED EQ (green, then yellow from 70 %, red from 88 %, Ryan's ruling). */
 @Composable
 private fun Dial(modifier: Modifier, s: RigState, night: Boolean) {
     val glass = tex(R.drawable.hw_glass, tileW = 612.dp)
     val levels = rememberSimEq(s.playing && s.eqOn, 16)
-    Column(modifier.height(76.dp).clip(RoundedCornerShape(6.dp)).background(glass).background(Color(0xFF06140D).copy(.86f))
+    Column(modifier.clip(RoundedCornerShape(6.dp)).background(glass).background(Color(0xFF06140D).copy(.86f))
         .drawWithContent {
             drawRect(Brush.radialGradient(listOf(Color(0xFF3EE695).copy(.16f), Color.Transparent), Offset(size.width / 2, size.height * .7f), size.width * .7f))
             drawContent()

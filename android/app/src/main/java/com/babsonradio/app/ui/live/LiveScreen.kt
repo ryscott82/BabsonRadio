@@ -93,6 +93,8 @@ fun LiveScreen(config: AppConfig, signedIn: Boolean, invisible: Boolean = false,
     val dark = LocalDark.current
     val hueOn by com.babsonradio.app.data.Prefs.albumHue.collectAsStateWithLifecycle()
     val hue by rememberAlbumColor(np.art, hueOn && config.features.albumHue)
+    val clubHue by rememberAlbumColor(np.art, com.babsonradio.app.ui.room.Club.on)
+    LaunchedEffect(clubHue) { com.babsonradio.app.ui.room.Club.cover = clubHue }
     val cfg = androidx.compose.ui.platform.LocalConfiguration.current
     // Sideways on a phone: the full screen board (B8). Tablets keep the two-pane layout.
     val landscape = cfg.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE && cfg.smallestScreenWidthDp < 600
@@ -150,11 +152,11 @@ fun LiveScreen(config: AppConfig, signedIn: Boolean, invisible: Boolean = false,
                     Column {
                         com.babsonradio.app.ui.room.Sleeve(Modifier.fillMaxWidth(.62f), tilt = 5f) {
                             if (np.art.startsWith("http")) AsyncImage(np.art, "Cover for ${np.title}", Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
-                            else androidx.compose.foundation.Image(androidx.compose.ui.res.painterResource(com.babsonradio.app.R.drawable.cover), "Babson Radio", Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+                            else androidx.compose.foundation.Image(androidx.compose.ui.res.painterResource(com.babsonradio.app.R.drawable.default_cover), "Babson Radio", Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
                         }
                         Box(Modifier.layout { m, c -> val pl = m.measure(c); val up = 54.dp.roundToPx(); layout(pl.width, pl.height - up) { pl.place(0, -up) } }) {
                             com.babsonradio.app.ui.room.Rig(inner,
-                                art = { if (np.art.startsWith("http")) AsyncImage(np.art, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop) else androidx.compose.foundation.Image(androidx.compose.ui.res.painterResource(com.babsonradio.app.R.drawable.cover), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop) },
+                                art = { if (np.art.startsWith("http")) AsyncImage(np.art, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop) else androidx.compose.foundation.Image(androidx.compose.ui.res.painterResource(com.babsonradio.app.R.drawable.default_cover), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop) },
                                 s = com.babsonradio.app.ui.room.RigState(playing, loading, volume, volLabel,
                                     readout = if (onAir && np.showTitle.isNotBlank()) "Live · ${np.showTitle}" else "Babson Radio · live",
                                     skipLabel = "Skip", skipAsked = false, canSkip = signedIn && !onAir, eqOn = config.features.eqMode != "off"),
@@ -239,19 +241,18 @@ fun LiveScreen(config: AppConfig, signedIn: Boolean, invisible: Boolean = false,
             com.babsonradio.app.ui.room.ShelfBoard(dark)
 
             // Plant bay: blue pot with pothos, leaning records
-            com.babsonradio.app.ui.room.Bay(dark, Modifier.height(230.dp)) {
+            // Things stand on the shelf (bottom padding 0); the lamp stands between the plant and the records (Ryan's phone review).
+            com.babsonradio.app.ui.room.Bay(dark, Modifier.height(230.dp), bottom = 0.dp) {
                 Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.Bottom) {
                     com.babsonradio.app.ui.room.PotPlant(Modifier.fillMaxHeight())
+                    com.babsonradio.app.ui.room.RoomLamp(dark,
+                        onTap = { com.babsonradio.app.ui.room.Club.on = false; com.babsonradio.app.data.Prefs.setTheme(if (dark) "day" else "evening") },
+                        onDoubleTap = { com.babsonradio.app.ui.room.Club.on = !com.babsonradio.app.ui.room.Club.on })
                     com.babsonradio.app.ui.room.LeaningRecords()
                 }
             }
-            com.babsonradio.app.ui.room.BasePlate(dark) {
-                com.babsonradio.app.ui.room.FooterPlate(dark) { l ->
-                    val url = when (l) { "About us" -> "https://babsonradio.com/about"; "Events" -> "https://babsonradio.com/events"; "Join Babson Sound" -> "https://belong.babson.edu/BCR"
-                        "Privacy" -> config.links.privacy; "Terms" -> config.links.terms; "Support" -> config.links.support; "Instagram" -> "https://instagram.com/babson.sound"; else -> "https://ryanedwardmediagroup.com" }
-                    ctx.startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(url)))
-                }
-            }
+            // Phones: no footer plaque; the column ends on a walnut plinth (links live in Profile > About).
+            com.babsonradio.app.ui.room.WalnutPlinth(dark)
             toast?.let { Text(it, Modifier.padding(12.dp), color = Tok.greenDark) }
         }
         }

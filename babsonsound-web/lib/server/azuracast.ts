@@ -1,4 +1,5 @@
 import 'server-only'
+import { isProtectedPlaylist } from '../protectedPlaylists'
 import { Timestamp, type Firestore } from 'firebase-admin/firestore'
 import { localParts, type AutoConfig } from '../autoschedule'
 
@@ -116,6 +117,7 @@ export async function syncToAzuraCast(db: Firestore, cfg: AutoConfig, now = Date
       const target = cfg.playlistMap[genre] || genre
       const pl = byName.get(norm(target))
       const excluded = off.has(norm(genre))
+      if (pl && isProtectedPlaylist(pl.name)) continue // the always-on safety net is never scheduled or switched off
       if (!pl) { if (!excluded && blocks.some(b => b.label === genre)) missing.push(target); continue }
       // An excluded playlist, or one with no block coming up, is switched off in AzuraCast: a playlist that is on with no schedule plays all day.
       const mine = excluded ? [] : blocks.filter(b => b.label === genre)

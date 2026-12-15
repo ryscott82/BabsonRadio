@@ -1,5 +1,6 @@
 'use client'
 
+import { shortTitle, shortArtist } from '@/lib/shortTrack'
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import Link from 'next/link'
 import { useAuth } from '@/contexts/AuthContext'
@@ -224,13 +225,13 @@ function Poster({ np, a, x = 0, y = 0, flow = false }: { np: NowPlaying | null; 
             <button type="button" className="ink" style={{ background: 'none', border: 0, padding: 0, cursor: 'pointer', font: 'inherit', marginLeft: 'auto' }} onClick={backToLive}>Back to live</button>
           </div>
         )}
-        {!tp && np?.next && t.hasSong && <div className="note">Next: {np.next.title}{np.next.artist ? ` · ${np.next.artist}` : ''}</div>}
         {links && (
           <div style={{ display: 'flex', gap: 12, marginTop: 8 }}>
             <a className="ink" href={`https://music.apple.com/us/search?term=${q}`} target="_blank" rel="noopener noreferrer">Apple Music</a>
             <a className="ink" href={`https://open.spotify.com/search/${q}`} target="_blank" rel="noopener noreferrer">Spotify</a>
           </div>
         )}
+        {!tp && np?.next && t.hasSong && <div className="note" style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>Next: {shortTitle(np.next.title)}{np.next.artist ? ` · ${shortArtist(np.next.artist)}` : ''}</div>}
         {!tp && a.previewing && <div className="note"><Link href="/auth" className="ink2">Sign in</Link> for reminders and friends.</div>}
         {!a.loading && !a.canListenLive && <div className="note">{a.user ? (a.isGuest ? 'Listening is unavailable. Try again.' : <>Verify your email to listen. <Link href="/auth" className="ink2">Continue</Link></>) : <>Sign in or <Link href="/auth?mode=create" className="ink2">create an account</Link> to listen.</>}</div>}
         {ex.invisible

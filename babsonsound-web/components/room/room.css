@@ -889,3 +889,7 @@ main.hw-main:has(.room-page) { padding-top: var(--setup-h, 0px); padding-bottom:
 .room.club .bay .back { background-image: url(/room/drywall.webp), url(/room/greenwall.jpg); background-size: 320px auto, 700px auto; background-blend-mode: soft-light, soft-light; }
 .room.dk .k-wall { background-image: url(/room/drywall.webp), url(/room/greenwall.jpg); background-size: 320px auto, 700px auto; background-blend-mode: soft-light, normal; }
 .room.dk.club .k-wall { background-image: url(/room/drywall.webp), url(/room/greenwall.jpg); background-size: 320px auto, 700px auto; background-blend-mode: soft-light, soft-light; }
+
+/* The cover's tint must never replace its own hue (an orange cover turned blue under the color blend): soft-light only nudges its colors toward the room's, plus a faint multiply so it sits in the light. */
+.room.club .lean2 .cover::after { mix-blend-mode: soft-light; opacity: .85; }
+.room.club .lean2 .cover::before { background: color-mix(in srgb, var(--k1, #3a3050) 14%, #efefef); }

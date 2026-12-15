@@ -92,6 +92,8 @@ export function PosterLayer({ store, L, editing }: { store: PosterStore; L: Room
     <>
       {store.posters.map(p => {
         const f = fitPoster(L, p, POSTER_MAX, stationBay(L))
+        // The middle shelves are for the page's own content on every page but home (Ryan, Dec 15): posters there only show on the home page.
+        if (!L.isHome && f.x + f.w / 2 > L.cx0 && f.x + f.w / 2 < L.cx0 + L.cw) return null
         return (
           <div key={p.id} className={`wposter${editing ? ' jig' : ''}`} style={{ left: f.x, top: f.y, width: f.w, height: f.h, ...wobble(p.id) } as CSSProperties}>
             {/* eslint-disable-next-line @next/next/no-img-element */}

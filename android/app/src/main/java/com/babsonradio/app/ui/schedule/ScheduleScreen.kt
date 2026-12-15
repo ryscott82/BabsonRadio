@@ -31,6 +31,33 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Notifications
+import androidx.compose.material3.Icon
+import com.babsonradio.app.ui.HeadFont
+import com.babsonradio.app.ui.room.Bay
+import com.babsonradio.app.ui.room.ColumnFrame
+import com.babsonradio.app.ui.room.Ink
+import com.babsonradio.app.ui.room.InkNight
+import com.babsonradio.app.ui.room.PaperCard
+import com.babsonradio.app.ui.room.ShelfBoard
+import com.babsonradio.app.ui.room.WallCalendar
 import com.babsonradio.app.data.AppConfig
 import com.babsonradio.app.data.BackendError
 import com.babsonradio.app.data.Net
@@ -62,36 +89,84 @@ fun ScheduleScreen(config: AppConfig, signedIn: Boolean) {
     }
 
     val r = reply
-    if (r == null) { Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) { if (error != null) Text(error!!, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(24.dp)) else CircularProgressIndicator() }; return }
-
-    val zone = runCatching { ZoneId.of(r.timezone) }.getOrDefault(ZoneId.of("America/New_York"))
+    val dark = com.babsonradio.app.ui.LocalDark.current
+    val ink = if (dark) InkNight else Ink
+    val green = if (dark) Color(0xFF6FCF93) else Color(0xFF0B6B47)
+    var weekOff by remember { mutableStateOf(0) }
+    var showMusic by remember { mutableStateOf(true) }
+    val zone = runCatching { ZoneId.of(r?.timezone ?: "America/New_York") }.getOrDefault(ZoneId.of("America/New_York"))
     fun day(it: ScheduleItem) = Instant.ofEpochMilli(it.startAt.toLong()).atZone(zone).toLocalDate()
     val today = LocalDate.now(zone)
-    val days = (0 until 28).map { today.plusDays(it.toLong()) }
     val sel = selected ?: today
-    val todays = r.items.filter { day(it) == sel }.sortedBy { it.startAt }
+    val items = r?.items.orEmpty()
     val timeFmt = DateTimeFormatter.ofPattern("h:mm a", Locale.US)
+    val weekStart = today.minusDays((today.dayOfWeek.value % 7).toLong()).plusWeeks(weekOff.toLong())
+    val week = (0L until 7L).map { weekStart.plusDays(it) }
+    val liveDays = items.filter { it.source != "auto" }.map { day(it) }.toSet()
+    val dayList = items.filter { day(it) == sel && (showMusic || it.source != "auto") }.sortedBy { it.startAt }
+    val ctx = androidx.compose.ui.platform.LocalContext.current
 
-    Column(Modifier.fillMaxSize()) {
-        LazyRow(contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            items(days) { d ->
-                FilterChip(selected = d == sel, onClick = { selected = d }, label = {
-                    Text(if (d == today) "Today" else d.dayOfWeek.getDisplayName(TextStyle.SHORT, Locale.US) + " " + d.dayOfMonth)
-                })
+    ColumnFrame(dark, Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+        Bay(dark) {
+            PaperCard(dark) {
+                Text("Schedule", fontFamily = HeadFont, fontWeight = FontWeight.Bold, fontSize = 30.sp, color = green)
+                Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text("‹", Modifier.clickable(enabled = weekOff > 0) { weekOff-- }.padding(horizontal = 12.dp, vertical = 6.dp), fontSize = 20.sp, color = ink)
+                    Text((if (weekOff == 0) "This week · " else "") + week.first().format(DateTimeFormatter.ofPattern("MMM d", Locale.US)) + " to " + week.last().format(DateTimeFormatter.ofPattern(if (week.first().month == week.last().month) "d" else "MMM d", Locale.US)),
+                        Modifier.weight(1f), fontWeight = FontWeight.Bold, fontSize = 15.sp, color = ink, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                    Text("›", Modifier.clickable(enabled = weekOff < 3) { weekOff++ }.padding(horizontal = 12.dp, vertical = 6.dp), fontSize = 20.sp, color = ink)
+                }
+                Row(Modifier.fillMaxWidth().padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    week.forEach { d ->
+                        val picked = d == sel; val isToday = d == today
+                        Column(Modifier.weight(1f).clip(RoundedCornerShape(6.dp)).background(if (picked) Color(0xFF0B5236) else Color.Transparent)
+                            .then(if (isToday && !picked) Modifier.border(2.dp, Color(0xFF0B5236), RoundedCornerShape(6.dp)) else Modifier)
+                            .clickable { selected = d }.padding(vertical = 6.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                            Text(d.dayOfWeek.getDisplayName(TextStyle.SHORT, Locale.US), fontSize = 12.sp, color = if (picked) Color.White else ink.copy(.8f))
+                            Text("${d.dayOfMonth}", fontFamily = HeadFont, fontWeight = FontWeight.Bold, fontSize = 18.sp, color = if (picked) Color.White else ink)
+                            Box(Modifier.padding(top = 2.dp).size(5.dp).background(if (d in liveDays) (if (picked) Color.White else Color(0xFFC22F22)) else Color.Transparent, CircleShape))
+                        }
+                    }
+                }
+                Row(Modifier.fillMaxWidth().padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Row(Modifier.weight(1f).clickable { showMusic = !showMusic }.padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Box(Modifier.size(22.dp).border(2.dp, Color(0xFF3A362E), RoundedCornerShape(2.dp)).background(Color.White.copy(.4f)), contentAlignment = Alignment.Center) {
+                            if (showMusic) Text("✓", color = Color(0xFF1D6B4A), fontWeight = FontWeight.Bold)
+                        }
+                        Text("Show music", fontSize = 15.sp, color = ink)
+                    }
+                    Text("Events", Modifier.clickable { ctx.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse("https://babsonradio.com/events"))) }.padding(6.dp),
+                        fontWeight = FontWeight.SemiBold, fontSize = 14.sp, color = if (dark) green else Color(0xFF083D28))
+                }
             }
         }
-        HorizontalDivider()
-        if (todays.isEmpty()) Text(config.text.emptySchedule, Modifier.padding(24.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
-        LazyColumn(Modifier.fillMaxSize()) {
-            items(todays, key = { it.id + it.startAt }) { it ->
-                val start = Instant.ofEpochMilli(it.startAt.toLong()).atZone(zone).format(timeFmt)
-                ListItem(
-                    headlineContent = { Text(it.title) },
-                    supportingContent = { Text(listOfNotNull(it.hosts.takeIf { h -> h.isNotEmpty() }?.joinToString(", "), it.category.takeIf { c -> c.isNotBlank() }).joinToString(" · ")) },
-                    overlineContent = { Text(start) },
-                    modifier = Modifier.clickable { detail = it },
-                )
-                HorizontalDivider()
+        ShelfBoard(dark)
+        Bay(dark) {
+            PaperCard(dark) {
+                Text(if (sel == today) "Today" else sel.format(DateTimeFormatter.ofPattern("EEEE, MMM d", Locale.US)), fontFamily = HeadFont, fontWeight = FontWeight.Bold, fontSize = 20.sp, color = green)
+                when {
+                    r == null && error != null -> Text(error!!, Modifier.padding(top = 8.dp), color = Color(0xFFA3241A))
+                    r == null -> Text("Loading…", Modifier.padding(top = 8.dp), color = ink.copy(.7f))
+                    dayList.isEmpty() -> Text(config.text.emptySchedule, Modifier.padding(top = 8.dp), color = ink.copy(.8f))
+                }
+                dayList.forEachIndexed { i, it ->
+                    val live = it.source != "auto"
+                    Row(Modifier.fillMaxWidth().clickable { detail = it }.drawBehind { if (i < dayList.lastIndex) drawRect(ink.copy(.18f), Offset(0f, size.height - 1f), Size(size.width, 1f)) }.padding(vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Text(Instant.ofEpochMilli(it.startAt.toLong()).atZone(zone).format(timeFmt), Modifier.width(70.dp), fontWeight = FontWeight.Bold, fontSize = 15.sp, color = if (live) Color(0xFFC0392B).let { c -> if (dark) Color(0xFFFF8A73) else Color(0xFFA3241A) } else ink)
+                        Text(it.title + (if (it.hosts.isNotEmpty()) " with " + it.hosts.joinToString(" and ") else "") + if (!live && !it.title.endsWith("music", true)) " music" else "",
+                            Modifier.weight(1f), fontSize = 15.sp, color = ink)
+                        if (live && signedIn && config.features.reminders && it.reminderKey.isNotBlank()) Icon(Icons.Outlined.Notifications, "Remind me", tint = ink.copy(.7f), modifier = Modifier.size(20.dp))
+                    }
+                }
+            }
+        }
+        ShelfBoard(dark)
+        Bay(dark) {
+            Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
+                WallCalendar(java.time.YearMonth.from(sel), sel.dayOfMonth, liveDays.filter { java.time.YearMonth.from(it) == java.time.YearMonth.from(sel) }.map { it.dayOfMonth }.toSet(),
+                    sel.format(DateTimeFormatter.ofPattern("MMM d (EEE)", Locale.US)) + ": " + items.filter { day(it) == sel && it.source != "auto" }.let { l -> if (l.isEmpty()) "Music all day." else l.joinToString("; ") { x -> x.title + ", " + Instant.ofEpochMilli(x.startAt.toLong()).atZone(zone).format(timeFmt) } + ". Music the rest of the day." },
+                    onPick = { d -> selected = sel.withDayOfMonth(d) })
             }
         }
     }

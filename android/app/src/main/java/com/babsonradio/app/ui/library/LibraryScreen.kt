@@ -50,6 +50,13 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.ui.draw.shadow
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.ui.viewinterop.AndroidView
 import coil3.compose.AsyncImage
 import com.babsonradio.app.audio.PlayerConnection
@@ -116,32 +123,97 @@ fun LibraryScreen(config: AppConfig, isStudent: Boolean, onSignIn: () -> Unit) {
 
     open?.let { EpisodeDetail(it, it.id in saved, { toggleSave(it) }) { open = null }; return }
 
-    Column(Modifier.fillMaxSize()) {
-        OutlinedTextField(query, { query = it }, Modifier.fillMaxWidth().padding(12.dp), singleLine = true, label = { Text("Search shows and episodes") })
-        error?.let { Text(it, Modifier.padding(16.dp), color = MaterialTheme.colorScheme.error) }
-        val searching = query.length >= config.limits.searchMinChars
-        if (searching || category != null) {
-            if (category != null && !searching) TextButtonRow(CATEGORY_NAMES[category] ?: category!!) { category = null }
-            val list = (all?.items ?: emptyList()).filter { searching || it.category.equals(category, ignoreCase = true) }
-            if (all == null) Box(Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
-            else if (list.isEmpty()) Text("Nothing found.", Modifier.padding(24.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
-            EpisodeList(list, saved, { open = it }, { toggleSave(it) })
-        } else {
-            val cats = config.library.categories.filter { it.visible }.map { it.id }.ifEmpty { CATEGORY_NAMES.keys.toList() }.filter { it in CATEGORY_NAMES }
-            LazyVerticalGrid(GridCells.Fixed(2), Modifier.fillMaxSize(), contentPadding = androidx.compose.foundation.layout.PaddingValues(12.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                items(cats) { id -> CategoryTile(id) { category = id } }
-                val forYou = lib?.forYou.orEmpty()
-                if (forYou.isNotEmpty()) {
-                    item(span = { androidx.compose.foundation.lazy.grid.GridItemSpan(2) }) { Text("Based on your interests", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 8.dp)) }
-                    items(forYou.take(6), span = { androidx.compose.foundation.lazy.grid.GridItemSpan(2) }) { e -> EpisodeRow(e, e.id in saved, { open = e }, { toggleSave(e) }) }
+    LaunchedEffect(Unit) { if (all == null) runCatching { Net.get("/api/episodes", EpisodesReply.serializer()) }.onSuccess { all = it } }
+    val dark = com.babsonradio.app.ui.LocalDark.current
+    val ink = if (dark) com.babsonradio.app.ui.room.InkNight else com.babsonradio.app.ui.room.Ink
+    val searching = query.length >= config.limits.searchMinChars
+    val cats = config.library.categories.filter { it.visible }.map { it.id }.ifEmpty { CATEGORY_NAMES.keys.toList() }.filter { it in CATEGORY_NAMES }
+    val everything = all?.items.orEmpty()
+    val list = everything.filter { (searching || category == null || it.category.equals(category, ignoreCase = true)) }
+
+    com.babsonradio.app.ui.room.ColumnFrame(dark, Modifier.fillMaxSize().verticalScroll(androidx.compose.foundation.rememberScrollState())) {
+        com.babsonradio.app.ui.room.Bay(dark) {
+            com.babsonradio.app.ui.room.PaperCard(dark) {
+                Text("Library", fontFamily = com.babsonradio.app.ui.HeadFont, fontWeight = FontWeight.Bold, fontSize = 30.sp, color = if (dark) Color(0xFF6FCF93) else Color(0xFF0B6B47))
+                // .sbar: 44 tall, radius 12, ink 10 %
+                Row(Modifier.padding(top = 10.dp).fillMaxWidth().height(44.dp).clip(RoundedCornerShape(12.dp)).background(ink.copy(.1f)).padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Icon(Icons.Filled.Search, null, tint = ink.copy(.6f))
+                    androidx.compose.foundation.text.BasicTextField(query, { query = it }, Modifier.weight(1f).padding(start = 8.dp), singleLine = true,
+                        textStyle = androidx.compose.ui.text.TextStyle(fontSize = 19.sp, fontWeight = FontWeight.SemiBold, color = ink),
+                        decorationBox = { inner -> if (query.isEmpty()) Text("Search shows and episodes", fontSize = 17.sp, color = ink.copy(.5f)); inner() })
+                    if (query.isNotEmpty()) Box(Modifier.size(26.dp).clip(CircleShape).background(ink.copy(.35f)).clickable { query = "" }, contentAlignment = Alignment.Center) { Text("×", color = Color.White, fontWeight = FontWeight.Bold) }
                 }
-                val savedList = lib?.saved.orEmpty()
-                if (savedList.isNotEmpty()) {
-                    item(span = { androidx.compose.foundation.lazy.grid.GridItemSpan(2) }) { Text("Saved", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 8.dp)) }
-                    items(savedList.filter { it.id in saved }, span = { androidx.compose.foundation.lazy.grid.GridItemSpan(2) }) { e -> EpisodeRow(e, true, { open = e }, { toggleSave(e) }) }
+                // thin category tabs (Dec 15 ruling)
+                Row(Modifier.padding(top = 12.dp).fillMaxWidth().horizontalScroll(androidx.compose.foundation.rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    cats.forEach { id ->
+                        val on = category == id
+                        Box(Modifier.clip(RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp)).background(libraryColor(id).copy(if (category == null || on) 1f else .45f))
+                            .clickable { category = if (on) null else id }.padding(horizontal = 12.dp, vertical = 6.dp)) {
+                            Text(CATEGORY_NAMES[id] ?: id, color = libraryOnColor(id), fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                        }
+                    }
+                }
+                error?.let { Text(it, Modifier.padding(top = 8.dp), color = Color(0xFFA3241A)) }
+                if (searching) {
+                    val top = list.take(3)
+                    if (all != null && top.isEmpty()) Text("No match. Try a show name or a host.", Modifier.padding(top = 10.dp), color = ink.copy(.8f))
+                    top.forEach { e -> PaperRow(e, ink, e.id in saved, { open = e }, { toggleSave(e) }) }
                 }
             }
         }
+        val shelves = buildList {
+            val forYou = lib?.forYou.orEmpty()
+            if (!searching && category == null && forYou.isNotEmpty()) add("Based on your interests" to forYou)
+            val savedList = lib?.saved.orEmpty().filter { it.id in saved }
+            if (!searching && category == null && savedList.isNotEmpty()) add("Saved" to savedList)
+            val rest = if (searching) list.drop(3) else list
+            if (rest.isNotEmpty()) add((if (category != null) "${CATEGORY_NAMES[category]} shows" else if (searching) "More results" else "All episodes") to rest)
+        }
+        if (shelves.isEmpty()) com.babsonradio.app.ui.room.ShelfBoard(dark)
+        shelves.forEach { (label, eps) ->
+            com.babsonradio.app.ui.room.ShelfBoard(dark, label = label)
+            com.babsonradio.app.ui.room.Bay(dark) {
+                Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                    eps.take(12).chunked(2).forEachIndexed { r, pair ->
+                        Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                            pair.forEachIndexed { c, e ->
+                                Box(Modifier.weight(1f)) {
+                                    com.babsonradio.app.ui.room.Sleeve(Modifier.fillMaxWidth().clickable { open = e }, tilt = listOf(6f, 4f, 7f, 5f)[(r * 2 + c) % 4], perspective = 900f,
+                                        bg = Brush.linearGradient(listOf(libraryColor(e.category), Color(0xFF1B1B18))), name = e.title) {
+                                        if (e.thumbnailURL.startsWith("http")) AsyncImage(e.thumbnailURL, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+                                    }
+                                    PlayKey(Modifier.align(Alignment.TopEnd).padding(6.dp)) { open = e }
+                                }
+                            }
+                            if (pair.size == 1) Spacer(Modifier.weight(1f))
+                        }
+                    }
+                }
+            }
+        }
+        com.babsonradio.app.ui.room.ShelfBoard(dark)
+    }
+}
+
+/** Gatefold track key: 44 x 40, radius 8, light steel, with a dark lip (room-native-spec 14). Every show and episode has one. */
+@Composable
+private fun PlayKey(modifier: Modifier = Modifier, onClick: () -> Unit) {
+    Box(modifier.size(44.dp, 40.dp).shadow(3.dp, RoundedCornerShape(8.dp)).clip(RoundedCornerShape(8.dp))
+        .background(Brush.verticalGradient(listOf(Color(0xFFE6E8EA), Color(0xFFA2A7AC)))).clickable(onClickLabel = "Play", onClick = onClick), contentAlignment = Alignment.Center) {
+        Icon(Icons.Filled.PlayArrow, "Play", tint = Color(0xFF24272A))
+    }
+}
+
+@Composable
+private fun PaperRow(e: Episode, ink: Color, saved: Boolean, onOpen: () -> Unit, onSave: () -> Unit) {
+    Row(Modifier.fillMaxWidth().padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        PlayKey(onClick = onOpen)
+        Column(Modifier.weight(1f)) {
+            Text(e.title, fontWeight = FontWeight.SemiBold, fontSize = 16.sp, color = ink, maxLines = 2)
+            Text(e.showName, fontSize = 13.sp, color = ink.copy(.7f))
+        }
+        Text("Open", Modifier.clickable(onClick = onOpen).padding(6.dp), color = Color(0xFF083D28), fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+        IconButton(onSave) { Icon(if (saved) Icons.Filled.Star else Icons.Outlined.StarBorder, if (saved) "Remove from saved" else "Save", tint = ink) }
     }
 }
 

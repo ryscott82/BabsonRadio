@@ -128,7 +128,7 @@ struct StudioBookView: View {
                 .font(BRFont.body(16, chosen ? .semibold : .regular))
                 .foregroundColor(chosen ? .white : (state == .free ? text : sub))
                 .frame(maxWidth: .infinity, minHeight: 44)
-                .background(chosen ? accent : (quiet && state == .free ? Color.brAccent.opacity(0.18) : Color.clear))
+                .background(chosen ? accent : (state == .taken ? Color.brRed.opacity(0.16) : (quiet && state == .free ? Color.brAccent.opacity(0.18) : Color.clear)))
                 .overlay(RoundedRectangle(cornerRadius: 8).stroke(state == .free ? accent.opacity(0.5) : sub.opacity(0.25), lineWidth: 1))
                 .clipShape(RoundedRectangle(cornerRadius: 8))
         }
@@ -140,7 +140,7 @@ struct StudioBookView: View {
     private var legend: some View {
         HStack(spacing: 14) {
             Label("Quiet hours", systemImage: "square.fill").foregroundColor(Color.brAccent.opacity(0.6))
-            Label("Booked", systemImage: "xmark.square").foregroundColor(sub)
+            Label("Booked", systemImage: "xmark.square").foregroundColor(Color.brRed.opacity(0.8))
         }
         .font(BRFont.body(14, .regular))
     }

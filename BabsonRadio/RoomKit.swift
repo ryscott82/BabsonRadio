@@ -367,6 +367,7 @@ struct RoomLamp: View {
             .offset(x: 4)
         }
         .frame(width: 78, height: 156, alignment: .topLeading)
+        .modifier(ClubTint(index: 1, opacity: 0.8, glow: 11))   // site 695c69b: the lamp takes the album colors
         .contentShape(Rectangle())
         .onTapGesture(count: 2) { UIImpactFeedbackGenerator(style: .heavy).impactOccurred(); withAnimation(.easeInOut(duration: 0.6)) { lights.toggleClub() } }
         .onTapGesture { UIImpactFeedbackGenerator(style: .medium).impactOccurred(); withAnimation(.easeInOut(duration: 0.6)) { lights.flip(current: scheme) } }
@@ -375,5 +376,26 @@ struct RoomLamp: View {
         .accessibilityAddTraits(.isButton)
         .accessibilityAction { lights.flip(current: scheme) }
         .accessibilityAction(named: lights.clubOn ? "Turn off club lights" : "Club lights") { lights.toggleClub() }
+    }
+}
+
+
+/// Club mode: an album color washed over a part in "color" blend, following the part's own silhouette (site .ptint, .wposter::after,
+/// .lamp2 ::before), so the part keeps its shading but takes the cover's hue. Nothing changes outside club mode.
+struct ClubTint: ViewModifier {
+    var index: Int
+    var opacity: Double
+    var glow: CGFloat = 0
+    @ObservedObject private var lights = RoomLighting.shared
+    func body(content: Content) -> some View {
+        if lights.clubOn {
+            content
+                .overlay { lights.led(index).opacity(opacity).blendMode(.color).allowsHitTesting(false) }
+                .compositingGroup()
+                .mask(content)
+                .shadow(color: glow > 0 ? lights.led(index).opacity(0.55) : .clear, radius: glow)
+        } else {
+            content
+        }
     }
 }

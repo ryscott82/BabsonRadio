@@ -600,6 +600,7 @@ struct BluePotPlant: View {
                 .position(x: 12 + 48, y: height - 37)
             // The pothos: left -40, top 118 above the floor, 200 wide, in front of the pot.
             Image("room_pothos_small").resizable().frame(width: 200, height: plantH)
+                .modifier(ClubTint(index: 0, opacity: 0.6))   // site PlantTint: leaves take the album color
                 .position(x: -40 + 100, y: height - 118 + plantH / 2)
         }
         .frame(width: 120, height: height)

@@ -35,6 +35,7 @@ struct PosterLines {
 }
 
 struct RoomPoster: View {
+    @ObservedObject private var lights = RoomLighting.shared
     @ObservedObject private var audio = AudioPlayerManager.shared
     @ObservedObject private var extras = LiveExtrasModel.shared
     @ObservedObject private var auth = AuthManager.shared
@@ -79,6 +80,7 @@ struct RoomPoster: View {
         .overlay(folds.allowsHitTesting(false))
         .overlay(alignment: .topLeading) { Tack().padding(8) }
         .overlay(alignment: .topTrailing) { Tack().padding(8) }
+        .modifier(ClubTint(index: 1, opacity: 0.45))   // site .room.club .poster: the poster takes the club tint
         .clipShape(RoundedRectangle(cornerRadius: 1))
         .cssShadow(.rgba("000000", 0.25), y: 1, blur: 1)
         .cssShadow(.rgba("000000", 0.2), x: 1, y: 2, blur: 4)
@@ -122,7 +124,8 @@ struct RoomPoster: View {
                     ZStack(alignment: .leading) {
                         Capsule().fill(Color(hex: "121210"))
                             .overlay(Capsule().stroke(Color.rgba("000000", 0.8), lineWidth: 1).blur(radius: 1).offset(y: 1).clipShape(Capsule()))
-                        Capsule().fill(LinearGradient(colors: [Color(hex: "69E3A0"), Color(hex: "23A86A")], startPoint: .top, endPoint: .bottom))
+                        Capsule().fill(LinearGradient(colors: lights.clubOn ? [lights.led(0).mix(with: .white, by: 0.38), lights.led(0)] : [Color(hex: "69E3A0"), Color(hex: "23A86A")], startPoint: .top, endPoint: .bottom))
+                            .shadow(color: lights.clubOn ? lights.led(0).opacity(0.7) : .clear, radius: 4)
                             .frame(width: dur > 0 ? g.size.width * el / dur : 0)
                     }
                 }

@@ -16,7 +16,7 @@ import { voteView, type VoteView } from '@/lib/liveBundle'
 import { UNITY, labelOf, gainOf } from '@/lib/volume'
 import { useTape, toggleTape, seekTape, backToLive, setTapeVolume } from '@/lib/roomTape'
 import { BACK_SEC, FORWARD_SEC } from '@/lib/episodePlayer'
-import { useLedSpectrum } from '@/lib/spectrum'
+import { setHeldMute, useLedSpectrum } from '@/lib/spectrum'
 import type { NowPlaying } from '@/lib/nowplaying'
 import RoomShell, { type RoomShow } from './RoomShell'
 import ColumnShell, { Bay, Scaled } from './ColumnShell'
@@ -94,7 +94,7 @@ function HomeLive({ shows }: { shows: RoomShow[] }) {
         front={<>
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img className="plant" src="/room/pothos-trail.webp" alt="" style={{ left: P.pothos.x, top: P.pothos.y, width: 290 }} />
-          <div className="night-only"><span className="spec" style={{ left: P.spec.x, top: P.spec.y, width: 300, height: 8, background: 'radial-gradient(ellipse, color-mix(in srgb, var(--lc) 45%, transparent), transparent 70%)' }} /></div>
+          <div className="night-only"><span className="pt g-bs" style={{ left: P.pothos.x + 145 - 170, top: P.pothos.y + 40 - 150, width: 340, height: 300, ['--pc' as string]: 'var(--c3)' }} /><span className="spec" style={{ left: P.spec.x, top: P.spec.y, width: 300, height: 8, background: 'radial-gradient(ellipse, color-mix(in srgb, var(--lc) 45%, transparent), transparent 70%)' }} /></div>
         </>}>
         <div className="rlid" style={{ left: P.lid.x, top: P.lid.y, height: P.lid.h }} />
         <Receiver a={a} x={P.rcv.x} y={P.rcv.y} cue={cue} onCue={setCue} />
@@ -428,7 +428,7 @@ function Receiver({ a, x, y, cue, onCue }: { a: LiveAudio; x: number; y: number;
   )
 }
 
-/** The turntable: the record spins while you listen. Hold it to stop it, drag it to scratch (the stream keeps going; it is only the record). */
+/** The turntable: the record spins while you listen. Hold it to stop it (the music mutes until you let go; the stream keeps loading), drag it to scratch. */
 function Turntable({ a, art, x, y, h, armOn }: { a: LiveAudio; art: string; x: number; y: number; h: number; armOn: boolean }) {
   const rec = useRef<HTMLDivElement | null>(null)
   const angle = useRef(0)
@@ -454,15 +454,16 @@ function Turntable({ a, art, x, y, h, armOn }: { a: LiveAudio; art: string; x: n
     const r = el.getBoundingClientRect()
     return Math.atan2((e.clientY - (r.top + r.height / 2)) / Math.max(1, r.height), (e.clientX - (r.left + r.width / 2)) / Math.max(1, r.width)) * 180 / Math.PI
   }
-  const up = () => { if (!held.current) return; held.current = false; setHold(false) }
+  const up = () => { if (!held.current) return; held.current = false; setHold(false); setHeldMute(false) }
+  useEffect(() => () => setHeldMute(false), []) // never leave the music muted if the turntable goes away mid-hold
   const D = 300, O = 26
   return (
     <div className="tt3" style={{ left: x, top: y, height: h }}>
       <div className="top" style={{ bottom: 54, transform: 'perspective(6000px) rotateX(78deg)' }}>
         <span className="platter2" style={{ left: 22, top: 22, width: 308, height: 308 }} />
-        <div ref={rec} className="record grab" role="img" aria-label="The record: hold it to stop it, drag to scratch"
+        <div ref={rec} className="record grab" role="img" aria-label="The record: hold it to stop it and mute the music, drag to scratch"
              style={{ inset: 'auto', left: O, top: O, width: D, height: D, boxShadow: '0 1px 2px rgba(0,0,0,.5), inset 0 0 0 2px #050505', touchAction: 'none' }}
-             onPointerDown={e => { e.currentTarget.setPointerCapture(e.pointerId); held.current = true; last.current = { a: angleOf(e, e.currentTarget), t: performance.now(), s: 0 }; setHold(true) }}
+             onPointerDown={e => { e.currentTarget.setPointerCapture(e.pointerId); held.current = true; last.current = { a: angleOf(e, e.currentTarget), t: performance.now(), s: 0 }; setHold(true); setHeldMute(true) }}
              onPointerMove={e => {
                if (!held.current || !rec.current) return
                const ang = angleOf(e, rec.current)

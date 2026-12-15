@@ -133,9 +133,23 @@ export function elementVolumeWorks(): boolean {
 /** Sets the output level (0 to 1) the way this browser allows: the element volume, or the Web Audio master gain once the stream is routed through it. */
 export function applyVolume(el: HTMLAudioElement, v: number) {
   masterLevel = Math.min(1, Math.max(0, v))
+  levels.set(el, masterLevel)
+  output(el)
+}
+// Holding the record on the turntable mutes whatever plays (the stream keeps loading, so letting go is instant: no pause, no reload).
+const levels = new Map<HTMLAudioElement, number>()
+let heldMute = false
+function output(el: HTMLAudioElement) {
+  const v = heldMute ? 0 : (levels.get(el) ?? 1)
   const t = taps.get(el)
-  if (t) { el.volume = 1; t.master.gain.setTargetAtTime(masterLevel, t.ctx.currentTime, 0.02) }
-  else el.volume = masterLevel
+  if (t) { el.volume = 1; t.master.gain.setTargetAtTime(v, t.ctx.currentTime, 0.02) }
+  else el.volume = v
+}
+/** Mute (true) or unmute (false) every player while the record is held. The volume each one had comes back on release. */
+export function setHeldMute(on: boolean) {
+  if (heldMute === on) return
+  heldMute = on
+  levels.forEach((_, el) => output(el))
 }
 const MAX_BOOST_DB = 5 // the top of the volume knob (lib/volume.ts MAX_DB)
 function tubeCurve(): Float32Array<ArrayBuffer> {

@@ -187,6 +187,11 @@ export default function RoomShell({ page, shows, wall, children, front }: { page
             </div>
             <div className="night-only">
               {L.leds.map((l, i) => <span key={i} className="emis strip-led" style={{ left: l.x, top: l.y, width: l.w }} />)}
+              {/* club mode: small colored point lights on the plants and the lamp flash to the beat, so the room light itself can stay steady */}
+              <span className="pt g-bs" style={{ left: S.pothos3.x + 100 - 150, top: S.pothos3.y + 40 - 150, width: 300, height: 300, ['--pc' as string]: 'var(--c1)' }} />
+              {S.pothos2 && <span className="pt g-b3" style={{ left: S.pothos2.x + 115 - 160, top: S.pothos2.y + 50 - 160, width: 320, height: 320, ['--pc' as string]: 'var(--c2)' }} />}
+              <span className="pt g-b2" style={{ left: S.lamp.x + 39 - 110, top: S.lamp.y + 44 - 110, width: 220, height: 220, ['--pc' as string]: 'var(--c3)' }} />
+              <span className="pt g-b3" style={{ left: S.pot4.x + 48 - 120, top: S.pot4.y - 60, width: 240, height: 200, ['--pc' as string]: 'var(--c2)' }} />
             </div>
             <Uplight x={S.snake.x} y={S.snake.y} w={S.snake.w} h={S.snake.h} />
 

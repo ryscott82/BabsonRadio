@@ -652,3 +652,15 @@ main.hw-main:has(.room-page) { padding-top: var(--setup-h, 0px); padding-bottom:
 /* Library (Ryan, Dec 13): short dividers under the full-width search bar. The paper card is just tall enough to stand on the shelf. */
 .room .divider.short .card { height: 72px; }
 .room .divider.short.on { transform: translateY(-10px); }
+
+/* Club lights, Dec 15 (Ryan): the room light stays steady and small point lights on the plants and the lamp do the flashing, so the whole page
+   doesn't flicker. The light map only drifts slowly through the cover colors; each beat lights one group of point lights (--bs, --bp, --b2, --b3). */
+.room .pt { display: none; }
+.room.club .pt { display: block; position: absolute; pointer-events: none; border-radius: 50%; mix-blend-mode: screen; opacity: .35;
+  background: radial-gradient(circle, var(--pc) 0, color-mix(in srgb, var(--pc) 55%, transparent) 30%, color-mix(in srgb, var(--pc) 18%, transparent) 52%, transparent 70%); }
+.room.club[data-beat] .pt.g-bs { opacity: calc(.15 + .85 * var(--bs, 0)); }
+.room.club[data-beat] .pt.g-b2 { opacity: calc(.15 + .85 * var(--b2, 0)); }
+.room.club[data-beat] .pt.g-b3 { opacity: calc(.15 + .85 * var(--b3, 0)); }
+.room.club[data-beat] .lmap .l-strip { opacity: calc(1 - var(--d) * .3); }
+.room.club[data-beat] .lmap .l-lamp, .room.club[data-beat] .lmap .l-pic { opacity: calc(1 - var(--d) * .3); }
+.room.club[data-beat] .strip-led { filter: none; }

@@ -137,8 +137,8 @@ export default function RoomShell({ page, shows, wall, children, front }: { page
                 })}
               </div>
             ))}
-            {S.pot3 && <div className="pot" style={{ left: S.pot3.x, top: S.pot3.y, width: 112, height: 86, borderRadius: '4px 4px 36% 36% / 4px 4px 26% 26%' }}><span className="rim" /></div>}
-            <div className="pot" style={{ left: S.pot4.x, top: S.pot4.y, width: 96, height: 74, borderRadius: '4px 4px 36% 36% / 4px 4px 26% 26%' }}><span className="rim" /></div>
+            {S.pot3 && <div className="pot pot-blue" style={{ left: S.pot3.x, top: S.pot3.y, width: 112, height: 86, borderRadius: '4px 4px 36% 36% / 4px 4px 26% 26%' }}><span className="rim" /></div>}
+            <div className="pot pot-terra" style={{ left: S.pot4.x, top: S.pot4.y, width: 96, height: 74, borderRadius: '4px 4px 36% 36% / 4px 4px 26% 26%' }}><span className="rim" /></div>
             {/* the poster shop: a tote bag sitting on the top right shelf */}
             <button type="button" className="tote" aria-label="Poster shop" title="Poster shop" onClick={() => window.dispatchEvent(new Event(OPEN_SHOP))}
                     style={{ left: L.pX(L.rxs + 24, 210), top: L.baseY(L.sideFy(0), 210) - 112 }}>

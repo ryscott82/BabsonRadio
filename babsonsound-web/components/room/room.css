@@ -673,3 +673,11 @@ main.hw-main:has(.room-page) { padding-top: var(--setup-h, 0px); padding-bottom:
   background: linear-gradient(#f1f2f3, #a4a7ab 55%, #6d7074); box-shadow: 0 1px 2px rgba(0,0,0,.35); }
 .room .clipb .clipm.clipm2::after { content: ''; position: absolute; top: 3px; left: 7px; width: 5px; height: 5px; border-radius: 50%; background: #6b6e72;
   box-shadow: 109px 0 0 #6b6e72, inset 0 1px 0 rgba(255,255,255,.6); }
+
+/* Dec 15 realism pass (Ryan): photo record and photo pots, terracotta and blue glazed ceramic mixed around the room */
+.room .record.record-photo { background: url(/room/record-photo.webp) center / 100% 100% no-repeat; }
+.room .record.record-photo .label { left: 24.5%; top: 24.5%; width: 51%; height: 51%; box-shadow: 0 0 0 1px rgba(0,0,0,.5); }
+.room .record.record-photo .mark { display: none; }
+.room .pot.pot-terra, .room .pot.pot-blue { background: url(/room/pot-terracotta.webp) center bottom / contain no-repeat; border-radius: 0 !important; filter: drop-shadow(2px 4px 4px rgba(0,0,0,.45)); }
+.room .pot.pot-blue { background-image: url(/room/pot-blue.webp); }
+.room .pot.pot-terra .rim, .room .pot.pot-blue .rim { display: none; }

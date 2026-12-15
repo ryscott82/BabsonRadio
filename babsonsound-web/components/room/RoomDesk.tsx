@@ -148,7 +148,7 @@ function DeskRoom({ m }: { m: Member }) {
         <button type="button" className="k-lamp4" aria-label={label} title={label} onClick={() => { click('switch'); flipTheme() }} style={{ left: 262, top: G.lampY }}>
           <span className="k-base" /><span className="k-arm1" /><span className="k-arm2" /><span className="k-joint" style={{ left: 35, top: 85 }} /><span className="k-joint" style={{ left: 105, top: 25 }} /><span className="k-beam" /><span className="k-head"><i /></span>
         </button>
-        <div className="pot" style={{ left: 92, top: G.potY, width: 80, height: 60, borderRadius: '4px 4px 36% 36% / 4px 4px 26% 26%' }}><span className="rim" /></div>
+        <div className="pot pot-blue" style={{ left: 92, top: G.potY, width: 80, height: 60, borderRadius: '4px 4px 36% 36% / 4px 4px 26% 26%' }}><span className="rim" /></div>
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src="/room/pothos-small.webp" alt="" style={{ position: 'absolute', left: 50, top: G.plantY, width: 165, pointerEvents: 'none' }} />
 

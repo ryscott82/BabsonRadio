@@ -99,7 +99,7 @@ function HomeLive({ shows }: { shows: RoomShow[] }) {
         <div className="rlid" style={{ left: P.lid.x, top: P.lid.y, height: P.lid.h }} />
         <Receiver a={a} x={P.rcv.x} y={P.rcv.y} cue={cue} onCue={setCue} />
         <Turntable a={a} art={art} x={P.tt.x} y={P.tt.y} h={P.tt.h} armOn={armOn} />
-        <div className="pot" style={{ left: P.pot1.x, top: P.pot1.y, width: 124, height: 96, borderRadius: '4px 4px 36% 36% / 4px 4px 26% 26%' }}><span className="rim" /></div>
+        <div className="pot pot-terra" style={{ left: P.pot1.x, top: P.pot1.y, width: 124, height: 96, borderRadius: '4px 4px 36% 36% / 4px 4px 26% 26%' }}><span className="rim" /></div>
       </RoomShell>
       <PlayerDialogs a={a} />
     </>
@@ -152,7 +152,7 @@ function HomeColumn({ shows }: { shows: RoomShow[] }) {
         </Bay>
         <Bay style={{ height: 230, display: 'flex', alignItems: 'flex-end', gap: 18 }}>
           <div style={{ position: 'relative', width: 120, height: '100%' }}>
-            <div className="pot" style={{ left: 12, bottom: 0, top: 'auto', width: 96, height: 74, borderRadius: '4px 4px 36% 36% / 4px 4px 26% 26%' }}><span className="rim" /></div>
+            <div className="pot pot-blue" style={{ left: 12, bottom: 0, top: 'auto', width: 96, height: 74, borderRadius: '4px 4px 36% 36% / 4px 4px 26% 26%' }}><span className="rim" /></div>
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img className="plant" src="/room/pothos-small.webp" alt="" style={{ left: -40, top: 'calc(100% - 118px)', width: 200, zIndex: 3 }} />
           </div>
@@ -461,7 +461,7 @@ function Turntable({ a, art, x, y, h, armOn }: { a: LiveAudio; art: string; x: n
     <div className="tt3" style={{ left: x, top: y, height: h }}>
       <div className="top" style={{ bottom: 54, transform: 'perspective(6000px) rotateX(78deg)' }}>
         <span className="platter2" style={{ left: 22, top: 22, width: 308, height: 308 }} />
-        <div ref={rec} className="record grab" role="img" aria-label="The record: hold it to stop it and mute the music, drag to scratch"
+        <div ref={rec} className="record record-photo grab" role="img" aria-label="The record: hold it to stop it and mute the music, drag to scratch"
              style={{ inset: 'auto', left: O, top: O, width: D, height: D, boxShadow: '0 1px 2px rgba(0,0,0,.5), inset 0 0 0 2px #050505', touchAction: 'none' }}
              onPointerDown={e => { e.currentTarget.setPointerCapture(e.pointerId); held.current = true; last.current = { a: angleOf(e, e.currentTarget), t: performance.now(), s: 0 }; setHold(true); setHeldMute(true) }}
              onPointerMove={e => {
@@ -477,7 +477,7 @@ function Turntable({ a, art, x, y, h, armOn }: { a: LiveAudio; art: string; x: n
              onPointerUp={up} onPointerCancel={up}>
           <span className="mark" />
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <span className="label" style={{ left: '31%', top: '31%', width: '38%', height: '38%' }}><img src={art} alt="" draggable={false} /></span>
+          <span className="label"><img src={art} alt="" draggable={false} /></span>
           <span className="dot" />
         </div>
         <div className="glare" style={{ inset: 'auto', left: O, top: O, width: D, height: D }} />

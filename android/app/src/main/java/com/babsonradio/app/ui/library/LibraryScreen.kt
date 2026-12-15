@@ -12,6 +12,8 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.width
+import com.babsonradio.app.ui.room.ruledBox
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
@@ -55,6 +57,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.ui.viewinterop.AndroidView
@@ -121,7 +124,6 @@ fun LibraryScreen(config: AppConfig, isStudent: Boolean, onSignIn: () -> Unit) {
         scope.launch { runCatching { Net.post("/api/library", obj("episodeId" to e.id, "saved" to now), OkReply.serializer()) }.onFailure { saved = if (now) saved - e.id else saved + e.id } }
     }
 
-    open?.let { EpisodeDetail(it, it.id in saved, { toggleSave(it) }) { open = null }; return }
 
     LaunchedEffect(Unit) { if (all == null) runCatching { Net.get("/api/episodes", EpisodesReply.serializer()) }.onSuccess { all = it } }
     val dark = com.babsonradio.app.ui.LocalDark.current
@@ -193,6 +195,10 @@ fun LibraryScreen(config: AppConfig, isStudent: Boolean, onSignIn: () -> Unit) {
         }
         com.babsonradio.app.ui.room.ShelfBoard(dark)
     }
+    open?.let { first ->
+        val eps = everything.filter { it.showSlug.isNotBlank() && it.showSlug == first.showSlug }.ifEmpty { listOf(first) }.sortedByDescending { it.publishedAt }
+        ShowSheet(first, eps, saved, { toggleSave(it) }) { open = null }
+    }
 }
 
 /** Gatefold track key: 44 x 40, radius 8, light steel, with a dark lip (room-native-spec 14). Every show and episode has one. */
@@ -252,31 +258,73 @@ private fun EpisodeRow(e: Episode, saved: Boolean, onOpen: () -> Unit, onSave: (
     )
 }
 
-/** D4: YouTube episode in the app. Starting a video stops the live stream (stream pauses while a video plays). */
+/**
+ * D4: the show opens like the site's gatefold, on paper: cover, show and host, Save and Share, then its episodes ("tracks"), each with
+ * a play key and a star. Playing one shows the YouTube player at the top and pauses the live stream; closing resumes it.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @SuppressLint("SetJavaScriptEnabled")
 @Composable
-private fun EpisodeDetail(e: Episode, saved: Boolean, onSave: () -> Unit, onBack: () -> Unit) {
-    LaunchedEffect(e.id) { PlayerConnection.stop() }
-    Column(Modifier.fillMaxSize()) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") }
-            Text(e.showName, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
-            IconButton(onSave) { Icon(if (saved) Icons.Filled.Star else Icons.Outlined.StarBorder, if (saved) "Remove from saved" else "Save", tint = MaterialTheme.colorScheme.primary) }
-        }
-        if (e.youtubeID.isNotBlank() && !e.audio) {
-            var web by remember { mutableStateOf<WebView?>(null) }
-            DisposableEffect(Unit) { onDispose { web?.destroy() } }
-            AndroidView(modifier = Modifier.fillMaxWidth().aspectRatio(16f / 9f), factory = { ctx ->
-                WebView(ctx).apply {
-                    settings.javaScriptEnabled = true
-                    settings.mediaPlaybackRequiresUserGesture = false
-                    web = this
-                    loadDataWithBaseURL("https://babsonradio.com", """<html><body style="margin:0;background:#000"><iframe width="100%" height="100%" src="https://www.youtube-nocookie.com/embed/${e.youtubeID}?playsinline=1&rel=0" frameborder="0" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe></body></html>""", "text/html", "utf-8", null)
+private fun ShowSheet(first: Episode, eps: List<Episode>, saved: Set<String>, onSave: (Episode) -> Unit, onDismiss: () -> Unit) {
+    var playing by remember { mutableStateOf<Episode?>(null) }
+    var wasLive by remember { mutableStateOf(false) }
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    val paper = com.babsonradio.app.ui.room.tex(com.babsonradio.app.R.drawable.paper, tileW = 300.dp)
+    val ink = com.babsonradio.app.ui.room.Ink
+    fun close() { if (wasLive && !PlayerConnection.playing.value) PlayerConnection.toggle(); onDismiss() }
+    androidx.compose.material3.ModalBottomSheet(onDismissRequest = { close() }, containerColor = Color(0xFFF6F2E6), contentColor = ink) {
+        Column(Modifier.fillMaxWidth().background(paper).verticalScroll(androidx.compose.foundation.rememberScrollState()).padding(bottom = 28.dp)) {
+            playing?.let { e ->
+                if (e.youtubeID.isNotBlank() && !e.audio) {
+                    var web by remember { mutableStateOf<WebView?>(null) }
+                    DisposableEffect(e.id) { onDispose { web?.destroy() } }
+                    AndroidView(modifier = Modifier.fillMaxWidth().aspectRatio(16f / 9f), factory = { c ->
+                        WebView(c).apply {
+                            settings.javaScriptEnabled = true
+                            settings.mediaPlaybackRequiresUserGesture = false
+                            web = this
+                            loadDataWithBaseURL("https://babsonradio.com", """<html><body style="margin:0;background:#000"><iframe width="100%" height="100%" src="https://www.youtube-nocookie.com/embed/${e.youtubeID}?playsinline=1&rel=0&autoplay=1" frameborder="0" allow="autoplay; encrypted-media" allowfullscreen></iframe></body></html>""", "text/html", "utf-8", null)
+                        }
+                    }, update = { v -> if (v.tag != e.id) { v.tag = e.id } })
+                } else Box(Modifier.fillMaxWidth().height(80.dp), contentAlignment = Alignment.Center) { Text("Audio episodes play from the website for now.", color = ink.copy(.7f)) }
+            }
+            Column(Modifier.padding(horizontal = 20.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                    Box(Modifier.size(if (playing == null) 84.dp else 56.dp).shadow(3.dp).background(libraryColor(first.category))) {
+                        if (first.thumbnailURL.startsWith("http")) AsyncImage(first.thumbnailURL, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+                    }
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text(first.showName.ifBlank { first.title }, fontFamily = com.babsonradio.app.ui.HeadFont, fontWeight = FontWeight.Bold, fontSize = 24.sp, color = ink)
+                        Text(CATEGORY_NAMES[first.category.lowercase()] ?: first.category, fontSize = 14.sp, color = Color(0xFF45403A))
+                        if (playing == null) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            com.babsonradio.app.ui.auth.SteelKey(if (first.id in saved) "★ Saved" else "☆ Save", Modifier.width(96.dp)) { onSave(first) }
+                            com.babsonradio.app.ui.auth.SteelKey("Share", Modifier.width(84.dp)) {
+                                val url = if (first.showSlug.isNotBlank()) "https://babsonradio.com/shows/${first.showSlug}" else "https://babsonradio.com/library"
+                                ctx.startActivity(android.content.Intent.createChooser(android.content.Intent(android.content.Intent.ACTION_SEND).setType("text/plain").putExtra(android.content.Intent.EXTRA_TEXT, url), "Share"))
+                            }
+                        }
+                    }
                 }
-            })
-        } else Box(Modifier.fillMaxWidth().height(120.dp), contentAlignment = Alignment.Center) { Text("Audio episodes play from the website for now.", color = MaterialTheme.colorScheme.onSurfaceVariant) }
-        Text(e.title, Modifier.padding(16.dp), style = MaterialTheme.typography.titleLarge)
-        if (e.description.isNotBlank()) Text(e.description, Modifier.padding(horizontal = 16.dp))
+                if (playing != null) Text("Live radio paused while you watch. It picks up again when you close the video.",
+                    Modifier.fillMaxWidth().ruledBox().padding(12.dp), fontSize = 14.sp, color = ink)
+                Text("Episodes", fontFamily = com.babsonradio.app.ui.HeadFont, fontWeight = FontWeight.Bold, fontSize = 20.sp, color = Color(0xFF0B5236))
+                eps.forEachIndexed { i, e ->
+                    val on = playing?.id == e.id
+                    Row(Modifier.fillMaxWidth().drawBehind { if (i < eps.lastIndex) drawRect(ink.copy(.18f), androidx.compose.ui.geometry.Offset(0f, size.height - 1f), androidx.compose.ui.geometry.Size(size.width, 1f)) }.padding(vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Box(Modifier.size(34.dp).shadow(2.dp, CircleShape).background(Brush.verticalGradient(listOf(Color(0xFFE6E8EA), Color(0xFFA2A7AC))), CircleShape)
+                            .clickable(onClickLabel = "Play ${e.title}") { if (playing == null) wasLive = PlayerConnection.playing.value; PlayerConnection.stop(); playing = e }, contentAlignment = Alignment.Center) {
+                            Icon(Icons.Filled.PlayArrow, null, tint = Color(0xFF24272A), modifier = Modifier.size(20.dp))
+                        }
+                        Column(Modifier.weight(1f)) {
+                            Text(e.title + if (on) " · Playing" else "", fontWeight = FontWeight.SemiBold, fontSize = 15.sp, color = if (on) Color(0xFF0B5236) else ink)
+                            val date = if (e.publishedAt > 0) java.time.Instant.ofEpochMilli(e.publishedAt.toLong()).atZone(java.time.ZoneId.systemDefault()).format(java.time.format.DateTimeFormatter.ofPattern("MMM d", java.util.Locale.US)) else ""
+                            Text(listOf(date, if (e.duration > 0) "${(e.duration / 60).toInt()} min" else "").filter { it.isNotBlank() }.joinToString(" · "), fontSize = 12.sp, color = Color(0xFF45403A))
+                        }
+                        IconButton({ onSave(e) }) { Icon(if (e.id in saved) Icons.Filled.Star else Icons.Outlined.StarBorder, if (e.id in saved) "Remove from saved" else "Save", tint = if (e.id in saved) Color(0xFFC9A227) else ink.copy(.45f)) }
+                    }
+                }
+            }
+        }
     }
 }

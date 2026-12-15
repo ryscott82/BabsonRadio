@@ -36,6 +36,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.foundation.background
@@ -173,18 +174,41 @@ fun ScheduleScreen(config: AppConfig, signedIn: Boolean) {
 
     detail?.let { item ->
         var on by remember(item.id) { mutableStateOf(false) }
-        ModalBottomSheet(onDismissRequest = { detail = null }) {
-            Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text(item.title, style = MaterialTheme.typography.titleLarge)
-                val t = Instant.ofEpochMilli(item.startAt.toLong()).atZone(zone)
-                Text(t.format(DateTimeFormatter.ofPattern("EEEE, MMM d · h:mm a", Locale.US)), color = MaterialTheme.colorScheme.onSurfaceVariant)
-                if (item.hosts.isNotEmpty()) Text("With " + item.hosts.joinToString(", "))
-                if (item.description.isNotBlank()) Text(item.description)
-                if (signedIn && config.features.reminders && item.reminderKey.isNotBlank()) Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-                    Text("Remind me 5 minutes before")
-                    Switch(on, { v -> on = v; scope.launch { runCatching { Net.post("/api/reminders", obj("key" to item.reminderKey, "on" to v), OkReply.serializer()) }.onFailure { on = !v } } })
+        val paper = com.babsonradio.app.ui.room.tex(com.babsonradio.app.R.drawable.paper, tileW = 300.dp)
+        val live = item.source != "auto"
+        val now = System.currentTimeMillis()
+        val isOn = item.startAt <= now && item.endAt > now
+        // C2: a paper sheet in both themes (Android bottom sheet)
+        ModalBottomSheet(onDismissRequest = { detail = null }, containerColor = Color(0xFFF6F2E6), contentColor = Ink) {
+            Column(Modifier.fillMaxWidth().background(paper).padding(horizontal = 20.dp).padding(bottom = 28.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                    Box(Modifier.size(84.dp).shadow(3.dp).background(Color(0xFF1D7850))) {
+                        if (item.imageUrl.startsWith("http")) coil3.compose.AsyncImage(item.imageUrl, null, Modifier.fillMaxSize(), contentScale = androidx.compose.ui.layout.ContentScale.Crop)
+                    }
+                    Column(Modifier.weight(1f)) {
+                        Text(item.title, fontFamily = HeadFont, fontWeight = FontWeight.Bold, fontSize = 24.sp, color = Ink)
+                        val t = Instant.ofEpochMilli(item.startAt.toLong()).atZone(zone); val e = Instant.ofEpochMilli(item.endAt.toLong()).atZone(zone)
+                        Text(t.format(DateTimeFormatter.ofPattern("EEE, MMM d · h:mm", Locale.US)) + " to " + e.format(timeFmt) + (if (item.category.isNotBlank()) " · " + item.category.replaceFirstChar { it.uppercase() } else ""), fontSize = 14.sp, color = Color(0xFF45403A))
+                        if (item.hosts.isNotEmpty()) Text("Host: " + item.hosts.joinToString(", "), fontSize = 14.sp, color = Color(0xFF45403A))
+                    }
                 }
-                TextButton({ detail = null }, Modifier.padding(bottom = 16.dp)) { Text("Close") }
+                if (item.description.isNotBlank()) Text(item.description, fontSize = 16.sp, color = Ink)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    if (isOn) com.babsonradio.app.ui.auth.GreenKey("▶ Listen live", Modifier.weight(1f), big = false) { com.babsonradio.app.audio.PlayerConnection.let { if (!it.playing.value) it.toggle() }; detail = null }
+                    if (live && signedIn && config.features.reminders && item.reminderKey.isNotBlank() && !isOn)
+                        com.babsonradio.app.ui.auth.SteelKey(if (on) "🔔 Reminder on" else "🔔 Remind me", Modifier.weight(1f)) {
+                            val v = !on; on = v
+                            scope.launch { runCatching { Net.post("/api/reminders", obj("key" to item.reminderKey, "on" to v), OkReply.serializer()) }.onFailure { on = !v } }
+                        }
+                    com.babsonradio.app.ui.auth.SteelKey("Share", Modifier.weight(.7f)) {
+                        val url = if (item.showSlug.isNotBlank()) "https://babsonradio.com/shows/${item.showSlug}" else "https://babsonradio.com/schedule"
+                        ctx.startActivity(android.content.Intent.createChooser(android.content.Intent(android.content.Intent.ACTION_SEND).setType("text/plain").putExtra(android.content.Intent.EXTRA_TEXT, "${item.title} on Babson Radio: $url"), "Share"))
+                    }
+                }
+                if (item.showSlug.isNotBlank()) Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                    com.babsonradio.app.ui.room.InkLink("See the show") { ctx.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse("https://babsonradio.com/shows/${item.showSlug}"))) }
+                    com.babsonradio.app.ui.room.InkLink("Past episodes") { ctx.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse("https://babsonradio.com/shows/${item.showSlug}#episodes"))) }
+                }
             }
         }
     }

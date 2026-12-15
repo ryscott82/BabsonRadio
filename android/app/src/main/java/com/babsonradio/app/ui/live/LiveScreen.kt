@@ -141,6 +141,7 @@ fun LiveScreen(config: AppConfig, signedIn: Boolean, invisible: Boolean = false,
     val volLabel = if (volume <= 0f) "Off" else "%+.0f dB".format(db).replace("+0 dB", "0 dB")
 
     if (landscape) Board(np, emojis, signedIn && config.features.reactions && !invisible, { vm.react(it) }, hue, vm.rain, reduceMotion) else Box(Modifier.fillMaxSize()) {
+        androidx.compose.runtime.CompositionLocalProvider(com.babsonradio.app.ui.room.LocalRoomHue provides (if (dark) hue else null)) {   // album colors only at night (Ryan)
         com.babsonradio.app.ui.room.ColumnFrame(dark, Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
             // B1 hero: no title bar on Live, the room runs up under the status bar
             com.babsonradio.app.ui.room.Bay(dark, Modifier.windowInsetsPadding(androidx.compose.foundation.layout.WindowInsets.statusBars).padding(top = 4.dp)) {
@@ -252,6 +253,7 @@ fun LiveScreen(config: AppConfig, signedIn: Boolean, invisible: Boolean = false,
                 }
             }
             toast?.let { Text(it, Modifier.padding(12.dp), color = Tok.greenDark) }
+        }
         }
         EmojiRain(vm.rain, reduceMotion)
     }

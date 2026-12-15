@@ -2,6 +2,7 @@ package com.babsonradio.app.ui.room
 
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
@@ -95,6 +96,9 @@ fun ColumnFrame(dark: Boolean, modifier: Modifier = Modifier, content: @Composab
     }
 }
 
+/** B11 album-hued mode: the cover's color washed over the walls (set by Live when the person turned album colors on). */
+val LocalRoomHue = androidx.compose.runtime.staticCompositionLocalOf<Color?> { null }
+
 /**
  * .pb: one green bay of the column (greenwall 700 wide) with its inset shadows. Night: warm lamp glow from the top
  * (radial rgba(255,170,95,.30)), a dark layer rgba(6,10,8,.55 -> .72) and the lit amber strip along the top edge.
@@ -103,6 +107,7 @@ fun ColumnFrame(dark: Boolean, modifier: Modifier = Modifier, content: @Composab
 @Composable
 fun Bay(dark: Boolean, modifier: Modifier = Modifier, cork: Boolean = false, content: @Composable BoxScope.() -> Unit) {
     val wall = if (cork) tex(R.drawable.cork, tileW = 420.dp) else tex(R.drawable.greenwall, tileW = 700.dp)
+    val hue = LocalRoomHue.current
     Box(modifier.fillMaxWidth()
         .background(if (cork) Color(0xFFB98A5A) else Color(0xFF1F4A34)).background(wall)
         .drawWithContent {
@@ -114,6 +119,7 @@ fun Bay(dark: Boolean, modifier: Modifier = Modifier, cork: Boolean = false, con
                         center = Offset(size.width / 2, 0f), radius = size.width * .85f))
                 }
             }
+            if (hue != null && !cork) drawRect(hue, alpha = if (dark) .38f else .28f, blendMode = androidx.compose.ui.graphics.BlendMode.Color)
             drawContent()
             edges(14.dp.toPx(), 14.dp.toPx(), 14.dp.toPx(), 10.dp.toPx(), .6f, .55f, .35f)
             if (dark && !cork) {
@@ -174,3 +180,12 @@ fun BasePlate(dark: Boolean, modifier: Modifier = Modifier, content: @Composable
 
 /** Decoration only: hide from TalkBack. */
 fun Modifier.decor(): Modifier = clearAndSetSemantics { }
+
+/**
+ * Shared rule (room-native-spec change log, Dec 15): a card drawn inside a paper sheet is a pencil-ruled box, never a second card:
+ * white at 35%, 1 dp rgba(27,25,20,.2) border, radius 6.
+ */
+fun Modifier.ruledBox(): Modifier = this
+    .clip(androidx.compose.foundation.shape.RoundedCornerShape(6.dp))
+    .background(Color.White.copy(alpha = .35f))
+    .border(1.dp, Color(0x331B1914), androidx.compose.foundation.shape.RoundedCornerShape(6.dp))

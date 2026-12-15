@@ -305,6 +305,9 @@ class AudioPlayerManager: ObservableObject {
     /// Lets the next poll through at once, for when someone has just asked for a skip.
     func releaseHold() { holdUntil = .distantPast }
 
+    /// Holding the record on the turntable mutes the music until it's let go (the stream keeps loading), like the site.
+    func holdMute(_ on: Bool) { player?.isMuted = on }
+
     func refreshNowPlaying() async {
         guard let np: NowPlayingInfo = try? await BackendAPI.get("/api/nowplaying"), np.configured else { return }
         let changed = np.title != nowPlaying?.title || np.artist != nowPlaying?.artist

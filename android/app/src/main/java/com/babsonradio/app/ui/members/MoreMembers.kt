@@ -74,8 +74,7 @@ fun TrainingScreen(onBack: () -> Unit) {
     val scope = rememberCoroutineScope()
     suspend fun load() { try { t = Net.get("/api/training", Training.serializer()) } catch (e: BackendError) { err = e.message } }
     LaunchedEffect(Unit) { load() }
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        TextButton(onBack) { Text("Back") }
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text("Studio training", style = MaterialTheme.typography.headlineMedium)
         err?.let { Text(it, color = MaterialTheme.colorScheme.error) }
         val tr = t
@@ -128,8 +127,7 @@ fun SlotsScreen(onBack: () -> Unit) {
 
     if (creating) { NewSlot(onDone = { creating = false; scope.launch { load() } }, onBack = { creating = false }); return }
 
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
-        TextButton(onBack) { Text("Back") }
+    Column(Modifier.fillMaxWidth()) {
         Text("My shows", Modifier.padding(horizontal = 16.dp), style = MaterialTheme.typography.headlineMedium)
         Button({ creating = true }, Modifier.fillMaxWidth().padding(16.dp)) { Text("Request a show slot") }
         err?.let { Text(it, Modifier.padding(16.dp), color = MaterialTheme.colorScheme.error) }
@@ -159,8 +157,8 @@ private fun NewSlot(onDone: () -> Unit, onBack: () -> Unit) {
     var showDate by remember { mutableStateOf(false) }; var showTime by remember { mutableStateOf(false) }
     var busy by remember { mutableStateOf(false) }; var err by remember { mutableStateOf<String?>(null) }; var note by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        TextButton(onBack) { Text("Back") }
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        ScreenKey("Cancel", Modifier.fillMaxWidth()) { onBack() }
         Text("Request a show slot", style = MaterialTheme.typography.headlineMedium)
         OutlinedTextField(title, { title = it }, Modifier.fillMaxWidth(), label = { Text("Show title") }, singleLine = true)
         OutlinedTextField(desc, { desc = it }, Modifier.fillMaxWidth(), label = { Text("What is it about?") }, minLines = 2)
@@ -209,8 +207,7 @@ fun HostScreen(onBack: () -> Unit) {
     var headline by remember { mutableStateOf("") }; var message by remember { mutableStateOf("") }; var staffText by remember { mutableStateOf("") }
     val scope = rememberCoroutineScope()
     LaunchedEffect(Unit) { try { st = Net.get("/api/host/status", HostStatus.serializer()) } catch (e: BackendError) { err = e.message } }
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        TextButton(onBack) { Text("Back") }
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text("Host panel", style = MaterialTheme.typography.headlineMedium)
         err?.let { Text(it, color = MaterialTheme.colorScheme.error) }
         msg?.let { Text(it, color = MaterialTheme.colorScheme.primary) }

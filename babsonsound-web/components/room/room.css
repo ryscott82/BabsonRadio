@@ -874,3 +874,8 @@ main.hw-main:has(.room-page) { padding-top: var(--setup-h, 0px); padding-bottom:
 /* a little of the room's color on the cover so it sits in the room: hue only (the color blend keeps its light and dark), never crushed */
 .room.club .lean2 .cover { position: relative; }
 .room.club .lean2 .cover::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: var(--k1, #3a3050); mix-blend-mode: color; opacity: .28; }
+/* Ryan, Dec 15: the cover should match the room more, but keep some of its own colors: tint up to about 55%, plus a soft multiply so it sits in the room's light. */
+.room.club .lean2 .cover::after { opacity: .55; }
+.room.club .lean2 .cover { filter: none; }
+.room.club .lean2 .cover::before { content: ''; position: absolute; inset: 0; z-index: 1; pointer-events: none; background: color-mix(in srgb, var(--k1, #3a3050) 35%, #d8d8d8); mix-blend-mode: multiply; }
+.room.club .lean2 .cover::after { z-index: 2; }

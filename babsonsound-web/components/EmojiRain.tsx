@@ -15,9 +15,9 @@ export function rain(e: string, count = 1, spreadMs = 0) {
   const wall = document.body.dataset.board === '1' || !!document.fullscreenElement
   const n = wall ? Math.max(count, 40) : count
   const list: P[] = Array.from({ length: n }, () => ({
-    id: nextId++, e, left: 4 + Math.random() * 92, dur: 2000 + Math.random() * 1200,
+    id: nextId++, e, left: 4 + Math.random() * 92, dur: 1000 + Math.random() * 700,
     delay: spreadMs ? Math.random() * spreadMs : Math.random() * 350,
-    size: (32 + Math.random() * 24) * (wall ? 2 : 1), dx: (Math.random() - 0.5) * 36, rot: (Math.random() - 0.5) * 40,
+    size: (16 + Math.pow(Math.random(), 1.6) * 74) * (wall ? 2 : 1), // many small, some big dx: (Math.random() - 0.5) * 36, rot: (Math.random() - 0.5) * 40,
   }))
   window.dispatchEvent(new CustomEvent<P[]>(EVT, { detail: list }))
 }

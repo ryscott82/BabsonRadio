@@ -1,28 +1,24 @@
 package com.babsonradio.app.ui.members
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.Checkbox
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.ListItem
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import com.babsonradio.app.ui.OutlinedTextField
-import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TimePicker
@@ -38,11 +34,21 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.babsonradio.app.data.BackendError
 import com.babsonradio.app.data.Net
 import com.babsonradio.app.data.OkReply
 import com.babsonradio.app.data.obj
+import com.babsonradio.app.ui.HeadFont
+import com.babsonradio.app.ui.OutlinedTextField
 import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.buildJsonObject
@@ -54,6 +60,50 @@ import java.time.ZoneId
 import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
 import java.util.Locale
+
+/*
+ * Booth PC sub-screens (E2, E6-E8, E4), drawn on the monitor with the desk parts (desk-native-spec.md):
+ * a big screen title, Wells for groups, the LCD for status lines, DeskCheck ticks, DeskChip choices, ScreenKeys for actions.
+ * Confirmations happen inline in the row (the booth app has no pop-up dialogs); only the date and time pickers stay system dialogs.
+ */
+
+/** The screen title on a sub-page (.k-h). */
+@Composable
+internal fun ScreenTitle(text: String) = Text(text, fontFamily = HeadFont, fontWeight = FontWeight.Bold, fontSize = 26.sp, color = DeskInk.text())
+
+@Composable
+internal fun DeskErr(text: String) = Text(text, fontSize = 14.sp, color = DeskInk.err())
+
+@Composable
+internal fun DeskOk(text: String) = Text(text, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = DeskInk.ok())
+
+/** .k-radio: a round answer key in the quiz. */
+@Composable
+private fun DeskRadio(checked: Boolean, label: String, onPick: () -> Unit) {
+    val night = LocalDeskNight.current
+    Row(Modifier.fillMaxWidth().semantics(mergeDescendants = true) { role = Role.RadioButton; selected = checked }.clickable { onPick() }.padding(vertical = 6.dp),
+        horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.size(20.dp).clip(CircleShape).background(if (night) Color(0xFF16171A) else Color(0xFFF4F5F6))
+            .border(1.dp, Color.Black.copy(if (night) .6f else .3f), CircleShape), contentAlignment = Alignment.Center) {
+            if (checked) Box(Modifier.size(10.dp).background(if (night) LcdGreen else Color(0xFF0B5236), CircleShape))
+        }
+        Text(label, Modifier.weight(1f), fontSize = 15.sp, color = DeskInk.text())
+    }
+}
+
+/** A row on the screen: two lines on the left, an action on the right, a thin rule under it. */
+@Composable
+internal fun DeskRow(top: String, sub: String, tag: String? = null, action: (@Composable () -> Unit)? = null) {
+    Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        Column(Modifier.weight(1f)) {
+            if (tag != null) Text(tag.uppercase(), fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp, color = DeskInk.sub())
+            Text(top, fontWeight = FontWeight.SemiBold, fontSize = 15.sp, color = DeskInk.text())
+            Text(sub, fontSize = 13.sp, color = DeskInk.sub())
+        }
+        action?.invoke()
+    }
+    Box(Modifier.fillMaxWidth().height(1.dp).background(DeskInk.text().copy(.12f)))
+}
 
 // ---------- Training (E2): check-in, then the quiz once an admin confirms ----------
 
@@ -72,33 +122,41 @@ fun TrainingScreen(onBack: () -> Unit) {
     var result by remember { mutableStateOf<QuizResult?>(null) }
     val answers = remember { mutableStateMapOf<String, Int>() }
     val scope = rememberCoroutineScope()
+    val ctx = androidx.compose.ui.platform.LocalContext.current
     suspend fun load() { try { t = Net.get("/api/training", Training.serializer()) } catch (e: BackendError) { err = e.message } }
     LaunchedEffect(Unit) { load() }
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text("Studio training", style = MaterialTheme.typography.headlineMedium)
-        err?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+        ScreenTitle("Studio training")
+        err?.let { DeskErr(it) }
         val tr = t
+        // Training is online only (Ryan, Dec 15): agreement, then the video, then the quiz last. The server decides which step is open.
         if (tr != null) when {
-            tr.trained -> Text("You're trained. Thank you.", color = MaterialTheme.colorScheme.primary)
-            result?.passed == true -> Text("Passed with ${result!!.percent}%. You're trained.", color = MaterialTheme.colorScheme.primary)
+            tr.trained -> { DeskLcd { LcdLine("TRAINED"); LcdLine("You can book the studio.", dim = true) } }
+            result?.passed == true -> { Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { BigTick() }; DeskOk("Passed with ${result!!.percent}%. You're trained.") }
             tr.questions.isNotEmpty() -> {
-                Text("Answer every question. You need ${tr.passPercent}% to pass.", color = MaterialTheme.colorScheme.onSurfaceVariant)
-                result?.let { r -> Text("Not yet: ${r.percent}%. Review the ones marked and try again.", color = MaterialTheme.colorScheme.error); r.wrong.forEach { Text("• ${it.why}", style = MaterialTheme.typography.bodySmall) } }
-                tr.questions.forEach { q ->
-                    Text(q.q, style = MaterialTheme.typography.titleMedium)
-                    q.options.forEachIndexed { i, o -> Row(Modifier.fillMaxWidth().clickable { answers[q.id] = i }, verticalAlignment = Alignment.CenterVertically) { RadioButton(answers[q.id] == i, { answers[q.id] = i }); Text(o, Modifier.weight(1f)) } }
+                DeskLcd { LcdLine("QUIZ  ${answers.size}/${tr.questions.size}"); LcdLine("Pass mark ${tr.passPercent}%", dim = true) }
+                result?.let { r -> Well { WellTitle("Not yet: ${r.percent}%"); r.wrong.forEach { DeskText("• ${it.why}", sub = true) }; DeskText("Fix the ones above and send again.") } }
+                tr.questions.forEachIndexed { n, q ->
+                    Well {
+                        WellTitle("${n + 1}. ${q.q}")
+                        q.options.forEachIndexed { i, o -> DeskRadio(answers[q.id] == i, o) { answers[q.id] = i } }
+                    }
                 }
-                Button({
+                ScreenKey("Send answers", Modifier.fillMaxWidth(), enabled = answers.size == tr.questions.size, primary = true) {
                     scope.launch {
                         try { val body = buildJsonObject { put("answers", buildJsonObject { answers.forEach { (k, v) -> put(k, v) } }) }; result = Net.post("/api/training", body, QuizResult.serializer()); load() }
                         catch (e: BackendError) { err = e.message }
                     }
-                }, Modifier.fillMaxWidth(), enabled = answers.size == tr.questions.size) { Text("Submit answers") }
+                }
             }
-            tr.checkIn == "pending" -> Text("You're checked in. An admin will confirm you're at training, then the quiz opens here.")
-            else -> {
-                Text("Come to an in-person training, then tap check in. An admin confirms you're there and the quiz opens.")
-                Button({ scope.launch { try { Net.post("/api/training/checkin", obj(), OkReply.serializer()); load() } catch (e: BackendError) { err = e.message } } }, Modifier.fillMaxWidth()) { Text("I'm at training") }
+            tr.checkIn == "pending" -> DeskLcd { LcdLine("CHECKED IN"); LcdLine("The quiz opens here once staff confirm.", dim = true) }
+            else -> Well {
+                WellTitle("Before you book")
+                DeskText("Sign the studio agreement and watch the training video on babsonradio.com, then the quiz opens here.")
+                KeyRow {
+                    ScreenKey("Open training", Modifier.weight(1f), primary = true) { ctx.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse("https://babsonradio.com/training"))) }
+                    ScreenKey("I'm done", Modifier.weight(1f)) { scope.launch { load() } }
+                }
             }
         }
     }
@@ -112,14 +170,13 @@ fun TrainingScreen(onBack: () -> Unit) {
 
 private val CATEGORIES = listOf("music", "talk", "interview", "news", "podcast", "other")
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SlotsScreen(onBack: () -> Unit) {
     val zone = ZoneId.systemDefault()
     var mine by remember { mutableStateOf<SlotsMine?>(null) }
     var creating by remember { mutableStateOf(false) }
     var err by remember { mutableStateOf<String?>(null) }
-    var cancel by remember { mutableStateOf<SlotRow?>(null) }
+    var cancel by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
     suspend fun load() { try { mine = Net.get("/api/slots/mine", SlotsMine.serializer()) } catch (e: BackendError) { err = e.message } }
     LaunchedEffect(Unit) { load() }
@@ -127,22 +184,26 @@ fun SlotsScreen(onBack: () -> Unit) {
 
     if (creating) { NewSlot(onDone = { creating = false; scope.launch { load() } }, onBack = { creating = false }); return }
 
-    Column(Modifier.fillMaxWidth()) {
-        Text("My shows", Modifier.padding(horizontal = 16.dp), style = MaterialTheme.typography.headlineMedium)
-        Button({ creating = true }, Modifier.fillMaxWidth().padding(16.dp)) { Text("Request a show slot") }
-        err?.let { Text(it, Modifier.padding(16.dp), color = MaterialTheme.colorScheme.error) }
-        mine?.requests?.let { rs -> if (rs.isEmpty()) Text("No requests yet.", Modifier.padding(16.dp), color = MaterialTheme.colorScheme.onSurfaceVariant) else rs.forEach { r ->
-            ListItem(
-                overlineContent = { Text(r.status) },
-                headlineContent = { Text(r.title) },
-                supportingContent = { Text(Instant.ofEpochMilli(r.startAt.toLong()).atZone(zone).format(fmt) + " · ${r.durationMin} min") },
-                trailingContent = { if (r.status == "pending" || r.status == "approved") TextButton({ cancel = r }) { Text("Cancel") } },
-            ); HorizontalDivider()
-        } }
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        ScreenTitle("My shows")
+        BigKey("Request a show", "Live or pre-recorded, 30 to 90 minutes") { creating = true }
+        err?.let { DeskErr(it) }
+        Well {
+            WellTitle("My requests")
+            val rs = mine?.requests
+            if (rs != null && rs.isEmpty()) DeskText("No requests yet.", sub = true)
+            rs?.forEach { r ->
+                DeskRow(r.title, Instant.ofEpochMilli(r.startAt.toLong()).atZone(zone).format(fmt) + " · ${r.durationMin} min", tag = r.status) {
+                    if (r.status == "pending" || r.status == "approved") {
+                        if (cancel == r.id) Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            ScreenKey("Cancel it") { cancel = null; scope.launch { runCatching { Net.post("/api/slots/cancel", obj("id" to r.id), OkReply.serializer()) }; load() } }
+                            ScreenKey("Keep") { cancel = null }
+                        } else ScreenKey("Cancel") { cancel = r.id }
+                    }
+                }
+            }
+        }
     }
-    cancel?.let { r -> AlertDialog({ cancel = null }, title = { Text("Cancel this show request?") },
-        confirmButton = { TextButton({ cancel = null; scope.launch { runCatching { Net.post("/api/slots/cancel", obj("id" to r.id), OkReply.serializer()) }; load() } }) { Text("Cancel request") } },
-        dismissButton = { TextButton({ cancel = null }) { Text("Keep it") } }) }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -155,34 +216,50 @@ private fun NewSlot(onDone: () -> Unit, onBack: () -> Unit) {
     var duration by remember { mutableStateOf(60) }; var repeat by remember { mutableStateOf(0) }
     var policy by remember { mutableStateOf(false) }; var gear by remember { mutableStateOf(false) }; var content by remember { mutableStateOf(false) }
     var showDate by remember { mutableStateOf(false) }; var showTime by remember { mutableStateOf(false) }
-    var busy by remember { mutableStateOf(false) }; var err by remember { mutableStateOf<String?>(null) }; var note by remember { mutableStateOf<String?>(null) }
+    var busy by remember { mutableStateOf(false) }; var err by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
-    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        ScreenKey("Cancel", Modifier.fillMaxWidth()) { onBack() }
-        Text("Request a show slot", style = MaterialTheme.typography.headlineMedium)
-        OutlinedTextField(title, { title = it }, Modifier.fillMaxWidth(), label = { Text("Show title") }, singleLine = true)
-        OutlinedTextField(desc, { desc = it }, Modifier.fillMaxWidth(), label = { Text("What is it about?") }, minLines = 2)
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { FilterChip(live, { live = true }, { Text("Live") }); FilterChip(!live, { live = false }, { Text("Pre-recorded") }) }
-        Row(Modifier.horizontalScroll(rememberScrollState()).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) { CATEGORIES.forEach { c -> FilterChip(cat == c, { cat = c }, { Text(c.replaceFirstChar { it.uppercase() }) }) } }
-        OutlinedButton({ showDate = true }, Modifier.fillMaxWidth()) { Text(date.format(DateTimeFormatter.ofPattern("EEEE, MMM d", Locale.US))) }
-        OutlinedButton({ showTime = true }, Modifier.fillMaxWidth()) { Text(time.format(DateTimeFormatter.ofPattern("h:mm a", Locale.US))) }
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { listOf(30, 60, 90).forEach { m -> FilterChip(duration == m, { duration = m }, { Text("$m min") }) } }
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) { Text("Repeat"); (0..3).forEach { w -> FilterChip(repeat == w, { repeat = w }, { Text(if (w == 0) "No" else "+$w wk") }) } }
-        Row(Modifier.clickable { policy = !policy }, verticalAlignment = Alignment.CenterVertically) { Checkbox(policy, { policy = it }); Text("I agree to the studio and show policy", Modifier.weight(1f)) }
-        Row(Modifier.clickable { gear = !gear }, verticalAlignment = Alignment.CenterVertically) { Checkbox(gear, { gear = it }); Text("I agree to the gear policy", Modifier.weight(1f)) }
-        Row(Modifier.clickable { content = !content }, verticalAlignment = Alignment.CenterVertically) { Checkbox(content, { content = it }); Text("I agree to the content requirements", Modifier.weight(1f)) }
-        err?.let { Text(it, color = MaterialTheme.colorScheme.error) }
-        note?.let { Text(it, color = MaterialTheme.colorScheme.primary) }
-        Button({
-            busy = true; err = null
-            val start = date.atTime(time).atZone(zone).toInstant().toEpochMilli()
-            val body = buildJsonObject {
-                put("title", title.trim()); put("description", desc.trim()); put("type", if (live) "live" else "prerecorded"); put("category", cat)
-                put("startAt", start); put("durationMin", duration); put("repeatWeeks", repeat)
-                put("policyAck", true); put("gearAck", true); put("contentAck", true); put("justMe", true)
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        ScreenTitle("Request a show")
+        Well {
+            WellTitle("The show")
+            OutlinedTextField(title, { title = it }, Modifier.fillMaxWidth(), label = { Text("Show title") }, singleLine = true)
+            OutlinedTextField(desc, { desc = it }, Modifier.fillMaxWidth(), label = { Text("What is it about?") }, minLines = 2)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { DeskChip("Live", ok = if (live) true else null) { live = true }; DeskChip("Pre-recorded", ok = if (!live) true else null) { live = false } }
+            Row(Modifier.horizontalScroll(rememberScrollState()).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                CATEGORIES.forEach { c -> DeskChip(c.replaceFirstChar { it.uppercase() }, ok = if (cat == c) true else null) { cat = c } }
             }
-            scope.launch { try { val r = Net.post("/api/slots/request", body, SlotReply.serializer()); note = r.warning ?: "Requested. Staff approve it, or it approves itself within a day."; onDone() } catch (e: BackendError) { err = e.message } finally { busy = false } }
-        }, Modifier.fillMaxWidth(), enabled = !busy && title.isNotBlank() && desc.length >= 10 && policy && gear && content) { Text("Send request") }
+        }
+        Well {
+            WellTitle("When")
+            DeskLcd {
+                LcdLine(date.format(DateTimeFormatter.ofPattern("EEE MMM d", Locale.US)).uppercase() + "  " + time.format(DateTimeFormatter.ofPattern("h:mm a", Locale.US)))
+                LcdLine("$duration MIN" + if (repeat > 0) "  ·  +$repeat WEEKS" else "", dim = true)
+            }
+            KeyRow { ScreenKey("Pick day", Modifier.weight(1f)) { showDate = true }; ScreenKey("Pick time", Modifier.weight(1f)) { showTime = true } }
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) { listOf(30, 60, 90).forEach { m -> DeskChip("$m min", ok = if (duration == m) true else null) { duration = m } } }
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                DeskText("Repeat"); (0..3).forEach { w -> DeskChip(if (w == 0) "No" else "+$w wk", ok = if (repeat == w) true else null) { repeat = w } }
+            }
+        }
+        Well {
+            DeskCheck(policy, "I agree to the studio and show policy") { policy = it }
+            DeskCheck(gear, "I agree to the gear policy") { gear = it }
+            DeskCheck(content, "I agree to the content requirements") { content = it }
+        }
+        err?.let { DeskErr(it) }
+        KeyRow {
+            ScreenKey("Cancel", Modifier.weight(1f)) { onBack() }
+            ScreenKey(if (busy) "Sending…" else "Send request", Modifier.weight(1.4f), primary = true, enabled = !busy && title.isNotBlank() && desc.length >= 10 && policy && gear && content) {
+                busy = true; err = null
+                val start = date.atTime(time).atZone(zone).toInstant().toEpochMilli()
+                val body = buildJsonObject {
+                    put("title", title.trim()); put("description", desc.trim()); put("type", if (live) "live" else "prerecorded"); put("category", cat)
+                    put("startAt", start); put("durationMin", duration); put("repeatWeeks", repeat)
+                    put("policyAck", true); put("gearAck", true); put("contentAck", true); put("justMe", true)
+                }
+                scope.launch { try { Net.post("/api/slots/request", body, SlotReply.serializer()); onDone() } catch (e: BackendError) { err = e.message } finally { busy = false } }
+            }
+        }
     }
     if (showDate) {
         val st = rememberDatePickerState(initialSelectedDateMillis = date.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli())
@@ -208,26 +285,34 @@ fun HostScreen(onBack: () -> Unit) {
     val scope = rememberCoroutineScope()
     LaunchedEffect(Unit) { try { st = Net.get("/api/host/status", HostStatus.serializer()) } catch (e: BackendError) { err = e.message } }
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text("Host panel", style = MaterialTheme.typography.headlineMedium)
-        err?.let { Text(it, color = MaterialTheme.colorScheme.error) }
-        msg?.let { Text(it, color = MaterialTheme.colorScheme.primary) }
+        ScreenTitle("Host panel")
+        err?.let { DeskErr(it) }
+        msg?.let { DeskOk(it) }
         val s = st
         if (s != null) {
-            if (s.shows.isEmpty()) Text("You have no shows yet.", color = MaterialTheme.colorScheme.onSurfaceVariant)
-            s.shows.forEach { Text(it.title + if (it.open) "  (on now)" else "") }
             val open = s.shows.firstOrNull { it.open }
+            DeskLcd {
+                if (open != null) { LcdLine("ON NOW  ${open.title.uppercase()}") ; LcdLine(if (s.controlsOpen) "Controls open" else "Controls closed", dim = true) }
+                else if (s.shows.isEmpty()) LcdLine("NO SHOWS YET", dim = true)
+                else { LcdLine("OFF AIR"); LcdLine("Controls open 4 h before your show", dim = true) }
+            }
+            if (s.shows.isNotEmpty()) Well { WellTitle("My shows"); s.shows.forEach { DeskText(it.title + if (it.open) "  · on now" else "") } }
             if (s.controlsOpen && open != null) {
-                HorizontalDivider()
-                Text("Pin a message to ${open.title}", style = MaterialTheme.typography.titleMedium)
-                OutlinedTextField(headline, { headline = it }, Modifier.fillMaxWidth(), label = { Text("Headline") }, singleLine = true)
-                OutlinedTextField(message, { message = it }, Modifier.fillMaxWidth(), label = { Text("Message") }, minLines = 2)
-                Button({ scope.launch { msg = try { Net.post("/api/live/note", obj("occId" to open.id, "headline" to headline, "message" to message), OkReply.serializer()); "Pinned." } catch (e: BackendError) { e.message } } }, Modifier.fillMaxWidth()) { Text("Pin message") }
-                OutlinedButton({ headline = ""; message = ""; scope.launch { msg = try { Net.post("/api/live/note", obj("occId" to open.id, "headline" to "", "message" to ""), OkReply.serializer()); "Cleared." } catch (e: BackendError) { e.message } } }, Modifier.fillMaxWidth()) { Text("Clear pinned message") }
-                HorizontalDivider()
-                Text("Message the station staff", style = MaterialTheme.typography.titleMedium)
-                OutlinedTextField(staffText, { staffText = it }, Modifier.fillMaxWidth(), label = { Text("Short note") }, minLines = 2)
-                Button({ scope.launch { msg = try { Net.post("/api/host/staff-message", obj("text" to staffText), OkReply.serializer()); staffText = ""; "Sent." } catch (e: BackendError) { e.message } } }, Modifier.fillMaxWidth(), enabled = staffText.isNotBlank()) { Text("Send to staff") }
-            } else if (s.shows.isNotEmpty()) Text("Controls open 4 hours before your show and close 4 hours after.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Well {
+                    WellTitle("Pin a message to ${open.title}")
+                    OutlinedTextField(headline, { headline = it }, Modifier.fillMaxWidth(), label = { Text("Headline") }, singleLine = true)
+                    OutlinedTextField(message, { message = it }, Modifier.fillMaxWidth(), label = { Text("Message") }, minLines = 2)
+                    KeyRow {
+                        ScreenKey("Clear", Modifier.weight(1f)) { headline = ""; message = ""; scope.launch { msg = try { Net.post("/api/live/note", obj("occId" to open.id, "headline" to "", "message" to ""), OkReply.serializer()); "Cleared." } catch (e: BackendError) { e.message } } }
+                        ScreenKey("Pin message", Modifier.weight(1.4f), primary = true) { scope.launch { msg = try { Net.post("/api/live/note", obj("occId" to open.id, "headline" to headline, "message" to message), OkReply.serializer()); "Pinned." } catch (e: BackendError) { e.message } } }
+                    }
+                }
+                Well {
+                    WellTitle("Message the station staff")
+                    OutlinedTextField(staffText, { staffText = it }, Modifier.fillMaxWidth(), label = { Text("Short note") }, minLines = 2)
+                    ScreenKey("Send to staff", Modifier.fillMaxWidth(), enabled = staffText.isNotBlank()) { scope.launch { msg = try { Net.post("/api/host/staff-message", obj("text" to staffText), OkReply.serializer()); staffText = ""; "Sent." } catch (e: BackendError) { e.message } } }
+                }
+            }
         }
     }
 }

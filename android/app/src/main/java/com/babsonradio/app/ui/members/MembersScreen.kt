@@ -253,30 +253,27 @@ private fun Badge(t: String, c: Color) = Text(t, Modifier.border(1.5.dp, c, Roun
 private fun MyBookingsList(onBack: () -> Unit) {
     var data by remember { mutableStateOf<MyBookings?>(null) }
     var err by remember { mutableStateOf<String?>(null) }
-    var cancelling by remember { mutableStateOf<Booking?>(null) }
+    var cancelling by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
     suspend fun load() { try { data = Net.get("/api/studio/mine", MyBookings.serializer()) } catch (e: BackendError) { err = e.message } }
     LaunchedEffect(Unit) { load() }
     val fmt = DateTimeFormatter.ofPattern("EEE, MMM d · h:mm a", Locale.US)
     val zone = ZoneId.systemDefault()
-    Column(Modifier.fillMaxWidth()) {
-        err?.let { Text(it, Modifier.padding(16.dp), color = MaterialTheme.colorScheme.error) }
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        ScreenTitle("My bookings")
+        err?.let { DeskErr(it) }
         val d = data
-        if (d != null && d.upcoming.isEmpty()) Text("No upcoming bookings.", Modifier.padding(16.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
-        d?.upcoming?.forEach { b ->
-            ListItem(
-                headlineContent = { Text(Instant.ofEpochMilli(b.startAt.toLong()).atZone(zone).format(fmt)) },
-                supportingContent = { Text("${((b.endAt - b.startAt) / 60000).toInt()} minutes") },
-                trailingContent = { TextButton({ cancelling = b }) { Text("Cancel") } },
-            )
-            HorizontalDivider()
+        Well {
+            if (d != null && d.upcoming.isEmpty()) DeskText("No upcoming bookings.", sub = true)
+            d?.upcoming?.forEach { b ->
+                DeskRow(Instant.ofEpochMilli(b.startAt.toLong()).atZone(zone).format(fmt), "${((b.endAt - b.startAt) / 60000).toInt()} minutes" + if (cancelling == b.id) " · late cancels go to the E-board" else "") {
+                    if (cancelling == b.id) Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        ScreenKey("Cancel it") { cancelling = null; scope.launch { runCatching { Net.post("/api/studio/cancel", obj("id" to b.id), OkReply.serializer()) }; load() } }
+                        ScreenKey("Keep") { cancelling = null }
+                    } else ScreenKey("Cancel") { cancelling = b.id }
+                }
+            }
         }
-    }
-    cancelling?.let { b ->
-        AlertDialog(onDismissRequest = { cancelling = null }, title = { Text("Cancel this booking?") },
-            text = { Text("Cancelling late may be flagged for the E-board to review.") },
-            confirmButton = { TextButton({ cancelling = null; scope.launch { runCatching { Net.post("/api/studio/cancel", obj("id" to b.id), OkReply.serializer()) }; load() } }) { Text("Cancel booking") } },
-            dismissButton = { TextButton({ cancelling = null }) { Text("Keep it") } })
     }
 }
 

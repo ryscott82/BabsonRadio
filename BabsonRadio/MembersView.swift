@@ -13,38 +13,37 @@ struct MembersView: View {
     @State private var confirmCancel: StudioBooking?
     @State private var busyCancel = false
 
-    private var text: Color { scheme == .dark ? .brDkText : .brLtText }
-    private var sub: Color { scheme == .dark ? .brDkSub : .brLtSub }
-    private var accent: Color { scheme == .dark ? .brAccent : .brGreen }
+    // Always the dark set: the monitor and the cards sit on the green wall whatever the phone's mode.
+    private var text: Color { .brDkText }
+    private var sub: Color { .brDkSub }
+    private var accent: Color { .brAccent }
     private var isGuest: Bool { auth.currentUser?.isGuest == true }
     private var member: Bool { auth.isSignedIn && !isGuest }
+
+    @State private var segment = 0
+    @ObservedObject private var audio = AudioPlayerManager.shared
+    @ObservedObject private var hostStore = ProfileStore.shared
 
     var body: some View {
         NavigationStack {
             ScrollViewReader { proxy in
-                ScrollView(showsIndicators: false) {
-                    VStack(alignment: .leading, spacing: 28) {
-                        if let e = store.error { Text(e).font(BRFont.body(16, .regular)).foregroundColor(.brRed) }
-                        if !member { signInPrompt }
-                        if member {
-                            nextUp
-                            if AppConfigManager.shared.config.feature("slotRequests") && AppConfigManager.shared.config.membersSectionVisible("slots") { HostShowCard(compact: false) }
-                            if AppConfigManager.shared.config.feature("studioBooking") && AppConfigManager.shared.config.membersSectionVisible("book") { studio(proxy) }
-                            standing
-                            if AppConfigManager.shared.config.membersSectionVisible("training") { training.id("training") }
-                        }
-                        if AppConfigManager.shared.config.membersSectionVisible("events") { clubEvents }
-                        info
-                        if member && store.access?.isEBoard == true { eboard }
+                RoomPage {
+                    // Everything on this tab is drawn dark (a monitor and dark cards on the green wall).
+                    if let e = store.error { RoomDarkBay { Text(e).font(BRFont.body(16, .regular)).foregroundColor(.brRed) } }
+                    if !member { RoomDarkBay { signInPrompt } }
+                    if member {
+                        monitor(proxy)
+                        passBay
                     }
-                    .padding(20)
+                    if AppConfigManager.shared.config.membersSectionVisible("events") { RoomDarkBay { clubEvents } }
+                    RoomDarkBay { info }
+                    if member && store.access?.isEBoard == true { RoomDarkBay { eboard } }
                 }
                 .refreshable { await reload() }
             }
-            .hwPage()
             .navigationTitle("")
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .principal) { EtchedText(text: "Babson Radio", size: 24) } }
+            .toolbar { ToolbarItem(placement: .topBarLeading) { Text("Members").font(BRFont.display(24)).foregroundColor(scheme == .dark ? .brDkText : .brLtText) } }
             .profileButton()
         }
         .task(id: auth.currentUser?.id) { await reload() }
@@ -56,6 +55,114 @@ struct MembersView: View {
                 Text(StudioBlocks.canCancelFree(b.startAt, now: Date(), cancelHours: 2) ? "You can cancel until 2 hours before." : "Less than 2 hours away. You can still cancel, and the E-board may be told.")
             }
         }
+    }
+
+
+    // MARK: the booth-PC monitor (mockup E1)
+
+    private var cfg: AppConfigData { AppConfigManager.shared.config }
+
+    @ViewBuilder private func monitor(_ proxy: ScrollViewProxy) -> some View {
+        let names = ["Bookings", "Shows", "Training"]
+        VStack(spacing: 0) {
+            VStack(spacing: 10) {
+                HStack(spacing: 8) {
+                    Image("LaunchLogo").resizable().scaledToFit().frame(width: 26, height: 26)
+                    HStack(spacing: 0) {
+                        ForEach(Array(names.enumerated()), id: \.offset) { i, n in
+                            Button { withAnimation(.easeInOut(duration: 0.15)) { segment = i } } label: {
+                                Text(n).font(BRFont.body(13, .semibold))
+                                    .foregroundColor(segment == i ? Color(hex: "70EE86") : Color.white.opacity(0.75))
+                                    .frame(maxWidth: .infinity, minHeight: 36)
+                                    .background(segment == i ? Color.black.opacity(0.55) : Color.clear)
+                            }
+                            .buttonStyle(.plain)
+                            .accessibilityAddTraits(segment == i ? .isSelected : [])
+                        }
+                    }
+                    .background(Color.white.opacity(0.1)).clipShape(RoundedRectangle(cornerRadius: 6))
+                    let live = audio.nowPlaying?.onAir ?? false
+                    Text("On air").font(BRFont.body(11, .bold))
+                        .foregroundColor(live ? .white : Color.white.opacity(0.4))
+                        .padding(.horizontal, 8).frame(minHeight: 32)
+                        .background(RoundedRectangle(cornerRadius: 4).fill(live ? Color.brRed : Color(hex: "4A2420")))
+                }
+                VStack(alignment: .leading, spacing: 20) {
+                    switch segment {
+                    case 0:
+                        nextUp
+                        if cfg.feature("studioBooking") && cfg.membersSectionVisible("book") { studio(proxy) }
+                    case 1:
+                        if cfg.feature("slotRequests") && cfg.membersSectionVisible("slots") { HostShowCard(compact: false) }
+                        else { Text("Show requests are off for now.").font(BRFont.body(14, .regular)).foregroundColor(sub) }
+                    default:
+                        standing
+                        if cfg.membersSectionVisible("training") { training }
+                    }
+                }
+                .padding(12).frame(maxWidth: .infinity, alignment: .leading)
+                .background(RoundedRectangle(cornerRadius: 8).fill(LinearGradient(colors: [Color(hex: "3A3A38"), Color(hex: "262624")], startPoint: .top, endPoint: .bottom)))
+                HStack {
+                    Spacer()
+                    Text("Babson Sound").font(BRFont.body(11, .semibold)).foregroundColor(.white.opacity(0.7))
+                    Spacer()
+                    Circle().fill(Color(hex: "70EE86")).frame(width: 6, height: 6)
+                }
+            }
+            .padding(12)
+            .background(RoundedRectangle(cornerRadius: 14).fill(Color(hex: "141414")).overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(Color.white.opacity(0.12), lineWidth: 1)))
+            .environment(\.colorScheme, .dark)
+            .padding(.horizontal, 14).padding(.vertical, 22)
+            .frame(maxWidth: .infinity)
+            .background(RoomWall())
+            RoomShelf()
+        }
+    }
+
+    /// The printed studio pass on its lanyard.
+    private var passBay: some View {
+        let name = auth.currentUser?.displayName ?? ""
+        let initials = name.split(separator: " ").prefix(2).compactMap { $0.first }.map(String.init).joined().uppercased()
+        let role = store.access?.isEBoard == true ? "E-board" : (hostStore.hosting ? "Host" : "Member")
+        return VStack(spacing: 0) {
+            VStack(spacing: 0) {
+                HStack(spacing: 8) {
+                    Image("LaunchLogo").resizable().scaledToFit().frame(width: 28, height: 28).background(Color.white).clipShape(RoundedRectangle(cornerRadius: 6))
+                    VStack(alignment: .leading, spacing: 0) {
+                        Text("Babson Radio").font(BRFont.body(12, .regular))
+                        Text("Studio pass").font(BRFont.display(20))
+                    }
+                    Spacer()
+                }
+                .foregroundColor(.white).padding(12).background(Color(hex: "0F5A3C"))
+                HStack(alignment: .top, spacing: 12) {
+                    Text(initials.isEmpty ? "BR" : initials).font(BRFont.display(28)).foregroundColor(.white)
+                        .frame(width: 64, height: 64).background(RoundedRectangle(cornerRadius: 6).fill(Color(hex: "4A97D4")))
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(name.isEmpty ? "Babson Radio" : name).font(BRFont.display(22)).foregroundColor(RoomInk.ink)
+                        Text(role).font(BRFont.body(13, .regular)).foregroundColor(RoomInk.sub)
+                        if store.studioBadge {
+                            Text("Trained").font(BRFont.body(12, .bold)).foregroundColor(RoomInk.green)
+                                .padding(.horizontal, 8).padding(.vertical, 2)
+                                .overlay(RoundedRectangle(cornerRadius: 3).stroke(RoomInk.green, lineWidth: 1.5)).padding(.top, 6)
+                        }
+                    }
+                    Spacer()
+                }
+                .padding(12).frame(maxWidth: .infinity, alignment: .leading)
+                .background(Color(hex: "F4EFE4"))
+            }
+            .frame(width: 250)
+            .clipShape(RoundedRectangle(cornerRadius: 8))
+            .shadow(color: .black.opacity(0.4), radius: 6, x: 0, y: 5)
+            .rotationEffect(.degrees(-3))
+            .padding(.vertical, 30)
+            .frame(maxWidth: .infinity)
+            .background(RoomWall())
+            RoomShelf()
+        }
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel("Studio pass for \(name), \(role)")
     }
 
     private func reload() async {
@@ -130,7 +237,7 @@ struct MembersView: View {
                 }
             } else {
                 Text("Booking the studio needs the training.").font(BRFont.body(16, .regular)).foregroundColor(sub)
-                Button { withAnimation { proxy.scrollTo("training", anchor: .top) } } label: {
+                Button { withAnimation { segment = 2 } } label: {
                     Text("Get trained").font(BRFont.display(16)).frame(maxWidth: .infinity).padding(.vertical, 14)
                 }
                 .buttonStyle(HWKeyStyle(corner: 12, lit: false, height: nil))

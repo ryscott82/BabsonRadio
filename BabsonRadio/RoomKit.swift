@@ -60,6 +60,22 @@ struct RoomSheet<Content: View>: View {
     }
 }
 
+/// One bay with dark cards straight on the wall (no paper): everything inside is drawn with the dark colors.
+struct RoomDarkBay<Content: View>: View {
+    @ViewBuilder var content: () -> Content
+
+    var body: some View {
+        VStack(spacing: 0) {
+            content()
+                .environment(\.colorScheme, .dark)
+                .padding(16)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(RoomWall())
+            RoomShelf()
+        }
+    }
+}
+
 /// The site's checkbox: a square with a green tick.
 struct RoomCheck: View {
     let title: String

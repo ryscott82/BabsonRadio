@@ -164,24 +164,15 @@ struct AuthView: View {
                 // ── CTA button ─────────────────────────────────
                 Button(action: submit) {
                     ZStack {
-                        RoundedRectangle(cornerRadius: 12)
-                            .fill(scheme == .dark ? Color.brAccent : Color.brGreen)
-                            .frame(height: 52)
-
                         if auth.isLoading {
-                            ProgressView()
-                                .progressViewStyle(CircularProgressViewStyle(
-                                    tint: scheme == .dark ? .brDkBg : .white
-                                ))
+                            ProgressView().tint(.white)
                         } else {
                             Text(mode == .signIn ? "Sign in" : "Create account")
-                                .font(BRFont.display(16))
-                                
-                                .foregroundColor(scheme == .dark ? Color.brDkBg : .white)
                         }
                     }
+                    .frame(maxWidth: .infinity)
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(RoomGreenKeyStyle(big: true))   // the site's green key (.key.g)
                 .padding(.horizontal, 24)
                 .padding(.top, 24)
                 .disabled(auth.isLoading)

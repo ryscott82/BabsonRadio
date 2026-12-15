@@ -576,27 +576,31 @@ struct HWSplashModifier: ViewModifier {
     @Environment(\.hwDeskProvided) private var deskProvided
     func body(content: Content) -> some View {
         let dark = scheme == .dark
-        let shape = RoundedRectangle(cornerRadius: 22, style: .continuous)
+        // The site's cards (rule W-3b): paper by day, dark brushed metal at night, square-cornered with the site's drop shadow
+        // and two tacks, on the green wall between walnut rails.
+        let shape = RoundedRectangle(cornerRadius: dark ? 6 : 2, style: .continuous)
         ZStack {
-            // Mockup group A: the green wall between walnut rails, with a paper card by day and a dark metal card at night.
             if !(deskProvided || (globalDesk && !isPresented)) { RoomBackdrop() }
             Group {
                 if dark {
-                    HWCardSurface(dark: true, corner: 22)
+                    AluFill(dark: true).clipShape(shape)
+                        .insetEdges(top: .rgba("FFFFFF", 0.22), bottom: .rgba("000000", 0.6), radius: 6)
                 } else {
-                    shape.fill(Color(hex: "F4EFE4"))
-                        .overlay(Image(RoomTex.paper).resizable(resizingMode: .tile).clipShape(shape))
-                        .shadow(color: .black.opacity(0.3), radius: 6, x: 0, y: 4)
+                    PaperFill().clipShape(shape)
                 }
             }
-            .padding(.horizontal, 12).padding(.top, 10).padding(.bottom, 10)
+            .cssShadow(.rgba("000000", 0.4), x: 1, y: 3, blur: 6)
+            .overlay(alignment: .top) {
+                if !dark { HStack { Tack(); Spacer(); Tack() }.padding(.horizontal, 16).padding(.top, 6) }
+            }
+            .padding(.horizontal, 24).padding(.top, 10).padding(.bottom, 10)
             content
                 .scrollContentBackground(.hidden)
-                .safeAreaPadding(EdgeInsets(top: 14, leading: 14, bottom: 14, trailing: 14))
+                .safeAreaPadding(EdgeInsets(top: 18, leading: 14, bottom: 14, trailing: 14))
                 .font(BRFont.body(16, .regular))
-                .textRenderer(HWInscribedText(light: !dark))
+                .foregroundColor(dark ? Color(hex: "E8E4DA") : RInk.ink)
                 .clipShape(shape)
-                .padding(.horizontal, 12).padding(.top, 10).padding(.bottom, 10)
+                .padding(.horizontal, 24).padding(.top, 10).padding(.bottom, 10)
         }
         .toolbarBackground(.hidden, for: .navigationBar)
     }

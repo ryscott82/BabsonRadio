@@ -843,5 +843,4 @@ main.hw-main:has(.room-page) { padding-top: var(--setup-h, 0px); padding-bottom:
 .room .upright { background-image: linear-gradient(90deg, rgba(0,0,0,.42), rgba(0,0,0,.12) 4px, rgba(0,0,0,0) 30%, rgba(0,0,0,.1) 80%, rgba(0,0,0,.42)), url(/room/walnut-v.jpg); }
 
 /* Vinyl: the sheen lives on the fixed glare layer (the photo itself is flattened), so highlights stay put while the disc spins. */
-.room .glare { background:
-  conic-gradient(from 300deg, rgba(255,255,255,0) 0deg, rgba(255,255,255,.2) 16deg, rgba(255,255,255,0) 44deg, rgba(255,255,255,0) 170deg, rgba(255,255,255,.14) 196deg, rgba(255,255,255,0) 228deg); }
+.room .glare { background: url(/room/record-sheen.png) center / 100% 100% no-repeat; -webkit-mask: none; mask: none; }

@@ -113,18 +113,7 @@ fun AppRoot(app: BabsonApp) {
     }
 
     @Composable
-    fun Content(id: String) {
-        val native: @Composable () -> Unit = { NativeTab(id) }
-        if (config.features.roomWeb && id in setOf("live", "schedule", "library", "members")) {
-            com.babsonradio.app.ui.web.RoomWeb(id, onOpen = { o ->
-                when (o) {
-                    com.babsonradio.app.ui.web.NativeOpen.SignIn -> { AuthRepo.guestMode.value = false; wantsSignIn = true }
-                    com.babsonradio.app.ui.web.NativeOpen.Profile -> current = "profile"
-                    is com.babsonradio.app.ui.web.NativeOpen.Tab -> if (navTabs.any { it.id == o.id }) current = o.id
-                }
-            }, fallback = native)
-        } else native()
-    }
+    fun Content(id: String) = NativeTab(id)
 
 
     Scaffold(

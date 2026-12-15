@@ -20,8 +20,6 @@ import okhttp3.Request
     val studioBooking: Boolean = true, val slotRequests: Boolean = true, val contactSuggestions: Boolean = true,
     val invisibleMode: Boolean = true, val instagram: Boolean = true, val phone: Boolean = true,
     val eqMode: String = "spectrum", val volumeBoost: Boolean = true, val reminders: Boolean = true, val albumHue: Boolean = true,
-    /** Room tabs drawn by the site's own room code (/app/<tab>, app-web-bridge.md). Off until the site route is live. */
-    val roomWeb: Boolean = false,
 )
 @Serializable data class Limits(val listenRefreshSec: Int = 720, val nowPlayingPollSec: Int = 30, val searchMinChars: Int = 2)
 @Serializable data class TextSlots(

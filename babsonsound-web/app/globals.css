@@ -249,7 +249,7 @@ body::before {
 /* Reaction emojis falling from the top of the screen */
 .br-rain-drop {
   position: absolute; top: -60px; opacity: 0; will-change: transform, opacity;
-  animation-name: br-rain; animation-timing-function: cubic-bezier(0.3, 0.1, 0.6, 1); animation-fill-mode: both;
+  animation-name: br-rain; animation-timing-function: cubic-bezier(0.55, 0.05, 0.85, 0.5); animation-fill-mode: both; /* heavy: it picks up speed like something falling */
 }
 @keyframes br-rain {
   0% { transform: translate3d(0, 0, 0) rotate(0); opacity: 0; }

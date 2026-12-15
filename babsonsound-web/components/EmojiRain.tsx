@@ -15,9 +15,9 @@ export function rain(e: string, count = 1, spreadMs = 0) {
   const wall = document.body.dataset.board === '1' || !!document.fullscreenElement
   const n = wall ? Math.max(count, 40) : count
   const list: P[] = Array.from({ length: n }, () => ({
-    id: nextId++, e, left: 4 + Math.random() * 92, dur: 2600 + Math.random() * 1800,
+    id: nextId++, e, left: 4 + Math.random() * 92, dur: 2000 + Math.random() * 1200,
     delay: spreadMs ? Math.random() * spreadMs : Math.random() * 350,
-    size: (26 + Math.random() * 20) * (wall ? 2 : 1), dx: (Math.random() - 0.5) * 80, rot: (Math.random() - 0.5) * 120,
+    size: (32 + Math.random() * 24) * (wall ? 2 : 1), dx: (Math.random() - 0.5) * 36, rot: (Math.random() - 0.5) * 40,
   }))
   window.dispatchEvent(new CustomEvent<P[]>(EVT, { detail: list }))
 }
@@ -35,7 +35,7 @@ function take(kind: keyof typeof buckets, want: number): number {
 }
 
 /** A real downpour (about 110 drops, 100 to 120) from the person who tapped a reaction, fewer if they are tapping rapidly. */
-export const rainBurst = (e: string) => { const n = take('self', 100 + Math.floor(Math.random() * 21)); if (n > 0) rain(e, n, 1_200) }
+export const rainBurst = (e: string) => { const n = take('self', 100 + Math.floor(Math.random() * 21)); if (n > 0) rain(e, n, 4_000) }
 
 /** About 30 drops for a reaction someone else sent, spread out over a few seconds; fewer when many arrive at once, so a busy room never gets distracting. */
 export const rainFromOthers = (e: string) => { const n = take('others', 30); if (n > 0) rain(e, n, 3_500) }

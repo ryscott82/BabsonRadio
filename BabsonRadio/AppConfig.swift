@@ -122,8 +122,6 @@ nonisolated struct AppConfigData: Codable, Equatable {
     // MARK: Lookups (an unknown key means "on", so an old config never hides a new feature)
 
     func feature(_ key: String) -> Bool { features[key] ?? true }
-    /// For switches that start off (like `roomWeb`): missing means `d`.
-    func feature(_ key: String, default d: Bool) -> Bool { features[key] ?? d }
     func tabVisible(_ id: String) -> Bool { tabs.first(where: { $0.id == id })?.visible ?? true }
     func categoryVisible(_ id: String) -> Bool { libraryCategories.first(where: { $0.id == id })?.visible ?? true }
     func membersSectionVisible(_ id: String) -> Bool { membersSections.first(where: { $0.id == id })?.visible ?? true }

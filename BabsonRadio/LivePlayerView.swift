@@ -74,13 +74,7 @@ struct LivePlayerView: View {
                     duoContent(trailingInset: strip)
                         .frame(width: geo.size.width + strip, height: geo.size.height)
                 } else {
-                    if AppConfigManager.shared.config.feature("roomWeb", default: false) {
-                        // The site's own room (app-web-bridge.md); falls back to the room column if the page can't load.
-                        RoomWebTabView(tab: .live) {
-                            LiveRoomView(canPlay: canPlay, lockedNote: phoneNote) { drawerContent }
-                        }
-                        .frame(width: geo.size.width, height: geo.size.height)
-                    } else if AppConfigManager.shared.config.feature("roomLive") {
+                    if AppConfigManager.shared.config.feature("roomLive") {
                         // The bookshelf column (mockup group B). Turn off with the admin switch "New Live room look" to get the old desk back.
                         LiveRoomView(canPlay: canPlay, lockedNote: phoneNote) { drawerContent }
                             .frame(width: geo.size.width, height: geo.size.height)

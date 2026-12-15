@@ -29,6 +29,17 @@ function usePickedDay(): number | null {
   return useSyncExternalStore(cb => { pickListeners.add(cb); return () => { pickListeners.delete(cb) } }, () => pickedDay, () => null)
 }
 const HOUR = 3_600_000
+// A stand-in schedule (Ryan, Dec 15) so the Up next board can be seen filled when the real schedule is empty or can't load. Set SAMPLE_UP_NEXT to false to turn it off.
+const SAMPLE_UP_NEXT = true
+function sampleItems(base: number, day: boolean): SchedItem[] {
+  const d0 = new Date(base); d0.setMinutes(0, 0, 0)
+  const rows: [string, 'auto' | 'weekly', string[]][] = [
+    ['Study Hall Mix', 'auto', []], ['The Late Lounge', 'weekly', ['Maya']], ['Campus Spotlight', 'weekly', ['Jordan']],
+    ['Snowed In Sessions', 'auto', []], ['Indie After Dark', 'weekly', ['Priya']], ['Overnight Ambient', 'auto', []],
+  ]
+  const start = day ? new Date(base).setHours(10, 0, 0, 0) : d0.getTime() + HOUR
+  return rows.map(([title, source, hosts], i) => ({ id: `sample-${i}`, source, title, hosts, startAt: start + i * (day ? 2 : 1) * HOUR, endAt: start + (i + 1) * (day ? 2 : 1) * HOUR, showSlug: '', reminderKey: '' }))
+}
 const trailSpot = (p: { x: number; y: number }, top = 0) => ({ x: p.x, y: p.y, w: 290, src: '/room/pothos-trail.webp', fx: p.x + 221, fy: p.y + 156, dir: -1, group: 'b2', color: 'var(--c3)', top } as const)
 import type { NowPlaying } from '@/lib/nowplaying'
 import RoomShell, { type RoomShow } from './RoomShell'
@@ -273,7 +284,8 @@ function Clipboard({ items, x = 0, y = 0, flow = false }: { items: SchedItem[] |
   const dn = new Date(now || 0)
   const other = picked !== null && !!now && picked !== dn.getDate()
   // Today: the next 3 hours of slots. Another day picked on the calendar: that day's slots, as many as fit on the board.
-  const next = (items ?? []).filter(it => {
+  const pool = items !== null && items.length === 0 && SAMPLE_UP_NEXT ? sampleItems(now || Date.now(), other) : items ?? []
+  const next = pool.filter(it => {
     if (!now) return false
     if (other) { const sd = new Date(it.startAt); return sd.getFullYear() === dn.getFullYear() && sd.getMonth() === dn.getMonth() && sd.getDate() === picked }
     return it.endAt > now && it.startAt > now - 60_000 && it.startAt < now + 3 * HOUR
@@ -287,7 +299,6 @@ function Clipboard({ items, x = 0, y = 0, flow = false }: { items: SchedItem[] |
   }
   return (
     <div className={`clipb${flow ? ' flow' : ''}`} style={flow ? { width: '100%', marginTop: 14 } : { left: x, top: y, width: 270 }}>
-      <span className="nail" style={{ left: '50%', top: -14, marginLeft: -4 }} />
       <span className="clipm clipm2" />
       <div className="sheet">
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>

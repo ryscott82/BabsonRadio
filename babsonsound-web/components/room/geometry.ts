@@ -40,7 +40,8 @@ export function roomLayout(page: RoomPage, extra = 0) {
   const bays: Bay[] = [], planks: Plank[] = []
   const poly = (a: number[][]) => 'polygon(' + a.map(p => p[0].toFixed(1) + 'px ' + p[1].toFixed(1) + 'px').join(',') + ')'
   const mkBay = (x: number, y: number, w: number, h: number) => {
-    const c = Math.max(0, (ey - y) * k), d = Math.max(0, (y + h - ey) * k), wl = Math.max(0, (ex - x) * k), wr = Math.max(0, (x + w - ex) * k)
+    const c = Math.max(12, (ey - y) * k), // at least a board's thickness of wood under each shelf, so no strip of green wall shows between boards
+       d = Math.max(0, (y + h - ey) * k), wl = Math.max(0, (ex - x) * k), wr = Math.max(0, (x + w - ex) * k)
     bays.push({ x, y, w, h, bx: -x * 0.7, by: -y * 0.5,
       ceil: poly([[0, 0], [w, 0], [w - wr, c], [wl, c]]), floor: poly([[wl, h - d], [w - wr, h - d], [w, h], [0, h]]),
       left: poly([[0, 0], [wl, c], [wl, h - d], [0, h]]), right: poly([[0, 0], [wr, c], [wr, h - d], [0, h]]) })
@@ -88,7 +89,7 @@ export function homeSpots(L: RoomLayout) {
   const pot1 = { x: pX(cx0 + 70, 300), y: baseY(fy(1), 300) - 96 }
   return {
     sleeve, rcv, lid, tt: { x: rcv.x + 70, y: lid.y - ttH, h: ttH }, poster,
-    clip: { x: pX(cx0 + cw - 40 - 270, 4), y: rowsC[1][0] + 16 },
+    clip: { x: pX(cx0 + cw - 40 - 270, 4), y: rowsC[1][0] + Math.round((rowsC[1][1] - 304) / 2) }, // the board hangs centred in its shelf
     cal: { x: pX(cx0 + cw / 2 - 185, 3), y: rowsC[1][0] + 28 },
     pot1, pothos: { x: pot1.x + 62 - 145, y: pot1.y - 64 },
     spec: { x: rcv.x + 85, y: rcv.y - 4 },
@@ -158,7 +159,7 @@ export const PLACEHOLDER_BGS = ['linear-gradient(150deg,#46463f,#1b1b18)', 'line
 /** The part of a bay's back wall you can see (the ceiling, floor and side walls take the rest in perspective). Posters hang on it. */
 export function bayBack(L: RoomLayout, b: Bay) {
   const k = D / (DC + D)
-  const c = Math.max(0, (L.ey - b.y) * k), d = Math.max(0, (b.y + b.h - L.ey) * k), wl = Math.max(0, (L.ex - b.x) * k), wr = Math.max(0, (b.x + b.w - L.ex) * k)
+  const c = Math.max(12, (L.ey - b.y) * k), d = Math.max(0, (b.y + b.h - L.ey) * k), wl = Math.max(0, (L.ex - b.x) * k), wr = Math.max(0, (b.x + b.w - L.ex) * k)
   return { x: b.x + wl, y: b.y + c, w: b.w - wl - wr, h: b.h - c - d }
 }
 

@@ -13,7 +13,7 @@ export function rain(e: string, count = 1, spreadMs = 0) {
   if (typeof window === 'undefined') return
   // On the full screen board (a screen on the wall) the drops are bigger and each reaction is a little shower.
   const wall = document.body.dataset.board === '1' || !!document.fullscreenElement
-  const n = wall ? Math.max(count, 3) : count
+  const n = wall ? Math.max(count, 8) : count
   const list: P[] = Array.from({ length: n }, () => ({
     id: nextId++, e, left: 4 + Math.random() * 92, dur: 2600 + Math.random() * 1800,
     delay: spreadMs ? Math.random() * spreadMs : Math.random() * 350,
@@ -24,7 +24,7 @@ export function rain(e: string, count = 1, spreadMs = 0) {
 
 // Keeps the screen from filling up: each kind of rain draws from its own bucket of "drops" that refills steadily. A calm room gets the full
 // shower every time; someone hammering the button, or a crowd all reacting at once, gets only what the bucket has left (down to nothing for a moment).
-const buckets = { self: { cap: 30, perSec: 7, tokens: 30, at: 0 }, others: { cap: 24, perSec: 4, tokens: 24, at: 0 } }
+const buckets = { self: { cap: 120, perSec: 24, tokens: 120, at: 0 }, others: { cap: 80, perSec: 14, tokens: 80, at: 0 } }
 function take(kind: keyof typeof buckets, want: number): number {
   const b = buckets[kind], now = Date.now()
   if (b.at) b.tokens = Math.min(b.cap, b.tokens + ((now - b.at) / 1000) * b.perSec)
@@ -34,11 +34,11 @@ function take(kind: keyof typeof buckets, want: number): number {
   return n
 }
 
-/** About 10 drops (9 to 11) from the person who tapped a reaction, fewer if they are tapping rapidly. */
-export const rainBurst = (e: string) => { const n = take('self', 9 + Math.floor(Math.random() * 3)); if (n > 0) rain(e, n) }
+/** A real downpour (about 40 drops, 36 to 44) from the person who tapped a reaction, fewer if they are tapping rapidly. */
+export const rainBurst = (e: string) => { const n = take('self', 36 + Math.floor(Math.random() * 9)); if (n > 0) rain(e, n, 700) }
 
-/** 3 drops for a reaction someone else sent, spread out a little; fewer when many arrive at once, so a busy room never gets distracting. */
-export const rainFromOthers = (e: string) => { const n = take('others', 3); if (n > 0) rain(e, n, 2_500) }
+/** About 12 drops for a reaction someone else sent, spread out over a few seconds; fewer when many arrive at once, so a busy room never gets distracting. */
+export const rainFromOthers = (e: string) => { const n = take('others', 12); if (n > 0) rain(e, n, 3_000) }
 
 const noop = () => () => {}
 
@@ -58,7 +58,7 @@ export default function EmojiRain() {
     const on = (ev: Event) => {
       if (reduce) return
       const add = (ev as CustomEvent<P[]>).detail
-      setPs(cur => [...cur, ...add].slice(-150))
+      setPs(cur => [...cur, ...add].slice(-400))
     }
     window.addEventListener(EVT, on)
     return () => window.removeEventListener(EVT, on)

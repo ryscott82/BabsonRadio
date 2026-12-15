@@ -766,3 +766,16 @@ main.hw-main:has(.room-page) { padding-top: var(--setup-h, 0px); padding-bottom:
 .room.club .lmap .amb { background: color-mix(in srgb, var(--k1, #18132a) 22%, #0d0c12); }
 .room.club .cspot-pool, .room.club[data-beat] .cspot-pool {
   background: radial-gradient(ellipse at 50% 55%, color-mix(in srgb, var(--pw, #fff) 90%, transparent) 0, color-mix(in srgb, var(--pw, #fff) 70%, transparent) 16%, color-mix(in srgb, var(--pk) 90%, transparent) 30%, color-mix(in srgb, var(--pk) 60%, transparent) 48%, transparent 72%); }
+
+/* Receiver blends into the club room (Ryan, Dec 15): the old per-part dimming plus an oversized glow made the receiver look pasted on, a dark
+   patch with a visible rectangle. Now ONE overlay shaped exactly like the faceplate does both jobs, always on in club mode (no pop when the beat
+   starts): it darkens the whole body like the wall behind it (multiply), lightest under the shelf LED strip and darkest at the bottom, and the
+   strip's two-tone light spills over the top edge (screen), fading out well inside the faceplate so no edge shows. The green screen stays lit. */
+.room.club .rcv .vknob, .room.club .rcv .pkey, .room.club .rcv .ticks,
+.room.club[data-beat] .rcv .vknob, .room.club[data-beat] .rcv .pkey, .room.club[data-beat] .rcv .ticks { filter: none; }
+.room.club .rcv::before { content: ''; position: absolute; inset: 0; z-index: 27; pointer-events: none; border-radius: inherit; mix-blend-mode: multiply;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--k2, #3a3050) 45%, #8a8a94) 0, color-mix(in srgb, var(--k2, #3a3050) 30%, #4a4a52) 55%, #2c2c34 100%); }
+.room.club .rcv .dial { z-index: 28; }
+.room.club .rcv::after, .room.club[data-beat] .rcv::after { content: ''; position: absolute; inset: 0; border-radius: inherit; z-index: 29; pointer-events: none; mix-blend-mode: screen;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--w2, #fff) 38%, transparent) 0, color-mix(in srgb, var(--k2, #6040c0) 42%, transparent) 22%, color-mix(in srgb, var(--k2, #6040c0) 10%, transparent) 55%, transparent 80%);
+  opacity: calc(.45 + .4 * var(--e2, 0)); }

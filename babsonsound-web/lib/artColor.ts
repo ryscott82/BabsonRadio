@@ -194,7 +194,8 @@ export function vividFromPixels(px: ArrayLike<number>, N: number): string[] {
   }
   let got = pick(bins, 0.04)
   if (!got.length) got = pick(soft, 0.04)
-  return got.map(c => hexOf(c.h, Math.max(0.5, c.s), Math.max(0.45, Math.min(0.6, c.l))))
+  // True cover colors: no boost in saturation; only very dark ones are lifted a little so they still glow.
+  return got.map(c => hexOf(c.h, c.s, Math.max(0.36, Math.min(0.85, c.l))))
 }
 
 export function useArtVivid(url: string | undefined): string[] {

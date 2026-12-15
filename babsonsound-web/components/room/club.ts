@@ -26,7 +26,7 @@ export function toggleClub(): boolean {
 
 const FALLBACK = ['hsl(330 100% 58%)', 'hsl(252 100% 64%)', 'hsl(187 100% 55%)'] // pink, violet, cyan: only while the cover is loading or unreadable
 
-/** A cover color as an LED would show it: same hue, full saturation, bright. Greys and near-blacks are dropped. */
+/** A cover color as the LED shows it: the cover's own hue, saturation and lightness (not boosted). Greys and near-blacks are dropped. */
 export function ledColor(hex: string): string | null {
   const m = /^#?([0-9a-f]{6})$/i.exec(hex.trim())
   if (!m) return null
@@ -36,7 +36,7 @@ export function ledColor(hex: string): string | null {
   const s = d / (1 - Math.abs(2 * l - 1))
   if (s < 0.18 || l < 0.06) return null
   const h = (mx === r ? ((g - b) / d + 6) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4) * 60
-  return `hsl(${Math.round(h)} 100% 58%)`
+  return `hsl(${Math.round(h)} ${Math.round(s * 100)}% ${Math.round(l * 100)}%)`
 }
 
 /** Three LED colors from a cover palette (repeats what it has, falls back to pink, violet and cyan). */
@@ -51,12 +51,12 @@ export function ledPalette(colors: string[]): [string, string, string] {
 /** The two tones every club light shows at once (Ryan, Dec 15: "very clearly 2 colors at all times", white is fine): a near-white tint of
  *  the cover color for the hot center and a deep, saturated color with the hue turned 35 degrees for the edges. */
 export function deepTone(led: string): string {
-  const m = /^hsl\((\d+) /.exec(led)
-  return m ? `hsl(${(Number(m[1]) + 325) % 360} 100% 46%)` : led
+  const m = /^hsl\((\d+) (\d+)%/.exec(led)
+  return m ? `hsl(${(Number(m[1]) + 325) % 360} ${m[2]}% 46%)` : led
 }
 export function whiteTone(led: string): string {
-  const m = /^hsl\((\d+) /.exec(led)
-  return m ? `hsl(${m[1]} 80% 90%)` : '#f4f1ff'
+  const m = /^hsl\((\d+) (\d+)%/.exec(led)
+  return m ? `hsl(${m[1]} ${Math.min(80, Number(m[2]))}% 90%)` : '#f4f1ff'
 }
 
 /** Club lights for the room: on in party mode, or when the beaver easter egg forced them. */

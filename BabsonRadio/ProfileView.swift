@@ -31,7 +31,8 @@ private struct SignedInProfileView: View {
     @ObservedObject private var contacts = ContactsManager.shared
     @ObservedObject private var store = ProfileStore.shared
     @State private var avatarPicker = false
-    @Environment(\.colorScheme) var scheme
+    /// Everything here sits on paper sheets, which stay bright at night, so this screen always uses the light colors.
+    private var scheme: ColorScheme { .light }
 
     // Single sheet driven by enum — never stack two .sheet modifiers
     enum ActiveSheet: Identifiable {
@@ -57,7 +58,8 @@ private struct SignedInProfileView: View {
 
     var body: some View {
         NavigationStack {
-            ScrollView(showsIndicators: false) {
+            RoomPage {
+              RoomSheet {
                 VStack(alignment: .leading, spacing: 0) {
 
                     // ── Account card ───────────────────────────────
@@ -87,6 +89,10 @@ private struct SignedInProfileView: View {
                             .padding(.bottom, 16)
                     }
 
+                }
+              }
+              RoomSheet {
+                VStack(alignment: .leading, spacing: 0) {
                     // Students only: developers have no babson.edu identity to sponsor guests with.
                     if !user.isDeveloper {
                         inviteFriendsSection
@@ -126,6 +132,10 @@ private struct SignedInProfileView: View {
                             .padding(.bottom, 16)
                     }
 
+                }
+              }
+              RoomSheet {
+                VStack(alignment: .leading, spacing: 0) {
                     reportRow
                         .padding(.horizontal, 20)
                         .padding(.bottom, 16)
@@ -157,8 +167,8 @@ private struct SignedInProfileView: View {
                     DesignedByCredit()
                         .padding(.bottom, 24)
                 }
+              }
             }
-            .background(scheme == .dark ? Color.brDkBg : Color.brLtBg)
             .navigationTitle("")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

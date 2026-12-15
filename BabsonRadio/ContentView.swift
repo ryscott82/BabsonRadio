@@ -95,7 +95,18 @@ struct ContentView: View {
                 }
             }
 
-            // Search lives on the Library tab; Profile is the circle button in the top corner of every page. Four tabs, no More tab.
+            // Profile is the fifth tab (mockups, Dec 15). The circle button in the corner of each page still opens it as a sheet.
+            if appConfig.config.tabVisible("profile") {
+            ProfileView()
+                .padding(.leading, sideW).padding(.top, sideW > 0 ? 64 : 0)
+                .environment(\.hwFlushBottom, sideW > 0)
+                .ignoresSafeArea(.container, edges: sideW > 0 ? .bottom : [])
+                .modifier(TabBarStyle(hidden: hideBar))
+                .tag(4)
+                .tabItem {
+                    BRTabIcon(systemName: "person", label: "Profile")
+                }
+            }
         }
         // Measured on the full-size TabView (before the padding); the pane appears and disappears with no animation.
         // The floating tab bar sits on tan glass in light mode, so its selected item needs a darker green there (a brighter one is
@@ -141,7 +152,7 @@ struct ContentView: View {
     private func lifecycle<V: View>(_ content: V) -> some View {
         content
             .onChange(of: tab) { old, new in
-                if isGuest && new != 0 && new != 3 { tab = 0; auth.goToSignIn(); return }
+                if isGuest && new != 0 && new != 3 && new != 4 { tab = 0; auth.goToSignIn(); return }
                 if new == 0 && old != 0 { liveLoad += 1 }
             }
             .onChange(of: auth.signInRequest) { _, _ in withAnimation { welcomeSkipped = false } }

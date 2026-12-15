@@ -28,12 +28,12 @@ struct MembersView: View {
                         if !member { signInPrompt }
                         if member {
                             nextUp
-                            HostShowCard(compact: false)
-                            studio(proxy)
+                            if AppConfigManager.shared.config.feature("slotRequests") && AppConfigManager.shared.config.membersSectionVisible("slots") { HostShowCard(compact: false) }
+                            if AppConfigManager.shared.config.feature("studioBooking") && AppConfigManager.shared.config.membersSectionVisible("book") { studio(proxy) }
                             standing
-                            training.id("training")
+                            if AppConfigManager.shared.config.membersSectionVisible("training") { training.id("training") }
                         }
-                        clubEvents
+                        if AppConfigManager.shared.config.membersSectionVisible("events") { clubEvents }
                         info
                         if member && store.access?.isEBoard == true { eboard }
                     }

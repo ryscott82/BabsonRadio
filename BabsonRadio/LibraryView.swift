@@ -121,7 +121,7 @@ struct LibraryView: View {
 
                         // Topics: one tap searches for it.
                         LazyVGrid(columns: [GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12)], spacing: 12) {
-                            ForEach(ShowCategory.allCases, id: \.self) { cat in
+                            ForEach(ShowCategory.allCases.filter { AppConfigManager.shared.config.categoryVisible($0.rawValue.lowercased()) }, id: \.self) { cat in
                                 CategoryTile(category: cat, onTap: { query = cat.rawValue })
                             }
                         }

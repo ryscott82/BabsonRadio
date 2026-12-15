@@ -196,7 +196,7 @@ struct ContentView: View {
         content
             .overlay { gateOverlay }
             .overlay { hostWelcome }
-            .overlay(alignment: .top) { UpdateRecommendedBanner() }
+            .overlay(alignment: .top) { VStack(spacing: 0) { UpdateRecommendedBanner(); LiveBannerStrip() } }
             .overlay { AppGateView() }
             .overlay { splashOverlay }
     }

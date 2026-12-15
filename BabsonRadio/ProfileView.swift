@@ -97,8 +97,10 @@ private struct SignedInProfileView: View {
                         .padding(.horizontal, 20)
                         .padding(.bottom, 16)
 
-                    invisibleSection
-                        .padding(.bottom, 16)
+                    if AppConfigManager.shared.config.feature("invisibleMode") {
+                        invisibleSection
+                            .padding(.bottom, 16)
+                    }
 
                     if let me = store.me, me.answered {
                         ProfileDisclosure(title: "About you") { AboutYouSection(bare: true) }
@@ -112,11 +114,13 @@ private struct SignedInProfileView: View {
                             .padding(.bottom, 16)
                     }
 
-                    if !user.isGuest {
+                    if !user.isGuest && AppConfigManager.shared.config.feature("phone") {
                         ProfileDisclosure(title: "Phone number") { PhoneChangeSection() }
                             .padding(.horizontal, 20)
                             .padding(.bottom, 16)
+                    }
 
+                    if !user.isGuest && AppConfigManager.shared.config.feature("instagram") {
                         ProfileDisclosure(title: "Instagram") { InstagramSection() }
                             .padding(.horizontal, 20)
                             .padding(.bottom, 16)
@@ -898,7 +902,7 @@ class ContactsManager: ObservableObject {
     static let shared = ContactsManager()
 
     /// On for everyone who allowed contacts, except people in Invisible mode (the opt-out).
-    var suggestionsActive: Bool { !AuthManager.shared.isInvisible }
+    var suggestionsActive: Bool { !AuthManager.shared.isInvisible && AppConfigManager.shared.config.feature("contactSuggestions") }
 
     // Store kept alive for the lifetime of the manager
     private let store = CNContactStore()
@@ -1053,7 +1057,7 @@ class ContactsManager: ObservableObject {
     /// The first request only ever happens after the person taps Continue on ContactsExplainerView.
     func promptOnFirstOpen() {
         let auth = AuthManager.shared
-        guard auth.isSignedIn, auth.currentUser?.isGuest != true else { return }
+        guard auth.isSignedIn, auth.currentUser?.isGuest != true, AppConfigManager.shared.config.feature("contactSuggestions") else { return }
         if CNContactStore.authorizationStatus(for: .contacts) == .authorized {
             Task { await requestAccessIfNeeded() }
         }

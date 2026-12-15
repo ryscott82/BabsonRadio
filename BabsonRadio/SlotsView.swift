@@ -388,7 +388,7 @@ struct ScheduleView: View {
                 ScrollViewReader { proxy in
                     ScrollView(showsIndicators: false) {
                         if slots.feed.isEmpty {
-                            Text(slots.isLoading ? "Loading…" : "Nothing is scheduled yet.")
+                            Text(slots.isLoading ? "Loading…" : AppConfigManager.shared.config.textValue("emptySchedule", default: "Nothing is scheduled yet."))
                                 .font(BRFont.body(13, .regular)).foregroundColor(subColor).padding(20)
                         } else {
                             grid

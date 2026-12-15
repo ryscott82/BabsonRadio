@@ -267,7 +267,7 @@ struct LiveExtrasView: View {
     private var sub: Color { scheme == .dark ? .brDkSub : .brLtSub }
     @ObservedObject private var theme = ArtTheme.shared
     private var gold: Color { theme.accent(scheme) }
-    private var ratingsOn: Bool { np?.ratingsOn != false }
+    private var ratingsOn: Bool { np?.ratingsOn != false && (AppConfigManager.shared.config.feature("rateSong") || AppConfigManager.shared.config.feature("rateShow")) }
     private var songKey: String { "\(np?.artist ?? "")|\(np?.title ?? "")" }
 
     /// The block or show on air, once it has been going 10 minutes.

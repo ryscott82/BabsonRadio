@@ -199,7 +199,7 @@ struct HWEQ: View {
             let e = still ? 0 : energy.step(playing: playing, at: tl.date)
             let bc = beat, d = tl.date
             let z = HWEQ.zones(base: color)
-            let live = playing && !still ? AudioSpectrum.shared.snapshot(at: d) : nil     // real bands from the audio; nil falls back to the beat motion
+            let live = playing && !still && AppConfigManager.shared.config.eqMode == "spectrum" ? AudioSpectrum.shared.snapshot(at: d) : nil     // real bands from the audio; nil falls back to the beat motion
             Canvas { ctx, size in HWEQ.draw(&ctx, size, d, z, e, bc, live) }
         }
         .accessibilityHidden(true)

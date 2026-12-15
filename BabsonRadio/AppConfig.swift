@@ -126,7 +126,7 @@ nonisolated struct AppConfigData: Codable, Equatable {
     func categoryVisible(_ id: String) -> Bool { libraryCategories.first(where: { $0.id == id })?.visible ?? true }
     func membersSectionVisible(_ id: String) -> Bool { membersSections.first(where: { $0.id == id })?.visible ?? true }
     func limit(_ key: String, default def: Int) -> Int { limits[key] ?? def }
-    func text(_ key: String, default def: String = "") -> String {
+    func textValue(_ key: String, default def: String = "") -> String {
         let v = text[key] ?? ""
         return v.isEmpty ? def : v
     }
@@ -299,6 +299,25 @@ struct UpdateRecommendedBanner: View {
             }
             .padding(.leading, 16)
             .background(.ultraThinMaterial)
+        }
+    }
+}
+
+/// Admin-set banner for the Live page (text slot `liveBanner`). Blank means nothing shows.
+struct LiveBannerStrip: View {
+    @ObservedObject private var mgr = AppConfigManager.shared
+    @Environment(\.colorScheme) private var scheme
+
+    var body: some View {
+        let msg = mgr.config.textValue("liveBanner")
+        if !msg.isEmpty {
+            Text(msg)
+                .font(BRFont.body(14, .semibold))
+                .foregroundColor(scheme == .dark ? .brDkText : .brLtText)
+                .multilineTextAlignment(.center)
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 8).padding(.horizontal, 16)
+                .background(.ultraThinMaterial)
         }
     }
 }

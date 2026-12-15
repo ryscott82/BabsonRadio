@@ -33,6 +33,9 @@ data class NowPlaying(
     val showStart: Double = 0.0,
     val showEnd: Double = 0.0,
     val note: LiveNote? = null,
+    val mode: String = "",
+    val showOnly: Boolean = false,
+    val onAirManual: Boolean = false,
 )
 
 @Serializable

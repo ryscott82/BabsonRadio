@@ -16,6 +16,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
@@ -88,7 +89,7 @@ private fun DrawScope.edges(t: Float, l: Float, r: Float, b: Float, aT: Float, a
 @Composable
 fun ColumnFrame(dark: Boolean, modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
     val wood = tex(R.drawable.walnut_v, tileH = 1300.dp)
-    Box(modifier.background(Color(0xFF4A2D1B)).background(wood)) {
+    Box(modifier.clipToBounds().background(Color(0xFF4A2D1B)).background(wood)) {
         if (dark) Box(Modifier.matchParentSize().background(Color.Black.copy(.5f)))
         Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp), content = content)
     }

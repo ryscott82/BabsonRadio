@@ -16,6 +16,11 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.offset
+import androidx.compose.ui.layout.layout
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -118,115 +123,137 @@ fun LiveScreen(config: AppConfig, signedIn: Boolean, invisible: Boolean = false,
     val todays = schedule.filter { Instant.ofEpochMilli(it.startAt.toLong()).atZone(zone).toLocalDate() == today && it.source != "auto" }
     val featured = schedule.filter { it.source != "auto" && it.format != "playlist" }.distinctBy { it.showSlug.ifBlank { it.title } }.take(6)
 
-    if (landscape) Board(np, emojis, signedIn && config.features.reactions && !invisible, { vm.react(it) }, hue, vm.rain, reduceMotion) else Column(Modifier.fillMaxSize()) {
-        Row(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface).padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text("Live", style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
-            if (np.listeners > 0) Text("${np.listeners} listening", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            IconButton(onClick = {
-                val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, "Listen to Babson Radio live: https://babsonradio.com/live")
-                ctx.startActivity(Intent.createChooser(send, "Share Babson Radio"))
-            }) { Icon(Icons.Filled.Share, "Share") }
-        }
+    val label = when {
+        np.isLive || np.isShow || np.onAirManual -> (np.showTitle.ifBlank { np.blockTitle }).let { if (it.isNotBlank()) "On air: $it" else "On air" }
+        np.blockTitle.isNotBlank() -> "Now playing: " + (if (Regex("\\s|music$", RegexOption.IGNORE_CASE).containsMatchIn(np.blockTitle)) np.blockTitle else "${np.blockTitle} music")
+        else -> "Now playing"
+    }
+    val hasSong = np.configured && np.title.isNotBlank()
+    val onAir = np.isLive || np.isShow || np.onAirManual
+    val artistLine = when {
+        !hasSong -> "Babson College internet radio"
+        np.isLive && np.mode == "music" -> np.artist
+        onAir && np.showTitle.isNotBlank() && !np.showOnly -> np.showTitle + if (np.streamer.isNotBlank()) " with ${np.streamer}" else ""
+        else -> np.artist.ifBlank { "Babson Radio" }
+    }
+    var pickedDay by remember { mutableStateOf<Int?>(null) }
+    val db = -12f + volume * 17f
+    val volLabel = if (volume <= 0f) "Off" else "%+.0f dB".format(db).replace("+0 dB", "0 dB")
 
-        RoomColumn(dark, hue) {
-            Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(0.dp)) {
-                if (config.text.liveBanner.isNotBlank()) Poster(Modifier.padding(12.dp), header = { Text("Station notice", color = Color.White, fontSize = 12.sp) }, body = { Text(config.text.liveBanner, color = PaperInk) })
-
-                // Hero: sleeve, record player, receiver.
-                Hero(np.art, playing,
-                    art = {
-                        if (np.art.startsWith("http")) AsyncImage(np.art, "Album art for ${np.title}", Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
-                        if (np.isLive) HwOnAir(Modifier.align(Alignment.TopStart).padding(8.dp))
-                    },
-                    receiver = {
-                        ReceiverBody {
-                            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                                HwKnob(volume, { volume = it; PlayerConnection.setVolume((10.0.pow(((-12f + it * 17f) / 20f).toDouble())).toFloat().coerceAtMost(1f)) }, size = 64.dp)
-                                Lcd(Modifier.weight(1f)) {
-                                    Column {
-                                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) { LcdText("Babson Radio"); LcdText("%.0f dB".format(-12f + volume * 17f)) }
-                                        if (config.features.eqMode != "off") HwEq(rememberAnimatedEq(playing, 18), Modifier.padding(top = 4.dp), rows = 6)
-                                    }
-                                }
-                                Column(verticalArrangement = Arrangement.spacedBy(6.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                                    HwRoundKey(playing = playing, loading = loading, onClick = { PlayerConnection.toggle() }, size = 52.dp)
-                                    if (signedIn && !np.isLive) Text("Skip", color = Color(0xFFCCCCCC), fontSize = 12.sp, modifier = Modifier.clickable { vm.skip() }.padding(4.dp))
-                                }
-                            }
+    if (landscape) Board(np, emojis, signedIn && config.features.reactions && !invisible, { vm.react(it) }, hue, vm.rain, reduceMotion) else Box(Modifier.fillMaxSize()) {
+        com.babsonradio.app.ui.room.ColumnFrame(dark, Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+            // B1 hero: no title bar on Live, the room runs up under the status bar
+            com.babsonradio.app.ui.room.Bay(dark, Modifier.windowInsetsPadding(androidx.compose.foundation.layout.WindowInsets.statusBars).padding(top = 4.dp)) {
+                androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth()) {
+                    val inner = maxWidth
+                    Column {
+                        com.babsonradio.app.ui.room.Sleeve(Modifier.fillMaxWidth(.62f), tilt = 5f) {
+                            if (np.art.startsWith("http")) AsyncImage(np.art, "Cover for ${np.title}", Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+                            else androidx.compose.foundation.Image(androidx.compose.ui.res.painterResource(com.babsonradio.app.R.drawable.cover), "Babson Radio", Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
                         }
-                    },
-                )
-                Shelf()
-
-                // Now playing poster.
-                Poster(Modifier.padding(12.dp),
-                    header = { Column { Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) { Text("Now playing", color = Color.White, fontSize = 12.sp); Text("Babson Radio", color = Color.White, fontSize = 12.sp) }; PosterTitle(np.title.ifBlank { "Babson Radio" }) } },
-                    body = {
-                        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                            if (np.artist.isNotBlank()) Text(np.artist, color = PaperInk, fontFamily = HeadFont, fontWeight = FontWeight.Bold, fontSize = 20.sp)
-                            if (np.album.isNotBlank()) Text("From ${np.album}", color = PaperSub, fontSize = 13.sp)
-                            val show = np.showTitle.ifBlank { np.blockTitle }
-                            if (show.isNotBlank()) Text(show + if (np.streamer.isNotBlank()) " with ${np.streamer}" else "", color = PaperSub, fontSize = 13.sp)
-                            if (np.duration > 0) {
-                                Spacer(Modifier.height(6.dp))
-                                val frac = (elapsed / np.duration.toFloat()).coerceIn(0f, 1f)
-                                Box(Modifier.fillMaxWidth().height(4.dp).background(Color(0x33000000))) { Box(Modifier.fillMaxWidth(frac).height(4.dp).background(Tok.greenLight)) }
-                                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) { Text(fmt(elapsed.toInt()), fontSize = 11.sp, color = PaperSub); Text(fmt(np.duration.toInt()), fontSize = 11.sp, color = PaperSub) }
-                            }
-                            np.next?.takeIf { it.title.isNotBlank() }?.let { Text("Next: ${it.title}${if (it.artist.isNotBlank()) " · " + it.artist else ""}", color = PaperSub, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis) }
-                        }
-                    })
-
-                // Reaction strip (Fire, Love, Beaver, Rock from the server's list).
-                if (signedIn && !invisible && config.features.reactions && emojis.isNotEmpty()) Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
-                    emojis.forEach { e -> HwKey(e, { vm.react(e) }, description = "React $e") }
-                }
-                if (signedIn && invisible) Text("Invisible mode is on. Others can't see you tuned in, so reactions are off.", Modifier.padding(12.dp), color = Color(0xFFEFE9D6), fontSize = 13.sp)
-                if (!signedIn) Text("Sign in to react and rate.", Modifier.padding(12.dp), color = Color(0xFFEFE9D6), fontSize = 13.sp)
-                if (signedIn && (config.features.rateSong || config.features.rateShow)) Box(Modifier.fillMaxWidth().padding(12.dp), contentAlignment = Alignment.Center) { HwKey("Set list and ratings", { sheet = true }) }
-                Shelf()
-
-                // Up next clipboard (from the public schedule).
-                Clipboard(Modifier.padding(12.dp)) {
-                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) { Text("Up next", color = PaperInk, fontFamily = HeadFont, fontWeight = FontWeight.Bold, fontSize = 22.sp); Text(config.text.quietHoursNotice.ifBlank { "" }, color = PaperSub, fontSize = 11.sp) }
-                        if (upcoming.isEmpty()) Text(config.text.emptySchedule, color = PaperSub, fontSize = 13.sp)
-                        upcoming.forEach {
-                            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                                Text(Instant.ofEpochMilli(it.startAt.toLong()).atZone(zone).format(timeFmt), color = Tok.red, fontWeight = FontWeight.Bold, fontSize = 13.sp, modifier = Modifier.width(72.dp))
-                                Text(it.title, color = PaperInk, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            }
+                        Box(Modifier.layout { m, c -> val pl = m.measure(c); val up = 54.dp.roundToPx(); layout(pl.width, pl.height - up) { pl.place(0, -up) } }) {
+                            com.babsonradio.app.ui.room.Rig(inner,
+                                art = { if (np.art.startsWith("http")) AsyncImage(np.art, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop) else androidx.compose.foundation.Image(androidx.compose.ui.res.painterResource(com.babsonradio.app.R.drawable.cover), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop) },
+                                s = com.babsonradio.app.ui.room.RigState(playing, loading, volume, volLabel,
+                                    readout = if (onAir && np.showTitle.isNotBlank()) "Live · ${np.showTitle}" else "Babson Radio · live",
+                                    skipLabel = "Skip", skipAsked = false, canSkip = signedIn && !onAir, eqOn = config.features.eqMode != "off"),
+                                reduceMotion = reduceMotion,
+                                onToggle = { PlayerConnection.toggle() }, onSkip = { vm.skip() },
+                                onVolume = { v -> volume = v; PlayerConnection.setVolume(if (v <= 0f) 0f else (10.0.pow(((-12f + v * 17f) / 20f).toDouble())).toFloat().coerceAtMost(1f)) })
                         }
                     }
                 }
-                Shelf()
-
-                // Calendar and lamp.
-                Row(Modifier.fillMaxWidth().padding(12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.Top) {
-                    CalendarSheet(YearMonth.from(today), today.dayOfMonth,
-                        "${today.format(DateTimeFormatter.ofPattern("MMM d (EEE)", Locale.US))}: " + if (todays.isEmpty()) "No live shows. Music all day." else todays.joinToString(", ") { it.title },
-                        Modifier.weight(1f))
-                    Lamp(Modifier.size(64.dp, 110.dp))
-                }
-                Shelf()
-
-                // Featured shows, two per shelf so every sleeve stands on a shelf.
-                featured.chunked(2).forEach { pair ->
-                    Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                        pair.forEach { s ->
-                            SleeveTile(s.title, Color(0xFF1B5A3B), Modifier.weight(1f)) {
-                                if (s.imageUrl.startsWith("http")) AsyncImage(s.imageUrl, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
-                            }
-                        }
-                        if (pair.size == 1) Spacer(Modifier.weight(1f))
-                    }
-                    Shelf()
-                }
-                toast?.let { Text(it, Modifier.padding(12.dp), color = Tok.greenDark) }
-                Spacer(Modifier.height(24.dp))
             }
-            EmojiRain(vm.rain, reduceMotion)
+            com.babsonradio.app.ui.room.ShelfBoard(dark)
+
+            // Poster and clipboard
+            com.babsonradio.app.ui.room.Bay(dark) {
+                Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                    if (config.text.liveBanner.isNotBlank()) com.babsonradio.app.ui.room.PaperCard(dark) { Text(config.text.liveBanner, color = if (dark) com.babsonradio.app.ui.room.InkNight else com.babsonradio.app.ui.room.Ink, fontSize = 16.sp) }
+                    com.babsonradio.app.ui.room.Poster(label, if (hasSong) np.title else "Babson Radio") {
+                        Text(artistLine, fontFamily = HeadFont, fontWeight = FontWeight.Bold, fontSize = 21.sp, lineHeight = 23.sp, color = com.babsonradio.app.ui.room.Ink)
+                        if (hasSong && np.album.isNotBlank() && !np.showOnly) Text("From ${np.album}", Modifier.padding(top = 2.dp), fontSize = 15.sp, color = com.babsonradio.app.ui.room.PaperSub2)
+                        com.babsonradio.app.ui.room.PosterProgress(if (np.duration > 0) (elapsed / np.duration.toFloat()).coerceIn(0f, 1f) else null, fmt(elapsed.toInt()), fmt(np.duration.toInt()))
+                        if (hasSong && !onAir) Row(Modifier.padding(top = 2.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                            val q = java.net.URLEncoder.encode("${np.title} ${np.artist}", "UTF-8")
+                            com.babsonradio.app.ui.room.InkLink("Apple Music") { ctx.startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse("https://music.apple.com/us/search?term=$q"))) }
+                            com.babsonradio.app.ui.room.InkLink("Spotify") { ctx.startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse("https://open.spotify.com/search/$q"))) }
+                        }
+                        np.next?.takeIf { it.title.isNotBlank() }?.let { Text("Next: ${it.title}${if (it.artist.isNotBlank()) " · " + it.artist else ""}", Modifier.padding(top = 6.dp), fontSize = 14.sp, color = Color(0xFF2B2721), maxLines = 1, overflow = TextOverflow.Ellipsis) }
+                        when {
+                            signedIn && invisible -> Text("Reactions are off in Invisible mode.", Modifier.padding(top = 14.dp), fontSize = 14.sp, color = Color(0xFF2B2721))
+                            !signedIn -> Text("Sign in to react and rate.", Modifier.padding(top = 14.dp), fontSize = 14.sp, color = Color(0xFF2B2721))
+                            config.features.reactions && emojis.isNotEmpty() -> com.babsonradio.app.ui.room.TearStrip(emojis.map { it to emojiLabel(it) }, reduceMotion) { vm.react(it) }
+                        }
+                        if (signedIn && (config.features.rateSong || config.features.rateShow)) com.babsonradio.app.ui.room.InkLink("Rate this") { sheet = true }
+                    }
+                    com.babsonradio.app.ui.room.Clipboard {
+                        val d = pickedDay
+                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Bottom) {
+                            Text(if (d == null || d == today.dayOfMonth) "Up next" else today.withDayOfMonth(d).format(DateTimeFormatter.ofPattern("EEE, MMM d", Locale.US)), Modifier.weight(1f), fontFamily = HeadFont, fontWeight = FontWeight.Bold, fontSize = 24.sp, color = com.babsonradio.app.ui.room.Ink)
+                        }
+                        val dayItems = if (d == null || d == today.dayOfMonth) upcoming else schedule.filter { Instant.ofEpochMilli(it.startAt.toLong()).atZone(zone).toLocalDate() == today.withDayOfMonth(d) && it.source != "auto" }
+                        if (dayItems.isEmpty()) Text("Music all day", Modifier.padding(vertical = 6.dp), fontSize = 15.sp, color = com.babsonradio.app.ui.room.Ink)
+                        dayItems.forEachIndexed { i, it ->
+                            com.babsonradio.app.ui.room.UpNextRow(Instant.ofEpochMilli(it.startAt.toLong()).atZone(zone).format(timeFmt), it.title + if (it.hosts.isNotEmpty()) " with " + it.hosts.joinToString(" and ") else "", live = it.source != "auto", last = i == dayItems.lastIndex)
+                        }
+                    }
+                }
+            }
+            com.babsonradio.app.ui.room.ShelfBoard(dark)
+
+            // Wall calendar
+            com.babsonradio.app.ui.room.Bay(dark) {
+                val liveDays = schedule.filter { it.source != "auto" }.map { Instant.ofEpochMilli(it.startAt.toLong()).atZone(zone).toLocalDate() }.filter { YearMonth.from(it) == YearMonth.from(today) }.map { it.dayOfMonth }.toSet()
+                val pd = today.withDayOfMonth(pickedDay ?: today.dayOfMonth)
+                val those = schedule.filter { Instant.ofEpochMilli(it.startAt.toLong()).atZone(zone).toLocalDate() == pd && it.source != "auto" }
+                Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
+                    com.babsonradio.app.ui.room.WallCalendar(YearMonth.from(today), pd.dayOfMonth, liveDays,
+                        pd.format(DateTimeFormatter.ofPattern("MMM d (EEE)", Locale.US)) + ": " + if (those.isEmpty()) "Music all day." else those.joinToString("; ") { s -> s.title + ", " + Instant.ofEpochMilli(s.startAt.toLong()).atZone(zone).format(timeFmt) } + ". Music the rest of the day.",
+                        onPick = { pickedDay = it })
+                }
+            }
+            com.babsonradio.app.ui.room.ShelfBoard(dark, label = "Featured shows")
+
+            // Featured sleeves: two per row, the last is the white label
+            com.babsonradio.app.ui.room.Bay(dark) {
+                val tilts = listOf(6f, 4f, 7f, 5f, 4f, 6f)
+                val cells: List<com.babsonradio.app.data.ScheduleItem?> = featured.take(5) + listOf(null)
+                Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                    cells.chunked(2).forEachIndexed { r, pair ->
+                        Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                            pair.forEachIndexed { c, s ->
+                                val i = r * 2 + c
+                                com.babsonradio.app.ui.room.Sleeve(Modifier.weight(1f), tilt = tilts[i % 6], perspective = 900f,
+                                    bg = if (s == null) null else Brush.linearGradient(listOf(Color(0xFF1D7850), Color(0xFF0F2A1D))), name = s?.title) {
+                                    if (s == null) com.babsonradio.app.ui.room.WhiteLabel()
+                                    else if (s.imageUrl.startsWith("http")) AsyncImage(s.imageUrl, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+                                }
+                            }
+                            if (pair.size == 1) Spacer(Modifier.weight(1f))
+                        }
+                    }
+                }
+            }
+            com.babsonradio.app.ui.room.ShelfBoard(dark)
+
+            // Plant bay: blue pot with pothos, leaning records
+            com.babsonradio.app.ui.room.Bay(dark, Modifier.height(230.dp)) {
+                Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.Bottom) {
+                    com.babsonradio.app.ui.room.PotPlant(Modifier.fillMaxHeight())
+                    com.babsonradio.app.ui.room.LeaningRecords()
+                }
+            }
+            com.babsonradio.app.ui.room.BasePlate(dark) {
+                com.babsonradio.app.ui.room.FooterPlate(dark) { l ->
+                    val url = when (l) { "About us" -> "https://babsonradio.com/about"; "Events" -> "https://babsonradio.com/events"; "Join Babson Sound" -> "https://belong.babson.edu/BCR"
+                        "Privacy" -> config.links.privacy; "Terms" -> config.links.terms; "Support" -> config.links.support; "Instagram" -> "https://instagram.com/babson.sound"; else -> "https://ryanedwardmediagroup.com" }
+                    ctx.startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(url)))
+                }
+            }
+            toast?.let { Text(it, Modifier.padding(12.dp), color = Tok.greenDark) }
         }
+        EmojiRain(vm.rain, reduceMotion)
     }
 
     if (sheet) ModalBottomSheet(onDismissRequest = { sheet = false }) {
@@ -256,6 +283,8 @@ fun LiveScreen(config: AppConfig, signedIn: Boolean, invisible: Boolean = false,
         confirmButton = { TextButton({ ListenGuard.clearNotice() }) { Text("OK") } },
     ) }
 }
+
+private fun emojiLabel(e: String): String = when (e) { "🔥" -> "Fire"; "❤️", "❤" -> "Love"; "🦫", ":br:" -> "Beaver"; "🤘" -> "Rock"; else -> "React" }
 
 private fun fmt(sec: Int): String = "%d:%02d".format(sec / 60, sec % 60)
 

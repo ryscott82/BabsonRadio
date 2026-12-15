@@ -48,10 +48,15 @@ export function ledPalette(colors: string[]): [string, string, string] {
   return [out[0], out[1], out[2]]
 }
 
-/** The deep, saturated partner of an LED color (same hue, much darker): club lights sit on the deep tone and swell to the bright one. */
+/** The two tones every club light shows at once (Ryan, Dec 15: "very clearly 2 colors at all times", white is fine): a near-white tint of
+ *  the cover color for the hot center and a deep, saturated color with the hue turned 35 degrees for the edges. */
 export function deepTone(led: string): string {
   const m = /^hsl\((\d+) /.exec(led)
-  return m ? `hsl(${m[1]} 100% 24%)` : led
+  return m ? `hsl(${(Number(m[1]) + 325) % 360} 100% 34%)` : led
+}
+export function whiteTone(led: string): string {
+  const m = /^hsl\((\d+) /.exec(led)
+  return m ? `hsl(${m[1]} 80% 90%)` : '#f4f1ff'
 }
 
 /** Club lights for the room: on in party mode, or when the beaver easter egg forced them. */
@@ -67,7 +72,8 @@ export function useClub(): { on: boolean; style: CSSProperties | undefined } {
   const cover = useArtPalette(np?.art || undefined)
   const [c1, c2, c3] = ledPalette(preset && ART_PRESETS[preset] ? ART_PRESETS[preset].colors : cover)
   const on = party || forced
-  const style = { '--c1': c1, '--c2': c2, '--c3': c3, '--k1': deepTone(c1), '--k2': deepTone(c2), '--k3': deepTone(c3) } as CSSProperties
+  const style = { '--c1': c1, '--c2': c2, '--c3': c3, '--k1': deepTone(c1), '--k2': deepTone(c2), '--k3': deepTone(c3),
+    '--w1': whiteTone(c1), '--w2': whiteTone(c2), '--w3': whiteTone(c3) } as CSSProperties
   return { on, style: on ? style : undefined }
 }
 

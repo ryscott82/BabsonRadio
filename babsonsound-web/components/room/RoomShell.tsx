@@ -86,7 +86,10 @@ export default function RoomShell({ page, shows, wall, children, front }: { page
   // club spot lights: a can beside each shelf plant's pot (see ClubSpot.tsx)
   const spot3 = { x: S.pothos3.x, y: S.pothos3.y, w: 200, src: '/room/pothos-small.webp', fx: S.pothos3.x + 38, fy: S.pothos3.y + 114, dir: 1, group: 'bs', color: 'var(--c1)' } as const
   const spot2 = S.pothos2 ? { x: S.pothos2.x, y: S.pothos2.y, w: 230, src: '/room/pothos-floor.webp', fx: S.pothos2.x + 185, fy: S.pothos2.y + 142, dir: -1, group: 'b3', color: 'var(--c2)' } as const : null
-  const club = useClub()
+  const clubState = useClub()
+  const evening = useEvening()
+  // club lights only exist in the evening look: in the day look nothing blinks (Ryan, Dec 15)
+  const club = { on: clubState.on && evening, style: clubState.on && evening ? clubState.style : undefined }
   const roomRef = useRef<HTMLDivElement>(null)
   const posters = usePosters(page)
   const [decorating, setDecorating] = useState(false)
@@ -197,8 +200,6 @@ export default function RoomShell({ page, shows, wall, children, front }: { page
               {L.leds.map((l, i) => <span key={i} className="emis strip-led" style={{ left: l.x, top: l.y, width: l.w }} />)}
             </div>
             <Uplight x={S.snake.x} y={S.snake.y} w={S.snake.w} h={S.snake.h} />
-            {/* club mode: three fixed ceiling spots behind you, one on the receiver; brightness follows the music (club.ts useClubBeat) */}
-            <div className="cheads" aria-hidden><span className="chead h1" /><span className="chead h2" /><span className="chead h3" /></div>
 
             <RoomHeader />
 

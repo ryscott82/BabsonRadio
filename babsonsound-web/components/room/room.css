@@ -743,3 +743,26 @@ main.hw-main:has(.room-page) { padding-top: var(--setup-h, 0px); padding-bottom:
 .room .lamp2 .lamp-ico { position: absolute; left: 50%; top: 9px; width: 20px; height: 20px; margin-left: -10px; fill: none; stroke: rgba(20,22,24,.62); stroke-width: 2; stroke-linecap: round;
   filter: drop-shadow(0 1px 0 rgba(255,255,255,.45)); pointer-events: none; }
 .room .lamp2 .lamp-ico path:only-child { fill: rgba(20,22,24,.55); stroke: none; }
+
+/* Club two tones, bolder (Ryan, Dec 15): every light shows both tones at once, a near-white hot center (--w1..3) inside a deep saturated
+   ring of a shifted hue (--k1..3). The music swells the brightness; the two colors never merge. Strips alternate white and deep. */
+.room.club .chead.h1 { --hw: var(--w1); } .room.club .chead.h2 { --hw: var(--w2); } .room.club .chead.h3 { --hw: var(--w3); }
+.room.club .chead, .room.club[data-beat] .chead {
+  background: radial-gradient(ellipse at 50% 50%, color-mix(in srgb, var(--hw) 85%, transparent) 0, color-mix(in srgb, var(--hw) 45%, transparent) 14%, color-mix(in srgb, var(--hk) 85%, transparent) 26%, color-mix(in srgb, var(--hk) 55%, transparent) 44%, transparent 68%); }
+.room.club .cspot-pool, .room.club[data-beat] .cspot-pool {
+  background: radial-gradient(ellipse at 50% 55%, color-mix(in srgb, var(--pw, #fff) 80%, transparent) 0, color-mix(in srgb, var(--pk) 85%, transparent) 22%, color-mix(in srgb, var(--pk) 55%, transparent) 42%, transparent 70%); }
+.room.club .lmap .l-strip { background: linear-gradient(90deg, var(--w1), var(--k1), var(--w2), var(--k2), var(--w3), var(--k3), var(--w1)) !important; background-size: 240% 100% !important; }
+.room.club .strip-led { background: linear-gradient(90deg, var(--w1), var(--k1), var(--w2), var(--k2), var(--w3), var(--k3), var(--w1)); background-size: 240% 100%; }
+.room.club[data-beat] .lmap .l-lamp { background: var(--k2) !important; }
+.room.club[data-beat] .lmap .l-pic { background: var(--k3) !important; }
+.room.club[data-beat] .rcv::after { background: radial-gradient(ellipse at 50% 30%, color-mix(in srgb, var(--w2) 55%, transparent) 0, color-mix(in srgb, var(--k2) 60%, transparent) 30%, transparent 72%); }
+
+/* Dec 15 (Ryan): no light without a visible source, so the ceiling pools are gone. The receiver is lit by the LED strip under the shelf above
+   it: a two-tone wash from its top edge down, brightening with the mids. */
+.room.club[data-beat] .rcv::after { inset: 0 -6px -6px; border-radius: 4px;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--w2) 50%, transparent) 0, color-mix(in srgb, var(--k2) 55%, transparent) 30%, color-mix(in srgb, var(--k2) 15%, transparent) 70%, transparent 100%);
+  opacity: calc(.35 + .45 * var(--e2, 0)); }
+/* two tones, readable: a neutral dark room with a light tint, white-hot centers big enough to see beside the plants */
+.room.club .lmap .amb { background: color-mix(in srgb, var(--k1, #18132a) 22%, #0d0c12); }
+.room.club .cspot-pool, .room.club[data-beat] .cspot-pool {
+  background: radial-gradient(ellipse at 50% 55%, color-mix(in srgb, var(--pw, #fff) 90%, transparent) 0, color-mix(in srgb, var(--pw, #fff) 70%, transparent) 16%, color-mix(in srgb, var(--pk) 90%, transparent) 30%, color-mix(in srgb, var(--pk) 60%, transparent) 48%, transparent 72%); }

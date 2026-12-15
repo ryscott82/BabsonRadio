@@ -179,9 +179,10 @@ function nowLines(np: NowPlaying | null) {
   const artist = !hasSong ? 'Babson College internet radio'
     : musicShow ? (np?.artist || '')
     : onAir && np?.showTitle && !np.showOnly ? `${np.showTitle}${np.streamer ? ` with ${np.streamer}` : ''}` : (np?.artist || 'Babson Radio')
-  const until = np?.showEnd ? ` until ${clock(np.showEnd)}` : ''
-  const showLine = onAir && showName ? `${musicShow ? 'On air: ' : 'Live'}${musicShow ? showName : ''}${until}` : showName ? `On ${showName}${until}` : 'Music around the clock'
-  return { hasSong, onAir, title: hasSong ? np!.title : 'Babson Radio', artist, album: hasSong && np?.album && !np.showOnly ? `From ${np.album}` : '', showLine }
+  // the poster's corner label names what is on (Ryan, Dec 15): "Now playing: Christmas music", "On air: <show>"; no separate "until" line
+  const block = !onAir && showName ? (/\s|music$/i.test(showName) ? showName : `${showName} music`) : ''
+  const label = onAir ? (showName ? `On air: ${showName}` : 'On air') : block ? `Now playing: ${block}` : 'Now playing'
+  return { hasSong, onAir, title: hasSong ? np!.title : 'Babson Radio', artist, album: hasSong && np?.album && !np.showOnly ? `From ${np.album}` : '', label }
 }
 
 function Poster({ np, a, x = 0, y = 0, flow = false }: { np: NowPlaying | null; a: LiveAudio; x?: number; y?: number; flow?: boolean }) {
@@ -189,7 +190,7 @@ function Poster({ np, a, x = 0, y = 0, flow = false }: { np: NowPlaying | null; 
   const tape = useTape()
   const tp = tape.ep
   const [copied, setCopied] = useState(false)
-  const t = tp ? { hasSong: false, onAir: false, title: tp.title, artist: tp.showName || 'Babson Radio', album: '', showLine: 'Recorded show' } : nowLines(np)
+  const t = tp ? { hasSong: false, onAir: false, title: tp.title, artist: tp.showName || 'Babson Radio', album: '', label: 'Recorded show' } : nowLines(np)
   const [now, setNow] = useState(0)
   useEffect(() => { const tick = () => setNow(Date.now()); tick(); const i = setInterval(tick, 1000); return () => clearInterval(i) }, [])
   const dur = tp ? tape.len : np?.duration ?? 0
@@ -205,13 +206,12 @@ function Poster({ np, a, x = 0, y = 0, flow = false }: { np: NowPlaying | null; 
     <div className={`poster${flow ? ' flow' : ''}`} style={flow ? { width: '100%', transform: 'rotate(0.4deg)' } : { left: x, top: y, width: 296, transform: 'rotate(0.5deg)' }} aria-live="polite">
       <span className="tack" style={{ left: 8, top: 8 }} /><span className="tack" style={{ right: 8, top: 8 }} />
       <div className="head">
-        <div style={{ position: 'relative', display: 'flex', justifyContent: 'space-between', fontSize: 14, fontWeight: 700, padding: '0 10px' }}><span>{t.onAir ? 'On air' : 'Now playing'}</span><span>Babson Radio</span></div>
+        <div style={{ position: 'relative', display: 'flex', justifyContent: 'space-between', fontSize: 14, fontWeight: 700, padding: '0 10px' }}><span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', minWidth: 0 }}>{t.label}</span>{t.label.length <= 16 && <span style={{ flexShrink: 0, marginLeft: 8 }}>Babson Radio</span>}</div>
         <h2 style={{ position: 'relative', margin: '8px 0 0', fontSize: size, fontWeight: 700, lineHeight: 0.95, overflow: 'hidden', display: '-webkit-box', WebkitLineClamp: 3, WebkitBoxOrient: 'vertical' }}>{t.title}</h2>
       </div>
       <div className="body">
         <div style={{ fontSize: 21, fontWeight: 700, lineHeight: 1.1 }}>{t.artist}</div>
         {t.album && <div style={{ fontSize: 15, color: '#45403a', marginTop: 2 }}>{t.album}</div>}
-        <div style={{ fontSize: 15, marginTop: 8, padding: '6px 0', borderTop: '1px solid rgba(27,25,20,.25)', borderBottom: '1px solid rgba(27,25,20,.25)' }}>{t.showLine}</div>
         <div className="prog" style={{ marginTop: 12, height: tp ? 12 : 7, visibility: dur > 0 ? 'visible' : 'hidden', cursor: tp ? 'pointer' : undefined }}
              onClick={tp ? e => { const r = e.currentTarget.getBoundingClientRect(); seekTape(((e.clientX - r.left) / r.width) * tape.len) } : undefined}><i style={{ width: `${pct}%` }} /></div>
         <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: 3, fontSize: 12, fontWeight: 600, color: '#45403a', visibility: dur > 0 ? 'visible' : 'hidden' }}><span>{mmss(el)}</span><span>{mmss(dur)}</span></div>

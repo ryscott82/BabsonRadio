@@ -46,7 +46,12 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.progressBarRangeInfo
+import androidx.compose.ui.semantics.setProgress
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -143,7 +148,7 @@ fun HwOnAir(modifier: Modifier = Modifier) {
 /** EQ well (HwEq): individually lit cells, green then yellow then red from the bottom (Dec 12). `levels` are 0..1 per column. */
 @Composable
 fun HwEq(levels: List<Float>, modifier: Modifier = Modifier, rows: Int = 10) {
-    Canvas(modifier.fillMaxWidth().height(96.dp).clip(RoundedCornerShape(8.dp)).background(Color(0xFF0B0D0B))) {
+    Canvas(modifier.fillMaxWidth().height(96.dp).clip(RoundedCornerShape(8.dp)).background(Color(0xFF0B0D0B)).clearAndSetSemantics { }) {
         val cols = levels.size.coerceAtLeast(1)
         val gap = 3f
         val cw = (size.width - gap * (cols + 1)) / cols
@@ -180,7 +185,12 @@ fun HwKnob(value: Float, onChange: (Float) -> Unit, modifier: Modifier = Modifie
         modifier.size(size).shadow(6.dp, CircleShape).clip(CircleShape)
             .background(Brush.radialGradient(listOf(Tok.steelHi, Tok.steelLo)))
             .border(2.dp, Tok.steelEdge, CircleShape)
-            .semantics { contentDescription = "Volume ${"%.0f".format(-12f + value * 17f)} decibels" }
+            .semantics {
+                contentDescription = "Volume"
+                stateDescription = "%.0f decibels".format(-12f + value * 17f)
+                progressBarRangeInfo = ProgressBarRangeInfo(value.coerceIn(0f, 1f), 0f..1f, 16)
+                setProgress { v -> onChange(v.coerceIn(0f, 1f)); true }   // TalkBack swipe up and down adjusts it
+            }
             .pointerInput(Unit) { detectTapGestures(onDoubleTap = { onChange(zero) }) }
             .pointerInput(Unit) {
                 detectDragGestures { change, _ ->
@@ -210,7 +220,7 @@ fun HwInset(modifier: Modifier = Modifier, content: @Composable BoxScope.() -> U
 @Composable
 fun Record(spin: Boolean, modifier: Modifier = Modifier, labelColor: Color = Tok.orange) {
     val angle by rememberInfiniteTransition(label = "rec").animateFloat(0f, 360f, infiniteRepeatable(tween(3600, easing = LinearEasing)), label = "a")
-    Canvas(modifier.rotateIf(spin, angle)) {
+    Canvas(modifier.rotateIf(spin, angle).clearAndSetSemantics { }) {
         val r = size.minDimension / 2
         drawCircle(Color(0xFF0C0C0C), r)
         for (i in 1..6) drawCircle(Color(0xFF1C1C1C), r * (0.35f + i * 0.1f), style = androidx.compose.ui.graphics.drawscope.Stroke(1.5f))

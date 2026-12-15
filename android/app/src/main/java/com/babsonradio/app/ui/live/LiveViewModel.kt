@@ -20,6 +20,11 @@ import kotlinx.serialization.Serializable
 import java.util.UUID
 
 @Serializable
+private data class RxEvent(val at: Double = 0.0, val e: String = "", val c: String = "")
+@Serializable
+private data class RxReply(val events: List<RxEvent> = emptyList(), val now: Double = 0.0)
+
+@Serializable
 private data class EmojiReply(val emojis: List<String> = emptyList(), val top: List<String> = emptyList())
 
 class LiveViewModel : ViewModel() {
@@ -38,7 +43,8 @@ class LiveViewModel : ViewModel() {
     private val cid = UUID.randomUUID().toString().replace("-", "").take(12)
 
     /** Edge-cached by the server (8 s), polled slowly. Only while the app is on screen. */
-    fun startPolling(everySec: Int) {
+    fun startPolling(everySec: Int, withReactions: Boolean = false) {
+        if (withReactions) startReactionPolling()
         if (poll?.isActive == true) return
         poll = viewModelScope.launch {
             while (isActive) {
@@ -47,7 +53,26 @@ class LiveViewModel : ViewModel() {
             }
         }
     }
-    fun stopPolling() { poll?.cancel(); poll = null }
+    fun stopPolling() { poll?.cancel(); poll = null; rxJob?.cancel(); rxJob = null }
+
+    private var rxJob: Job? = null
+    private var rxSeen = 0.0
+
+    /** Other people's reactions rain too (spec B5). The server keeps this answer 2 s at the edge and a 30 s window, so one poll every 5 s is plenty. Foreground only. */
+    private fun startReactionPolling() {
+        if (rxJob?.isActive == true) return
+        rxJob = viewModelScope.launch {
+            while (isActive) {
+                val r = runCatching { Net.getPublic("/api/live/reactions", RxReply.serializer()) }.getOrNull()
+                if (r != null) {
+                    if (rxSeen == 0.0) rxSeen = r.events.maxOfOrNull { it.at } ?: r.now   // first answer: don't replay the last 30 s
+                    else r.events.filter { it.at > rxSeen && it.c != cid }.takeLast(6).forEach { _rain.tryEmit(it.e) }
+                    r.events.maxOfOrNull { it.at }?.let { if (it > rxSeen) rxSeen = it }
+                }
+                delay(5000)
+            }
+        }
+    }
 
     /** Today and tomorrow, public and edge-cached; feeds Up next, the calendar note and the featured shows. */
     fun loadSchedule() = viewModelScope.launch {

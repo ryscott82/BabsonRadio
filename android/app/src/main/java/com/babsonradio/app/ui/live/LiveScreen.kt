@@ -90,16 +90,16 @@ fun LiveScreen(config: AppConfig, signedIn: Boolean, invisible: Boolean = false,
     val hue by rememberAlbumColor(np.art, hueOn && config.features.albumHue)
     val cfg = androidx.compose.ui.platform.LocalConfiguration.current
     // Sideways on a phone: the full screen board (B8). Tablets keep the two-pane layout.
-    val landscape = cfg.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE && cfg.screenWidthDp < 600
+    val landscape = cfg.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE && cfg.smallestScreenWidthDp < 600
     val reduceMotion = remember { android.provider.Settings.Global.getFloat(ctx.contentResolver, android.provider.Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f }
     var volume by remember { mutableFloatStateOf(12f / 17f) }
     var sheet by remember { mutableStateOf(false) }
 
     // Poll only while this screen is on top and the app is in the foreground (never from the background).
     DisposableEffect(lifecycle) {
-        val obs = LifecycleEventObserver { _, e -> if (e == Lifecycle.Event.ON_START) vm.startPolling(config.limits.nowPlayingPollSec) else if (e == Lifecycle.Event.ON_STOP) vm.stopPolling() }
+        val obs = LifecycleEventObserver { _, e -> if (e == Lifecycle.Event.ON_START) vm.startPolling(config.limits.nowPlayingPollSec, config.features.reactions) else if (e == Lifecycle.Event.ON_STOP) vm.stopPolling() }
         lifecycle.addObserver(obs)
-        if (lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) vm.startPolling(config.limits.nowPlayingPollSec)
+        if (lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) vm.startPolling(config.limits.nowPlayingPollSec, config.features.reactions)
         onDispose { lifecycle.removeObserver(obs); vm.stopPolling() }
     }
     LaunchedEffect(Unit) { vm.loadSchedule() }

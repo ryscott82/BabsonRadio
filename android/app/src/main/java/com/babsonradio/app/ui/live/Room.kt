@@ -34,6 +34,7 @@ import androidx.compose.ui.graphics.ShaderBrush
 import androidx.compose.ui.graphics.TileMode
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.res.imageResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
@@ -76,7 +77,7 @@ fun RoomColumn(dark: Boolean, hue: Color? = null, modifier: Modifier = Modifier,
 @Composable
 fun Shelf(modifier: Modifier = Modifier) {
     val wood = texture(R.drawable.walnut_h)
-    Box(modifier.fillMaxWidth().height(14.dp).shadow(4.dp).background(wood))
+    Box(modifier.fillMaxWidth().height(14.dp).shadow(4.dp).background(wood).clearAndSetSemantics { })
 }
 
 /** Hero: big sleeve leaning on the wall, record player (tilted back) sitting on the receiver. */
@@ -93,7 +94,7 @@ fun Hero(artUrl: String, spin: Boolean, art: @Composable BoxScope.() -> Unit, re
 @Composable
 fun TurntableTop(modifier: Modifier = Modifier) {
     val wood = texture(R.drawable.hw_oak_dark)
-    Box(modifier.clip(RoundedCornerShape(topStart = 6.dp, topEnd = 6.dp)).background(wood)) {
+    Box(modifier.clip(RoundedCornerShape(topStart = 6.dp, topEnd = 6.dp)).background(wood).clearAndSetSemantics { }) {
         Canvas(Modifier.fillMaxSize()) {
             val w = size.width; val h = size.height
             drawOval(Color(0xFF0B0B0B), topLeft = Offset(w * 0.18f, h * 0.12f), size = Size(w * 0.46f, h * 0.76f))
@@ -159,7 +160,7 @@ fun SleeveTile(title: String, color: Color, modifier: Modifier = Modifier, image
 /** Table lamp for the calendar bay. */
 @Composable
 fun Lamp(modifier: Modifier = Modifier) {
-    Canvas(modifier) {
+    Canvas(modifier.clearAndSetSemantics { }) {
         val w = size.width; val h = size.height
         drawLine(Color(0xFF777777), Offset(w * 0.5f, h * 0.35f), Offset(w * 0.5f, h * 0.92f), strokeWidth = 5f)
         drawRect(Color(0xFF666666), Offset(w * 0.25f, h * 0.92f), Size(w * 0.5f, h * 0.06f))

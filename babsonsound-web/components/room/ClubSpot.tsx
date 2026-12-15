@@ -21,7 +21,7 @@ const TILT = 20 // degrees the can leans toward the plant
 
 /** Draw this just BEFORE the plant: the pool of light on the wall and the plant's shadow in it (the plant then covers its own base). */
 export function SpotWall({ x, y, w, src, fx, fy, dir, group, color }: Spot) {
-  const vars = { ['--pc' as string]: color } as CSSProperties
+  const vars = { ['--pc' as string]: color, ['--pk' as string]: color.replace('--c', '--k') } as CSSProperties
   const pw = Math.round(w * 1.5), ph = Math.round(w * 1.35)
   const pool: CSSProperties = { ...vars, left: fx + dir * w * 0.35 - pw / 2, top: fy - w * 0.55 - ph / 2, width: pw, height: ph }
   // The shadow grows and leans away from the light, pinned at the light's height on the wall.
@@ -36,7 +36,7 @@ export function SpotWall({ x, y, w, src, fx, fy, dir, group, color }: Spot) {
 
 /** Draw this AFTER the plant: a soft beam, the can and its lens. */
 export function SpotLight({ w, fx, fy, dir, group, color }: Spot) {
-  const vars = { ['--pc' as string]: color } as CSSProperties
+  const vars = { ['--pc' as string]: color, ['--pk' as string]: color.replace('--c', '--k') } as CSSProperties
   const bw = Math.round(w * 1.2), bh = Math.round(w * 1.1)
   return (
     <>

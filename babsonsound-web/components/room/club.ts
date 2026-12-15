@@ -24,7 +24,7 @@ export function toggleClub(): boolean {
   return on
 }
 
-const FALLBACK = ['#ff2e93', '#7b5cff', '#19e3ff']
+const FALLBACK = ['hsl(330 100% 58%)', 'hsl(252 100% 64%)', 'hsl(187 100% 55%)'] // pink, violet, cyan
 
 /** A cover color as an LED would show it: same hue, full saturation, bright. Greys and near-blacks are dropped. */
 export function ledColor(hex: string): string | null {
@@ -48,6 +48,12 @@ export function ledPalette(colors: string[]): [string, string, string] {
   return [out[0], out[1], out[2]]
 }
 
+/** The deep, saturated partner of an LED color (same hue, much darker): club lights sit on the deep tone and swell to the bright one. */
+export function deepTone(led: string): string {
+  const m = /^hsl\((\d+) /.exec(led)
+  return m ? `hsl(${m[1]} 100% 24%)` : led
+}
+
 /** Club lights for the room: on in party mode, or when the beaver easter egg forced them. */
 export function useClub(): { on: boolean; style: CSSProperties | undefined } {
   const np = useNowPlaying()
@@ -61,7 +67,8 @@ export function useClub(): { on: boolean; style: CSSProperties | undefined } {
   const cover = useArtPalette(np?.art || undefined)
   const [c1, c2, c3] = ledPalette(preset && ART_PRESETS[preset] ? ART_PRESETS[preset].colors : cover)
   const on = party || forced
-  return { on, style: on ? ({ '--c1': c1, '--c2': c2, '--c3': c3 } as CSSProperties) : undefined }
+  const style = { '--c1': c1, '--c2': c2, '--c3': c3, '--k1': deepTone(c1), '--k2': deepTone(c2), '--k3': deepTone(c3) } as CSSProperties
+  return { on, style: on ? style : undefined }
 }
 
 /**

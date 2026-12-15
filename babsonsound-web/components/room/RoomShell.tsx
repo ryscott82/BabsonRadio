@@ -262,7 +262,14 @@ function Lamp({ x, y }: { x: number; y: number }) {
   return (
     <button type="button" className="lamp2" aria-label={label} title={label} style={{ left: x, top: y }}
             onClick={() => { click('switch'); flipTheme() }}>
-      <span className="shade" /><span className="bulb" /><span className="stem" /><span className="foot" />
+      <span className="shade">
+        {/* engraved into the shade: a sun by day, a moon in the evening, so the lamp reads as the lighting switch */}
+        <svg className="lamp-ico" viewBox="0 0 24 24" aria-hidden="true">
+          {dark
+            ? <path d="M15.5 3.5a8.5 8.5 0 1 0 5 15.2A7 7 0 0 1 15.5 3.5z" />
+            : <><circle cx="12" cy="12" r="4.2" /><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1" /></>}
+        </svg>
+      </span><span className="bulb" /><span className="stem" /><span className="foot" />
     </button>
   )
 }

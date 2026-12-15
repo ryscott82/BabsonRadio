@@ -711,3 +711,35 @@ main.hw-main:has(.room-page) { padding-top: var(--setup-h, 0px); padding-bottom:
 .room.club[data-beat] .rcv .vknob, .room.club[data-beat] .rcv .pkey, .room.club[data-beat] .rcv .ticks { filter: brightness(calc(.5 + .45 * var(--e2, 0))) saturate(.9); }
 .room.club[data-beat] .rcv::after { content: ''; position: absolute; inset: -14px; z-index: 27; pointer-events: none; mix-blend-mode: screen; border-radius: 8px;
   background: radial-gradient(ellipse at 50% 35%, color-mix(in srgb, var(--c2) 50%, transparent), transparent 72%); opacity: calc(.1 + .6 * var(--e2, 0)); }
+
+/* Club two tones (Ryan, Dec 15): every light has a deep saturated tone (--k1..3, same hue, dark) it rests on and a bright tone (--c1..3) it
+   swells to with its band (--e1..3), so the room never sits flat or goes washed out. The ambient takes the deep tone of the first color. */
+.room.club .lmap .amb { background: color-mix(in srgb, var(--k1, #18132a) 45%, #0b0912); }
+.room.club .lmap .l-strip { background: linear-gradient(90deg, var(--c1), var(--k1), var(--c2), var(--k2), var(--c3), var(--k3), var(--c1)) !important; background-size: 240% 100% !important; }
+.room.club .strip-led { background: linear-gradient(90deg, var(--c1), var(--k1), var(--c2), var(--k2), var(--c3), var(--k3), var(--c1)); background-size: 240% 100%; }
+.room.club[data-beat] .lmap .l-lamp { background: color-mix(in srgb, var(--c2) calc(var(--e2, 0) * 100%), var(--k2)) !important; }
+.room.club[data-beat] .lmap .l-pic { background: color-mix(in srgb, var(--c3) calc(var(--e3, 0) * 100%), var(--k3)) !important; }
+.room.club .chead.h1 { --hk: var(--k1); --he: var(--e1, 0); }
+.room.club .chead.h2 { --hk: var(--k2); --he: var(--e2, 0); }
+.room.club .chead.h3 { --hk: var(--k3); --he: var(--e3, 0); }
+.room.club[data-beat] .chead { --hm: color-mix(in srgb, var(--hc) calc(var(--he) * 100%), var(--hk));
+  background: radial-gradient(ellipse at 50% 50%, color-mix(in srgb, var(--hm) 75%, transparent) 0, color-mix(in srgb, var(--hm) 30%, transparent) 26%, color-mix(in srgb, var(--hk) 55%, transparent) 46%, transparent 68%); }
+.room.club[data-beat] .chead.h1 { opacity: calc(.42 + .38 * var(--e1, 0)); }
+.room.club[data-beat] .chead.h2 { opacity: calc(.42 + .38 * var(--e2, 0)); }
+.room.club[data-beat] .chead.h3 { opacity: calc(.42 + .38 * var(--e3, 0)); }
+.room.club .cspot-pool.g-bs, .room.club .cspot-beam.g-bs { --pe: var(--bs, 0); }
+.room.club .cspot-pool.g-b2, .room.club .cspot-beam.g-b2 { --pe: var(--b2, 0); }
+.room.club .cspot-pool.g-b3, .room.club .cspot-beam.g-b3 { --pe: var(--b3, 0); }
+.room.club[data-beat] .cspot-pool { --pm: color-mix(in srgb, var(--pc) calc(var(--pe, 0) * 100%), var(--pk));
+  background: radial-gradient(ellipse at 50% 55%, color-mix(in srgb, var(--pm) 80%, transparent) 0, color-mix(in srgb, var(--pk) 60%, transparent) 40%, transparent 70%); }
+.room.club[data-beat] .cspot-beam { --pm: color-mix(in srgb, var(--pc) calc(var(--pe, 0) * 100%), var(--pk));
+  background: conic-gradient(from -16deg at 50% 100%, color-mix(in srgb, var(--pm) 70%, transparent) 0deg, color-mix(in srgb, var(--pm) 70%, transparent) 32deg, transparent 32deg 360deg); }
+.room.club[data-beat] .cspot-pool.g-bs, .room.club[data-beat] .cspot-shadow.g-bs { opacity: calc(.4 + .45 * var(--bs, 0)); }
+.room.club[data-beat] .cspot-pool.g-b2, .room.club[data-beat] .cspot-shadow.g-b2 { opacity: calc(.4 + .45 * var(--b2, 0)); }
+.room.club[data-beat] .cspot-pool.g-b3, .room.club[data-beat] .cspot-shadow.g-b3 { opacity: calc(.4 + .45 * var(--b3, 0)); }
+.room.club[data-beat] .rcv::after { background: radial-gradient(ellipse at 50% 35%, color-mix(in srgb, color-mix(in srgb, var(--c2) calc(var(--e2, 0) * 100%), var(--k2)) 55%, transparent), transparent 72%); opacity: calc(.35 + .4 * var(--e2, 0)); }
+
+/* Lamp switch icon (Ryan, Dec 15): a sun or moon engraved into the steel shade: a dark cut with a light lower edge */
+.room .lamp2 .lamp-ico { position: absolute; left: 50%; top: 9px; width: 20px; height: 20px; margin-left: -10px; fill: none; stroke: rgba(20,22,24,.62); stroke-width: 2; stroke-linecap: round;
+  filter: drop-shadow(0 1px 0 rgba(255,255,255,.45)); pointer-events: none; }
+.room .lamp2 .lamp-ico path:only-child { fill: rgba(20,22,24,.55); stroke: none; }

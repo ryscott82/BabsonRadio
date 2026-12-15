@@ -1,0 +1,35 @@
+{
+  "note": "Both apps must produce these hashes. phone: digits only, drop a leading 1 if 11 digits, need exactly 10 digits not starting with 0 or 1, hash '+1'+digits; email: trim, lowercase, must contain @ and be <=254 chars, hash as is. Output lowercase hex SHA-256.",
+  "vectors": [
+    {
+      "kind": "phone",
+      "input": "(781) 555-0123",
+      "normalized": "+17815550123",
+      "sha256": "eefbb97695b88e7b302d33d538654e47451c864d98de1344fc5c2728a37504f0"
+    },
+    {
+      "kind": "phone",
+      "input": "1-617-555-0199",
+      "normalized": "+16175550199",
+      "sha256": "6bc0ebfd09cea14af324592144ade21b9c769910ed6d873227d0c21e0fc1c0a9"
+    },
+    {
+      "kind": "phone",
+      "input": "+1 508 555 0142",
+      "normalized": "+15085550142",
+      "sha256": "43765f492845f334d9bc98fc57c0cf518115e84e4966cd49086cc530b2954e4e"
+    },
+    {
+      "kind": "phone",
+      "input": "0155550123",
+      "normalized": null,
+      "sha256": null
+    },
+    {
+      "kind": "email",
+      "input": "  Jane.Doe@Babson.edu ",
+      "normalized": "jane.doe@babson.edu",
+      "sha256": "2f34199a3ad5e8739a6df9d268d7fe301e56991a9699acd78481a700f493b445"
+    }
+  ]
+}

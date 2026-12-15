@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Babson Radio</string>
+    <string name="channel_announcements">Announcements</string>
+    <string name="channel_reminders">Show reminders</string>
+    <string name="channel_birthday">Birthday message</string>
+    <string name="channel_playback">Playing now</string>
+</resources>

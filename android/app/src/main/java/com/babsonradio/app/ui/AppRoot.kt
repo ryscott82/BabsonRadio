@@ -1,0 +1,125 @@
+package com.babsonradio.app.ui
+
+import android.Manifest
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.CalendarMonth
+import androidx.compose.material.icons.filled.Group
+import androidx.compose.material.icons.filled.LibraryMusic
+import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.Radio
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Icon
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.babsonradio.app.BabsonApp
+import com.babsonradio.app.BuildConfig
+import com.babsonradio.app.data.AuthRepo
+import com.babsonradio.app.data.Session
+import com.babsonradio.app.ui.auth.AuthFlow
+import com.babsonradio.app.ui.auth.VerifyScreen
+import com.babsonradio.app.ui.library.LibraryScreen
+import com.babsonradio.app.ui.live.LiveScreen
+import com.babsonradio.app.ui.members.MembersScreen
+import com.babsonradio.app.ui.profile.ProfileScreen
+import com.babsonradio.app.ui.schedule.ScheduleScreen
+import com.babsonradio.app.ui.system.Maintenance
+import com.babsonradio.app.ui.system.UpdateNeeded
+
+private data class TabDef(val id: String, val label: String, val icon: ImageVector)
+private val ALL_TABS = listOf(
+    TabDef("live", "Live", Icons.Filled.Radio),
+    TabDef("schedule", "Schedule", Icons.Filled.CalendarMonth),
+    TabDef("library", "Library", Icons.Filled.LibraryMusic),
+    TabDef("members", "Members", Icons.Filled.Group),
+    TabDef("profile", "Profile", Icons.Filled.Person),
+).associateBy { it.id }
+
+/** Gate order: maintenance and update gate (from app config), then auth flow or guest, then the five tabs (spec section 2). */
+@Composable
+fun AppRoot(app: BabsonApp) {
+    val config by app.configStore.config.collectAsStateWithLifecycle()
+    val session by AuthRepo.session.collectAsStateWithLifecycle()
+    val guest by AuthRepo.guestMode.collectAsStateWithLifecycle()
+    val me by AuthRepo.me.collectAsStateWithLifecycle()
+    var laterVerify by rememberSaveable { mutableStateOf(false) }
+    var wantsSignIn by rememberSaveable { mutableStateOf(false) }
+
+    LaunchedEffect(session) { if (session is Session.SignedIn) AuthRepo.refreshMe() }
+
+    if (config.maintenance.on) { Maintenance(config) { /* config refreshes on resume; retry forces it */ }; return }
+    if (BuildConfig.VERSION_CODE < config.update.minVersion) { UpdateNeeded(config); return }
+
+    val signedIn = session as? Session.SignedIn
+    if (signedIn == null && !guest) { AuthFlow(startOnSignIn = wantsSignIn); return }
+    if (signedIn != null && !signedIn.verified && !laterVerify) { VerifyScreen(signedIn.user.email.orEmpty()) { laterVerify = true }; return }
+
+    NotificationAsk(enabled = signedIn != null)
+
+    val tabs = config.visibleTabs().mapNotNull { ALL_TABS[it] }.let { list ->
+        // Guests only get Live (existing iOS rule); anything else sends them to sign in.
+        if (signedIn == null) list.filter { it.id == "live" } else list
+    }
+    var current by rememberSaveable { mutableStateOf("live") }
+    if (tabs.none { it.id == current }) current = tabs.first().id
+    val isStudent = me?.isStudent == true
+
+    Scaffold(
+        bottomBar = {
+            if (tabs.size > 1) NavigationBar { tabs.forEach { t ->
+                NavigationBarItem(selected = current == t.id, onClick = { current = t.id }, icon = { Icon(t.icon, null) }, label = { Text(t.label) })
+            } } else if (signedIn == null) NavigationBar { NavigationBarItem(selected = true, onClick = {}, icon = { Icon(Icons.Filled.Radio, null) }, label = { Text("Live") })
+                NavigationBarItem(selected = false, onClick = { AuthRepo.guestMode.value = false; wantsSignIn = true }, icon = { Icon(Icons.Filled.Person, null) }, label = { Text("Sign in") }) }
+        },
+        contentWindowInsets = WindowInsets(0),
+    ) { pad ->
+        Box(Modifier.fillMaxSize().padding(pad)) {
+            when (current) {
+                "live" -> LiveScreen(config, signedIn != null)
+                "schedule" -> ScheduleScreen(config, signedIn != null)
+                "library" -> if (config.features.library) LibraryScreen(config, isStudent) { AuthRepo.guestMode.value = false } else Unit
+                "members" -> MembersScreen(config, me, isStudent) { AuthRepo.guestMode.value = false }
+                "profile" -> ProfileScreen(config, me, signedIn != null) { AuthRepo.guestMode.value = false }
+            }
+        }
+    }
+}
+
+/** A10: a short explanation before the Android 13+ system prompt, once, after sign-in. */
+@Composable
+private fun NotificationAsk(enabled: Boolean) {
+    val ctx = LocalContext.current
+    val prefs = remember { ctx.getSharedPreferences("br_prompts", android.content.Context.MODE_PRIVATE) }
+    var show by remember { mutableStateOf(enabled && Build.VERSION.SDK_INT >= 33 && !prefs.getBoolean("notif_asked", false)) }
+    val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { com.babsonradio.app.push.PushRegistrar.registerCurrent() }
+    if (show) AlertDialog(
+        onDismissRequest = {}, title = { Text("Stay in the loop?") },
+        text = { Text("Get show reminders and station announcements. You can pick what you get in Profile.") },
+        confirmButton = { TextButton({ prefs.edit().putBoolean("notif_asked", true).apply(); show = false; launcher.launch(Manifest.permission.POST_NOTIFICATIONS) }) { Text("Continue") } },
+        dismissButton = { TextButton({ prefs.edit().putBoolean("notif_asked", true).apply(); show = false }) { Text("Not now") } },
+    )
+}

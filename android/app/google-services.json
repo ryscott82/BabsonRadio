@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "59924433878",
+    "project_id": "babson-radio",
+    "storage_bucket": "babson-radio.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:59924433878:android:7bcfaac3b73de6486df277",
+        "android_client_info": {
+          "package_name": "com.babsonradio.app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAQFmT2f6ffc59ELosQoOKMBQ3ASElwYic"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

@@ -1,0 +1,14 @@
+*.iml
+.gradle/
+/local.properties
+/.idea/
+.DS_Store
+/build/
+/captures/
+.externalNativeBuild/
+.cxx/
+app/build/
+*.jks
+*.keystore
+keystore.properties
+# google-services.json is NOT ignored on purpose: the Firebase client config is not secret (the iOS plist is committed too).

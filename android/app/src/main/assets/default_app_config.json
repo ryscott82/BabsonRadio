@@ -1,0 +1,40 @@
+{
+  "schema": 1,
+  "rev": 0,
+  "update": { "minVersion": 0, "recommendedVersion": 0, "message": "", "storeUrl": "" },
+  "maintenance": { "on": false, "message": "" },
+  "tabs": [
+    { "id": "live", "visible": true },
+    { "id": "schedule", "visible": true },
+    { "id": "library", "visible": true },
+    { "id": "members", "visible": true },
+    { "id": "profile", "visible": true }
+  ],
+  "features": {
+    "reactions": true, "rateSong": true, "rateShow": true, "library": true,
+    "studioBooking": true, "slotRequests": true, "contactSuggestions": true,
+    "invisibleMode": true, "instagram": true, "phone": true, "eqMode": "spectrum",
+    "volumeBoost": true, "reminders": true
+  },
+  "limits": { "listenRefreshSec": 720, "nowPlayingPollSec": 30, "searchMinChars": 2 },
+  "text": {
+    "liveBanner": "",
+    "emptySchedule": "Nothing scheduled for this day.",
+    "quietHoursNotice": "",
+    "supportEmail": "radio@babson.edu"
+  },
+  "library": { "categories": [
+    { "id": "news", "visible": true }, { "id": "talk", "visible": true }, { "id": "music", "visible": true },
+    { "id": "interview", "visible": true }, { "id": "podcast", "visible": true }
+  ] },
+  "members": { "sections": [
+    { "id": "book", "visible": true }, { "id": "training", "visible": true }, { "id": "slots", "visible": true },
+    { "id": "host", "visible": true }, { "id": "events", "visible": true }
+  ] },
+  "links": {
+    "privacy": "https://babsonradio.com/privacy",
+    "terms": "https://babsonradio.com/terms",
+    "deleteAccount": "https://babsonradio.com/delete-account",
+    "support": "https://babsonradio.com/support"
+  }
+}

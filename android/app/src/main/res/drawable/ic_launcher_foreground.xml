@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <!-- Placeholder launcher mark: green broadcast waves on dark. Swap for the beaver mark once G1 is approved. -->
+    <path android:fillColor="#6FCF93"
+        android:pathData="M54,46a8,8 0,1 0,0.001 0zM38,34l5.7,5.7a16,16 0,0 0,0 22.6L38,68a24,24 0,0 1,0 -34zM70,34a24,24 0,0 1,0 34l-5.7,-5.7a16,16 0,0 0,0 -22.6z" />
+</vector>

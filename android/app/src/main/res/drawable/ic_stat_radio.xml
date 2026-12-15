@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">
+    <!-- Placeholder status-bar glyph (broadcast waves). Replace with the beaver mark outline from G1. -->
+    <path android:fillColor="#FFFFFF"
+        android:pathData="M12,10a2,2 0 1,0 0.001,0zM7.05,6.05l1.41,1.41A5,5 0,0 0,8.46 14.54l-1.41,1.41A7,7 0,0 1,7.05 6.05zM16.95,6.05a7,7 0,0 1,0 9.9l-1.41,-1.41a5,5 0,0 0,0 -7.08z" />
+</vector>

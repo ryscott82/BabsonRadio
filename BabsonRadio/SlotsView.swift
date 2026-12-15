@@ -278,6 +278,8 @@ struct ScheduleView: View {
     private let gutter: CGFloat = 40
     private let daysShown = 3
     private let daysLoaded = 14
+    @State private var pickedDay = Calendar.current.startOfDay(for: Date())
+    @State private var weekStart = Calendar.current.startOfDay(for: Date())
 
     private var textColor: Color { scheme == .dark ? .brDkText : .brLtText }
     private var subColor: Color { scheme == .dark ? .brDkSub : .brLtSub }
@@ -312,6 +314,57 @@ struct ScheduleView: View {
         return "\(a.formatted(.dateTime.month(.abbreviated).day())) – \(b.formatted(.dateTime.month(.abbreviated).day()))".uppercased()
     }
 
+
+    // MARK: week strip (mockup group C): one week at a time, tap a day
+
+    private var weekDays: [Date] { (0..<7).compactMap { cal.date(byAdding: .day, value: $0, to: weekStart) } }
+    private var canWeekBack: Bool { weekStart > today }
+    private var canWeekForward: Bool {
+        guard let nextStart = cal.date(byAdding: .day, value: 7, to: weekStart), let limit = cal.date(byAdding: .day, value: daysLoaded, to: today) else { return false }
+        return nextStart < limit
+    }
+    private func showsOn(_ d: Date) -> [ScheduleEntry] {
+        slots.feed.filter { $0.source != "auto" && $0.endAt > Date() && cal.isDate($0.startAt, inSameDayAs: d) }.sorted { $0.startAt < $1.startAt }
+    }
+    private var dayItems: [ScheduleEntry] { showsOn(pickedDay) }
+    private func dayHeading(_ d: Date) -> String {
+        if cal.isDateInToday(d) { return "Today" }
+        if cal.isDateInTomorrow(d) { return "Tomorrow" }
+        return d.formatted(.dateTime.weekday(.wide).month(.abbreviated).day())
+    }
+    private func shiftWeek(_ weeks: Int) {
+        guard let d = cal.date(byAdding: .day, value: 7 * weeks, to: weekStart) else { return }
+        weekStart = max(d, today)
+        pickedDay = weekStart
+    }
+
+    private var weekStrip: some View {
+        HStack(spacing: 4) {
+            Button { shiftWeek(-1) } label: { Image(systemName: "chevron.left").frame(width: 32, height: 44) }
+                .disabled(!canWeekBack).accessibilityLabel("Previous week")
+            ForEach(weekDays, id: \.self) { day in
+                let isPicked = cal.isDate(day, inSameDayAs: pickedDay)
+                let live = !showsOn(day).isEmpty
+                Button { pickedDay = day } label: {
+                    VStack(spacing: 2) {
+                        Text(day.formatted(.dateTime.weekday(.abbreviated))).font(BRFont.body(11, .semibold))
+                        Text(day.formatted(.dateTime.day())).font(BRFont.display(18))
+                        Circle().fill(live ? Color.brRed : Color.clear).frame(width: 5, height: 5)
+                    }
+                    .foregroundColor(isPicked ? .white : textColor)
+                    .frame(maxWidth: .infinity, minHeight: 56)
+                    .background(RoundedRectangle(cornerRadius: 10).fill(isPicked ? (scheme == .dark ? Color.brGreenMid : Color.brGreen) : Color.clear))
+                    .overlay(RoundedRectangle(cornerRadius: 10).stroke(cal.isDateInToday(day) ? (scheme == .dark ? Color.brAccent : Color.brGreen) : Color.clear, lineWidth: 1.5))
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(day.formatted(.dateTime.weekday(.wide).month(.wide).day()) + (live ? ", live shows" : ""))
+            }
+            Button { shiftWeek(1) } label: { Image(systemName: "chevron.right").frame(width: 32, height: 44) }
+                .disabled(!canWeekForward).accessibilityLabel("Next week")
+        }
+        .foregroundColor(scheme == .dark ? .brAccent : .brGreen)
+    }
+
     // The live lineup: everything that is not the auto DJ, soonest first, grouped by day.
     private var lineup: [(day: Date, items: [ScheduleEntry])] {
         let items = slots.feed.filter { $0.source != "auto" && $0.endAt > Date() }.sorted { $0.startAt < $1.startAt }
@@ -329,15 +382,15 @@ struct ScheduleView: View {
         NavigationStack {
             ScrollView(showsIndicators: false) {
                 VStack(alignment: .leading, spacing: 24) {
-                    if lineup.isEmpty {
-                        Text(slots.isLoading ? "Loading…" : "No live shows coming up.")
+                    weekStrip
+                    let items = dayItems
+                    if items.isEmpty {
+                        Text(slots.isLoading ? "Loading…" : AppConfigManager.shared.config.textValue("emptySchedule", default: "No live shows this day. Music is playing."))
                             .font(BRFont.body(14, .regular)).foregroundColor(subColor)
                     }
-                    ForEach(lineup, id: \.day) { group in
-                        VStack(alignment: .leading, spacing: 10) {
-                            BRSectionHeader(title: dayTitle(group.day))
-                            ForEach(group.items) { e in ScheduleEntryRow(entry: e) { selected = e } }
-                        }
+                    VStack(alignment: .leading, spacing: 10) {
+                        BRSectionHeader(title: dayHeading(pickedDay))
+                        ForEach(items) { e in ScheduleEntryRow(entry: e) { selected = e } }
                     }
                     // The auto DJ calendar is a tap away, so the shows with people in them come first.
                     Button { showAuto = true } label: {

@@ -1,5 +1,5 @@
 import 'server-only'
-import type { Firestore } from 'firebase-admin/firestore'
+import { FieldValue, type Firestore } from 'firebase-admin/firestore'
 import { adminDb } from './admin'
 import { loadLimits, saveLimits } from './listenLimits'
 import { loadCpuConfig, resetCpuCache } from './cpuBudget'
@@ -7,6 +7,7 @@ import { resetUsageStatus } from './serverUsage'
 import { loadConfig, saveConfig } from './autoschedule'
 import { loadSlotRules, resetSlotRules } from './slotRules'
 import { loadStudioRules, resetStudioRules, STUDIO_DOC } from './studioRules'
+import { APP_DOC, resetAppConfig } from './appConfig'
 import { resetSiteFeatures, SITE_FEATURES_DOC } from './siteFeatures'
 import { SETTINGS, clipLog, planPatch, readValue, type Change, type SettingDef, type Store, type Value } from '../adminSettings'
 
@@ -19,8 +20,8 @@ const META = (db: Firestore) => db.collection('config').doc('settingsMeta')
 export interface SettingRow extends SettingDef { value: Value; changed: boolean; changedAt: number | null; changedBy: string | null }
 
 async function currentDocs(db: Firestore) {
-  const [limits, cpu, auto, slots, studio, site, meta] = await Promise.all([loadLimits(db), loadCpuConfig(db), loadConfig(db), loadSlotRules(db), loadStudioRules(db), db.collection(SITE_FEATURES_DOC[0]).doc(SITE_FEATURES_DOC[1]).get().then(d => d.data() ?? {}), META(db).get()])
-  return { docs: { limits, cpu, auto, slots, studio, site } as Record<Store, unknown>, meta: (meta.get('m') ?? {}) as Record<string, { at?: number; by?: string }> }
+  const [limits, cpu, auto, slots, studio, site, app, meta] = await Promise.all([loadLimits(db), loadCpuConfig(db), loadConfig(db), loadSlotRules(db), loadStudioRules(db), db.collection(SITE_FEATURES_DOC[0]).doc(SITE_FEATURES_DOC[1]).get().then(d => d.data() ?? {}), db.collection(APP_DOC[0]).doc(APP_DOC[1]).get().then(d => d.data() ?? {}), META(db).get()])
+  return { docs: { limits, cpu, auto, slots, studio, site, app } as Record<Store, unknown>, meta: (meta.get('m') ?? {}) as Record<string, { at?: number; by?: string }> }
 }
 
 export const valuesOf = (docs: Record<Store, unknown>): Record<string, Value> => Object.fromEntries(SETTINGS.map(s => [s.key, readValue(s, docs[s.store])]))
@@ -62,7 +63,7 @@ export async function patchSettings(patch: unknown, uid: string, who: string, db
   if (errors.length) throw Object.assign(new Error(errors.join(' ')), { status: 400 })
   if (!changes.length) return { rows: await loadSettings(db), changed: [] }
 
-  const lim = nest(changes, 'limits'), cpu = nest(changes, 'cpu'), auto = nest(changes, 'auto'), slots = nest(changes, 'slots'), studio = nest(changes, 'studio'), site = nest(changes, 'site')
+  const lim = nest(changes, 'limits'), cpu = nest(changes, 'cpu'), auto = nest(changes, 'auto'), slots = nest(changes, 'slots'), studio = nest(changes, 'studio'), site = nest(changes, 'site'), app = nest(changes, 'app')
   if (Object.keys(lim).length) await saveLimits(lim, uid)
   if (Object.keys(cpu).length) {
     await db.collection('usage').doc('cpuConfig').set(cpu, { merge: true })
@@ -80,6 +81,12 @@ export async function patchSettings(patch: unknown, uid: string, who: string, db
   if (Object.keys(site).length) {
     await db.collection(SITE_FEATURES_DOC[0]).doc(SITE_FEATURES_DOC[1]).set({ ...site, updatedAt: Date.now(), updatedBy: uid }, { merge: true })
     resetSiteFeatures()
+  }
+
+  if (Object.keys(app).length) {
+    // rev goes up on every save so the apps (and the edge cache's ETag) notice.
+    await db.collection(APP_DOC[0]).doc(APP_DOC[1]).set({ ...app, rev: FieldValue.increment(1), updatedAt: Date.now(), updatedBy: uid }, { merge: true })
+    resetAppConfig()
   }
 
   await logSettingChanges(db, changes, who)

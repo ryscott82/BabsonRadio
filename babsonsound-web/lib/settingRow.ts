@@ -86,7 +86,7 @@ export function validate(def: SettingDef, v: SettingValue | null): string | null
   if (def.kind === 'hour') { const h = Number(v); if (!Number.isInteger(h) || h < 0 || h > 23) return 'Choose an hour.' }
   if (def.kind === 'choice' && !def.choices?.some(c => c.value === v)) return 'Choose one of the options.'
   if (def.kind === 'date' && !/^\d{4}-\d{2}-\d{2}$/.test(String(v))) return 'Choose a date.'
-  if (def.kind === 'text' && String(v).trim() === '') return 'Enter some text.'
+  if (def.kind === 'text' && String(v).trim() === '' && def.default !== '') return 'Enter some text.' // a text whose default is blank (phone app messages) may be cleared
   return null
 }
 

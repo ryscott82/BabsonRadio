@@ -1,3 +1,4 @@
+import { APP_ROWS } from './appConfigRows.ts'
 import type { SettingDef, SettingTier, SettingValue } from './settingRow.ts'
 
 // How Admin > Settings words each setting. The server (GET /api/admin/settings, table in lib/adminSettings.ts) owns the key list, the kind,
@@ -112,6 +113,19 @@ export const SETTING_UI: Readonly<Record<string, SettingUi>> = Object.fromEntrie
     help: `Share of the monthly allowance (used, or on track to use) where tier ${t} ${step === 'tight' ? 'is slowed' : 'is turned off'}. Above 100% means never by itself.`,
     affects: LISTENERS, risk: 'Set too high and the site can run out of server time and be paused.', keywords: 'vercel cpu threshold level',
   }])),
+  // The phone apps' remote settings (lib/appConfigRows.ts), one generated line each. Changes reach the apps within a few minutes, with no new release.
+  ...APP_ROWS.map<[string, SettingUi]>(r => {
+    const label = r.label.replace(/^Apps: /, '')
+    const nice = label.charAt(0).toUpperCase() + label.slice(1)
+    return [r.key, {
+      group: 'Phone apps', label: nice,
+      help: `${nice}. The iPhone and Android apps pick the change up within a few minutes, with no new release.`,
+      ...(/Sec$/.test(r.path[r.path.length - 1]) ? { unit: 'seconds' } : {}),
+      affects: 'everyone using the iPhone and Android apps',
+      ...(r.key === 'app.update.minVersion' || r.key === 'app.maintenance.on' ? { risk: 'Blocks the app for everyone on an older build, or for everyone.' } : {}),
+      keywords: 'app apps iphone android phone mobile remote config',
+    }]
+  }),
 ])
 
 const asValue = (kind: ServerSetting['kind'], v: SettingValue): SettingValue => (kind === 'enum' ? String(v) : v)

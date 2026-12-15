@@ -279,6 +279,7 @@ struct ScheduleView: View {
     private let daysShown = 3
     private let daysLoaded = 14
     @State private var pickedDay = Calendar.current.startOfDay(for: Date())
+    @State private var showMusic = true
     @State private var weekStart = Calendar.current.startOfDay(for: Date())
 
     private var textColor: Color { scheme == .dark ? .brDkText : .brLtText }
@@ -338,6 +339,16 @@ struct ScheduleView: View {
         pickedDay = weekStart
     }
 
+
+    /// The picked day's list: live shows and, when "Show music" is on, the automatic music blocks too.
+    private var listItems: [ScheduleEntry] {
+        slots.feed.filter { (showMusic || $0.source != "auto") && $0.endAt > Date() && cal.isDate($0.startAt, inSameDayAs: pickedDay) }.sorted { $0.startAt < $1.startAt }
+    }
+    private var rangeLabel: String {
+        guard let a = weekDays.first, let b = weekDays.last else { return "" }
+        return "\(a.formatted(.dateTime.month(.abbreviated).day())) to \(b.formatted(.dateTime.day()))"
+    }
+
     private var weekStrip: some View {
         HStack(spacing: 4) {
             Button { shiftWeek(-1) } label: { Image(systemName: "chevron.left").frame(width: 32, height: 44) }
@@ -351,9 +362,9 @@ struct ScheduleView: View {
                         Text(day.formatted(.dateTime.day())).font(BRFont.display(18))
                         Circle().fill(live ? Color.brRed : Color.clear).frame(width: 5, height: 5)
                     }
-                    .foregroundColor(isPicked ? .white : textColor)
+                    .foregroundColor(isPicked ? .white : RoomInk.ink)
                     .frame(maxWidth: .infinity, minHeight: 56)
-                    .background(RoundedRectangle(cornerRadius: 10).fill(isPicked ? (scheme == .dark ? Color.brGreenMid : Color.brGreen) : Color.clear))
+                    .background(RoundedRectangle(cornerRadius: 10).fill(isPicked ? RoomInk.green : Color.clear))
                     .overlay(RoundedRectangle(cornerRadius: 10).stroke(cal.isDateInToday(day) ? (scheme == .dark ? Color.brAccent : Color.brGreen) : Color.clear, lineWidth: 1.5))
                 }
                 .buttonStyle(.plain)
@@ -362,7 +373,7 @@ struct ScheduleView: View {
             Button { shiftWeek(1) } label: { Image(systemName: "chevron.right").frame(width: 32, height: 44) }
                 .disabled(!canWeekForward).accessibilityLabel("Next week")
         }
-        .foregroundColor(scheme == .dark ? .brAccent : .brGreen)
+        .foregroundColor(RoomInk.green)
     }
 
     // The live lineup: everything that is not the auto DJ, soonest first, grouped by day.
@@ -380,43 +391,53 @@ struct ScheduleView: View {
 
     var body: some View {
         NavigationStack {
-            ScrollView(showsIndicators: false) {
-                VStack(alignment: .leading, spacing: 24) {
-                    weekStrip
-                    let items = dayItems
-                    if items.isEmpty {
-                        Text(slots.isLoading ? "Loading…" : AppConfigManager.shared.config.textValue("emptySchedule", default: "No live shows this day. Music is playing."))
-                            .font(BRFont.body(14, .regular)).foregroundColor(subColor)
+            RoomPage {
+                RoomSheet {
+                    VStack(alignment: .leading, spacing: 12) {
+                        Text("Schedule").font(BRFont.display(32)).foregroundColor(RoomInk.green)
+                        Text("This week · \(rangeLabel)").font(BRFont.body(14, .semibold)).foregroundColor(RoomInk.ink)
+                            .frame(maxWidth: .infinity, alignment: .center)
+                        weekStrip
+                        HStack {
+                            RoomCheck(title: "Show music", isOn: $showMusic)
+                            Spacer()
+                            Button("Events") { TabRouter.shared.request = 3 }
+                                .font(BRFont.body(14, .bold)).foregroundColor(RoomInk.green).frame(minHeight: 44)
+                        }
                     }
-                    VStack(alignment: .leading, spacing: 10) {
-                        BRSectionHeader(title: dayHeading(pickedDay))
-                        ForEach(items) { e in ScheduleEntryRow(entry: e) { selected = e } }
+                }
+                RoomSheet {
+                    VStack(alignment: .leading, spacing: 0) {
+                        Text(dayHeading(pickedDay)).font(BRFont.body(17, .bold)).foregroundColor(RoomInk.ink).padding(.bottom, 8)
+                        let items = listItems
+                        if items.isEmpty {
+                            Text(slots.isLoading ? "Loading…" : AppConfigManager.shared.config.textValue("emptySchedule", default: "No live shows this day. Music is playing."))
+                                .font(BRFont.body(14, .regular)).foregroundColor(RoomInk.sub)
+                        }
+                        ForEach(items) { e in ScheduleDayRow(entry: e) { selected = e } }
                     }
+                }
+                RoomSheet {
                     // The auto DJ calendar is a tap away, so the shows with people in them come first.
                     Button { showAuto = true } label: {
                         HStack(spacing: 10) {
                             Image(systemName: "music.note.list")
-                            Text("Music plan").font(BRFont.display(14))
+                            Text("Music plan").font(BRFont.display(16))
                             Spacer()
                             Image(systemName: "chevron.right").font(.system(size: 12, weight: .semibold))
                         }
-                        .foregroundColor(scheme == .dark ? .brAccent : .brGreen)
-                        .padding(14)
-                        .frame(maxWidth: .infinity)
-                        .brCard()
+                        .foregroundColor(RoomInk.green).frame(minHeight: 44)
                     }
                     .buttonStyle(.plain)
                 }
-                .padding(20)
             }
             .refreshable { await slots.loadFeed() }
-            .hwPage()
             .navigationTitle("")
             .profileButton()
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .principal) {
-                    EtchedText(text: "Babson Radio", size: 24)
+                ToolbarItem(placement: .topBarLeading) {
+                    Text("Schedule").font(BRFont.display(24)).foregroundColor(scheme == .dark ? .brDkText : .brLtText)
                 }
             }
         }
@@ -716,5 +737,39 @@ private struct DetailBellRow: View {
         }
         .buttonStyle(.plain)
         }
+    }
+}
+
+
+/// One line of the day list: time (red for live shows), title, and a bell. Matches mockup C1.
+struct ScheduleDayRow: View {
+    let entry: ScheduleEntry
+    var onTap: () -> Void
+    @ObservedObject private var reminders = ReminderManager.shared
+
+    private var live: Bool { entry.source != "auto" }
+
+    var body: some View {
+        HStack(alignment: .top, spacing: 12) {
+            Text(entry.startAt.formatted(date: .omitted, time: .shortened))
+                .font(BRFont.body(14, .bold)).foregroundColor(live ? RoomInk.red : RoomInk.ink)
+                .frame(width: 72, alignment: .leading)
+            Button(action: onTap) {
+                Text(live ? entry.title : entry.title + " music")
+                    .font(BRFont.body(15, .regular)).foregroundColor(RoomInk.ink)
+                    .multilineTextAlignment(.leading).frame(maxWidth: .infinity, alignment: .leading)
+            }
+            .buttonStyle(.plain)
+            if live && AppConfigManager.shared.config.feature("reminders") {
+                let on = reminders.isOn(entry)
+                Button { Task { await reminders.toggle(entry) } } label: {
+                    Image(systemName: on ? "bell.fill" : "bell").foregroundColor(on ? RoomInk.green : RoomInk.sub).frame(width: 44, height: 44)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(on ? "Reminder on for \(entry.title)" : "Remind me about \(entry.title)")
+            }
+        }
+        .padding(.vertical, 8)
+        .overlay(alignment: .bottom) { Rectangle().fill(RoomInk.sub.opacity(0.25)).frame(height: 1) }
     }
 }

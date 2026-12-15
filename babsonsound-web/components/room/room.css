@@ -894,11 +894,7 @@ main.hw-main:has(.room-page) { padding-top: var(--setup-h, 0px); padding-bottom:
 .room.club .lean2 .cover::after { mix-blend-mode: soft-light; opacity: .85; }
 .room.club .lean2 .cover::before { background: color-mix(in srgb, var(--k1, #3a3050) 14%, #efefef); }
 
-/* Built-in shelf (Ryan, Dec 15): the back of every bay is painted drywall, not a photo of a wall. Fine drywall grain over the paint, and the wood frame
-   throws a soft shadow onto the wall from above and from the posts, so the unit reads as set into the wall. In club mode the paint is the cover's background color. */
-.room .bay .back, .room.club .bay .back {
-  background-color: var(--wall, #1f4a34);
-  background-image: linear-gradient(180deg, rgba(0,0,0,.55), rgba(0,0,0,.18) 16%, rgba(0,0,0,0) 38%), linear-gradient(90deg, rgba(0,0,0,.4), rgba(0,0,0,0) 12%, rgba(0,0,0,0) 88%, rgba(0,0,0,.4)), url(/room/drywall.webp);
-  background-size: auto, auto, 300px auto; background-position: 0 0, 0 0, 0 0; background-blend-mode: normal, normal, hard-light; }
-.room:not(.club) .bay .back { --wall: #1f4a34; }
-.room .k-wall, .room.club .k-wall, .room.dk .k-wall, .room.dk.club .k-wall { background-color: var(--wall, #1f4a34); background-image: url(/room/drywall.webp); background-size: 300px auto; background-blend-mode: hard-light; }
+/* Built-in niche (Ryan, Dec 15): no wood posts or wood sides around the drywall, so the painted wall runs continuously and the wood shelves float in it. */
+.room .upright { display: none; }
+.room .bay .sd, .room .bay .ce { background-color: color-mix(in srgb, var(--wall, #1f4a34) 70%, #000); background-image: linear-gradient(rgba(0,0,0,.18), rgba(0,0,0,.18)), url(/room/drywall.webp); background-size: auto, 300px auto; background-blend-mode: normal, soft-light; }
+.room { background-color: var(--wall, #1f4a34); background-image: url(/room/drywall.webp); background-size: 300px auto; background-blend-mode: soft-light; }

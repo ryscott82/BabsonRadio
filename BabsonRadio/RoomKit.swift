@@ -1,4 +1,5 @@
 import SwiftUI
+import Combine
 
 // MARK: - Room pages (mockup groups C, D, E), built from the site's room parts (RoomParts.swift, spec room-native-spec.md)
 // Every tab is the site's phone column: walnut rails, a green bay per shelf with a walnut shelf under it, paper sheets on the bays,
@@ -268,5 +269,111 @@ struct RoomEventSheet: View {
         .presentationDetents([.medium, .large])
         .presentationDragIndicator(.visible)
         .presentationBackground { PaperFill() }
+    }
+}
+
+
+// MARK: - Room lighting: the lamp is the light switch (site's .lamp2), double-tap for club lights
+
+
+/// The room's lighting, like the site: the lamp flips day and evening (remembered), and a double-tap on the lamp turns the club
+/// lights on (this run of the app only, like the site's per-tab easter egg). Club lights only exist in the evening, so turning
+/// them on also dims the room.
+@MainActor
+final class RoomLighting: ObservableObject {
+    static let shared = RoomLighting()
+    /// nil follows the phone's light/dark setting.
+    @Published var evening: Bool? = {
+        switch UserDefaults.standard.string(forKey: "br.lights") { case "evening": return true; case "day": return false; default: return nil }
+    }()
+    @Published var club = false
+    private var bag: AnyCancellable?
+    private init() {
+        // the club colors come from the cover, so redraw when the cover's palette changes
+        bag = ArtTheme.shared.objectWillChange.sink { [weak self] _ in self?.objectWillChange.send() }
+    }
+
+    var clubOn: Bool { club }
+    /// What the app's color scheme is forced to (nil = the phone's setting).
+    var scheme: ColorScheme? { club ? .dark : evening.map { $0 ? .dark : .light } }
+
+    func flip(current: ColorScheme) {
+        let toEvening = current != .dark
+        if !toEvening { club = false }
+        evening = toEvening
+        UserDefaults.standard.set(toEvening ? "evening" : "day", forKey: "br.lights")
+    }
+    func toggleClub() {
+        club.toggle()
+        if club { evening = true; UserDefaults.standard.set("evening", forKey: "br.lights") }
+    }
+
+    /// Three LED colors from the cover (site club.ts ledColor): the cover's exact hue, saturation at least 72%, lightness 50 to 62%;
+    /// greys and near-blacks dropped; pink, violet and cyan while the cover is unreadable.
+    var leds: [Color] {
+        var out: [Color] = []
+        for c in ArtTheme.shared.palette + [ArtTheme.shared.main, ArtTheme.shared.second] {
+            let (h, sat, l) = c.hsl
+            guard sat >= 0.18, l >= 0.06 else { continue }
+            let v = ArtRGB.hsl(h, max(sat, 0.72), min(0.62, max(0.5, l))).color
+            out.append(v); if out.count == 3 { break }
+        }
+        if out.isEmpty { return [Color(hue: 330 / 360, saturation: 1, brightness: 1), Color(hue: 252 / 360, saturation: 0.8, brightness: 1), Color(hue: 187 / 360, saturation: 1, brightness: 0.95)] }
+        while out.count < 3 { out.append(out[0]) }
+        return out
+    }
+    func led(_ i: Int) -> Color { leds[((i % 3) + 3) % 3] }
+    /// The wall paint in club mode: the cover's background color as a real color, kept dark enough for the room.
+    var wall: Color { (ArtTheme.shared.palette.first ?? ArtTheme.shared.main).color.mix(with: .black, by: 0.45) }
+}
+
+/// Applies the lamp's choice to the whole app.
+struct RoomLightingScheme: ViewModifier {
+    @ObservedObject private var lights = RoomLighting.shared
+    func body(content: Content) -> some View { content.preferredColorScheme(lights.scheme) }
+}
+
+/// The desk lamp (site .lamp2, 78 x 156): steel shade with a sun by day and a moon in the evening, the bulb lit in the evening.
+/// Tap: day / evening. Double-tap: club lights.
+struct RoomLamp: View {
+    @ObservedObject private var lights = RoomLighting.shared
+    @Environment(\.colorScheme) private var scheme
+    var body: some View {
+        let dark = scheme == .dark
+        ZStack(alignment: .topLeading) {
+            // stem and foot
+            LinearGradient(stops: [.init(color: Color(hex: "6E7175"), location: 0), .init(color: Color(hex: "F4F5F6"), location: 0.45), .init(color: Color(hex: "85888C"), location: 1)], startPoint: .leading, endPoint: .trailing)
+                .frame(width: 4, height: 100).offset(x: 37, y: 40)
+            UnevenRoundedRectangle(topLeadingRadius: 25, bottomLeadingRadius: 4, bottomTrailingRadius: 4, topTrailingRadius: 25)
+                .fill(LinearGradient(stops: [.init(color: Color(hex: "6E7175"), location: 0), .init(color: Color(hex: "EEF0F1"), location: 0.35), .init(color: Color(hex: "A3A6AA"), location: 0.7), .init(color: Color(hex: "5C5F63"), location: 1)], startPoint: UnitPoint(x: 0, y: 0.4), endPoint: UnitPoint(x: 1, y: 0.6)))
+                .frame(width: 50, height: 14).offset(x: 14, y: 142)
+            // bulb (lit in the evening)
+            Ellipse().fill(dark ? Color(hex: "FFF6DC") : Color(hex: "5D5A52"))
+                .frame(width: 28, height: 8)
+                .shadow(color: dark ? (lights.clubOn ? lights.led(0) : Color.roomLamp).opacity(0.9) : .clear, radius: 6)
+                .shadow(color: dark ? (lights.clubOn ? lights.led(1) : Color.roomLamp).opacity(0.5) : .clear, radius: 18, y: 6)
+                .offset(x: 25, y: 36)
+            // shade
+            ZStack {
+                Color(hex: "B8BBBE"); TexFill(tex: .steel, tile: 300).blendMode(.multiply)
+                LinearGradient(stops: [.init(color: .rgba("000000", 0.35), location: 0), .init(color: .rgba("FFFFFF", 0.35), location: 0.32), .init(color: .clear, location: 0.5), .init(color: .rgba("000000", 0.45), location: 1)], startPoint: UnitPoint(x: 0, y: 0.4), endPoint: UnitPoint(x: 1, y: 0.6))
+                Image(systemName: dark ? "moon.fill" : "sun.max").font(.system(size: 17, weight: .semibold))
+                    .foregroundColor(.rgba("141618", 0.6)).shadow(color: .rgba("FFFFFF", 0.45), radius: 0, y: 1)
+                    .offset(y: -2)
+            }
+            .frame(width: 70, height: 40)
+            .clipShape(UnevenRoundedRectangle(topLeadingRadius: 40, bottomLeadingRadius: 5, bottomTrailingRadius: 5, topTrailingRadius: 40))
+            .overlay(alignment: .bottom) { Ellipse().fill(Color(hex: "1C1D1F")).frame(height: 6).padding(.horizontal, 3).offset(y: 3) }
+            .offset(x: 4)
+        }
+        .frame(width: 78, height: 156, alignment: .topLeading)
+        .contentShape(Rectangle())
+        .onTapGesture(count: 2) { UIImpactFeedbackGenerator(style: .heavy).impactOccurred(); withAnimation(.easeInOut(duration: 0.6)) { lights.toggleClub() } }
+        .onTapGesture { UIImpactFeedbackGenerator(style: .medium).impactOccurred(); withAnimation(.easeInOut(duration: 0.6)) { lights.flip(current: scheme) } }
+        .accessibilityElement()
+        .accessibilityLabel(dark ? "Lamp, turn the lights up" : "Lamp, dim the lights")
+        .accessibilityAddTraits(.isButton)
+        .accessibilityAction { lights.flip(current: scheme) }
+        .accessibilityAction(named: lights.clubOn ? "Turn off club lights" : "Club lights") { lights.toggleClub() }
     }
 }

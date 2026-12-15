@@ -81,6 +81,7 @@ final class AppDelegate: NSObject, UIApplicationDelegate {
     var body: some Scene {
         WindowGroup {
             ContentView()
+                .modifier(RoomLightingScheme())   // the lamp on Live is the light switch
                 // The QR code on the studio door (babsonradio.com/booth/door): ask the studio PC to sign this person in.
                 .onContinueUserActivity(NSUserActivityTypeBrowsingWeb) { activity in
                     guard let url = activity.webpageURL, url.path == "/booth/door" else { return }

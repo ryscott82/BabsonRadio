@@ -9,12 +9,12 @@ import SwiftUI
 enum RTex: String {
     case walnutH = "room_walnut_h", walnutV = "room_walnut_v", green = "room_greenwall", paper = "room_paper"
     case cork = "room_cork", concrete = "room_concrete", oak = "room_oak_light_h", canvas = "room_canvas"
-    case steel = "hw_steel", glass = "hw_glass"
+    case steel = "hw_steel", glass = "hw_glass", drywall = "room_drywall"
     /// Pixel width of the file, so a tile can be set in points.
     var px: CGFloat {
         switch self {
         case .walnutH: 2600; case .walnutV: 700; case .green: 900; case .paper: 512; case .cork: 512
-        case .concrete: 400; case .oak: 900; case .canvas: 240; case .steel: 600; case .glass: 612
+        case .concrete: 400; case .oak: 900; case .canvas: 240; case .steel: 600; case .glass: 612; case .drywall: 640
         }
     }
 }
@@ -171,7 +171,8 @@ struct RoomColumn<Content: View>: View {
         ScrollView(showsIndicators: false) {
             VStack(spacing: 0) {
                 content()
-                if footer { FooterBase() }
+                // No footer plaque on phones (Ryan, Dec 15): the column just ends on its walnut plinth.
+                if footer { ColumnPlinth() }
             }
             .padding(.horizontal, 12)
             .frame(maxWidth: 900)
@@ -188,50 +189,97 @@ struct RoomColumn<Content: View>: View {
     }
 }
 
-/// The green back panel of a bay, with the shadows from the shelf above and the rails, and the warm strip light in the evening.
+/// The back of a bay: painted drywall in a built-in wall unit (site, Dec 15): the paint (#1F4A34, or the cover's background in
+/// club mode) with fine drywall grain in hard-light at 300, and the wood frame's soft shadows from above and from the posts.
+/// In the evening the wall goes dark under a warm strip light; in club mode the strip runs in the cover's colors, pulsing.
 struct BayWall: View {
     @Environment(\.colorScheme) private var scheme
+    @ObservedObject private var lights = RoomLighting.shared
     var cork = false
     var body: some View {
+        let club = lights.clubOn && scheme == .dark && !cork
         ZStack {
             if cork {
                 Color(hex: "B98A5A"); TexFill(tex: .cork, tile: 420)
                 if scheme == .dark { LinearGradient(colors: [.rgba("0A0602", 0.45), .rgba("0A0602", 0.6)], startPoint: .top, endPoint: .bottom) }
             } else {
-                Color(hex: "1F4A34"); TexFill(tex: .green, tile: 700)
+                (club ? lights.wall : Color(hex: "1F4A34"))
+                TexFill(tex: .drywall, tile: 300).blendMode(.hardLight)
+                // the frame's shadow onto the wall: from the board above, and from both posts
+                LinearGradient(stops: [.init(color: .rgba("000000", 0.55), location: 0), .init(color: .rgba("000000", 0.18), location: 0.16), .init(color: .clear, location: 0.38)], startPoint: .top, endPoint: .bottom)
+                LinearGradient(stops: [.init(color: .rgba("000000", 0.4), location: 0), .init(color: .clear, location: 0.12), .init(color: .clear, location: 0.88), .init(color: .rgba("000000", 0.4), location: 1)], startPoint: .leading, endPoint: .trailing)
                 if scheme == .dark {
-                    LinearGradient(colors: [.rgba("060A08", 0.55), .rgba("060A08", 0.72)], startPoint: .top, endPoint: .bottom)
+                    LinearGradient(colors: [.rgba("060A08", club ? 0.35 : 0.55), .rgba("060A08", club ? 0.5 : 0.72)], startPoint: .top, endPoint: .bottom)
                     GeometryReader { g in
-                        EllipticalGradient(colors: [.rgba("FFAA5F", 0.30), .rgba("FFAA5F", 0)], center: .top, startRadiusFraction: 0, endRadiusFraction: 0.75)
+                        EllipticalGradient(colors: [club ? lights.led(0).opacity(0.45) : .rgba("FFAA5F", 0.30), .clear], center: .top, startRadiusFraction: 0, endRadiusFraction: 0.75)
                             .frame(width: g.size.width * 1.7, height: g.size.height * 1.2)
                             .position(x: g.size.width / 2, y: 0)
                     }
                     .blendMode(.screen)
                 }
             }
-            // inner shadows: shelf above, rails left and right, a lighter one at the bottom
+            // a lighter line where the wall meets the shelf below
             VStack(spacing: 0) {
-                LinearGradient(colors: [.rgba("000000", 0.6), .clear], startPoint: .top, endPoint: .bottom).frame(height: 22)
                 Spacer(minLength: 0)
                 LinearGradient(colors: [.clear, .rgba("000000", 0.35)], startPoint: .top, endPoint: .bottom).frame(height: 16)
-            }
-            HStack(spacing: 0) {
-                LinearGradient(colors: [.rgba("000000", 0.55), .clear], startPoint: .leading, endPoint: .trailing).frame(width: 14)
-                Spacer(minLength: 0)
-                LinearGradient(colors: [.clear, .rgba("000000", 0.55)], startPoint: .leading, endPoint: .trailing).frame(width: 14)
             }
         }
         .overlay(alignment: .top) {
             if scheme == .dark && !cork {
-                Capsule().fill(Color(hex: "FFB36B").mix(with: .white, by: 0.6))
-                    .frame(height: 2)
-                    .shadow(color: .rgba("FFB36B", 0.7), radius: 4)
-                    .shadow(color: .rgba("FFB36B", 0.3), radius: 12)
-                    .padding(.horizontal, 10).padding(.top, 1)
+                if club {
+                    ClubStrip()
+                } else {
+                    Capsule().fill(Color(hex: "FFB36B").mix(with: .white, by: 0.6))
+                        .frame(height: 2)
+                        .shadow(color: .rgba("FFB36B", 0.7), radius: 4)
+                        .shadow(color: .rgba("FFB36B", 0.3), radius: 12)
+                        .padding(.horizontal, 10).padding(.top, 1)
+                }
             }
         }
         .clipped()
         .allowsHitTesting(false)
+    }
+}
+
+/// The LED strip under each shelf in club mode: the cover's colors, two at once, chasing and pulsing with the beat.
+struct ClubStrip: View {
+    @ObservedObject private var lights = RoomLighting.shared
+    @Environment(\.accessibilityReduceMotion) private var still
+    var body: some View {
+        TimelineView(.animation(minimumInterval: 1.0 / 30, paused: still)) { t in
+            let s = t.date.timeIntervalSinceReferenceDate
+            let beat = still ? 0.7 : 0.55 + 0.45 * pow(max(0, sin(s * .pi * 2 * 2)), 6)   // about 120 bpm
+            let i = Int(s / 2) % 3
+            let a = lights.led(i), b = lights.led(i + 1)
+            ZStack(alignment: .top) {
+                // the pool of light down the wall
+                LinearGradient(colors: [a.opacity(0.55 * beat), b.opacity(0.18 * beat), .clear], startPoint: .top, endPoint: .bottom)
+                    .frame(height: 120)
+                    .blendMode(.screen)
+                LinearGradient(colors: [a, a.mix(with: .white, by: 0.6), b], startPoint: .leading, endPoint: .trailing)
+                    .frame(height: 2).clipShape(Capsule())
+                    .shadow(color: a.opacity(0.8 * beat), radius: 4)
+                    .shadow(color: b.opacity(0.5 * beat), radius: 12)
+                    .padding(.horizontal, 10).padding(.top, 1)
+            }
+            .animation(.easeInOut(duration: 0.8), value: i)
+        }
+    }
+}
+
+/// Where the column ends on phones: the walnut plinth, no plaque.
+struct ColumnPlinth: View {
+    @Environment(\.colorScheme) private var scheme
+    var body: some View {
+        ZStack {
+            Color(hex: "4A2D1B")
+            TexFill.walnutH
+            if scheme == .dark { Color.rgba("000000", 0.45) }
+            VStack { LinearGradient(colors: [.rgba("000000", 0.5), .clear], startPoint: .top, endPoint: .bottom).frame(height: 6); Spacer() }
+        }
+        .frame(height: 26)
+        .padding(.horizontal, -12)
     }
 }
 
@@ -241,11 +289,13 @@ struct RoomBay<Content: View>: View {
     var top: CGFloat = 18
     var cork = false
     var height: CGFloat? = nil
+    /// 0 for bays whose things stand on the shelf (plants, leaning records); 20 for papers.
+    var bottom: CGFloat = 20
     @ViewBuilder var content: () -> Content
     var body: some View {
         VStack(spacing: 0) {
             content()
-                .padding(.top, top).padding(.horizontal, 14).padding(.bottom, 20)
+                .padding(.top, top).padding(.horizontal, 14).padding(.bottom, bottom)
                 .frame(maxWidth: .infinity)
                 .frame(height: height)
                 .background(BayWall(cork: cork))
@@ -543,9 +593,12 @@ struct BluePotPlant: View {
     var body: some View {
         let plantH: CGFloat = 200 * 684 / 240
         ZStack(alignment: .topLeading) {
-            Image("room_pot_blue").resizable().scaledToFit().frame(width: 96)
-                .cssShadow(.rgba("000000", 0.4), x: 2, y: 3, blur: 6)
-                .frame(width: 120, height: height, alignment: .bottom)
+            // The site's .pot.pot-blue: a 96 x 74 box at left 12 on the floor, the photo drawn "contain, center bottom" inside it.
+            Image("room_pot_blue").resizable().scaledToFit()
+                .frame(width: 96, height: 74, alignment: .bottom)
+                .cssShadow(.rgba("000000", 0.45), x: 2, y: 4, blur: 4)
+                .position(x: 12 + 48, y: height - 37)
+            // The pothos: left -40, top 118 above the floor, 200 wide, in front of the pot.
             Image("room_pothos_small").resizable().frame(width: 200, height: plantH)
                 .position(x: -40 + 100, y: height - 118 + plantH / 2)
         }

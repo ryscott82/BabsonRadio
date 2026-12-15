@@ -95,10 +95,14 @@ struct LiveRoomView<Drawer: View>: View {
                     FeaturedSleeves(inner: inner) { openShow = $0 }.padding(.top, 8)
                 }
                 // 5. the plant and the leaning records
-                RoomBay(height: 230) {
-                    HStack(alignment: .bottom, spacing: 18) {
-                        BluePotPlant(height: 230 - 18 - 20)
-                        Spacer(minLength: 0)
+                // 5. the plant, the lamp (the light switch: tap for evening, double-tap for club lights) and the leaning records,
+                //    all standing on the shelf
+                RoomBay(height: 230, bottom: 0) {
+                    HStack(alignment: .bottom, spacing: 0) {
+                        BluePotPlant(height: 230 - 18)
+                        Spacer(minLength: 8)
+                        RoomLamp()
+                        Spacer(minLength: 8)
                         LeaningRecords()
                     }
                     .frame(maxHeight: .infinity, alignment: .bottom)

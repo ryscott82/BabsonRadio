@@ -294,9 +294,10 @@ struct RoomReceiver: View {
     private var engColor: Color { night ? Color(hex: "F1EAD8") : Color(hex: "D6D8DA") }
 
     var body: some View {
-        HStack(spacing: 14) {
+        HStack(spacing: 12) {
             knobColumn
             dial
+            Spacer(minLength: 0)
             keys
         }
         .padding(.horizontal, 14)
@@ -385,7 +386,7 @@ struct RoomReceiver: View {
                 Spacer(minLength: 6)
                 Text(volLabel).monospacedDigit()
             }
-            .font(BRFont.body(14, .bold))
+            .font(BRFont.body(13, .bold))
             .foregroundColor(Color(hex: "8FF0B6"))
             .shadow(color: .rgba("50FFA0", 0.6), radius: 3)
             .opacity(night ? 0.85 : 1)
@@ -411,8 +412,8 @@ struct RoomReceiver: View {
                 .shadow(color: .rgba("50FFA0", night ? 0.5 : 0.75), radius: 1.5)
             }
         }
-        .padding(.horizontal, 10).padding(.vertical, 7)
-        .frame(maxWidth: .infinity).frame(height: 76)
+        .padding(.horizontal, 8).padding(.vertical, 6)
+        .frame(width: 168, height: 70)
         .background {
             ZStack {
                 Color(hex: "06100B")
@@ -439,20 +440,20 @@ struct RoomReceiver: View {
 
     // play and skip
     private var keys: some View {
-        Grid(horizontalSpacing: 10, verticalSpacing: 8) {
+        Grid(horizontalSpacing: 10, verticalSpacing: 4) {
             GridRow { LED(on: playing, green: true); LED(on: skip.mine, green: false) }
             GridRow {
                 Button { UIImpactFeedbackGenerator(style: .medium).impactOccurred(); onPlay() } label: {
                     Group {
                         if buffering { ProgressView().tint(.white) }
-                        else { Image(systemName: playing ? "pause.fill" : "play.fill").font(.system(size: 20, weight: .bold)) }
+                        else { Image(systemName: playing ? "pause.fill" : "play.fill").font(.system(size: 30, weight: .bold)) }
                     }
                 }
                 .buttonStyle(PianoKeyStyle(on: playing))
                 .disabled(!canPlay).opacity(canPlay ? 1 : 0.5)
                 .accessibilityLabel(playing ? "Pause" : "Play")
                 Button { UIImpactFeedbackGenerator(style: .medium).impactOccurred(); skip.action() } label: {
-                    Image(systemName: "forward.end.fill").font(.system(size: 18, weight: .bold))
+                    Image(systemName: "forward.end.fill").font(.system(size: 27, weight: .bold))
                 }
                 .buttonStyle(PianoKeyStyle(on: skip.mine))
                 .disabled(!skip.enabled || skip.mine).opacity(skip.enabled ? 1 : 0.5)
@@ -477,7 +478,7 @@ struct PianoKeyStyle: ButtonStyle {
         return configuration.label
             .foregroundColor(scheme == .dark ? .white : Color(hex: "E6E7E8"))
             .shadow(color: scheme == .dark ? .roomLamp : .clear, radius: 2)
-            .frame(width: 74, height: 40)
+            .frame(width: 112, height: 56)   // Ryan, Dec 15: bigger Pause and Skip, smaller EQ
             .background {
                 ZStack {
                     Color(hex: "2D2E30")

@@ -24,6 +24,7 @@ test('small key', () => {
   assert.equal(requestKey('none', true).main, 'Request to go live')
   assert.equal(requestKey('pending', true).disabled, true)
   assert.equal(requestKey('denied', true).disabled, false)
+  assert.equal(requestKey('denied', true).main, 'Request denied')
   assert.equal(requestKey('none', false).disabled, true)
   assert.match(requestPush('Sam Lee').body, /Sam Lee/)
 })

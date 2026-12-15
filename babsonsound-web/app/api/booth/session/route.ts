@@ -55,6 +55,8 @@ export async function POST(req: Request) {
     const role = boothRole(a.level)
     return {
       crew: keep ? shownCrew(crewList(prev)) : [], sessionId, name: censor(name), firstName: censor(String(u.get('firstName') ?? '') || name.split(' ')[0]), level: a.level, role, ...p, ads, note: shownNote(note), next, canRecord, canRequest, liveRequest: asked,
+      // Not trained (no radio or studio badge, not staff): the booth shows the training instead of the panel.
+      untrained: !a.radio && !canRecord && a.level !== 'admin' && a.level !== 'director', trainingEnded: !a.radio && !!a.radioExpired,
       // x: only E-board and Admin may use the helper's Exit panel (the helper refuses /exit-booth without it).
       token: signToken(secret, { u: t.uid, n: name, s: sessionId, l: p.canGoLive, r: canRecord, x: mayExitPanel(role), exp: tokenExp }),
       tokenExp,

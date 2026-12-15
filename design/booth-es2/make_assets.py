@@ -55,8 +55,8 @@ HDR = {
 }
 HERO = (12, 55, 580, 196)                                                  # welcome: raised smooth-grey panel
 P_NOW, P_NEXT, P_SIGN, P_NET = (12, 259, 286, 248), (306, 259, 286, 248), (600, 55, 348, 336), (600, 399, 348, 108)
-WEL = dict(qr=(612, 80, 204, 204), steps=(824, 80, 112, 204), signhere=(612, 296, 324, 34), wb=[(612, 338), (722, 338), (832, 338)],
-           radio=(222, 263, 68, 20), radioled=(206, 267), case=(22, 281), caseplay=(92, 332, 56, 56), nowlcd=(24, 456, 262, 40), nextlcd=(316, 282, 266, 216),
+WEL = dict(qr=(672, 86, 204, 204), signhere=(612, 296, 324, 34), wb=[(612, 338), (722, 338), (832, 338)],
+           radio=(214, 265, 68, 20), radioled=(198, 269), case=(22, 281), caseplay=(92, 332, 56, 56), nowlcd=(24, 456, 262, 40), nextlcd=(316, 282, 266, 216),
            netbig=(612, 424, 150, 66), nl=[(772, 424), (858, 424), (772, 462), (858, 462)])
 P_LEFT, P_RIGHT = (12, 55, 140, 452), (628, 55, 320, 452)
 MID = {"full": (160, 55, 460, 452), "split": (10, 55, 460, 452)}           # booth: raised smooth-grey panel
@@ -77,8 +77,11 @@ BR = dict(beds=(686, 61), all=(798, 61), qbtn=(722, 212), nextbtn=(794, 212), xf
           tplay=(744, 238), tfade=(778, 238, 62, 28), bysign=(713, 238, 150, 28), ksf=(892, 252), padstrip=(638, 328, 300, 170),
           decksbtn=(722, 272, 138, 22))
 POP = (520, 330)
+POP_LG = (720, 440)                                             # the big plain plate (forms, lists)
+# Key sizes for the plain pop-ups, where keys sit in the flow: .btn.k-<kind>-<w>x<h>
+FORM_KEYS = [("metal", 110, 28), ("metal", 150, 28), ("metal", 104, 26), ("metal", 220, 28), ("green", 150, 28), ("green", 220, 34), ("green", 320, 34)]
 HELP = dict(doc=[(24, 58 + i * 32) for i in range(5)], docview=(168, 56, 328, 252))
-SETP = dict(info=(24, 56, 472, 60), b=[(24, 132), (186, 132), (348, 132), (24, 172), (186, 172), (348, 172)])
+SETP = dict(info=(24, 56, 472, 60), b=[(24, 140), (186, 140), (348, 140), (24, 206), (186, 206), (348, 206)])
 NOTE = dict(size=(500, 56), led=(16, 22), lcd=(38, 9, 334, 38), b=[(380, 14), (438, 14)])
 RAIL = dict(w=130, onair=(10, 12, 110, 28), clock=(10, 48, 110, 30), status=(10, 86, 110, 60), b=[(10, 300), (10, 336), (10, 400), (10, 436), (10, 486)])
 KNOB = {"lg": (25.0, 14.0), "sm": (19.0, 10.5)}                 # flange radius, cap radius
@@ -558,7 +561,7 @@ def face_welcome():
     header(c, "full")
     raised_panel(c, *HERO)
     lcd_window(c, *hero_lcd(), r=4)
-    for k in ("qr", "steps", "nowlcd", "nextlcd"):
+    for k in ("qr", "nowlcd", "nextlcd"):
         lcd_window(c, *WEL[k])
     return c.img()
 
@@ -635,7 +638,7 @@ def write_layout(root):
         btn(f"#lk{i}", "metal", x, y, 38, 28)
     btn("#bfull", "round", *HDR["split"]["bfull"], 28, 28); btn("#bclose", "round", *HDR["split"]["bclose"], 28, 28)
     box("#icon", *HDR["full"]["icon"]); box("#hero", *hero_lcd())
-    for k in ("qr", "steps", "nowlcd", "nextlcd", "radioled"):
+    for k in ("qr", "nowlcd", "nextlcd", "radioled"):
         box("#" + k, *WEL[k])
     btn("#signhere", "green", *WEL["signhere"]); btn("#radio", "metal", *WEL["radio"])
     for i, (x, y) in enumerate(WEL["wb"]):
@@ -676,6 +679,12 @@ def write_layout(root):
     for i, (x, y) in enumerate(SETP["b"]):
         btn(f"#sb{i}", "metal", x, y, 150, 28)
     btn(".pop .x", "round", POP[0] - 40, 12, 24, 24)
+    box(".pop.lg .x", POP_LG[0] - 40, 12)
+    for (k, w, h) in FORM_KEYS:
+        BTNS.add((k, w, h)); sel = f".btn.k-{k}-{w}x{h}"
+        CSS.append(f"{sel}{{width:{w}px;height:{h}px}}")
+        CSS.append(f"{sel}::before{{width:{w + sum(BM)}px;height:{h + sum(BM)}px;background-image:var(--k-{k}-{w}x{h}-0)}}")
+        CSS.append(f"{sel}:active:not(:disabled)::before,{sel}.on::before{{background-image:var(--k-{k}-{w}x{h}-1)}}")
     box("#noteled", *NOTE["led"]); box("#notetxt", *NOTE["lcd"])
     for i, (x, y) in enumerate(NOTE["b"]):
         btn(f"#noteb{i}", "metal", x, y, 52, 28)
@@ -690,9 +699,11 @@ def write_layout(root):
     CSS.append("#note::before{background-image:var(--s-note)}")
     CSS.append("#pop-help::before{background-image:var(--s-pop-help)}")
     CSS.append("#pop-set::before{background-image:var(--s-pop-set)}")
+    CSS.append(".pop.plain::before{background-image:var(--s-pop-plain)}")
+    CSS.append(".pop.lg::before{background-image:var(--s-pop-lg)}")
     for th in THEMES:
         v = [f"--k-{k}-{w}x{h}-{s}:url({th}/k-{k}-{w}x{h}-{s}.png)" for (k, w, h) in sorted(BTNS) for s in (0, 1)]
-        v += [f"--s-{n}:url({th}/{n}.png)" for n in ("switch", "switch-lg", "led", "cells", "pop-help", "pop-set", "note", "face-rail")]
+        v += [f"--s-{n}:url({th}/{n}.png)" for n in ("switch", "switch-lg", "led", "cells", "pop-help", "pop-set", "pop-plain", "pop-lg", "note", "face-rail")]
         CSS.append(f"#stage[data-theme={th}]{{" + ";".join(v) + "}")
         CSS.append(f"#stage[data-theme={th}][data-view=welcome] #face{{background-image:url({th}/face-welcome.png)}}")
         CSS.append(f"#stage[data-theme={th}][data-view=booth] #face{{background-image:url({th}/face-booth.png)}}")
@@ -729,6 +740,7 @@ def build(root):
         save(face_booth(decks=True), "face-booth-decks.png"); save(face_booth(True, True), "face-booth-decks-split.png")
         save(face_rail(), "face-rail.png"); save(metal_tile(), "metal-tile.png")
         save(plate(*POP, pop_help), "pop-help.png"); save(plate(*POP, pop_set), "pop-set.png")
+        save(plate(*POP, lambda c, ox, oy: None), "pop-plain.png"); save(plate(*POP_LG, lambda c, ox, oy: None), "pop-lg.png")
         save(plate(*NOTE["size"], note_plate, L=18), "note.png")
         for (k, w, h) in sorted(BTNS):
             for s in (0, 1):
@@ -750,7 +762,7 @@ def build(root):
                    "grain_vs_v1": GRAIN, "themes": THEMES, "button_margin": BM, "knob": KNOB, "knob_value_window": KV, "switch": SWITCH,
                    "layout": {"header": HDR, "hero": HERO, "panels": {"now": P_NOW, "next": P_NEXT, "signin": P_SIGN, "net": P_NET,
                               "booth_left": P_LEFT, "booth_right": P_RIGHT}, "welcome": WEL, "mid": MID, "mid_children": MIDC, "mid_decks": MMC, "mid_decks_moved": MMOVE, "meter": METER,
-                              "booth_left": BL, "booth_right": BR, "zone_rows": ZONE_ROWS, "popup": POP, "help": HELP, "settings": SETP,
+                              "booth_left": BL, "booth_right": BR, "zone_rows": ZONE_ROWS, "popup": POP, "popup_lg": POP_LG, "form_keys": FORM_KEYS, "help": HELP, "settings": SETP,
                               "note": NOTE, "rail": RAIL},
                    "frames": {"switch": "frame (w+8) x (h+8): off, on, middle, right unlit", "led": [12, 12, ["off", "green", "orange"]],
                               "cells": [26, 9, ["off", "green", "yellow", "orange"]], "k-*": ["-0 = up/off", "-1 = down/on"]}}, f, indent=1)

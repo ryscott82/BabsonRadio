@@ -73,8 +73,9 @@ export const sizeOf = (f: Format) => ({ w: FORMATS[f][0], h: FORMATS[f][1] })
 const BLACK = '#121211', IVORY = '#f7f4ed', DKGREEN = '#173d1c', NEON = '#1fbf7f', LTGREEN = '#c4fc9c', MUTED = '#b4b0a3'
 const INK = '#141513', ONAIR = '#ee5a24', LCDG = '#70ee86'
 const BAR = "'Barlow Semi Condensed', 'Arial Narrow', Arial, sans-serif"
-const CASEY = "'brush-up', 'Barlow Semi Condensed', 'Arial Narrow', Arial, sans-serif"
-const VT = "'VT323', 'Courier New', monospace"
+const BRUSH = "'brush-up', 'Barlow Semi Condensed', 'Arial Narrow', Arial, sans-serif"
+/** LCD lettering on the poster's screen: DejaVu Sans, as on the studio booth panel (VT323 is retired). */
+const VT = "'LcdSans', 'DejaVu Sans', Arial, sans-serif"
 const TRAIN = 'Training is required before using the studio equipment. Sign up on Instagram or the Radio App.'
 const BASE = '/poster-kit/'
 // Poster titles use Brush Up (Adobe Fonts kit uag7bwr, one weight: 500), in the poster maker only. If the kit does not load, Barlow bold stands in.
@@ -89,7 +90,7 @@ const imgs = new Map<string, Promise<HTMLImageElement>>()
 export function loadAssets(): Promise<void> {
   if (!loaded) loaded = (async () => {
     const f = [400, 500, 600, 700].map(w => new FontFace('Barlow Semi Condensed', `url(${BASE}fonts/barlow-semi-condensed-latin-${w}-normal.woff2)`, { weight: String(w) }))
-    f.push(new FontFace('VT323', `url(${BASE}fonts/vt323-latin-400-normal.woff2)`))
+    f.push(new FontFace('LcdSans', 'url(/booth-es2/fonts/dejavu-sans-latin-400-normal.woff2)'))
     await Promise.all(f.map(x => x.load().then(l => document.fonts.add(l)).catch(() => {})))
     // Brush Up from Adobe Fonts: add the kit's stylesheet once, wait up to 4 seconds for the font, and fall back to Barlow bold if it never arrives.
     try {
@@ -174,9 +175,9 @@ function gray(c: HTMLCanvasElement) {
 type Ctx = CanvasRenderingContext2D
 const setSpacing = (ctx: Ctx, px: number) => { if ('letterSpacing' in ctx) (ctx as unknown as { letterSpacing: string }).letterSpacing = `${px}px` }
 let FONTS: PosterFonts = defaultFonts('sound')
-const famOf = (f: PosterFont) => (f === 'brush-up' ? CASEY : BAR)
+const famOf = (f: PosterFont) => (f === 'brush-up' ? BRUSH : BAR)
 const bodyFam = () => famOf(FONTS.text)
-const fnt = (ctx: Ctx, wt: number | string, px: number, fam = bodyFam()) => { ctx.font = `${fam === CASEY ? titleWt() : wt} ${px}px ${fam}` }
+const fnt = (ctx: Ctx, wt: number | string, px: number, fam = bodyFam()) => { ctx.font = `${fam === BRUSH ? titleWt() : wt} ${px}px ${fam}` }
 function wrap(ctx: Ctx, text: string, maxW: number): string[] {
   const out: string[] = []
   for (const para of text.split('\n')) {
@@ -242,7 +243,7 @@ function titleItem(c: Cx, maxPx: number, cap: number | null, maxWFactor = 1): { 
   const { ctx, sp, T, r } = c, sound = sp.look === 'sound'
   const lines = (FONTS.title === 'brush-up' && sound && brushOk ? sp.title.toLowerCase() : sp.title).split('\n')
   const beaverPad = sp.beaver && !sp.hidden?.beaver && sp.look !== 'sound' ? r(96) : 0
-  const fam = famOf(FONTS.title), wt = fam === CASEY ? titleWt() : 700
+  const fam = famOf(FONTS.title), wt = fam === BRUSH ? titleWt() : 700
   fnt(ctx, wt, 100, fam)
   const widest = Math.max(...lines.map(l => ctx.measureText(l || ' ').width), 1)
   const avail = (c.w - beaverPad) * (sound ? 0.94 : 0.99) * maxWFactor
@@ -416,7 +417,7 @@ function lcdItem(c: Cx): Item {
       const g = ctx.createLinearGradient(0, y, 0, y + h * 0.5); g.addColorStop(0, 'rgba(255,255,255,0.09)'); g.addColorStop(1, 'rgba(255,255,255,0)'); ctx.fillStyle = g; ctx.fillRect(x, y, w, h * 0.5); ctx.restore()
     }
     const put = (t: string, px: number, ax: number, ay: number, a: number) => {
-      ctx.save(); ctx.globalAlpha = a; if (!mono) { ctx.shadowColor = lit; ctx.shadowBlur = r(12) } fnt(ctx, 400, px, VT); ctx.fillStyle = lit; ctx.textAlign = 'left'; ctx.textBaseline = 'top'; ctx.fillText(t, ax, ay); ctx.restore()
+      ctx.save(); ctx.globalAlpha = a; if (!mono) { ctx.shadowColor = lit; ctx.shadowBlur = r(12) } fnt(ctx, 400, Math.round(px * 0.68), VT); ctx.fillStyle = lit; ctx.textAlign = 'left'; ctx.textBaseline = 'top'; ctx.fillText(t, ax, ay); ctx.restore()
     }
     const bigPx = small ? r(74) : r(66), top = y + (small ? r(8) : (h - bigPx * 0.8) / 2 - r(6))
     ctx.save(); if (!mono) { ctx.shadowColor = lit; ctx.shadowBlur = r(14) } ctx.fillStyle = lit

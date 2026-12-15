@@ -4,7 +4,6 @@
    Colours, fonts and the metal come from the panel (design/booth-es2/make_assets.py, public/booth-es2). */
 @font-face{font-family:"BoothSans";src:url(/booth-es2/fonts/dejavu-sans-latin-400-normal.woff2) format("woff2");font-weight:400}
 @font-face{font-family:"BoothSans";src:url(/booth-es2/fonts/dejavu-sans-latin-700-normal.woff2) format("woff2");font-weight:700}
-@font-face{font-family:"BoothLCD";src:url(/booth-es2/fonts/vt323-latin-400-normal.woff2) format("woff2")}
 
 /* Day: brushed aluminium, dark ink, green LCD glass. (Doubled class names win over the site's light/dark theme rules.) */
 :root.booth-kit.booth-kit {
@@ -53,15 +52,15 @@
 :root.booth-kit .hw-screen .warn, :root.booth-kit .warn, :root.booth-kit .text-br-red { color: var(--kit-org) !important; }
 :root.booth-kit .hw-screen .ok { color: var(--br-accent); }
 
-/* Fields: green LCD glass in a thin bezel, pixel lettering. */
+/* Fields: green LCD glass in a thin bezel, DejaVu lettering like the panel. */
 :root.booth-kit .gfield, :root.booth-kit .sk-field, :root.booth-kit .hw-screen input:not([type=checkbox]):not([type=radio]),
 :root.booth-kit .hw-screen textarea, :root.booth-kit .hw-screen select {
   background: var(--kit-glass) !important; color: var(--kit-lcd) !important; caret-color: var(--kit-lcd);
-  font-family: "BoothLCD", ui-monospace, monospace !important; font-size-adjust: .62; letter-spacing: .02em;
+  font-family: "BoothSans", sans-serif !important;
   border: 2px solid var(--kit-edge) !important; border-radius: 6px !important; box-shadow: inset 0 3px 6px rgba(0,0,0,.7), 0 2px 0 var(--kit-hi) !important;
 }
-:root.booth-kit .sk-field input { background: transparent !important; color: var(--kit-lcd) !important; font-family: "BoothLCD", ui-monospace, monospace !important; font-size-adjust: .62; }
-:root.booth-kit .sk-field span { color: var(--kit-lcd-dim) !important; font-family: "BoothLCD", ui-monospace, monospace; }
+:root.booth-kit .sk-field input { background: transparent !important; color: var(--kit-lcd) !important; font-family: "BoothSans", sans-serif !important; }
+:root.booth-kit .sk-field span { color: var(--kit-lcd-dim) !important; font-family: "BoothSans", sans-serif; }
 :root.booth-kit .gfield::placeholder, :root.booth-kit .sk-field::placeholder, :root.booth-kit .sk-field input::placeholder,
 :root.booth-kit .hw-screen input::placeholder, :root.booth-kit .hw-screen textarea::placeholder { color: var(--kit-lcd-dim) !important; opacity: 1; }
 :root.booth-kit .gfield:focus, :root.booth-kit .sk-field:focus, :root.booth-kit .sk-field:focus-within { outline: none !important; border-color: var(--kit-lcd-dim) !important; }

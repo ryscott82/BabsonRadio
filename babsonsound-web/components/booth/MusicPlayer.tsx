@@ -25,7 +25,7 @@ type SinkAudio = HTMLAudioElement & { setSinkId?: (id: string) => Promise<void> 
 const clamp01 = (n: number) => Math.max(0, Math.min(1, n))
 const startVolume = () => Number(loadPref('musicVolume', '0.6')) || 0.6
 
-export default function MusicPlayer({ getToken, live, output, idCue, adCue, onAired, onIdle, onTrack, decks: decksOn, onDecks }: {
+export default function MusicPlayer({ getToken, live, output, idCue, adCue, onAired, onIdle, onTrack, onAds, decks: decksOn, onDecks }: {
   getToken: () => Promise<string>
   live: boolean
   output: string
@@ -37,6 +37,8 @@ export default function MusicPlayer({ getToken, live, output, idCue, adCue, onAi
   onIdle?: () => void
   /** The track that is playing now (null when nothing plays). */
   onTrack?: (t: Track | null) => void
+  /** The ad break is playing (true from the first ad until the last one ends). */
+  onAds?: (playing: boolean) => void
   /** The Digital DJ decks are showing (the centre of the panel). */
   decks: boolean
   onDecks: (on: boolean) => void
@@ -456,6 +458,7 @@ export default function MusicPlayer({ getToken, live, output, idCue, adCue, onAi
   }, [decksOn, idsKey, anal, getToken])
   // Listeners have no song to show while the music is stopped, or an ad or station ID is on.
   useEffect(() => { if (!playing || !cur || cur.ad || cur.stationId) onIdle?.() }, [playing, cur, onIdle])
+  useEffect(() => { onAds?.(!!playing && !!cur?.ad) }, [playing, cur, onAds])
 
   const deckView = (i: 0 | 1) => {
     const here = deck === i && !!cur, t = here ? cur : cue && deck !== i ? cue : null
@@ -626,7 +629,7 @@ function Wave({ peaks, state, at, cued, onSeek }: { peaks: number[] | null; stat
     const W = c.width, H = c.height, bars = Math.floor(W / 2), mid = H / 2
     ctx.clearRect(0, 0, W, H)
     if (state !== 'ok' || !peaks) {
-      ctx.fillStyle = dim; ctx.font = '16px BoothLCD, monospace'; ctx.textBaseline = 'middle'
+      ctx.fillStyle = dim; ctx.font = '11px BoothSans, sans-serif'; ctx.textBaseline = 'middle'
       ctx.fillText(state === 'wait' ? 'Reading the track...' : state === 'none' ? 'No waveform for this one' : '', 6, mid)
       return
     }

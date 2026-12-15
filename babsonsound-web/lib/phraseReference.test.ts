@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { phraseVerdict } from './phraseReference.ts'
+import { phraseVerdict, phraseVerdictAt } from './phraseReference.ts'
 
 const src = (p: string) => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8')
 
@@ -26,7 +26,7 @@ test('signed-in trained members only, limited per person, and only the worst kin
 
 test('the booth button is only for someone signed in (not the idle screen or the no-sign-in bypass)', () => {
   assert.doesNotMatch(src('components/booth/IdleScreen.tsx'), /Phrase reference/)
-  assert.match(src('app/booth/page.tsx'), /\{!bypass && <button type="button" className=\{sb\} onClick=\{\(\) => setPhrases\(true\)\}>Phrase reference<\/button>\}/)
+  assert.match(src('app/booth/page.tsx'), /<Btn id="sb1" disabled=\{!!bypass\} onClick=\{\(\) => \{ setPop\(''\); setPhrases\(true\) \}\}>Phrase reference<\/Btn>/)
 })
 
 test('wherever the agreement and the explicit quiz questions talk about explicit words, they point to the reference', async () => {
@@ -45,4 +45,12 @@ test('Resources on the Members page: the reference first, then every guide, and 
     assert.match(g.slug, /^[a-z0-9-]+$/)
   }
   assert.match(src('components/room/RoomDesk.tsx'), /TOOLS\.map[\s\S]*GUIDES\.map/)
+})
+
+test('daytime and nighttime verdicts', () => {
+  assert.equal(phraseVerdictAt('explicit', 'day').tone, 'no')
+  assert.match(phraseVerdictAt('explicit', 'night').title, /OK at night/)
+  assert.match(phraseVerdictAt('crude', 'day').title, /Not in the daytime/)
+  assert.equal(phraseVerdictAt('banned', 'night').tone, 'no')
+  assert.equal(phraseVerdictAt('clean', 'day').tone, 'ok')
 })

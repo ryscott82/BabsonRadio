@@ -4,13 +4,16 @@ import { useEffect, useRef, useState } from 'react'
 import { errText, library, loadPref, savePref, trackUrl, type Track } from './helper'
 import { Knob } from './es2/Stage'
 
-// 8 sound pads (two rows of four): station IDs, jingles and sound effects ("Soundboard", "Jingles", "Station IDs" playlists).
+// 8 sound pads (two rows of four). Pad 1 is always the station ID (it pulses at the top of the hour while on air, and plays through the
+// music player so the music dips under it); pads 2 to 8 are jingles and sound effects ("Soundboard" playlist).
 // Tap a pad (or press 1–8) to fire it over everything on the music output; tap again to stop it. The Effects dial sets how loud the pads are.
 
 type SinkAudio = HTMLAudioElement & { setSinkId?: (id: string) => Promise<void> }
 const PADS = 8
+/** Pad 1: a station ID, picked by the music player. */
+const ID_PAD = { id: 'station-id', title: 'Station ID', artist: '', stationId: true } as Track
 
-export default function Soundboard({ getToken, output }: { getToken: () => Promise<string>; output: string }) {
+export default function Soundboard({ getToken, output, idDue, onId }: { getToken: () => Promise<string>; output: string; idDue: boolean; onId: () => void }) {
   const audio = useRef<SinkAudio | null>(null)
   const [pads, setPads] = useState<Track[] | null>(null)
   const [on, setOn] = useState('')
@@ -31,7 +34,7 @@ export default function Soundboard({ getToken, output }: { getToken: () => Promi
   useEffect(() => {
     let stop = false
     ;(async () => {
-      try { const t = await library(await getToken(), 'pads'); if (!stop) setPads(t.slice(0, PADS)) }
+      try { const t = await library(await getToken(), 'pads'); if (!stop) setPads([ID_PAD, ...t.filter(x => !x.stationId).slice(0, PADS - 1)]) }
       catch (e) { if (!stop) { setError(errText(e)); setPads([]) } }
     })()
     return () => { stop = true }
@@ -39,6 +42,7 @@ export default function Soundboard({ getToken, output }: { getToken: () => Promi
 
   const hitRef = useRef<(t: Track) => void>(() => {})
   const hit = async (t: Track) => {
+    if (t.id === ID_PAD.id) { onId(); return }
     const a = audio.current
     if (!a) return
     if (on === t.id) { a.pause(); setOn(''); return }
@@ -59,7 +63,7 @@ export default function Soundboard({ getToken, output }: { getToken: () => Promi
   }, [pads])
 
   const slots = Array.from({ length: PADS }, (_, i) => pads?.[i] ?? null)
-  const note = error || (pads && !pads.length ? 'Add jingles to a “Soundboard” playlist' : '')
+  const note = error || (pads && pads.length < 2 ? 'Add jingles to a “Soundboard” playlist' : '')
   return (
     <div className="g hf">
       <div className="eng h" style={{ left: 640, top: 312 }}>Sound board</div>
@@ -67,7 +71,7 @@ export default function Soundboard({ getToken, output }: { getToken: () => Promi
       <Knob id="sfx" label="Effects" value={volume} min={0} max={1} text={`${Math.round(volume * 100)}%`} onChange={setVolume} />
       <div id="pads" className="lw">
         {slots.map((t, i) => (
-          <button key={t?.id ?? `empty-${i}`} type="button" className={`pd px ${t && on === t.id ? 'on' : ''}`} disabled={!t} aria-pressed={!!t && on === t.id} onClick={() => t && hit(t)}>
+          <button key={t?.id ?? `empty-${i}`} type="button" className={`pd px ${t && on === t.id ? 'on' : ''} ${i === 0 && idDue ? 'pulse' : ''}`} disabled={!t} aria-pressed={!!t && on === t.id} onClick={() => t && hit(t)}>
             <i>0{i + 1}</i>
             <b>{t?.title ?? ''}</b>
             {t && on === t.id && <u style={{ width: `${left * 100}%` }} />}

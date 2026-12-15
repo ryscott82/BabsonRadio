@@ -6,7 +6,7 @@ import { signIn } from '@/lib/auth'
 import DoorClaim from './DoorClaim'
 import { boothFetch, errText, helper } from './helper'
 import { themeNow } from '@/lib/booth'
-import { Btn, Header, HelpPop, Ic, Led, LowImg, LowQr, Stage } from './es2/Stage'
+import { Btn, DoorCode, Field, Header, HelpPop, Ic, Key, Led, LowImg, LowQr, Pop, Stage, T, Tick } from './es2/Stage'
 
 // What the studio PC shows when nobody is signed in (the Welcome face of the panel): a big clock, a greeting, what is on now and next. Useful even when nobody is
 // doing radio. Sign in, or (no account needed) type an email and watch the quick equipment training.
@@ -60,10 +60,7 @@ export default function IdleScreen({ onBypass }: { onBypass: (pin: string, sessi
   }, [])
 
   const night = themeNow(now, null)
-  if (view === 'signin') return <SignIn onBack={() => setView('home')} />
-  if (view === 'guest') return <Guest onBack={() => setView('home')} onDone={id => { if (id) setVideoId(id); setView('video') }} />
-  if (view === 'video') return <Video id={videoId} onDone={() => setView('home')} />
-  if (view === 'pin') return <AdminPin onBack={() => setView('home')} onOpen={onBypass} />
+  const home = () => setView('home')
 
   const upcoming = (data?.items ?? []).filter(i => i.endAt > now)
   const onNow = upcoming.find(i => i.startAt <= now)
@@ -130,27 +127,24 @@ export default function IdleScreen({ onBypass }: { onBypass: (pin: string, sessi
             {!onNow && !later.length && <div className="nrow row"><i className="k" /><span className="px n">{data ? 'Studio is free' : 'Loading…'}</span></div>}
           </div>
 
-          {/* How to go on air: scan the code (your phone is already signed in, nothing to type) or sign in on this computer. */}
-          <div className="eng h" style={{ left: 614, top: 64 }}>Sign in</div>
-          <div className="eng s" style={{ right: -936, top: 66 }}>Scan to use equipment</div>
+          {/* How to go on air: scan the code (your phone is already signed in, nothing to type), or sign in on this computer. */}
+          <div id="scanhead" className="eng">Scan to sign in to the Radio room</div>
           <div id="qr" className="lw" data-mx="soft"><LowQr src="/booth/door-qr.svg" size={196} alt="QR code to sign in at the studio" /></div>
-          <div id="steps" className="lw">
-            <span className="px dim blk">01</span><span className="px blk">Scan the code</span>
-            <span className="px dim blk" style={{ marginTop: 8 }}>02</span><span className="px blk">Booth unlocks</span>
-            <span className="px dim blk" style={{ marginTop: 8 }}>No phone?</span><span className="px blk">Use a button</span><span className="px blk">below</span>
-          </div>
-          <Btn id="signhere" kind="gr" onClick={toSignIn}>Sign in with Babson Sound account</Btn>
+          <Btn id="signhere" kind="gr" onClick={toSignIn}>No phone? Click to sign in manually</Btn>
           <Btn id="wb0" onClick={() => router.push('/slots')}>Book a show</Btn>
           <Btn id="wb1" onClick={() => setView('guest')}>Training video</Btn>
           <Btn id="wb2" onClick={() => { setBypassErr(''); setView('pin') }} title="For admins: opens the booth without a sign-in">Admin PIN</Btn>
 
           <div className="eng h" style={{ left: 614, top: 407 }}>Internet</div>
-          <div className="eng s" style={{ right: -936, top: 409 }}>Sign in to use it</div>
           <Btn id="netbig" onClick={toSignIn}><Ic n="globe" /><span>Web browser</span></Btn>
           {NET.map(([ic, label], i) => <Btn key={label} id={`nl${i}`} onClick={toSignIn}><Ic n={ic} /><span>{label}</span></Btn>)}
         </div>
 
         {help && <HelpPop onClose={() => setHelp(false)} />}
+        {view === 'signin' && <SignIn onBack={home} />}
+        {view === 'guest' && <Guest onBack={home} onDone={id => { if (id) setVideoId(id); setView('video') }} />}
+        {view === 'video' && <Video id={videoId} onDone={home} />}
+        {view === 'pin' && <AdminPin onBack={home} onOpen={onBypass} />}
       </Stage>
     </>
   )
@@ -158,33 +152,18 @@ export default function IdleScreen({ onBypass }: { onBypass: (pin: string, sessi
 
 const NET: readonly [string, string][] = [['video', 'YouTube'], ['doc', 'Docs'], ['note', 'Notion'], ['wave', 'BandLab']]
 
-/** The screens behind the idle screen's keys. Nobody is signed in, so the door code stays on screen beside them. */
-function Frame({ title, text, children, onBack }: { title: string; text?: string; children: React.ReactNode; onBack: () => void }) {
+/** The screens behind the idle screen's keys: pop-ups over the welcome panel, with the door code beside them (nobody is signed in). */
+function Frame({ id, title, text, children, onBack }: { id: string; title: string; text?: string; children: React.ReactNode; onBack: () => void }) {
   return (
-    <div className="min-h-dvh grid place-items-center">
-      <div className="hw-screen max-w-5xl w-full p-10 flex gap-10 items-start">
-        <div className="flex-1 min-w-0 space-y-6">
-          <div className="space-y-2">
-            <h1 className="hw-title text-6xl leading-none">{title}</h1>
-            {text && <p className="text-2xl lbl">{text}</p>}
-          </div>
+    <Pop id={id} title={title} onClose={onBack} plain>
+      <div className="row" style={{ alignItems: 'flex-start', gap: 16, flex: 1 }}>
+        <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 10, alignSelf: 'stretch' }}>
+          {text && <T>{text}</T>}
           {children}
-          <button type="button" onClick={onBack} className="gbtn h-14 px-8 text-xl">Back</button>
         </div>
-        <DoorQr />
+        <DoorCode size={150} caption="Or scan with your phone" />
       </div>
-    </div>
-  )
-}
-
-/** The door code: scan it with a phone to sign in (or join whoever is in the studio). */
-export function DoorQr({ size = 224 }: { size?: number }) {
-  return (
-    <figure className="shrink-0 text-center space-y-2">
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src="/booth/door-qr.svg" alt="QR code to sign in at the studio" width={size} height={size} className="rounded-xl bg-white p-2" />
-      <figcaption className="text-xl lbl">Scan to use equipment</figcaption>
-    </figure>
+    </Pop>
   )
 }
 
@@ -194,43 +173,50 @@ function SignIn({ onBack }: { onBack: () => void }) {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   useBackAfterIdle(onBack)
-  async function submit(e: React.FormEvent) {
-    e.preventDefault()
+  async function submit() {
+    if (!email || !password) return
     setError(''); setBusy(true)
     try { await signIn(email.trim().toLowerCase(), password) } catch (err) { setError(errText(err)); setPassword('') } finally { setBusy(false) }
   }
-  const field = 'gfield w-full px-5 h-16 text-2xl'
   return (
-    <Frame title="Welcome to the studio" text="Sign in with your Babson Sound account. Each show is recorded." onBack={onBack}>
-      <form onSubmit={submit} className="space-y-5">
-        <input aria-label="Email" placeholder="Email" type="email" autoComplete="off" autoCapitalize="none" spellCheck={false} autoFocus value={email} onChange={e => setEmail(e.target.value)} className={field} />
-        <input aria-label="Password" placeholder="Password" type="password" autoComplete="off" value={password} onChange={e => setPassword(e.target.value)} className={field} />
-        {error && <p className="text-xl warn">{error}</p>}
-        <button type="submit" disabled={busy || !email || !password} className="gbtn gbtn-go w-full h-20 text-3xl">{busy ? 'Signing in…' : 'Sign in'}</button>
+    <Frame id="pop-signin" title="Sign in" text="Sign in with your Babson Sound account. Each show is recorded." onBack={onBack}>
+      <form style={{ display: 'contents' }} onSubmit={e => { e.preventDefault(); void submit() }}>
+        <Field aria-label="Email" placeholder="Email" type="email" autoCapitalize="none" autoFocus value={email} onChange={e => setEmail(e.target.value)} />
+        <Field aria-label="Password" placeholder="Password" type="password" value={password} onChange={e => setPassword(e.target.value)} />
+        <input type="submit" hidden />
       </form>
+      {error && <T warn role="alert">{error}</T>}
+      <div className="keys">
+        <Key onClick={onBack}>Back</Key>
+        <Key size="green-150x28" disabled={busy || !email || !password} onClick={() => void submit()}>{busy ? 'Signing in…' : 'Sign in'}</Key>
+      </div>
     </Frame>
   )
 }
 
-/** Admin PIN: opens the booth with nobody signed in (for admins, or when sign-in or the internet is down). Logged as an emergency session. */
+/** Admin PIN: opens the whole booth with nobody signed in (for admins, or when sign-in or the internet is down). Logged as an emergency session. */
 function AdminPin({ onBack, onOpen }: { onBack: () => void; onOpen: (pin: string, session: object) => void }) {
   const [pin, setPin] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   useBackAfterIdle(onBack)
-  async function submit(e: React.FormEvent) {
-    e.preventDefault()
+  async function submit() {
+    if (!pin.trim()) return
     setError(''); setBusy(true)
     try { const p = pin.trim(); onOpen(p, await boothFetch<object>('/api/booth/bypass', { pin: p })) }
     catch (err) { setError(errText(err)); setPin('') } finally { setBusy(false) }
   }
   return (
-    <Frame title="Admin PIN" text="Opens the booth without a sign-in. Everyone else signs in. The session is logged." onBack={onBack}>
-      <form onSubmit={submit} className="space-y-5">
-        <input aria-label="Admin PIN" placeholder="PIN" type="password" inputMode="numeric" autoComplete="off" autoFocus value={pin} onChange={e => setPin(e.target.value)} className="gfield w-full px-5 h-16 text-2xl" />
-        {error && <p className="text-xl warn" role="alert">{error}</p>}
-        <button type="submit" disabled={busy || !pin.trim()} className="gbtn gbtn-go w-full h-20 text-3xl">{busy ? 'Checking…' : 'Open the booth'}</button>
+    <Frame id="pop-pin" title="Admin PIN" text="Opens the whole booth without a sign-in: go live, record, music and the sound board. The session is logged." onBack={onBack}>
+      <form style={{ display: 'contents' }} onSubmit={e => { e.preventDefault(); void submit() }}>
+        <Field aria-label="Admin PIN" placeholder="PIN" type="password" inputMode="numeric" autoFocus value={pin} onChange={e => setPin(e.target.value)} />
+        <input type="submit" hidden />
       </form>
+      {error && <T warn role="alert">{error}</T>}
+      <div className="keys">
+        <Key onClick={onBack}>Back</Key>
+        <Key size="green-150x28" disabled={busy || !pin.trim()} onClick={() => void submit()}>{busy ? 'Checking…' : 'Open the booth'}</Key>
+      </div>
     </Frame>
   )
 }
@@ -241,20 +227,24 @@ function Guest({ onBack, onDone }: { onBack: () => void; onDone: (videoId: strin
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   useBackAfterIdle(onBack)
-  async function submit(e: React.FormEvent) {
-    e.preventDefault()
+  async function submit() {
+    if (!email) return
     setError(''); setBusy(true)
     try { const r = await boothFetch<{ trainingVideoId: string }>('/api/booth/guest', { email: email.trim(), updates }); onDone(r.trainingVideoId) }
     catch (err) { setError(errText(err)) } finally { setBusy(false) }
   }
   return (
-    <Frame title="Quick equipment training" text="No account needed. Enter your email, then watch a short video on the mixer and booth." onBack={onBack}>
-      <form onSubmit={submit} className="space-y-5">
-        <input aria-label="Email" placeholder="you@example.com" type="email" autoComplete="off" autoCapitalize="none" spellCheck={false} autoFocus value={email} onChange={e => setEmail(e.target.value)} className="gfield w-full px-5 h-16 text-2xl" />
-        <label className="flex items-center gap-3 text-xl lbl"><input type="checkbox" checked={updates} onChange={e => setUpdates(e.target.checked)} className="h-6 w-6" /> Email me about Babson Radio news (optional)</label>
-        {error && <p className="text-xl warn">{error}</p>}
-        <button type="submit" disabled={busy || !email} className="gbtn gbtn-go w-full h-20 text-3xl">{busy ? 'One moment…' : 'Watch the training'}</button>
+    <Frame id="pop-guest" title="Quick equipment training" text="No account needed. Enter your email, then watch a short video on the mixer and booth." onBack={onBack}>
+      <form style={{ display: 'contents' }} onSubmit={e => { e.preventDefault(); void submit() }}>
+        <Field aria-label="Email" placeholder="you@example.com" type="email" autoCapitalize="none" autoFocus value={email} onChange={e => setEmail(e.target.value)} />
+        <input type="submit" hidden />
       </form>
+      <Tick id="gupd" on={updates} onChange={setUpdates}>Email me about Babson Radio news (optional)</Tick>
+      {error && <T warn role="alert">{error}</T>}
+      <div className="keys">
+        <Key onClick={onBack}>Back</Key>
+        <Key size="green-150x28" disabled={busy || !email} onClick={() => void submit()}>{busy ? 'One moment…' : 'Watch the training'}</Key>
+      </div>
     </Frame>
   )
 }
@@ -262,17 +252,15 @@ function Guest({ onBack, onDone }: { onBack: () => void; onDone: (videoId: strin
 function Video({ id, onDone }: { id: string; onDone: () => void }) {
   useBackAfterIdle(onDone, 15 * 60_000)
   return (
-    <div className="min-h-dvh grid place-items-center">
-      <div className="hw-screen max-w-6xl w-full p-6 space-y-5">
-        {id ? (
-          <div className="aspect-video w-full">
-            <iframe className="w-full h-full rounded-lg" src={`https://www.youtube-nocookie.com/embed/${encodeURIComponent(id)}?autoplay=1&rel=0&modestbranding=1`}
-                    title="Studio equipment training" allow="autoplay; encrypted-media; fullscreen" allowFullScreen />
-          </div>
-        ) : <p className="text-4xl text-center p-16 lbl">The training video isn’t set up yet. Ask the E-board, or message the support group on the sheet by the door.</p>}
-        <button type="button" onClick={onDone} className="gbtn gbtn-go h-20 w-full text-3xl">Done</button>
-      </div>
-    </div>
+    <Pop id="pop-video" title="Studio equipment training" onClose={onDone} lg>
+      {id ? (
+        <div style={{ width: 600, height: 338, alignSelf: 'center', flex: 'none' }}>
+          <iframe style={{ width: '100%', height: '100%', border: 0, borderRadius: 4 }} src={`https://www.youtube-nocookie.com/embed/${encodeURIComponent(id)}?autoplay=1&rel=0&modestbranding=1`}
+                  title="Studio equipment training" allow="autoplay; encrypted-media; fullscreen" allowFullScreen />
+        </div>
+      ) : <T>The training video isn’t set up yet. Ask the E-board, or message the support group on the sheet by the door.</T>}
+      <div className="keys"><Key size="green-150x28" onClick={onDone}>Done</Key></div>
+    </Pop>
   )
 }
 

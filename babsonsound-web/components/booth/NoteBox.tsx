@@ -3,7 +3,7 @@
 import { useState } from 'react'
 import { api } from '@/lib/auth'
 import { errText } from './helper'
-import Modal from './Modal'
+import { Area, Key, Pop, T } from './es2/Stage'
 
 /** Leave a note for whoever uses the studio next (shown to them for 24 hours). */
 export default function NoteBox({ sessionId, onClose }: { sessionId: string; onClose: () => void }) {
@@ -15,19 +15,14 @@ export default function NoteBox({ sessionId, onClose }: { sessionId: string; onC
     try { await api('/api/booth/note', { sessionId, text }); onClose() } catch (e) { setError(errText(e)) } finally { setBusy(false) }
   }
   return (
-    <Modal onClose={onClose}>
-      <div className="space-y-5">
-        <h2 className="hw-title text-4xl">Note for the next host</h2>
-        <p className="lbl text-xl">Shows at the top of this screen for whoever signs in next (24 hours).</p>
-        <textarea value={text} onChange={e => setText(e.target.value)} maxLength={300} rows={4} autoFocus
-                  placeholder="The left mic crackles, the aux cable is in the drawer…"
-                  className="gfield w-full p-4 text-xl resize-none" />
-        {error && <p className="text-lg warn">{error}</p>}
-        <div className="grid grid-cols-2 gap-3">
-          <button type="button" onClick={onClose} className="gbtn h-16 text-2xl">Cancel</button>
-          <button type="button" onClick={save} disabled={busy || !text.trim()} className="gbtn gbtn-go h-16 text-2xl">{busy ? 'Saving…' : 'Leave note'}</button>
-        </div>
+    <Pop id="pop-note" title="Note for the next host" onClose={onClose} plain>
+      <T>Shows on this screen for whoever signs in next, for 24 hours.</T>
+      <Area rows={6} value={text} onChange={e => setText(e.target.value)} maxLength={300} autoFocus aria-label="Note" placeholder="The left mic crackles. The aux cable is in the drawer." />
+      {error && <T warn role="alert">{error}</T>}
+      <div className="keys">
+        <Key onClick={onClose}>Cancel</Key>
+        <Key size="green-150x28" onClick={save} disabled={busy || !text.trim()}>{busy ? 'Saving…' : 'Leave note'}</Key>
       </div>
-    </Modal>
+    </Pop>
   )
 }

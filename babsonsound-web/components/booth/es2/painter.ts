@@ -166,8 +166,8 @@ function drawLayer(canvas: HTMLCanvasElement, stage: HTMLElement, repaint: () =>
     ctx.restore()
   }
 
-  root.querySelectorAll('input').forEach(inp => {
-    if (!mine(inp)) return
+  root.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>('input, textarea').forEach(inp => {
+    if (!mine(inp) || inp.type === 'checkbox' || inp.type === 'radio' || inp.type === 'hidden') return
     const r = inp.getBoundingClientRect()
     if (!r.width) return
     const cs = getComputedStyle(inp), font = fontOf(cs), shown = inp.value || inp.placeholder
@@ -175,7 +175,24 @@ function drawLayer(canvas: HTMLCanvasElement, stage: HTMLElement, repaint: () =>
     ctx.save(); ctx.font = font; ctx.fillStyle = cs.color; ctx.globalAlpha = inp.value ? 1 : 0.45
     ctx.beginPath(); ctx.rect(X(r.left), Y(r.top), r.width / k, r.height / k); ctx.clip()
     const a = ascent(ctx, font)
-    ctx.fillText(inp.type === 'password' ? '*'.repeat(inp.value.length) : shown, Math.round(X(r.left) + parseFloat(cs.paddingLeft)), Math.round(Y(r.top) + (r.height / k - a[0] - a[1]) / 2 + a[0]))
+    if (inp.tagName === 'TEXTAREA') {
+      // Wrapped the way the box wraps it (word by word, and at line breaks), scrolled with it.
+      const pl = parseFloat(cs.paddingLeft), pr = parseFloat(cs.paddingRight), pt = parseFloat(cs.paddingTop)
+      const lh = parseFloat(cs.lineHeight) || a[0] + a[1], max = r.width / k - pl - pr
+      const lines: string[] = []
+      for (const para of shown.split('\n')) {
+        let line = ''
+        for (const w of para.split(/(\s+)/)) {
+          const t = line + w
+          if (line && ctx.measureText(t.trimEnd()).width > max && /\S/.test(w)) { lines.push(line.trimEnd()); line = w.trimStart() } else line = t
+        }
+        lines.push(line)
+      }
+      const y0 = Y(r.top) + pt - inp.scrollTop
+      lines.forEach((l, i) => ctx.fillText(l, Math.round(X(r.left) + pl), Math.round(y0 + i * lh + (lh - a[0] - a[1]) / 2 + a[0])))
+    } else {
+      ctx.fillText(inp.type === 'password' && inp.value ? '*'.repeat(inp.value.length) : shown, Math.round(X(r.left) + parseFloat(cs.paddingLeft)), Math.round(Y(r.top) + (r.height / k - a[0] - a[1]) / 2 + a[0]))
+    }
     ctx.restore()
   })
 
@@ -195,14 +212,14 @@ function drawLayer(canvas: HTMLCanvasElement, stage: HTMLElement, repaint: () =>
 function drawMatrix(stage: HTMLElement, mx: HTMLElement, sc: Scale) {
   if (!sc.crisp || sc.n < 2) { mx.innerHTML = ''; return }
   const n = sc.n, u = 1 / sc.dpr, railOnly = stage.dataset.split === 'full'
-  const veil = !!stage.querySelector('#veil'), note = stage.querySelector('#note'), noteOn = !!note?.classList.contains('show')
+  const veil = !!stage.querySelector('#veil, #adsfull'), note = stage.querySelector('#note'), noteOn = !!note?.classList.contains('show')
   const nr = note?.getBoundingClientRect()
   let h = ''
   stage.querySelectorAll<HTMLElement>('.lw').forEach(e => {
     const r = e.getBoundingClientRect()
     if (!r.width || !r.height) return
     if (railOnly && !e.closest('#rail')) return
-    const inNote = !!e.closest('#note'), inPop = !!e.closest('.pop'), al = e.dataset.mx === 'soft' ? 0.1 : 0.26
+    const inNote = !!e.closest('#note'), inPop = !!e.closest('.pop, #adsfull'), al = e.dataset.mx === 'soft' ? 0.1 : 0.26
     if (inNote && !noteOn) return
     if (veil && !inPop && !inNote) return
     if (noteOn && nr && !inNote && r.left < nr.right && r.right > nr.left && r.top < nr.bottom && r.bottom > nr.top) return

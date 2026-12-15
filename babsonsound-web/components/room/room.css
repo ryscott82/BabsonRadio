@@ -846,8 +846,8 @@ main.hw-main:has(.room-page) { padding-top: var(--setup-h, 0px); padding-bottom:
 .room .glare { background: url(/room/record-sheen.png) center / 100% 100% no-repeat; -webkit-mask: none; mask: none; }
 
 /* Club mode: the green wall takes the cover's deep color too (color blend keeps the wall's texture and shading). */
-.room.club .bay .back { background-image: linear-gradient(var(--wall, var(--k1, transparent)), var(--wall, var(--k1, transparent))), url(/room/greenwall.jpg); background-blend-mode: color, normal; }
-.room.dk.club .k-wall { background-image: linear-gradient(var(--wall, var(--k1, transparent)), var(--wall, var(--k1, transparent))), url(/room/greenwall.jpg); background-blend-mode: color, normal; }
+.room.club .bay .back { background-color: var(--wall, var(--k1, #1f4a34)); background-image: url(/room/greenwall.jpg); background-blend-mode: soft-light; }
+.room.dk.club .k-wall { background-color: var(--wall, var(--k1, #1f4a34)); background-image: url(/room/greenwall.jpg); background-blend-mode: soft-light; }
 
 /* Club mode: plants take the album colors (a wash cut out in the plant's own shape), and the big color spots are eased off so the
    album art keeps its real colors. */
@@ -860,3 +860,6 @@ main.hw-main:has(.room-page) { padding-top: var(--setup-h, 0px); padding-bottom:
 .room.club .rcv::before { background: color-mix(in srgb, var(--k1, #3a3050) 60%, #c4c4cc); }
 .room.club .poster { background-image: linear-gradient(color-mix(in srgb, var(--k2, #3a3050) 38%, #fff), color-mix(in srgb, var(--k2, #3a3050) 38%, #fff)), url(/room/paper.jpg); background-blend-mode: multiply, normal; }
 .room.club .poster .head { background: color-mix(in srgb, var(--k1, #124a31) 70%, #0a0a0e); }
+
+/* Club mode, richer room tint (Ryan, Dec 15): the ambient wash carries much more of the cover's deep color. */
+.room.club .lmap .amb { background: color-mix(in srgb, var(--k1, #18132a) 72%, #0b0912); }

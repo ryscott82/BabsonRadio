@@ -36,7 +36,8 @@ export function ledColor(hex: string): string | null {
   const s = d / (1 - Math.abs(2 * l - 1))
   if (s < 0.18 || l < 0.06) return null
   const h = (mx === r ? ((g - b) / d + 6) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4) * 60
-  return `hsl(${Math.round(h)} ${Math.round(s * 100)}% ${Math.round(l * 100)}%)`
+  // the cover's hue stays exact; washed-out colors are brought up to a rich LED level (Ryan, Dec 15: strong tint, accurate colors)
+  return `hsl(${Math.round(h)} ${Math.round(Math.max(s, 0.72) * 100)}% ${Math.round(Math.min(0.62, Math.max(0.5, l)) * 100)}%)`
 }
 
 /** Three LED colors from a cover palette (repeats what it has, falls back to pink, violet and cyan). */

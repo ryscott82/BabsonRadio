@@ -832,3 +832,8 @@ main.hw-main:has(.room-page) { padding-top: var(--setup-h, 0px); padding-bottom:
 /* Shelf gaps (Ryan, Dec 15): the form-field class .fl (margin-bottom: 8px) is also the name of each bay's floor face, so every floor was 8px short and a strip
    of green wall showed between the floor and the board in front of it. Floors take no margin. */
 .room .bay .fl { margin-bottom: 0; }
+
+/* Leaning records are thin (4 to 10 px) and tilted, so they were hard to hit (Ryan, Dec 15). The invisible hit area around each is much wider and a bit taller,
+   and wider again for fingers. It follows the record's tilt and lift, and neighbours share the gap between them (the later record wins the overlap). */
+.room .rec::before { inset: -6px -9px; }
+@media (pointer: coarse) { .room .rec::before { inset: -10px -13px; } }

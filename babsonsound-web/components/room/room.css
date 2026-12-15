@@ -893,3 +893,6 @@ main.hw-main:has(.room-page) { padding-top: var(--setup-h, 0px); padding-bottom:
 /* The cover's tint must never replace its own hue (an orange cover turned blue under the color blend): soft-light only nudges its colors toward the room's, plus a faint multiply so it sits in the light. */
 .room.club .lean2 .cover::after { mix-blend-mode: soft-light; opacity: .85; }
 .room.club .lean2 .cover::before { background: color-mix(in srgb, var(--k1, #3a3050) 14%, #efefef); }
+
+/* Bay sides are painted drywall like the back (Ryan, Dec 15); the wood posts and the shelf boards stay wood. */
+.room .bay .sd { background-color: color-mix(in srgb, var(--wall, #1f4a34) 70%, #000); background-image: linear-gradient(rgba(0,0,0,.18), rgba(0,0,0,.18)), url(/room/drywall.webp); background-size: auto, 300px auto; background-blend-mode: normal, soft-light; }

@@ -119,10 +119,16 @@ struct LibraryView: View {
                         } else {
                         ShowsSection()
 
-                        // Topics: one tap searches for it.
-                        LazyVGrid(columns: [GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12)], spacing: 12) {
-                            ForEach(ShowCategory.allCases.filter { AppConfigManager.shared.config.categoryVisible($0.rawValue.lowercased()) }, id: \.self) { cat in
-                                CategoryTile(category: cat, onTap: { query = cat.rawValue })
+                        // Topics (mockup group D): a 2 by 2 grid and a wide Podcast tile. One tap searches for it, a second tap clears it.
+                        let cats = ShowCategory.allCases.filter { AppConfigManager.shared.config.categoryVisible($0.rawValue.lowercased()) }
+                        VStack(spacing: 12) {
+                            LazyVGrid(columns: [GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12)], spacing: 12) {
+                                ForEach(cats.filter { $0 != .podcast }, id: \.self) { cat in
+                                    CategoryTile(category: cat, onTap: { query = (query == cat.rawValue) ? "" : cat.rawValue })
+                                }
+                            }
+                            ForEach(cats.filter { $0 == .podcast }, id: \.self) { cat in
+                                CategoryTile(category: cat, onTap: { query = (query == cat.rawValue) ? "" : cat.rawValue })
                             }
                         }
 

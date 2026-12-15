@@ -14,12 +14,9 @@ import { nameLower } from '@/lib/studioBookCore'
 
 export const runtime = 'nodejs'
 
-const RANGES = ['under13', '13-17', '18-24', '25plus'] as const
-type Range = (typeof RANGES)[number]
-
 // The one-time "tell us about you" step after signing in: name, phone, graduation year and a birthday (or, if the person
-// would rather not share it, an age range). The birthday or range is saved encrypted. Under 13: nothing is kept (the
-// account is deleted). 13 to 17: a parent or guardian box must be ticked.
+// would rather not share it, an optional "I am 18 or older" tick). The birthday is saved encrypted. A birthday under 13 still
+// deletes the account (kept as a safety net); there is no parent or guardian step.
 export async function POST(req: Request) {
   return handle(async () => {
     const t = await requireUser(req)
@@ -39,21 +36,20 @@ export async function POST(req: Request) {
       age = ageOn(Number(bd.year), Number(bd.month), Number(bd.day))
       if (age === null) throw new HttpError(400, 'Pick a real birthday.', 'BR-AGE-003')
       saved = { birthdate: { year: Number(bd.year), month: Number(bd.month), day: Number(bd.day) } }
-    } else if (typeof b.ageRange === 'string' && (RANGES as readonly string[]).includes(b.ageRange)) {
-      const r = b.ageRange as Range
-      age = r === 'under13' ? 12 : r === '13-17' ? 15 : r === '18-24' ? 20 : 30
-      saved = { ageRange: r }
+    } else if (b.over18 === true) {
+      // Older app builds may still send an age range, which is ignored. The optional "I am 18 or older" tick is enough.
+      age = 18
+      saved = { over18: true }
     } else {
-      throw new HttpError(400, 'Add your birthday, or pick an age range.', 'BR-AGE-003')
+      // Terms acceptance at sign-up counts as 13+. Nothing else is asked about age.
+      age = 18
+      saved = {}
     }
     if (age < 13) {
       await deleteAccountData(t.uid)
       throw new HttpError(403, 'Babson Radio is for people 13 and older. Your account and info were deleted.', 'BR-AGE-001')
     }
-    const minor = age < 18
-    if (minor && b.parentalConsent !== true) {
-      throw new HttpError(400, 'A parent or guardian needs to be okay with you using Babson Radio.', 'BR-AGE-002')
-    }
+    const minor = bd ? age < 18 : false
 
     // 2. Contact details.
     const firstName = str(b.firstName, 40), lastName = str(b.lastName, 60)
@@ -75,7 +71,8 @@ export async function POST(req: Request) {
     // 3. Save. The birthday/range is only ever stored encrypted; "minor" is a plain yes/no so the server can act on it.
     update.ageData = encryptJson({ ...saved, savedAt: new Date().toISOString() })
     update.minor = minor
-    update.parentalConsent = minor ? true : FieldValue.delete()
+    update.parentalConsent = FieldValue.delete() // no longer asked; clears any old value
+    if (b.over18 === true) update.over18 = true
     update.onboardedAt = Timestamp.now()
     await ref.update(update)
     return { ok: true }

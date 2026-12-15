@@ -225,6 +225,7 @@ service cloud.firestore {
     match /stationPosters/{id}       { allow read, write: if false; }
     match /guestHistory/{id}         { allow read, write: if false; }
     match /popularTimes/{id}         { allow read, write: if false; }
+    match /dataExports/{id}          { allow read, write: if false; } // emailed "Download my data" files (server only)
     match /libraryChanges/{id}       { allow read, write: if false; }
     match /libraryBeats/{id}         { allow read, write: if false; }
     match /studioPcSecret/{id}       { allow read, write: if false; } // the studio PC password: E-board and Admins see it through /api/admin/booth

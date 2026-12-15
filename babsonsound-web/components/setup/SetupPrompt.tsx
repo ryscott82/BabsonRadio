@@ -83,7 +83,6 @@ function Modal({ step, done, close, reload }: { step: PromptStep; done: (s?: Set
   const [name, setName] = useState([userDoc?.firstName, userDoc?.lastName].filter((x): x is string => typeof x === 'string' && !!x).join(' '))
   // birthday
   const [year, setYear] = useState(String(new Date().getFullYear() - 18)); const [month, setMonth] = useState(''); const [day, setDay] = useState('')
-  const [consent, setConsent] = useState(false)
   // grad year, phone
   const [grad, setGrad] = useState(setup?.gradGuess ?? '')
   const [phone, setPhone] = useState('')
@@ -101,7 +100,6 @@ function Modal({ step, done, close, reload }: { step: PromptStep; done: (s?: Set
     if (!year) return null
     return judgeAge(Number(year), month && day ? Number(month) : null, month && day ? Number(day) : null).kind
   })()
-  const needConsent = verdict === 'minor'
 
   async function send(path: string, body: unknown) {
     setBusy(true); setErr('')
@@ -116,7 +114,7 @@ function Modal({ step, done, close, reload }: { step: PromptStep; done: (s?: Set
     switch (step) {
       case 'name': return send('/api/me/setup', { step, value: { name } })
       case 'host': return send('/api/me/setup', { step, value: {} })
-      case 'birthday': return send('/api/me/setup', { step, value: { year, month, day, parentalConsent: consent } })
+      case 'birthday': return send('/api/me/setup', { step, value: { year, month, day } })
       case 'gradYear': return send('/api/me/setup', { step, value: { gradYear: grad } })
       case 'phone': return send('/api/me/setup', { step, value: { phone } })
     }
@@ -129,7 +127,7 @@ function Modal({ step, done, close, reload }: { step: PromptStep; done: (s?: Set
 
   const ready = step === 'name' ? name.trim().length > 0
     : step === 'host' ? true
-    : step === 'birthday' ? (!!year && verdict !== 'ask-more' && verdict !== 'invalid') && !(needConsent && !consent)
+    : step === 'birthday' ? (!!year && verdict !== 'ask-more' && verdict !== 'invalid')
     : step === 'gradYear' ? !!grad
     : step === 'phone' ? !!normalizeUS(phone)
     : false
@@ -170,12 +168,6 @@ function Modal({ step, done, close, reload }: { step: PromptStep; done: (s?: Set
             </div>
             {verdict === 'ask-more' && <p className="text-sm text-br-dk-text">Add your month and day.</p>}
             {verdict === 'under13' && <p className="text-sm text-br-red">Babson Radio is for ages 13 and up. Saving deletes this account.</p>}
-            {needConsent && (
-              <label className="flex items-start gap-3 text-sm text-br-dk-text">
-                <input type="checkbox" className="mt-0.5" checked={consent} onChange={e => setConsent(e.target.checked)} />
-                <span>A parent or guardian is okay with me using Babson Radio.</span>
-              </label>
-            )}
           </div>
         )}
 

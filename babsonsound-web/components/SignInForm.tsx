@@ -2,6 +2,7 @@
 
 import Link from 'next/link'
 import { useEffect, useState } from 'react'
+import { resolveLoginName } from '@/lib/loginName'
 import { isBabsonEmail, signIn, signUp, sendPasswordReset } from '@/lib/auth'
 import { useResetCooldown, mmss } from '@/lib/useResetCooldown'
 import Turnstile from '@/components/Turnstile'
@@ -11,7 +12,7 @@ import { ErrorText, Field, PrimaryButton } from '@/components/AuthUI'
 export default function SignInForm({ initialCreate = false }: { initialCreate?: boolean }) {
   const [create, setCreate] = useState(initialCreate) // new account instead of sign in
   const [typed, setTyped] = useState('')
-  const email = typed.trim().toLowerCase().replace(/\s/g, '')
+  const email = resolveLoginName(typed) // a bare Babson username (rscott1) means rscott1@babson.edu
   const [password, setPassword] = useState('')
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
@@ -46,13 +47,13 @@ export default function SignInForm({ initialCreate = false }: { initialCreate?: 
     finally { setBusy(false) }
   }
 
-  const hint = !email ? '' : isBabsonEmail(email) ? "You'll join as a Student." : 'Guest account: live radio only.'
+  const hint = !email ? '' : isBabsonEmail(email) ? `You'll join as a student (${email}).` : ''
 
   return (
     <>
     <form onSubmit={submitPassword} className="space-y-4">
-        <Field label="Email" value={typed} onChange={e => setTyped(e.target.value)} type="email"
-               autoComplete="username" autoCapitalize="none" placeholder="you@babson.edu" />
+        <Field label="Email or Babson username" value={typed} onChange={e => setTyped(e.target.value)} type="text" inputMode="email"
+               autoComplete="username" autoCapitalize="none" autoCorrect="off" spellCheck={false} placeholder="you@email.com or rscott1" />
         {hint && <p className="text-sm text-br-dk-sub -mt-2">{hint}</p>}
         <Field label="Password" value={password} onChange={e => setPassword(e.target.value)}
                type="password" autoComplete={create ? 'new-password' : 'current-password'}

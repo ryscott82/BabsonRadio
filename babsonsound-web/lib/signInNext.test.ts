@@ -16,8 +16,8 @@ test('after sign-in or verifying, go back to the page on this site, never elsewh
   assert.equal(safeNext('/auth'), '/', 'no loop back to the sign-in page')
 })
 
-test('a new account is not treated as a guest before its profile loads, and the verify screen remembers the page', () => {
+test('a new account is not treated as a guest before its profile loads, and an unverified account is not sent to a verify screen', () => {
   assert.match(src('contexts/AuthContext.tsx'), /if \(firebaseUser\) setLoading\(true\)\n\s+setUser\(firebaseUser\)/)
-  assert.match(src('components/GuestFence.tsx'), /\/auth\?next=\$\{encodeURIComponent\(pathname\)\}/)
+  assert.doesNotMatch(src('components/GuestFence.tsx'), /needsVerification/)
   assert.match(src('app/auth/page.tsx'), /router\.replace\(safeNext\(next\)\)/)
 })

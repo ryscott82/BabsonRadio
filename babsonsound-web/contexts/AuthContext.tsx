@@ -144,7 +144,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   return (
     <AuthContext.Provider value={{
       user, userDoc, loading, isAdmin, isDirector, isArts, level, studioTrained, radioTrained, isBabson, isGuest, needsVerification,
-      canListenLive: isStudent || isGuest,
+      canListenLive: !!user, // anyone signed in can listen; unverified accounts are never locked out
       hasMemberAccess: isStudent,
       hasLibraryAccess: isStudent,
       setup: me?.setup ?? null, applySetup,

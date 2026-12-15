@@ -4,6 +4,7 @@ import { adminAuth, adminDb } from './admin'
 import { phoneHashOf, releasePhoneIndex } from './phoneStore'
 import { removeContactGraph } from './contactGraph'
 import { forgetTokens } from './http'
+import { deleteExportsOf } from './dataExport'
 
 async function deleteQuery(db: Firestore, q: Query) {
   const snap = await q.get()
@@ -32,6 +33,7 @@ export async function deleteAccountData(uid: string) {
     await deleteQuery(db, db.collection('guestRequests').where('sponsorUid', '==', uid))
     await deleteQuery(db, db.collection('guestInvites').where('sponsorUid', '==', uid))
     await deleteQuery(db, db.collection('likes').where('uid', '==', uid))
+    await deleteExportsOf(db, uid).catch(() => {}) // emailed data files go with the account
     await deleteQuery(db, db.collection('deviceTokens').where('uid', '==', uid))
     // Studio training: sign-ins, badges, club interest, check-in tries and expiry notices go with the account.
     for (const c of ['trainingAttendance', 'trainingGrants', 'trainingNotices', 'trainingCheckinLog']) await deleteQuery(db, db.collection(c).where('uid', '==', uid))

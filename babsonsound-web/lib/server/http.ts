@@ -8,7 +8,6 @@ import { counted } from './cpuBudget'
 import { meterRequest, noteMeterPath } from './readMeter'
 import { cpuMeterRequest } from './cpuMeter'
 import { createTokenCache } from '../tokenCache'
-import { lockedMayCall } from '../verifyClock'
 
 export class HttpError extends Error {
   constructor(public status: number, message: string, public code?: string) {
@@ -37,22 +36,14 @@ export async function requireUser(req: Request): Promise<DecodedIdToken> {
     }
     verified.set(m[1], t)
   }
-  await enforceVerified(req, t)
   return t
 }
 
 /**
- * Verify within 7 days: after the grace period an unverified account can reach only /api/me, /api/auth and a few account
- * routes (lib/verifyClock.ts). The demo / reviewer account is exempt. Accounts with no email are not
- * locked, since there is nothing to verify. Verified accounts (nearly everyone) skip this with no extra work.
+ * Email verification no longer locks anyone out (Dec 2026). An unverified account can always listen; accessOf (./access) simply treats an
+ * unverified school address as a guest until it is verified, so studio booking and hosting wait for verification. `lockedMayCall` and the
+ * verify clock stay for the reminder email only.
  */
-async function enforceVerified(req: Request, t: DecodedIdToken) {
-  if (t.email_verified === true || !t.email || graceActive(t)) return
-  if (lockedMayCall(new URL(req.url).pathname)) return
-  const { accessOf } = await import('./access')
-  if ((await accessOf(t)).demo) return
-  throw new HttpError(403, 'Verify your email to keep using Babson Radio.', 'BR-ACC-021')
-}
 
 // Access levels live in ./access (guest | student | director | admin). Guards below all return the verified token.
 export { SCHOOL_EMAIL as BABSON_EMAIL } from './access'

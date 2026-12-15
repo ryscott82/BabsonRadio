@@ -3,6 +3,7 @@ import { FieldValue, Timestamp, type Firestore } from 'firebase-admin/firestore'
 import { scanStrikes } from './strikes'
 import { finishRecordings } from './recordings'
 import { releaseStale } from './studioBook'
+import { purgeExpiredExports } from './dataExport'
 
 // Small jobs that must happen sometimes but are not worth a cron (Hobby has two and both are used). They run inside runs that already exist: the free
 // outside pinger on /api/cron/slots-auto (every 15 minutes), the daily crons, and the strikes page. Each one is throttled and bounded.
@@ -27,5 +28,6 @@ export async function runHousekeeping(db: Firestore, now = Date.now()) {
   await step('studio', () => releaseStale(db, now))
   await step('guests', () => purgeGuests(db, now))
   await step('recordings', () => finishRecordings(db, now))
+  await step('exports', () => purgeExpiredExports(db, now))
   return out
 }

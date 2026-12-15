@@ -133,11 +133,12 @@ export async function saveStep(t: DecodedIdToken, a: Access, rawStep: unknown, v
       }
       if (verdict.kind === 'ask-more') throw new HttpError(400, 'Add your month and day so we can check your age.', 'BR-SET-004')
       const minor = verdict.kind === 'minor'
-      if (minor && v.parentalConsent !== true) throw new HttpError(400, 'A parent or guardian needs to be okay with you using Babson Radio.', 'BR-AGE-002')
+      // No parent or guardian step: accepting the Terms at sign-up counts as 13+. A birthday that shows 18+ is trusted; an optional "I am 18 or older" tick is saved too.
       // Encrypted like the About you step. "minor" is a plain yes/no so the server can act on it.
       update.ageData = encryptJson({ ...saved, savedAt: new Date(now).toISOString() })
       update.minor = minor
-      update.parentalConsent = minor ? true : FieldValue.delete()
+      update.parentalConsent = FieldValue.delete() // no longer asked; clears any old value
+      if (v.over18 === true) update.over18 = true
       if (u.get('onboardedAt') == null) update.onboardedAt = Timestamp.fromMillis(now)
       break
     }

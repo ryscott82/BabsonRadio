@@ -13,25 +13,18 @@ const ALLOWED = ['/', '/auth', '/about', '/privacy', '/terms', '/support', '/uns
 const SIGN_IN_PAGES = ['/library', '/browse', '/shows']
 const under = (path: string, p: string) => path === p || path.startsWith(`${p}/`)
 
-// An account past its 7 days without a verified email sees only the verify screen (the server refuses the rest too).
-const LOCKED_OK = ['/auth', '/privacy', '/terms', '/support', '/delete-account', '/unsubscribe', '/booth']
-
 /** Sends a guest who opens any other page back to Live, and a locked (unverified) account to the verify screen. The server refuses those calls too. */
 export default function GuestFence() {
-  const { isGuest, loading, needsVerification } = useAuth()
+  const { isGuest, loading } = useAuth()
   const pathname = usePathname()
   const router = useRouter()
   useEffect(() => {
     if (loading) return
-    if (needsVerification) {
-      // Come back to this page once the email is verified (the sign-in page reads ?next=).
-      if (!LOCKED_OK.some(p => under(pathname, p))) router.replace(`/auth?next=${encodeURIComponent(pathname)}`)
-      return
-    }
+    // An unverified account is no longer sent to a verify screen: they get a banner instead (components/setup/SetupBanner.tsx).
     if (!isGuest) return
     if (SIGN_IN_PAGES.some(p => under(pathname, p))) { signOut().finally(() => openSignIn()); return }
     if (!ALLOWED.some(p => pathname === p || (p !== '/' && pathname.startsWith(`${p}/`)))) router.replace('/')
-  }, [loading, isGuest, needsVerification, pathname, router])
+  }, [loading, isGuest, pathname, router])
   return null
 }
 

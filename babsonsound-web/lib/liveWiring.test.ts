@@ -85,7 +85,7 @@ test('sign-in tokens are remembered per instance, forgotten on account deletion,
   assert.match(h, /meterRequest\(/)
   assert.match(src('lib/server/deleteAccount.ts'), /forgetTokens\(uid\)/)
   // the verified-email rule still runs on every call, cached or not
-  assert.match(h, /await enforceVerified\(req, t\)/)
+  assert.doesNotMatch(h, /enforceVerified/, 'unverified accounts are no longer locked out')
 })
 
 test('the bundle route sends the cache header that matches the half it returns, and the old routes still exist', () => {

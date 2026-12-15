@@ -972,3 +972,12 @@ main.hw-main:has(.room-page) { padding-top: var(--setup-h, 0px); padding-bottom:
 @media (prefers-reduced-motion: reduce) { .room .lean2.openable:hover .cover .glint { animation: none; background-position: 40% 0; } }
 
 .als-tracks li.als-none { display: block; border: 0; }
+
+/* the sleeve's inside is the wall (drywall paint over the wall's own texture, as behind the cover) */
+.als-p { background-color: #1f4a34; background-image: url(/room/drywall.webp), url(/room/greenwall.jpg); background-size: 320px auto, 700px auto; background-blend-mode: soft-light, normal; border-color: rgba(0,0,0,.45); }
+.als.club .als-p { background-color: var(--wall, #1f4a34); background-blend-mode: soft-light, soft-light; }
+@media (max-width: 760px) { .als-p { background: none; border: 0; } }
+/* in the room the wall sits in the night light, so the sleeve's wall is dimmed the same way (keeps the white text readable on a pale wall) */
+.als-p { background-image: linear-gradient(rgba(0,0,0,.18), rgba(0,0,0,.18)), url(/room/drywall.webp), url(/room/greenwall.jpg); background-size: auto, 320px auto, 700px auto; background-blend-mode: normal, soft-light, normal; }
+.als.club .als-p { background-image: linear-gradient(rgba(0,0,0,.58), rgba(0,0,0,.58)), url(/room/drywall.webp), url(/room/greenwall.jpg); background-blend-mode: normal, soft-light, soft-light; }
+@media (max-width: 760px) { .als-p, .als.club .als-p { background: none; } }

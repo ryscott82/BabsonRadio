@@ -47,6 +47,12 @@ export default function AlbumSleeve({ np, art, onClose }: { np: NowPlaying | nul
   const { info, done } = useAlbum(np)
   const [tab, setTab] = useState<'tracks' | 'credits'>('tracks')
   const closeRef = useRef<HTMLButtonElement>(null)
+  // The sleeve's inside is the same wall as behind the cover: the room's own wall paint (the cover's background color in club mode).
+  const [wall] = useState(() => {
+    if (typeof document === 'undefined') return { club: false, color: '' }
+    const room = document.querySelector('.room.club')
+    return { club: !!room, color: room ? getComputedStyle(room).getPropertyValue('--wall').trim() : '' }
+  })
   useEffect(() => {
     closeRef.current?.focus()
     const key = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose() }
@@ -72,7 +78,7 @@ export default function AlbumSleeve({ np, art, onClose }: { np: NowPlaying | nul
   )
   const buttons = <div className="als-btns"><a className="als-btn" href={apple} target="_blank" rel="noopener noreferrer">Apple Music</a><a className="als-btn" href={spotify} target="_blank" rel="noopener noreferrer">Spotify</a></div>
   return createPortal(
-    <div className="als" role="dialog" aria-modal="true" aria-label={`${album} by ${artist}`} onMouseDown={e => { if (e.target === e.currentTarget) onClose() }}>
+    <div className={`als${wall.club ? ' club' : ''}`} style={wall.color ? { ['--wall' as string]: wall.color } : undefined} role="dialog" aria-modal="true" aria-label={`${album} by ${artist}`} onMouseDown={e => { if (e.target === e.currentTarget) onClose() }}>
       <button ref={closeRef} type="button" className="als-x" onClick={onClose}>Put it back ×</button>
       <div className="als-disc" aria-hidden />
       <div className="als-gf">

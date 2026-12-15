@@ -111,9 +111,16 @@ export default function RoomShell({ page, shows, wall, children, front, clear }:
     }
     measure()
     const ro = new ResizeObserver(measure)
-    if (roomRef.current) ro.observe(roomRef.current)
+    const room = roomRef.current
+    if (room) ro.observe(room)
     window.addEventListener('resize', measure)
-    return () => { ro.disconnect(); window.removeEventListener('resize', measure) }
+    // The cover lifts when pointed at: follow it, so the wall behind it is lit (the hole moves with the cover).
+    let timer = 0
+    const follow = () => { measure(); window.clearTimeout(timer); timer = window.setTimeout(measure, 320) }
+    room?.addEventListener('transitionend', measure, true)
+    room?.addEventListener('pointerover', follow)
+    room?.addEventListener('pointerout', follow)
+    return () => { ro.disconnect(); window.clearTimeout(timer); window.removeEventListener('resize', measure); room?.removeEventListener('transitionend', measure, true); room?.removeEventListener('pointerover', follow); room?.removeEventListener('pointerout', follow) }
   }, [clearX, clearY, L.W])
   const posters = usePosters(page)
   const [decorating, setDecorating] = useState(false)

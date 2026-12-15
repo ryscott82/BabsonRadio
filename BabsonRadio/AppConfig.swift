@@ -10,7 +10,7 @@ import Combine
 // - A config failure must never block listening.
 
 nonisolated struct AppConfigData: Codable, Equatable {
-    struct Update: Codable, Equatable {
+    nonisolated struct Update: Codable, Equatable {
         var minVersion: Int = 0
         var recommendedVersion: Int = 0
         var message: String = ""
@@ -25,7 +25,7 @@ nonisolated struct AppConfigData: Codable, Equatable {
         }
         enum K: String, CodingKey { case minVersion, recommendedVersion, message, storeUrl }
     }
-    struct Maintenance: Codable, Equatable {
+    nonisolated struct Maintenance: Codable, Equatable {
         var on: Bool = false
         var message: String = ""
         init() {}
@@ -36,7 +36,7 @@ nonisolated struct AppConfigData: Codable, Equatable {
         }
         enum K: String, CodingKey { case on, message }
     }
-    struct Item: Codable, Equatable { var id: String; var visible: Bool }
+    nonisolated struct Item: Codable, Equatable { var id: String; var visible: Bool }
 
     var schema = 1
     var rev = 0
@@ -104,7 +104,7 @@ nonisolated struct AppConfigData: Codable, Equatable {
     enum ListK: String, CodingKey { case categories, sections }
 
     /// A boolean or a string, whichever the server sent.
-    struct LooseValue: Codable, Equatable {
+    nonisolated struct LooseValue: Codable, Equatable {
         var bool: Bool?
         var string: String?
         init(bool: Bool?, string: String?) { self.bool = bool; self.string = string }
@@ -156,17 +156,17 @@ final class AppConfigManager: ObservableObject {
     private var etag: String?
     private var lastFetch: Date = .distantPast
     private var fetching = false
-    private let cacheKey = "br.appConfig.cache"
-    private let etagKey = "br.appConfig.etag"
-    private let bannerKey = "br.appConfig.bannerDay"
+    private static let cacheKey = "br.appConfig.cache"
+    private static let etagKey = "br.appConfig.etag"
+    private static let bannerKey = "br.appConfig.bannerDay"
 
     /// The build number (CFBundleVersion), which `update.minVersion` is compared with.
     static var buildNumber: Int { Int(Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "") ?? 0 }
 
     init() {
-        if let data = UserDefaults.standard.data(forKey: cacheKey), let cached = try? JSONDecoder().decode(AppConfigData.self, from: data) {
+        if let data = UserDefaults.standard.data(forKey: Self.cacheKey), let cached = try? JSONDecoder().decode(AppConfigData.self, from: data) {
             config = cached
-            etag = UserDefaults.standard.string(forKey: etagKey)
+            etag = UserDefaults.standard.string(forKey: Self.etagKey)
         } else {
             config = .fallback
         }
@@ -196,8 +196,8 @@ final class AppConfigManager: ObservableObject {
             guard (200..<300).contains(http.statusCode), let fresh = try? JSONDecoder().decode(AppConfigData.self, from: data) else { return }
             config = fresh
             etag = http.value(forHTTPHeaderField: "ETag")
-            UserDefaults.standard.set(data, forKey: cacheKey)
-            UserDefaults.standard.set(etag, forKey: etagKey)
+            UserDefaults.standard.set(data, forKey: Self.cacheKey)
+            UserDefaults.standard.set(etag, forKey: Self.etagKey)
             evaluate()
         } catch {
             // Offline or server trouble: keep the cache (or the default). Listening is never blocked by this.
@@ -217,14 +217,14 @@ final class AppConfigManager: ObservableObject {
         // Newer build recommended: a dismissible banner, once per day.
         if u.recommendedVersion > build, build > 0, gate == .open {
             let today = Self.dayKey()
-            showRecommendedBanner = UserDefaults.standard.string(forKey: bannerKey) != today
+            showRecommendedBanner = UserDefaults.standard.string(forKey: Self.bannerKey) != today
         } else {
             showRecommendedBanner = false
         }
     }
 
     func dismissRecommendedBanner() {
-        UserDefaults.standard.set(Self.dayKey(), forKey: bannerKey)
+        UserDefaults.standard.set(Self.dayKey(), forKey: Self.bannerKey)
         showRecommendedBanner = false
     }
 

@@ -837,3 +837,7 @@ main.hw-main:has(.room-page) { padding-top: var(--setup-h, 0px); padding-bottom:
    and wider again for fingers. It follows the record's tilt and lift, and neighbours share the gap between them (the later record wins the overlap). */
 .room .rec::before { inset: -6px -9px; }
 @media (pointer: coarse) { .room .rec::before { inset: -10px -13px; } }
+
+/* Posts without the pale edge line (Ryan, Dec 15): the thin light stripe 2px in from each post edge read as a misaligned light strip against the side wall.
+   The edges now just shade softly into the wood. */
+.room .upright { background-image: linear-gradient(90deg, rgba(0,0,0,.42), rgba(0,0,0,.12) 4px, rgba(0,0,0,0) 30%, rgba(0,0,0,.1) 80%, rgba(0,0,0,.42)), url(/room/walnut-v.jpg); }

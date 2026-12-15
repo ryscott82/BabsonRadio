@@ -32,10 +32,15 @@ object AuthRepo {
         if (u == null) me.value = null else guestMode.value = false
     }
 
-    /** Username box accepts "jsmith" (becomes jsmith@babson.edu) or a full address for non-school guests. */
+    /** School username rules (sign-in plan 1.6): no "@" means a school username. "rscott1" -> @babson.edu, "name-olin" -> name@olin.edu, "name-wellesley" -> name@wellesley.edu. With "@" it is used as typed. */
     fun fullEmail(input: String): String {
         val t = input.trim().lowercase()
-        return if (t.contains("@")) t else "$t@babson.edu"
+        if (t.contains("@")) return t
+        return when {
+            t.endsWith("-olin") -> t.removeSuffix("-olin") + "@olin.edu"
+            t.endsWith("-wellesley") -> t.removeSuffix("-wellesley") + "@wellesley.edu"
+            else -> "$t@babson.edu"
+        }
     }
 
     private fun friendly(e: Exception): BackendError = when ((e as? FirebaseAuthException)?.errorCode) {

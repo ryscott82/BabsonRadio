@@ -74,7 +74,7 @@ fun LibraryScreen(config: AppConfig, isStudent: Boolean, onSignIn: () -> Unit) {
     if (!isStudent) {
         Column(Modifier.fillMaxSize().padding(32.dp), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
             Text("The Library is for Babson students", style = MaterialTheme.typography.titleLarge)
-            Text("Sign in with your Babson email to browse and save episodes.", Modifier.padding(top = 8.dp, bottom = 16.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text("Sign in with your school email to browse and save episodes.", Modifier.padding(top = 8.dp, bottom = 16.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
             androidx.compose.material3.Button(onSignIn) { Text("Sign in") }
         }
         return

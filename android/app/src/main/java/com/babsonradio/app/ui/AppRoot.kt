@@ -17,6 +17,12 @@ import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Radio
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
@@ -77,7 +83,9 @@ fun AppRoot(app: BabsonApp) {
 
     val signedIn = session as? Session.SignedIn
     if (signedIn == null && !guest) { AuthFlow(startOnSignIn = wantsSignIn); return }
-    if (signedIn != null && !signedIn.verified && !laterVerify) { VerifyScreen(signedIn.user.email.orEmpty()) { laterVerify = true }; return }
+    // No verify wall (sign-in plan 2): listening, schedule and library never need it. Only a top banner, which opens the verify sheet.
+    var showVerify by rememberSaveable { mutableStateOf(false) }
+    if (signedIn != null && showVerify && !signedIn.verified) { VerifyScreen(signedIn.user.email.orEmpty()) { showVerify = false }; return }
 
     NotificationAsk(enabled = signedIn != null)
     DoorLink(signedIn != null)
@@ -87,7 +95,7 @@ fun AppRoot(app: BabsonApp) {
         if (signedIn == null) list.filter { it.id == "live" } else list
     }
     // Tablets and foldables (spec section 2): Live stays on the left half, the other tabs fill the right half.
-    val wide = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp >= 600 && signedIn != null
+    val wide = androidx.compose.ui.platform.LocalConfiguration.current.smallestScreenWidthDp >= 600 && signedIn != null
     val navTabs = if (wide) tabs.filter { it.id != "live" }.ifEmpty { tabs } else tabs
     var current by rememberSaveable { mutableStateOf("live") }
     if (navTabs.none { it.id == current }) current = navTabs.first().id
@@ -105,6 +113,15 @@ fun AppRoot(app: BabsonApp) {
     }
 
     Scaffold(
+        topBar = {
+            if (signedIn != null && !signedIn.verified && !laterVerify) Surface(color = MaterialTheme.colorScheme.secondaryContainer, modifier = Modifier.fillMaxWidth().windowInsetsPadding(WindowInsets.statusBars)) {
+                Row(Modifier.padding(start = 16.dp, end = 4.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                    Text("Verify your email to book the studio.", Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
+                    TextButton({ showVerify = true }) { Text("Verify") }
+                    IconButton({ laterVerify = true }) { Icon(Icons.Filled.Close, "Dismiss") }
+                }
+            }
+        },
         bottomBar = {
             val cfg = androidx.compose.ui.platform.LocalConfiguration.current
             val boardMode = !wide && current == "live" && cfg.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE

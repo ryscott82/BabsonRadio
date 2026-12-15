@@ -28,6 +28,15 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.autofill.ContentType
+import androidx.compose.ui.semantics.contentType
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Visibility
+import androidx.compose.material.icons.filled.VisibilityOff
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.ui.unit.dp
 import com.babsonradio.app.data.AuthRepo
 import com.babsonradio.app.data.BackendError
@@ -63,8 +72,8 @@ fun AuthFlow(startOnSignIn: Boolean = false) {
 @Composable
 private fun Welcome(onSignIn: () -> Unit, onCreate: () -> Unit) {
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Button(onSignIn, Modifier.fillMaxWidth().height(52.dp)) { Text("Sign in") }
-        OutlinedButton(onCreate, Modifier.fillMaxWidth().height(52.dp)) { Text("Create account") }
+        Button(onCreate, Modifier.fillMaxWidth().height(60.dp)) { Text("Create account") }
+        OutlinedButton(onSignIn, Modifier.fillMaxWidth().height(44.dp)) { Text("Sign in") }
         TextButton({ AuthRepo.guestMode.value = true }, Modifier.fillMaxWidth()) { Text("Just listen for now") }
     }
 }
@@ -74,10 +83,21 @@ private fun ErrorLine(msg: String?) { if (msg != null) Text(msg, color = Materia
 
 @Composable
 private fun UserField(value: String, onChange: (String) -> Unit) = OutlinedTextField(
-    value, onChange, Modifier.fillMaxWidth(), label = { Text("Babson username or email") }, singleLine = true,
-    suffix = { if (!value.contains("@")) Text("@babson.edu") },
+    value, onChange, Modifier.fillMaxWidth().semantics { contentType = ContentType.Username + ContentType.EmailAddress },
+    label = { Text("Email or Babson username") }, placeholder = { Text("you@school.edu or rscott1") }, singleLine = true,
+    supportingText = { if (value.isNotBlank() && !value.contains("@")) Text("Signs in as ${AuthRepo.fullEmail(value)}") },
     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
 )
+
+@Composable
+private fun PasswordField(value: String, label: String, new: Boolean = false, onChange: (String) -> Unit) {
+    var show by remember { mutableStateOf(false) }
+    OutlinedTextField(value, onChange, Modifier.fillMaxWidth().semantics { contentType = if (new) ContentType.NewPassword else ContentType.Password },
+        label = { Text(label) }, singleLine = true,
+        visualTransformation = if (show) VisualTransformation.None else PasswordVisualTransformation(),
+        trailingIcon = { IconButton({ show = !show }) { Icon(if (show) Icons.Filled.VisibilityOff else Icons.Filled.Visibility, if (show) "Hide password" else "Show password") } },
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password))
+}
 
 @Composable
 private fun SignIn(onForgot: () -> Unit, onCreate: () -> Unit, onBack: () -> Unit) {
@@ -87,7 +107,7 @@ private fun SignIn(onForgot: () -> Unit, onCreate: () -> Unit, onBack: () -> Uni
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text("Sign in", style = MaterialTheme.typography.titleLarge, color = Tok.textDark)
         UserField(user) { user = it }
-        OutlinedTextField(pw, { pw = it }, Modifier.fillMaxWidth(), label = { Text("Password") }, singleLine = true, visualTransformation = PasswordVisualTransformation(), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password))
+        PasswordField(pw, "Password") { pw = it }
         ErrorLine(err)
         Button({
             busy = true; err = null
@@ -97,8 +117,9 @@ private fun SignIn(onForgot: () -> Unit, onCreate: () -> Unit, onBack: () -> Uni
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             TextButton(onForgot) { Text("Forgot password?") }
-            TextButton(onCreate) { Text("Create account") }
+            TextButton(onCreate) { Text("New here? Create an account") }
         }
+        Text("Babson students can type just their username.", style = MaterialTheme.typography.bodySmall, color = Tok.subDark)
         TextButton(onBack, Modifier.fillMaxWidth()) { Text("Back") }
     }
 }
@@ -115,8 +136,8 @@ private fun SignUp(onHaveAccount: () -> Unit) {
         OutlinedTextField(first, { first = it }, Modifier.fillMaxWidth(), label = { Text("First name") }, singleLine = true)
         OutlinedTextField(last, { last = it }, Modifier.fillMaxWidth(), label = { Text("Last name") }, singleLine = true)
         UserField(user) { user = it }
-        OutlinedTextField(pw, { pw = it }, Modifier.fillMaxWidth(), label = { Text("Password (8 or more characters)") }, singleLine = true, visualTransformation = PasswordVisualTransformation(), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password))
-        Text("By creating an account you agree to the Terms of Use and Privacy Policy at babsonradio.com. Use your Babson email for the full app; other emails get a guest account.", style = MaterialTheme.typography.bodySmall, color = Tok.subDark)
+        PasswordField(pw, "Password (8 or more characters)", new = true) { pw = it }
+        Text("By creating an account you agree to the Terms of Use and Privacy Policy at babsonradio.com. Any email works. A Babson, Olin or Wellesley email unlocks the studio.", style = MaterialTheme.typography.bodySmall, color = Tok.subDark)
         ErrorLine(err)
         Button({
             busy = true; err = null

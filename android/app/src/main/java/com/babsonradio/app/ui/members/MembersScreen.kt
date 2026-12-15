@@ -79,7 +79,7 @@ fun MembersScreen(config: AppConfig, me: Me?, isStudent: Boolean, onSignIn: () -
     if (!isStudent) {
         Column(Modifier.fillMaxSize().padding(32.dp), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
             Text("Members is for Babson students", style = MaterialTheme.typography.titleLarge)
-            Text("Sign in with your Babson email to book the studio and request show slots.", Modifier.padding(top = 8.dp, bottom = 16.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text("Sign in with your school email to book the studio and request show slots.", Modifier.padding(top = 8.dp, bottom = 16.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
             Button(onSignIn) { Text("Sign in") }
         }
         return

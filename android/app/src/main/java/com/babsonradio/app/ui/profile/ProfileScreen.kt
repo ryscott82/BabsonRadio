@@ -134,6 +134,8 @@ fun ProfileScreen(config: AppConfig, me: Me?, signedIn: Boolean, onSignIn: () ->
         ListItem(headlineContent = { Text("Version") }, trailingContent = { Text(BuildConfig.VERSION_NAME) })
         HorizontalDivider()
         ListItem(headlineContent = { Text("Sign out") }, modifier = Modifier.clickable { signOut = true })
+        ListItem(headlineContent = { Text("Download my data") }, supportingContent = { Text("We email you a link. It works for 30 days.") },
+            modifier = Modifier.clickable { scope.launch { msg = try { Net.post("/api/me/export", obj(), OkReply.serializer()); "Check your email within a day. The link works for 30 days." } catch (e: BackendError) { if (e.status == 404) "Data download isn't switched on yet." else e.message } } })
         ListItem(headlineContent = { Text("Delete account", color = MaterialTheme.colorScheme.error) }, modifier = Modifier.clickable { delete = true })
     }
 

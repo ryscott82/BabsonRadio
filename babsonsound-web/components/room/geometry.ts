@@ -193,6 +193,12 @@ export function stationRect(L: RoomLayout, ar: number) {
   return { x: Math.round(r.x + (r.w - w) / 2), y: Math.round(r.y + (r.h - h) / 2), w: Math.round(w), h: Math.round(h) }
 }
 
+/** The bay around a light: the board above it (top) and the posts at its sides (l, r), in room px. Zeros when no bay holds the point. */
+export function bayBounds(L: RoomLayout, x: number, y: number): { top: number; l: number; r: number } {
+  const b = L.bays.find(b => x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h)
+  return b ? { top: b.y, l: b.x, r: b.x + b.w } : { top: 0, l: 0, r: 0 }
+}
+
 /** Where the board above a light's bay ends (the room's y of its underside): light from a can on a shelf cannot reach past it. 0 when no bay holds the point. */
 export function bayTop(L: RoomLayout, x: number, y: number): number {
   const b = L.bays.find(b => x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h)

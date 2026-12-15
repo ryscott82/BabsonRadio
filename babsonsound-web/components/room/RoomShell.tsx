@@ -13,7 +13,7 @@ import { activeHref, linksFor, profileMenu } from '@/lib/siteNav'
 import { avatarHex } from '@/lib/profile'
 import { useLiveBundle } from '@/lib/liveStore'
 import { flipTheme } from '@/components/ThemeToggle'
-import { bayTop, roomLayout, sideRecords, type RoomLayout, type RoomPage } from './geometry'
+import { bayBounds, roomLayout, sideRecords, type RoomLayout, type RoomPage } from './geometry'
 import { click } from './sound'
 import { toggleClub, useClub, useClubBeat } from './club'
 import PulledCard from './PulledCard'
@@ -85,8 +85,8 @@ export default function RoomShell({ page, shows, wall, children, front }: { page
   const recs = useMemo(() => sideRecords(L, names ? names.split('\n') : []), [L, names])
   const S = L.shell
   // club spot lights: a can beside each shelf plant's pot (see ClubSpot.tsx)
-  const spot3 = { x: S.pothos3.x, y: S.pothos3.y, w: 200, src: '/room/pothos-small.webp', fx: S.pothos3.x + 38, fy: S.pothos3.y + 114, dir: 1, group: 'bs', color: 'var(--c1)', top: bayTop(L, S.pothos3.x + 38, S.pothos3.y + 114) } as const
-  const spot2 = S.pothos2 ? { x: S.pothos2.x, y: S.pothos2.y, w: 230, src: '/room/pothos-floor.webp', fx: S.pothos2.x + 185, fy: S.pothos2.y + 142, dir: -1, group: 'b3', color: 'var(--c2)', top: bayTop(L, S.pothos2.x + 185, S.pothos2.y + 142) } as const : null
+  const spot3 = { x: S.pothos3.x, y: S.pothos3.y, w: 200, src: '/room/pothos-small.webp', fx: S.pothos3.x + 38, fy: S.pothos3.y + 114, dir: 1, group: 'bs', color: 'var(--c1)', ...bayBounds(L, S.pothos3.x + 38, S.pothos3.y + 114) } as const
+  const spot2 = S.pothos2 ? { x: S.pothos2.x, y: S.pothos2.y, w: 230, src: '/room/pothos-floor.webp', fx: S.pothos2.x + 185, fy: S.pothos2.y + 142, dir: -1, group: 'b3', color: 'var(--c2)', ...bayBounds(L, S.pothos2.x + 185, S.pothos2.y + 142) } as const : null
   const clubState = useClub()
   const evening = useEvening()
   // club lights only exist in the evening look: in the day look nothing blinks (Ryan, Dec 15)

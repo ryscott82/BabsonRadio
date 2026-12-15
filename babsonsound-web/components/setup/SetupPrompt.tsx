@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { usePathname, useRouter } from 'next/navigation'
 import { useAuth } from '@/contexts/AuthContext'
-import { api, resendVerification, signOut } from '@/lib/auth'
+import { api, resendVerification } from '@/lib/auth'
 import { sharedAudio } from '@/lib/spectrum'
 import { judgeAge } from '@/lib/age'
 import { normalizeUS } from '@/lib/phone'
@@ -106,7 +106,6 @@ function Modal({ step, done, close, reload }: { step: PromptStep; done: (s?: Set
     try { const r = await api<{ setup: SetupState }>(path, body); done(r.setup) }
     catch (e) {
       const m = e instanceof Error ? e.message : 'Could not save. Try again.'
-      if (m.includes('BR-AGE-001')) { await signOut().catch(() => {}); router.replace('/'); return }
       setErr(m); setBusy(false)
     }
   }
@@ -127,7 +126,7 @@ function Modal({ step, done, close, reload }: { step: PromptStep; done: (s?: Set
 
   const ready = step === 'name' ? name.trim().length > 0
     : step === 'host' ? true
-    : step === 'birthday' ? (!!year && verdict !== 'ask-more' && verdict !== 'invalid')
+    : step === 'birthday' ? (!!year && verdict !== 'ask-more' && verdict !== 'invalid' && verdict !== 'under13')
     : step === 'gradYear' ? !!grad
     : step === 'phone' ? !!normalizeUS(phone)
     : false
@@ -167,7 +166,7 @@ function Modal({ step, done, close, reload }: { step: PromptStep; done: (s?: Set
               </select>
             </div>
             {verdict === 'ask-more' && <p className="text-sm text-br-dk-text">Add your month and day.</p>}
-            {verdict === 'under13' && <p className="text-sm text-br-red">Babson Radio is for ages 13 and up. Saving deletes this account.</p>}
+            {verdict === 'under13' && <p className="text-sm text-br-red">That birthday isn&apos;t valid. Enter the birthday of a parent or guardian instead.</p>}
           </div>
         )}
 

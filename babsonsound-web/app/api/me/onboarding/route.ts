@@ -1,6 +1,5 @@
 import { FieldValue, Timestamp } from 'firebase-admin/firestore'
 import { adminDb } from '@/lib/server/admin'
-import { deleteAccountData } from '@/lib/server/deleteAccount'
 import { assertCleanName } from '@/lib/server/wordFilter'
 import { HttpError, handle, readJson, requireUser, str } from '@/lib/server/http'
 import { accessOf } from '@/lib/server/access'
@@ -15,8 +14,8 @@ import { nameLower } from '@/lib/studioBookCore'
 export const runtime = 'nodejs'
 
 // The one-time "tell us about you" step after signing in: name, phone, graduation year and a birthday (or, if the person
-// would rather not share it, an optional "I am 18 or older" tick). The birthday is saved encrypted. A birthday under 13 still
-// deletes the account (kept as a safety net); there is no parent or guardian step.
+// would rather not share it, an optional "I am 18 or older" tick). The birthday is saved encrypted. A birthday under 13 is refused
+// (nothing is saved, nothing is deleted): they are asked for a parent or guardian's birthday instead.
 export async function POST(req: Request) {
   return handle(async () => {
     const t = await requireUser(req)
@@ -46,8 +45,7 @@ export async function POST(req: Request) {
       saved = {}
     }
     if (age < 13) {
-      await deleteAccountData(t.uid)
-      throw new HttpError(403, 'Babson Radio is for people 13 and older. Your account and info were deleted.', 'BR-AGE-001')
+      throw new HttpError(400, "That birthday isn't valid. Enter the birthday of a parent or guardian instead.", 'BR-AGE-001')
     }
     const minor = bd ? age < 18 : false
 

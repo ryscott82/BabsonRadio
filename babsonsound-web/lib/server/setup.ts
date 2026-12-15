@@ -4,7 +4,6 @@ import { FieldValue, Timestamp, type DocumentSnapshot } from 'firebase-admin/fir
 import type { DecodedIdToken } from 'firebase-admin/auth'
 import { adminDb } from './admin'
 import type { Access } from './access'
-import { deleteAccountData } from './deleteAccount'
 import { assertCleanName } from './wordFilter'
 import { HttpError, str } from './http'
 import { decryptJson, encryptJson } from './pii'
@@ -126,11 +125,8 @@ export async function saveStep(t: DecodedIdToken, a: Access, rawStep: unknown, v
       const verdict = judgeAge(year, month, day, new Date(now))
       const saved = { birthdate: { year, ...(month != null && day != null ? { month, day } : {}) } }
       if (verdict.kind === 'invalid') throw new HttpError(400, 'Pick a real birthday.', 'BR-AGE-003')
-      if (verdict.kind === 'under13') {
-        // Same rule as About you: nothing is kept, the account and its info are deleted.
-        await deleteAccountData(t.uid)
-        throw new HttpError(403, 'Babson Radio is for people 13 and older. Your account and info were deleted.', 'BR-AGE-001')
-      }
+      // Under 13: not saved and nothing is deleted. They are asked for a parent or guardian's birthday instead.
+      if (verdict.kind === 'under13') throw new HttpError(400, "That birthday isn't valid. Enter the birthday of a parent or guardian instead.", 'BR-AGE-001')
       if (verdict.kind === 'ask-more') throw new HttpError(400, 'Add your month and day so we can check your age.', 'BR-SET-004')
       const minor = verdict.kind === 'minor'
       // No parent or guardian step: accepting the Terms at sign-up counts as 13+. A birthday that shows 18+ is trusted; an optional "I am 18 or older" tick is saved too.

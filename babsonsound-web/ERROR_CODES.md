@@ -96,7 +96,7 @@ Format: `BR-<AREA>-<NNN>`. Unexpected server errors also show a `ref`: search Ve
 
 | Code | What it is | What the user should do | What staff check |
 |---|---|---|---|
-| BR-AGE-001 | **Under 13**: The birthday or age range says the person is under 13. Babson Radio keeps no data about under-13s, so the account and everything on it was deleted. | Babson Radio is for people 13 and older. | Nothing is kept. Check the Firebase user is gone if the person disputes it. |
+| BR-AGE-001 | **Birthday not valid**: The birthday entered is under 13. It is not saved and the account is not deleted. | Enter the birthday of a parent or guardian. | Nothing was stored. |
 | BR-AGE-002 | **Parent or guardian OK needed**: People 13 to 17 must confirm a parent or guardian agrees to them using Babson Radio. | Tick the parent or guardian box, then continue. | None needed. The answer is saved as parentalConsent on the user's profile. |
 | BR-AGE-003 | **Birthday or age range missing or not valid**: The birthday was not a real past date, or neither a birthday nor an age range was sent. | Pick your birthday, or tap 'use age range instead' and pick a range. | None needed. The app blocks this before the server is called. |
 

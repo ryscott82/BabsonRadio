@@ -1,8 +1,9 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { createPortal } from 'react-dom'
 import { lengthText, sameTrack, type AlbumInfo } from '@/lib/albumInfo'
+import { useArtVivid } from '@/lib/artColor'
 import type { NowPlaying } from '@/lib/nowplaying'
 
 // The sleeve that opens when you click the album cover (Ryan, Dec 15; design from the album sleeve mockups, option A on a wide screen, B on a phone):
@@ -10,6 +11,28 @@ import type { NowPlaying } from '@/lib/nowplaying'
 // Info comes from /api/album (data/album-credits.json plus iTunes). While it loads or when there is none, the sleeve still shows what is known.
 
 const enc = encodeURIComponent
+
+function hsl(hex: string): [number, number, number] {
+  const n = parseInt(hex.slice(1), 16), r = (n >> 16) / 255, g = ((n >> 8) & 255) / 255, b = (n & 255) / 255
+  const mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn, l = (mx + mn) / 2
+  const s = d === 0 ? 0 : d / (1 - Math.abs(2 * l - 1))
+  const h = d === 0 ? 0 : (mx === r ? ((g - b) / d + 6) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4) * 60
+  return [h, s, l]
+}
+const luma = (hex: string) => { const n = parseInt(hex.slice(1), 16); return (0.2126 * (n >> 16) + 0.7152 * ((n >> 8) & 255) + 0.0722 * (n & 255)) / 255 }
+
+/** The sleeve's paint from a cover: its background color and main colors become a soft diagonal gradient; the ink is dark or light, whichever reads. */
+export function sleevePaint(bg: string, colors: string[]): CSSProperties {
+  const base = /^#[0-9a-f]{6}$/i.test(bg) ? bg : colors[0] || '#1f4a34'
+  const mix = (a: string, b: string, p: number) => `color-mix(in srgb, ${a} ${p}%, ${b})`
+  const c1 = colors[0] || base, c2 = colors[1] || colors[0] || base
+  const [h] = hsl(base)
+  const a = mix(base, '#ffffff', 100), b = mix(c1, base, 38), c = mix(c2, base, 34)
+  const light = luma(base) > 0.58
+  const ink = light ? '#1d1b17' : '#ffffff'
+  void h
+  return { ['--sa' as string]: a, ['--sb' as string]: b, ['--sc' as string]: c, ['--ink' as string]: ink, ['--ink-soft' as string]: light ? 'rgba(29,27,23,.72)' : 'rgba(255,255,255,.78)', ['--ink-line' as string]: light ? 'rgba(29,27,23,.2)' : 'rgba(255,255,255,.22)', ['--ink-hi' as string]: light ? 'rgba(29,27,23,.1)' : 'rgba(255,255,255,.14)' }
+}
 
 function useAlbum(np: NowPlaying | null) {
   const [state, setState] = useState<{ key: string; info: AlbumInfo | null; done: boolean }>({ key: '', info: null, done: false })
@@ -47,12 +70,9 @@ export default function AlbumSleeve({ np, art, onClose }: { np: NowPlaying | nul
   const { info, done } = useAlbum(np)
   const [tab, setTab] = useState<'tracks' | 'credits'>('tracks')
   const closeRef = useRef<HTMLButtonElement>(null)
-  // The sleeve's inside is the same wall as behind the cover: the room's own wall paint (the cover's background color in club mode).
-  const [wall] = useState(() => {
-    if (typeof document === 'undefined') return { club: false, color: '' }
-    const room = document.querySelector('.room.club')
-    return { club: !!room, color: room ? getComputedStyle(room).getPropertyValue('--wall').trim() : '' }
-  })
+  // The inside of the sleeve is painted from the cover itself (Ryan, Dec 15): its background color blended toward its main colors, like the printed inside of a real gatefold.
+  const { colors, bg } = useArtVivid(art || undefined)
+  const paint = sleevePaint(bg, colors)
   useEffect(() => {
     closeRef.current?.focus()
     const key = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose() }
@@ -78,13 +98,11 @@ export default function AlbumSleeve({ np, art, onClose }: { np: NowPlaying | nul
   )
   const buttons = <div className="als-btns"><a className="als-btn" href={apple} target="_blank" rel="noopener noreferrer">Apple Music</a><a className="als-btn" href={spotify} target="_blank" rel="noopener noreferrer">Spotify</a></div>
   return createPortal(
-    <div className={`als${wall.club ? ' club' : ''}`} style={wall.color ? { ['--wall' as string]: wall.color } : undefined} role="dialog" aria-modal="true" aria-label={`${album} by ${artist}`} onMouseDown={e => { if (e.target === e.currentTarget) onClose() }}>
+    <div className="als" style={{ ...paint, ['--label' as string]: `url(${cover})` }} role="dialog" aria-modal="true" aria-label={`${album} by ${artist}`} onMouseDown={e => { if (e.target === e.currentTarget) onClose() }}>
       <button ref={closeRef} type="button" className="als-x" onClick={onClose}>Put it back ×</button>
       <div className="als-disc" aria-hidden />
       <div className="als-gf">
         <section className="als-p als-l">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img className="als-cover" src={cover} alt="" />
           <h2>{album}</h2>
           <p className="als-meta">{facts}</p>
           {info && info.source === 'iTunes' && !info.producers.length && <p className="als-meta als-soft">Credits coming soon</p>}

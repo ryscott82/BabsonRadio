@@ -908,76 +908,52 @@ main.hw-main:has(.room-page) { padding-top: var(--setup-h, 0px); padding-bottom:
 .room.club .frame { box-shadow: inset 0 0 0 1px rgba(0,0,0,.45), inset 1px 1px 0 rgba(255,230,200,.2), 2px 3px 5px rgba(0,0,0,.45), 0 0 26px 2px color-mix(in srgb, var(--c3, #38c) 40%, transparent); }
 
 /* ---- Album sleeve (opens from the album cover): two square panels with the record sliding out on a wide screen, a paper liner-notes sleeve on a phone ---- */
-.als { position: fixed; inset: 0; z-index: 200; display: grid; place-items: center; background: radial-gradient(ellipse at 50% 40%, rgba(10,30,20,.82), rgba(3,10,7,.94)); color: #fff; font-family: 'Barlow', 'Barlow Semi Condensed', system-ui, sans-serif; animation: als-in .28s ease-out both; }
+.als { position: fixed; inset: 0; z-index: 200; display: grid; place-items: center; background: radial-gradient(ellipse at 50% 40%, rgba(10,12,12,.82), rgba(3,4,4,.95)); color: #fff; font-family: 'Barlow', 'Barlow Semi Condensed', system-ui, sans-serif; animation: als-in .28s ease-out both; }
 @keyframes als-in { from { opacity: 0; } to { opacity: 1; } }
 .als-x { position: absolute; right: 16px; top: 14px; padding: 8px 14px; border: 0; border-radius: 6px; background: rgba(0,0,0,.6); color: #fff; font-weight: 700; font-size: 15px; font-family: inherit; cursor: pointer; z-index: 3; }
 .als-gf { position: relative; display: flex; gap: 4px; z-index: 2; animation: als-up .35s cubic-bezier(.2,.8,.3,1) both; }
 @keyframes als-up { from { transform: translateY(28px) scale(.97); opacity: 0; } to { transform: none; opacity: 1; } }
-.als-p { width: min(400px, 42vw); aspect-ratio: 1; padding: 24px; background: linear-gradient(160deg, #145a3d, #0a3624); border: 2px solid #1b6b4a; box-sizing: border-box; display: flex; flex-direction: column; min-height: 0; box-shadow: 0 18px 44px rgba(0,0,0,.55); }
-.als-cover { width: 40%; aspect-ratio: 1; object-fit: cover; box-shadow: 0 8px 22px rgba(0,0,0,.6); }
+.als-p { width: min(400px, 42vw); aspect-ratio: 1; padding: 26px; background: linear-gradient(155deg, var(--sa, #145a3d), var(--sb, #0f4a31) 55%, var(--sc, #0a3624)); color: var(--ink, #fff); border: 0; box-sizing: border-box; display: flex; flex-direction: column; min-height: 0; box-shadow: 0 18px 44px rgba(0,0,0,.55); }
+/* the inside of a gatefold: the two panels meet at a soft fold */
+.als-l { box-shadow: 0 18px 44px rgba(0,0,0,.55), inset -26px 0 30px -20px rgba(0,0,0,.4); }
+.als-r { box-shadow: 0 18px 44px rgba(0,0,0,.55), inset 26px 0 30px -20px rgba(0,0,0,.4); }
+.als-l h2 { margin-top: 4px; font-size: 34px; }
 .als h2 { margin: 14px 0 2px; font-size: 28px; line-height: 1.05; font-weight: 700; }
-.als-meta { margin: 0; color: #cde; opacity: .88; font-size: 17px; }
+.als-meta { margin: 0; color: var(--ink-soft, #cde); font-size: 17px; }
 .als-soft { margin-top: 4px; opacity: .6; font-size: 14px; }
 .als-btns { display: flex; gap: 10px; margin-top: auto; flex-wrap: wrap; }
 .als-btn { display: inline-flex; align-items: center; padding: 11px 18px; border-radius: 8px; font-weight: 700; font-size: 16px; color: #1a1a1a; background: linear-gradient(#eceef0, #b9bdc2); border: 1px solid #6f6d68; text-decoration: none; }
 .als-btn:hover { filter: brightness(1.08); }
-.als-disc { position: absolute; left: calc(50% + min(400px, 42vw) - 40px); top: 50%; width: min(380px, 40vw); aspect-ratio: 1; margin-top: calc(min(380px, 40vw) / -2); border-radius: 50%; background: repeating-radial-gradient(#111 0 2px, #1b1b1b 3px 4px); box-shadow: 0 8px 20px rgba(0,0,0,.65); animation: als-disc .7s .25s cubic-bezier(.2,.8,.3,1) both; }
-.als-disc::after { content: ''; position: absolute; left: 35%; top: 35%; width: 30%; height: 30%; border-radius: 50%; background: #f4e3b6; }
+.als-disc { position: absolute; left: calc(50% + min(400px, 42vw) - 40px); top: 50%; width: min(380px, 40vw); aspect-ratio: 1; margin-top: calc(min(380px, 40vw) / -2); border-radius: 50%; background: url(/room/record-photo.webp) center / 100% 100% no-repeat; box-shadow: 0 8px 20px rgba(0,0,0,.65); animation: als-disc .7s .25s cubic-bezier(.2,.8,.3,1) both; }
+.als-disc::after { content: ''; position: absolute; left: 24.5%; top: 24.5%; width: 51%; height: 51%; border-radius: 50%; background: var(--label) center / cover; box-shadow: 0 0 0 1px rgba(0,0,0,.5); }
+.als-disc::before { content: ''; position: absolute; inset: 1.5%; border-radius: 50%; z-index: 1; pointer-events: none; background: url(/room/record-sheen.png) center / 100% 100% no-repeat; }
 @keyframes als-disc { from { transform: translateX(-60%); opacity: 0; } to { transform: none; opacity: 1; } }
-.als-tabs { display: flex; gap: 6px; border-bottom: 1px solid rgba(255,255,255,.25); padding-bottom: 8px; margin-bottom: 4px; }
-.als-tabs button { border: 0; background: none; color: #cde; font-weight: 700; font-size: 17px; font-family: inherit; padding: 4px 10px; border-radius: 5px; cursor: pointer; opacity: .75; }
-.als-tabs button[aria-selected="true"] { opacity: 1; background: rgba(111,207,147,.18); color: #fff; }
+.als-tabs { display: flex; gap: 6px; border-bottom: 1px solid var(--ink-line, rgba(255,255,255,.25)); padding-bottom: 8px; margin-bottom: 4px; }
+.als-tabs button { border: 0; background: none; color: var(--ink, #cde); font-weight: 700; font-size: 17px; font-family: inherit; padding: 4px 10px; border-radius: 5px; cursor: pointer; opacity: .75; }
+.als-tabs button[aria-selected="true"] { opacity: 1; background: var(--ink-hi, rgba(255,255,255,.14)); color: var(--ink, #fff); }
 .als-scroll { flex: 1; min-height: 0; overflow: auto; }
 .als-tracks { list-style: none; margin: 0; padding: 0; }
-.als-tracks li { display: grid; grid-template-columns: 30px 1fr auto; align-items: center; padding: 9px 6px; border-bottom: 1px solid rgba(255,255,255,.13); font-size: 17px; }
+.als-tracks li { display: grid; grid-template-columns: 30px 1fr auto; align-items: center; padding: 9px 6px; border-bottom: 1px solid var(--ink-line, rgba(255,255,255,.13)); font-size: 17px; }
 .als-tracks li .n { opacity: .7; }
-.als-tracks li.on { background: rgba(111,207,147,.15); border-radius: 4px; box-shadow: inset 3px 0 #6fcf93; }
-.als-tracks li.on .n { color: #6fcf93; opacity: 1; }
+.als-tracks li.on { background: var(--ink-hi, rgba(255,255,255,.14)); border-radius: 4px; box-shadow: inset 3px 0 var(--ink, #fff); font-weight: 700; }
+.als-tracks li.on .n { opacity: 1; }
 .als-eq { display: inline-flex; gap: 2px; align-items: flex-end; height: 14px; }
-.als-eq u { width: 3px; background: #6fcf93; animation: als-bar .9s ease-in-out infinite alternate; }
+.als-eq u { width: 3px; background: var(--ink, #fff); animation: als-bar .9s ease-in-out infinite alternate; }
 .als-eq u:nth-child(1) { height: 8px; } .als-eq u:nth-child(2) { height: 14px; animation-delay: .2s; } .als-eq u:nth-child(3) { height: 10px; animation-delay: .4s; }
 @keyframes als-bar { to { transform: scaleY(.45); } }
 .als-none { margin: 10px 0; opacity: .75; font-size: 16px; }
 .als-cred p { margin: 0 0 8px; font-size: 16px; } .als-cred b { display: block; font-size: 13px; letter-spacing: .6px; text-transform: uppercase; opacity: .65; }
 .als-cred h4 { margin: 12px 0 4px; font-size: 13px; letter-spacing: .6px; text-transform: uppercase; opacity: .65; }
-.als-cred ul { list-style: none; margin: 0; padding: 0; } .als-cred li { display: flex; justify-content: space-between; gap: 10px; padding: 5px 0; border-bottom: 1px solid rgba(255,255,255,.1); font-size: 16px; } .als-cred li em { opacity: .7; font-style: normal; text-align: right; }
+.als-cred ul { list-style: none; margin: 0; padding: 0; } .als-cred li { display: flex; justify-content: space-between; gap: 10px; padding: 5px 0; border-bottom: 1px solid var(--ink-line, rgba(255,255,255,.1)); font-size: 16px; } .als-cred li em { opacity: .7; font-style: normal; text-align: right; }
 .als-cred small { display: block; margin-top: 10px; opacity: .5; font-size: 12px; }
-/* phone: one paper liner-notes sleeve (option B) */
+/* phone: one sleeve, the inside painted from the cover */
 @media (max-width: 760px) {
   .als { place-items: end center; }
   .als-disc { left: 50%; top: 6vh; width: 62vw; margin: 0 0 0 -31vw; }
-  .als-gf { flex-direction: column; gap: 0; width: min(470px, 94vw); max-height: 86vh; overflow: auto; background: #ece5d2 url(/room/paper.jpg) center / cover; color: #2b2720; box-shadow: 0 -10px 34px rgba(0,0,0,.6); }
-  .als-p { width: auto; aspect-ratio: auto; background: none; border: 0; box-shadow: none; padding: 20px 22px 8px; color: inherit; }
-  .als-l { flex-direction: row; flex-wrap: wrap; align-items: flex-start; gap: 4px 16px; }
-  .als-cover { width: 110px; }
-  .als h2 { margin-top: 0; font-size: 24px; } .als-meta { color: inherit; font-size: 15px; }
-  .als-l h2, .als-l .als-meta { flex: 1 1 calc(100% - 130px); }
-  .als-btns { flex: 1 1 100%; margin-top: 10px; }
-  .als-btn { background: #0b6b47; color: #fff; border-color: #06402a; }
-  .als-tabs { border-color: rgba(43,39,32,.25); } .als-tabs button { color: #2b2720; } .als-tabs button[aria-selected="true"] { background: rgba(11,107,71,.15); color: #0b6b47; }
-  .als-tracks li { border-color: rgba(43,39,32,.14); } .als-tracks li.on { background: rgba(11,107,71,.13); box-shadow: inset 3px 0 #0b6b47; } .als-tracks li.on .n { color: #0b6b47; } .als-eq u { background: #0b6b47; }
-  .als-cred li { border-color: rgba(43,39,32,.14); } .als-x { top: 10px; }
+  .als-gf { flex-direction: column; gap: 0; width: min(470px, 94vw); max-height: 86vh; overflow: auto; background: linear-gradient(165deg, var(--sa, #145a3d), var(--sb, #0f4a31) 55%, var(--sc, #0a3624)); color: var(--ink, #fff); box-shadow: 0 -10px 34px rgba(0,0,0,.6); }
+  .als-p, .als-l, .als-r { width: auto; aspect-ratio: auto; background: none; box-shadow: none; padding: 20px 22px 8px; }
+  .als-l h2 { font-size: 26px; margin-top: 0; } .als-meta { font-size: 15px; }
+  .als-btns { margin-top: 14px; }
+  .als-x { top: 10px; }
 }
 @media (prefers-reduced-motion: reduce) { .als, .als-gf, .als-disc, .als-eq u { animation: none !important; } }
-
-/* The album cover is a button: it lifts, catches a sweep of light and glows when you point at it, and opens the album sleeve on click. */
-.room .lean2.openable { cursor: pointer; }
-.room .lean2.openable .cover { transition: transform .25s ease, box-shadow .25s ease, filter .25s ease; overflow: hidden; }
-.room .lean2.openable .cover .glint { position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity .25s ease;
-  background: linear-gradient(115deg, rgba(255,255,255,0) 30%, rgba(255,255,255,.34) 46%, rgba(255,255,255,0) 62%); background-size: 260% 100%; background-position: 120% 0; }
-.room .lean2.openable:hover .cover, .room .lean2.openable:focus-visible .cover { filter: brightness(1.1) saturate(1.06); box-shadow: 0 0 0 1px rgba(255,255,255,.25), 0 0 34px 6px color-mix(in srgb, var(--lc, #ffb36b) 55%, transparent), 4px 10px 20px rgba(0,0,0,.5); }
-.room .lean2.openable:hover .cover .glint, .room .lean2.openable:focus-visible .cover .glint { opacity: 1; animation: glint-sweep .9s ease-out both; }
-@keyframes glint-sweep { from { background-position: 120% 0; } to { background-position: -40% 0; } }
-.room .lean2.openable:focus-visible { outline: 2px solid #fff; outline-offset: 5px; }
-@media (prefers-reduced-motion: reduce) { .room .lean2.openable:hover .cover .glint { animation: none; background-position: 40% 0; } }
-
-.als-tracks li.als-none { display: block; border: 0; }
-
-/* the sleeve's inside is the wall (drywall paint over the wall's own texture, as behind the cover) */
-.als-p { background-color: #1f4a34; background-image: url(/room/drywall.webp), url(/room/greenwall.jpg); background-size: 320px auto, 700px auto; background-blend-mode: soft-light, normal; border-color: rgba(0,0,0,.45); }
-.als.club .als-p { background-color: var(--wall, #1f4a34); background-blend-mode: soft-light, soft-light; }
-@media (max-width: 760px) { .als-p { background: none; border: 0; } }
-/* in the room the wall sits in the night light, so the sleeve's wall is dimmed the same way (keeps the white text readable on a pale wall) */
-.als-p { background-image: linear-gradient(rgba(0,0,0,.18), rgba(0,0,0,.18)), url(/room/drywall.webp), url(/room/greenwall.jpg); background-size: auto, 320px auto, 700px auto; background-blend-mode: normal, soft-light, normal; }
-.als.club .als-p { background-image: linear-gradient(rgba(0,0,0,.58), rgba(0,0,0,.58)), url(/room/drywall.webp), url(/room/greenwall.jpg); background-blend-mode: normal, soft-light, soft-light; }
-@media (max-width: 760px) { .als-p, .als.club .als-p { background: none; } }

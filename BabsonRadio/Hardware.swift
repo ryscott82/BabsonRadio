@@ -505,7 +505,7 @@ private struct HWSheetStackModifier: ViewModifier {
     func body(content: Content) -> some View {
         content
             .environment(\.hwDeskProvided, true)
-            .background(HWDesk(album: theme.albumOn ? theme.main.color : nil))
+            .background(RoomBackdrop().ignoresSafeArea())
     }
 }
 extension View {
@@ -529,24 +529,31 @@ struct HWPageModifier: ViewModifier {
     @Environment(\.hwGlobalDesk) private var globalDesk
     @Environment(\.isPresented) private var isPresented
     @Environment(\.hwDeskProvided) private var deskProvided
-    @ObservedObject private var theme = ArtTheme.shared
+    /// Every pushed page (booking, host, guests, settings...) sits in the room like the site's inner pages: the green wall
+    /// between walnut rails, and one card on it, paper by day and dark brushed metal at night (brand rule W-3b).
     func body(content: Content) -> some View {
-        let m = HWMode.resolve(album: theme.albumOn ? theme.main.color : nil, scheme: scheme)
-        let light = m.isLight
-        let shape = RoundedRectangle(cornerRadius: 22, style: .continuous)
+        let dark = scheme == .dark
+        let shape = RoundedRectangle(cornerRadius: dark ? 6 : 2, style: .continuous)
+        let bottom: CGFloat = flushBottom ? 16 : 8
         ZStack {
-            if !(deskProvided || (globalDesk && !isPresented)) { HWDesk(album: theme.albumOn ? theme.main.color : nil) }
-            HWMetal(tint: m.panelTint, corner: 22)
-                .environment(\.hwMode, m)   // the panel must see this page's mode, not the one outside it
-                .padding(.horizontal, 10).padding(.top, 8).padding(.bottom, flushBottom ? 16 : 8)
+            if !(deskProvided || (globalDesk && !isPresented)) { RoomBackdrop() }
+            Group {
+                if dark {
+                    AluFill(dark: true).clipShape(shape)
+                        .insetEdges(top: .rgba("FFFFFF", 0.22), bottom: .rgba("000000", 0.6), radius: 6)
+                } else {
+                    PaperFill().clipShape(shape)
+                }
+            }
+            .cssShadow(.rgba("000000", 0.4), x: 1, y: 3, blur: 6)
+            .padding(.horizontal, 22).padding(.top, 8).padding(.bottom, bottom)
             content
                 .scrollContentBackground(.hidden)
                 .safeAreaPadding(EdgeInsets(top: 4, leading: 4, bottom: 4, trailing: 4))
-                .environment(\.hwMode, m)
                 .font(BRFont.body(16, .regular))
-                .textRenderer(HWInscribedText(light: light))
+                .environment(\.onPaper, !dark)
                 .clipShape(shape)
-                .padding(.horizontal, 10).padding(.top, 8).padding(.bottom, flushBottom ? 16 : 8)
+                .padding(.horizontal, 22).padding(.top, 8).padding(.bottom, bottom)
         }
         .toolbarBackground(.hidden, for: .navigationBar)
         .modifier(HWNoTopEdgeBlur(active: true))

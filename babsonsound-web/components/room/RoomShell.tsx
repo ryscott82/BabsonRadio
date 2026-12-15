@@ -53,7 +53,7 @@ function bands(L: ReturnType<typeof roomLayout>): { top: number; h: number; size
   ]
 }
 
-export default function RoomShell({ page, shows, wall, children, front }: { page: RoomPage; shows: RoomShow[]; wall?: ReactNode; children?: ReactNode; front?: ReactNode }) {
+export default function RoomShell({ page, shows, wall, children, front, clear }: { page: RoomPage; shows: RoomShow[]; wall?: ReactNode; children?: ReactNode; front?: ReactNode; clear?: { x: number; y: number; w: number; h: number } }) {
   // The one-screen page grows to fill a tall window (the room is as wide as the window allows, so the spare height becomes taller shelves, not bare wood).
   const [extra, setExtra] = useState(0)
   useEffect(() => {
@@ -187,13 +187,13 @@ export default function RoomShell({ page, shows, wall, children, front }: { page
             <span className="upfix" style={{ left: S.snake.x - 26, top: L.H - 50 }}><i /></span>
 
             {/* light: the day map multiplies the window light in; the evening map is the lamps (the strip, the lamp, the picture lights, the screens) */}
-            <div className="lmap lm-day" style={{ top: 0 }}>
+            <div className="lmap lm-day" style={{ top: 0, ...holeVars(clear) }}>
               {L.extra > 0
                 ? bands(L).map((b, i) => <div key={i} style={{ top: b.top, height: b.h, bottom: 'auto', backgroundImage: `url(/room/lm/${L.mapKey}/day.png)`, backgroundSize: b.size, backgroundPosition: b.pos, backgroundRepeat: 'no-repeat' }} />)
                 // eslint-disable-next-line @next/next/no-img-element
                 : <img src={`/room/lm/${L.mapKey}/day.png`} alt="" />}
             </div>
-            <div className="lmap lm-night" style={{ top: 0 }}>
+            <div className="lmap lm-night" style={{ top: 0, ...holeVars(clear) }}>
               <div className="amb" />
               {([['l-strip', 'var(--lc)'], ['l-lamp', 'var(--lc)'], ['l-pic', 'var(--lc)'], ['l-disp', '#3ee695']] as const).map(([c, bg]) => L.extra > 0
                 ? bands(L).map((b, i) => <div key={c + i} className={`lt ${c}`} style={{ background: bg, top: b.top, height: b.h, bottom: 'auto', WebkitMaskSize: b.size, maskSize: b.size, WebkitMaskPosition: b.pos, maskPosition: b.pos }} />)
@@ -361,6 +361,11 @@ export function RoomHeader() {
       </div>
     </header>
   )
+}
+
+/** A rectangle of the room the light maps leave alone in club mode (the album cover keeps its true colors). */
+function holeVars(c?: { x: number; y: number; w: number; h: number }): CSSProperties {
+  return c ? { ['--hx' as string]: `${c.x}px`, ['--hy' as string]: `${c.y}px`, ['--hw' as string]: `${c.w}px`, ['--hh' as string]: `${c.h}px` } : {}
 }
 
 /** The snake plant's floor uplight: always a small black can by the stand; in the evening it lights the leaves from below and throws their shadow up the wall (album colors in club mode). */

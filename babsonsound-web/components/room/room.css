@@ -863,3 +863,14 @@ main.hw-main:has(.room-page) { padding-top: var(--setup-h, 0px); padding-bottom:
 
 /* Club mode, richer room tint (Ryan, Dec 15): the ambient wash carries much more of the cover's deep color. */
 .room.club .lmap .amb { background: color-mix(in srgb, var(--k1, #18132a) 72%, #0b0912); }
+
+/* Club mode (Ryan, Dec 15): the big album cover keeps its true colors (the light maps have a hole over it, see holeVars) and the cover
+   is no longer brightened; the posters take the club tint instead. */
+.room.club .lmap { -webkit-mask: linear-gradient(#000 0 0), linear-gradient(#000 0 0) var(--hx, 0px) var(--hy, 0px) / var(--hw, 0px) var(--hh, 0px) no-repeat; -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0), linear-gradient(#000 0 0) var(--hx, 0px) var(--hy, 0px) / var(--hw, 0px) var(--hh, 0px) no-repeat; mask-composite: exclude; }
+.room.club .lean2 .cover { filter: none; }
+.room.club .wposter { position: absolute; }
+.room.club .wposter::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: var(--k2, #3a3050); mix-blend-mode: color; opacity: .7; }
+/* a little of the room's color on the cover so it sits in the room: hue only (the color blend keeps its light and dark), never crushed */
+.room.club .lean2 .cover { position: relative; }
+.room.club .lean2 .cover::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: var(--k1, #3a3050); mix-blend-mode: color; opacity: .28; }

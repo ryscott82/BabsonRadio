@@ -783,3 +783,8 @@ main.hw-main:has(.room-page) { padding-top: var(--setup-h, 0px); padding-bottom:
 /* Receiver, calmer (Ryan, Dec 15): no wash of its own, just a gentle tint of the room's own color so it sits in the room with everything else. */
 .room.club .rcv::after, .room.club[data-beat] .rcv::after { display: none; }
 .room.club .rcv::before { background: color-mix(in srgb, var(--k1, #3a3050) 25%, #6a6a74); }
+
+/* Receiver text stays fully readable (Ryan, Dec 15): labels and tick marks sit above the tint, which is also lighter, so only the metal is tinted. */
+.room.club .rcv .eng, .room.club .rcv .ticks { z-index: 28; }
+.room.club .rcv .pkey { z-index: 28; }
+.room.club .rcv::before { background: color-mix(in srgb, var(--k1, #3a3050) 15%, #8c8c96); }

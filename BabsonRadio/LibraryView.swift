@@ -95,73 +95,80 @@ struct LibraryView: View {
     }
     private var searchingNow: Bool { !query.trimmingCharacters(in: .whitespaces).isEmpty }
 
-    private var text: Color { scheme == .dark ? .brDkText : .brLtText }
-    private var sub: Color { scheme == .dark ? .brDkSub : .brLtSub }
+    private var text: Color { RoomInk.ink }
+    private var sub: Color { RoomInk.sub }
     private var canUse: Bool { auth.canAccessLibrary }
 
     var body: some View {
         NavigationStack {
-            ScrollView(showsIndicators: false) {
-                VStack(alignment: .leading, spacing: 28) {
-                    if !canUse {
+            RoomPage {
+                if !canUse {
+                    RoomSheet {
                         Text(auth.isSignedIn
                              ? "Ask a Babson student to sponsor you."
                              : "Sign in with your Babson email to save episodes.")
                             .font(BRFont.body(14, .regular)).foregroundColor(sub)
-                    } else {
-                        if let e = lib.error { Text(e).font(BRFont.body(13, .regular)).foregroundColor(.brRed) }
+                    }
+                } else {
+                    if let e = lib.error { RoomSheet { Text(e).font(BRFont.body(13, .regular)).foregroundColor(.brRed) } }
 
-                        if searchingNow {
-                            if results.isEmpty {
-                                Text("Nothing matches \"\(query)\". Try a show, episode or topic.").font(BRFont.body(14, .regular)).foregroundColor(sub)
+                    if searchingNow {
+                        RoomSheet {
+                            VStack(alignment: .leading, spacing: 12) {
+                                if results.isEmpty {
+                                    Text("Nothing matches \"\(query)\". Try a show, episode or topic.").font(BRFont.body(14, .regular)).foregroundColor(sub)
+                                }
+                                ForEach(results) { EpisodeListRow(ep: $0) }
                             }
-                            ForEach(results) { EpisodeListRow(ep: $0) }
-                        } else {
-                        ShowsSection()
-
+                        }
+                    } else {
                         // Topics (mockup group D): a 2 by 2 grid and a wide Podcast tile. One tap searches for it, a second tap clears it.
-                        let cats = ShowCategory.allCases.filter { AppConfigManager.shared.config.categoryVisible($0.rawValue.lowercased()) }
-                        VStack(spacing: 12) {
-                            LazyVGrid(columns: [GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12)], spacing: 12) {
-                                ForEach(cats.filter { $0 != .podcast }, id: \.self) { cat in
+                        RoomSheet {
+                            let cats = ShowCategory.allCases.filter { AppConfigManager.shared.config.categoryVisible($0.rawValue.lowercased()) }
+                            VStack(alignment: .leading, spacing: 12) {
+                                Text("Library").font(BRFont.display(32)).foregroundColor(RoomInk.green)
+                                LazyVGrid(columns: [GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12)], spacing: 12) {
+                                    ForEach(cats.filter { $0 != .podcast }, id: \.self) { cat in
+                                        CategoryTile(category: cat, onTap: { query = (query == cat.rawValue) ? "" : cat.rawValue })
+                                    }
+                                }
+                                ForEach(cats.filter { $0 == .podcast }, id: \.self) { cat in
                                     CategoryTile(category: cat, onTap: { query = (query == cat.rawValue) ? "" : cat.rawValue })
                                 }
                             }
-                            ForEach(cats.filter { $0 == .podcast }, id: \.self) { cat in
-                                CategoryTile(category: cat, onTap: { query = (query == cat.rawValue) ? "" : cat.rawValue })
-                            }
                         }
 
-                        VStack(alignment: .leading, spacing: 12) {
-                            BRSectionHeader(title: "Episodes")
-                            Text("Saved")
-                                .font(BRFont.body(13, .semibold)).foregroundColor(sub)
-                            if lib.saved.isEmpty {
-                                Text(lib.loaded ? "Nothing saved yet." : "Loading…")
-                                    .font(BRFont.body(14, .regular)).foregroundColor(sub)
+                        RoomSheet { ShowsSection() }
+
+                        RoomSheet {
+                            VStack(alignment: .leading, spacing: 12) {
+                                BRSectionHeader(title: "Saved")
+                                if lib.saved.isEmpty {
+                                    Text(lib.loaded ? "Nothing saved yet." : "Loading…")
+                                        .font(BRFont.body(14, .regular)).foregroundColor(sub)
+                                }
+                                ForEach(lib.saved) { EpisodeListRow(ep: $0) }
                             }
-                            ForEach(lib.saved) { EpisodeListRow(ep: $0) }
                         }
 
                         // Anything you star moves up to Saved right away, so it leaves this list.
                         let fresh = lib.forYou.filter { !lib.savedIds.contains($0.id) }
                         if !fresh.isEmpty {
-                            VStack(alignment: .leading, spacing: 12) {
-                                BRSectionHeader(title: lib.basedOnInterests ? "Based on your interests" : "New episodes")
-                                ForEach(fresh) { EpisodeListRow(ep: $0) }
+                            RoomSheet {
+                                VStack(alignment: .leading, spacing: 12) {
+                                    BRSectionHeader(title: lib.basedOnInterests ? "Based on your interests" : "New episodes")
+                                    ForEach(fresh) { EpisodeListRow(ep: $0) }
+                                }
                             }
                         }
-                        HostShowCard(compact: false)
-                        }
+                        RoomSheet { HostShowCard(compact: false) }
                     }
                 }
-                .padding(20)
-                .animation(.easeInOut(duration: 0.25), value: lib.savedIds)
             }
-            .hwPage()
+            .animation(.easeInOut(duration: 0.25), value: lib.savedIds)
             .navigationTitle("")
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .principal) { EtchedText(text: "Babson Radio", size: 24) } }
+            .toolbar { ToolbarItem(placement: .topBarLeading) { Text("Library").font(BRFont.display(24)).foregroundColor(scheme == .dark ? .brDkText : .brLtText) } }
             .profileButton()
             .searchable(text: $query, isPresented: $isSearching, placement: .navigationBarDrawer(displayMode: .always), prompt: "Search shows and episodes")
             .onChange(of: isSearching) { _, now in SearchState.shared.active = now }

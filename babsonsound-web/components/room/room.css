@@ -656,14 +656,22 @@ main.hw-main:has(.room-page) { padding-top: var(--setup-h, 0px); padding-bottom:
 .room .divider.short .card { height: 72px; }
 .room .divider.short.on { transform: translateY(-10px); }
 
-/* Club lights, Dec 15 (Ryan): the room light stays steady and small point lights on the plants and the lamp do the flashing, so the whole page
-   doesn't flicker. The light map only drifts slowly through the cover colors; each beat lights one group of point lights (--bs, --bp, --b2, --b3). */
-.room .pt { display: none; }
-.room.club .pt { display: block; position: absolute; pointer-events: none; border-radius: 50%; mix-blend-mode: screen; opacity: .35;
-  background: radial-gradient(circle, var(--pc) 0, color-mix(in srgb, var(--pc) 55%, transparent) 30%, color-mix(in srgb, var(--pc) 18%, transparent) 52%, transparent 70%); }
-.room.club[data-beat] .pt.g-bs { opacity: calc(.15 + .85 * var(--bs, 0)); }
-.room.club[data-beat] .pt.g-b2 { opacity: calc(.15 + .85 * var(--b2, 0)); }
-.room.club[data-beat] .pt.g-b3 { opacity: calc(.15 + .85 * var(--b3, 0)); }
+/* Club lights, Dec 15 (Ryan): the room light stays steady; spot lights on the plants do the moving (ClubSpot.tsx). Each spot has a visible can
+   and lens, a beam aimed into the leaves, and the plant's shadow thrown on the wall away from it. One beat group per spot (--bs, --b2, --b3). */
+.room .cspot-pool, .room .cspot-shadow, .room .cspot-beam, .room .cspot-can, .room .cspot-lens { display: none; position: absolute; pointer-events: none; }
+.room.club .cspot-pool, .room.club .cspot-shadow, .room.club .cspot-beam, .room.club .cspot-can, .room.club .cspot-lens { display: block; }
+/* the pool of light on the wall, the plant's shadow cut into it, a soft beam from the lens */
+.room.club .cspot-pool { mix-blend-mode: screen; border-radius: 50%; opacity: .7;
+  background: radial-gradient(ellipse at 50% 55%, color-mix(in srgb, var(--pc) 80%, transparent) 0, color-mix(in srgb, var(--pc) 45%, transparent) 38%, transparent 70%); }
+.room.club .cspot-shadow { mix-blend-mode: multiply; filter: brightness(0) blur(3px); opacity: .7; }
+.room.club .cspot-beam { mix-blend-mode: screen; transform-origin: 50% 100%; opacity: .45; filter: blur(3px);
+  background: conic-gradient(from -16deg at 50% 100%, color-mix(in srgb, var(--pc) 70%, transparent) 0deg, color-mix(in srgb, var(--pc) 70%, transparent) 32deg, transparent 32deg 360deg);
+  -webkit-mask: radial-gradient(circle at 50% 100%, #000 0, rgba(0,0,0,.5) 45%, transparent 80%); mask: radial-gradient(circle at 50% 100%, #000 0, rgba(0,0,0,.5) 45%, transparent 80%); }
+.room.club .cspot-can { width: 18px; height: 22px; transform-origin: 50% 20%; border-radius: 4px 4px 2px 2px; background: linear-gradient(90deg, #0b0b0b, #3c3c3c 38%, #141414 70%, #060606); box-shadow: 1px 3px 4px rgba(0,0,0,.5); }
+.room.club .cspot-lens { width: 16px; height: 6px; border-radius: 50%; background: #fff; box-shadow: 0 0 8px 4px var(--pc); }
+.room.club[data-beat] .cspot-pool.g-bs, .room.club[data-beat] .cspot-beam.g-bs, .room.club[data-beat] .cspot-lens.g-bs, .room.club[data-beat] .cspot-shadow.g-bs { opacity: calc(.1 + .7 * var(--bs, 0)); }
+.room.club[data-beat] .cspot-pool.g-b2, .room.club[data-beat] .cspot-beam.g-b2, .room.club[data-beat] .cspot-lens.g-b2, .room.club[data-beat] .cspot-shadow.g-b2 { opacity: calc(.1 + .7 * var(--b2, 0)); }
+.room.club[data-beat] .cspot-pool.g-b3, .room.club[data-beat] .cspot-beam.g-b3, .room.club[data-beat] .cspot-lens.g-b3, .room.club[data-beat] .cspot-shadow.g-b3 { opacity: calc(.1 + .7 * var(--b3, 0)); }
 .room.club[data-beat] .lmap .l-strip { opacity: calc(1 - var(--d) * .3); }
 .room.club[data-beat] .lmap .l-lamp, .room.club[data-beat] .lmap .l-pic { opacity: calc(1 - var(--d) * .3); }
 .room.club[data-beat] .strip-led { filter: none; }
@@ -684,3 +692,16 @@ main.hw-main:has(.room-page) { padding-top: var(--setup-h, 0px); padding-bottom:
 .room .pot.pot-terra, .room .pot.pot-blue { background: url(/room/pot-terracotta.webp) center bottom / contain no-repeat; border-radius: 0 !important; filter: drop-shadow(2px 4px 4px rgba(0,0,0,.45)); }
 .room .pot.pot-blue { background-image: url(/room/pot-blue.webp); }
 .room .pot.pot-terra .rim, .room .pot.pot-blue .rim { display: none; }
+
+/* Club moving heads (Dec 15): pools of colored light from ceiling spots behind the viewer. They glide to a new place on every beat and their
+   brightness follows bass (h1), mids (h2) and highs (h3). They sit above the receiver and cards, so everything on the wall catches the light. */
+.room .cheads { display: none; }
+.room.club .cheads { display: block; position: absolute; inset: 0; pointer-events: none; z-index: 24; overflow: hidden; }
+.room.club .chead { position: absolute; left: 0; top: 0; width: 480px; height: 360px; margin: -180px 0 0 -240px; border-radius: 50%; mix-blend-mode: screen; opacity: 0;
+  transition: transform var(--swing, .5s) cubic-bezier(.45, 0, .2, 1), opacity .25s;
+  background: radial-gradient(ellipse at 50% 50%, color-mix(in srgb, var(--hc) 70%, transparent) 0, color-mix(in srgb, var(--hc) 32%, transparent) 38%, transparent 66%); }
+.room.club[data-beat] .chead.h1 { --hc: var(--c1); transform: translate(var(--h1x), var(--h1y)); opacity: calc(.12 + .5 * var(--e1, 0)); }
+.room.club[data-beat] .chead.h2 { --hc: var(--c2); transform: translate(var(--h2x), var(--h2y)); opacity: calc(.12 + .5 * var(--e2, 0)); }
+.room.club[data-beat] .chead.h3 { --hc: var(--c3); transform: translate(var(--h3x), var(--h3y)); opacity: calc(.12 + .5 * var(--e3, 0)); }
+/* the receiver sits above the room's light map, so in club mode it is dimmed to match the room and lit by the moving heads */
+.room.club .es2 { filter: brightness(.62) saturate(.9); }

@@ -17,6 +17,7 @@ import { click } from './sound'
 import { toggleClub, useClub, useClubBeat } from './club'
 import PulledCard from './PulledCard'
 import { useFillLights } from './useFillLights'
+import { SpotLight, SpotWall } from './ClubSpot'
 import { PosterHandles, PosterLayer, PosterShop, OPEN_SHOP, useHoldToEdit } from './Posters'
 import { usePosters } from '@/lib/posters'
 
@@ -82,6 +83,9 @@ export default function RoomShell({ page, shows, wall, children, front }: { page
   const names = shows.map(s => s.name).join('\n')
   const recs = useMemo(() => sideRecords(L, names ? names.split('\n') : []), [L, names])
   const S = L.shell
+  // club spot lights: a can beside each shelf plant's pot (see ClubSpot.tsx)
+  const spot3 = { x: S.pothos3.x, y: S.pothos3.y, w: 200, src: '/room/pothos-small.webp', fx: S.pothos3.x + 38, fy: S.pothos3.y + 114, dir: 1, group: 'bs', color: 'var(--c1)' } as const
+  const spot2 = S.pothos2 ? { x: S.pothos2.x, y: S.pothos2.y, w: 230, src: '/room/pothos-floor.webp', fx: S.pothos2.x + 185, fy: S.pothos2.y + 142, dir: -1, group: 'b3', color: 'var(--c2)' } as const : null
   const club = useClub()
   const roomRef = useRef<HTMLDivElement>(null)
   const posters = usePosters(page)
@@ -152,11 +156,15 @@ export default function RoomShell({ page, shows, wall, children, front }: { page
             {L.planks.map((p, i) => <div key={i} className="plank" style={{ left: p.x, top: p.y, width: p.w, height: 26, backgroundPosition: `0 0, ${p.px}px 0` }} />)}
             {L.uprights.map((u, i) => <div key={i} className="upright" style={{ left: u.x, top: L.T, width: 24, height: u.h, backgroundPosition: `0 0, ${u.px}px 0` }} />)}
             {!L.compact && <span className="label-plate alu" style={{ zIndex: 21, left: S.label.x, top: S.label.y }}>{L.isLib ? 'All shows' : 'Featured shows'}</span>}
+            {spot2 && <SpotWall {...spot2} />}
 
             {/* eslint-disable-next-line @next/next/no-img-element */}
             {S.pothos2 && <img className="plant" src="/room/pothos-floor.webp" alt="" style={{ left: S.pothos2.x, top: S.pothos2.y, width: 230 }} />}
+            {spot2 && <SpotLight {...spot2} />}
+            <SpotWall {...spot3} />
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img className="plant" src="/room/pothos-small.webp" alt="" style={{ left: S.pothos3.x, top: S.pothos3.y, width: 200 }} />
+            <SpotLight {...spot3} />
             {front}
 
             {/* base cabinet, the footer plate, the floor */}
@@ -187,13 +195,10 @@ export default function RoomShell({ page, shows, wall, children, front }: { page
             </div>
             <div className="night-only">
               {L.leds.map((l, i) => <span key={i} className="emis strip-led" style={{ left: l.x, top: l.y, width: l.w }} />)}
-              {/* club mode: small colored point lights on the plants and the lamp flash to the beat, so the room light itself can stay steady */}
-              <span className="pt g-bs" style={{ left: S.pothos3.x + 100 - 150, top: S.pothos3.y + 40 - 150, width: 300, height: 300, ['--pc' as string]: 'var(--c1)' }} />
-              {S.pothos2 && <span className="pt g-b3" style={{ left: S.pothos2.x + 115 - 160, top: S.pothos2.y + 50 - 160, width: 320, height: 320, ['--pc' as string]: 'var(--c2)' }} />}
-              <span className="pt g-b2" style={{ left: S.lamp.x + 39 - 110, top: S.lamp.y + 44 - 110, width: 220, height: 220, ['--pc' as string]: 'var(--c3)' }} />
-              <span className="pt g-b3" style={{ left: S.pot4.x + 48 - 120, top: S.pot4.y - 60, width: 240, height: 200, ['--pc' as string]: 'var(--c2)' }} />
             </div>
             <Uplight x={S.snake.x} y={S.snake.y} w={S.snake.w} h={S.snake.h} />
+            {/* club mode: three moving-head spots on the ceiling behind you, swinging to a new place on each beat (club.ts useClubBeat) */}
+            <div className="cheads" aria-hidden><span className="chead h1" /><span className="chead h2" /><span className="chead h3" /></div>
 
             <RoomHeader />
 

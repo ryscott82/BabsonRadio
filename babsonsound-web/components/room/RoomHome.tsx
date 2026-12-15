@@ -17,6 +17,10 @@ import { UNITY, labelOf, gainOf } from '@/lib/volume'
 import { useTape, toggleTape, seekTape, backToLive, setTapeVolume } from '@/lib/roomTape'
 import { BACK_SEC, FORWARD_SEC } from '@/lib/episodePlayer'
 import { setHeldMute, useLedSpectrum } from '@/lib/spectrum'
+import { SpotLight, SpotWall } from './ClubSpot'
+
+// the club spot for the trailing pothos on the home wall: a can right of its pot, aiming up and left
+const trailSpot = (p: { x: number; y: number }) => ({ x: p.x, y: p.y, w: 290, src: '/room/pothos-trail.webp', fx: p.x + 221, fy: p.y + 156, dir: -1, group: 'b2', color: 'var(--c3)' } as const)
 import type { NowPlaying } from '@/lib/nowplaying'
 import RoomShell, { type RoomShow } from './RoomShell'
 import ColumnShell, { Bay, Scaled } from './ColumnShell'
@@ -92,9 +96,11 @@ function HomeLive({ shows }: { shows: RoomShow[] }) {
           <Sleeves items={featuredItems(shows, 6)} firstRow={2} />
         </>}
         front={<>
+          <SpotWall {...trailSpot(P.pothos)} />
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img className="plant" src="/room/pothos-trail.webp" alt="" style={{ left: P.pothos.x, top: P.pothos.y, width: 290 }} />
-          <div className="night-only"><span className="pt g-bs" style={{ left: P.pothos.x + 145 - 170, top: P.pothos.y + 40 - 150, width: 340, height: 300, ['--pc' as string]: 'var(--c3)' }} /><span className="spec" style={{ left: P.spec.x, top: P.spec.y, width: 300, height: 8, background: 'radial-gradient(ellipse, color-mix(in srgb, var(--lc) 45%, transparent), transparent 70%)' }} /></div>
+          <SpotLight {...trailSpot(P.pothos)} />
+          <div className="night-only"><span className="spec" style={{ left: P.spec.x, top: P.spec.y, width: 300, height: 8, background: 'radial-gradient(ellipse, color-mix(in srgb, var(--lc) 45%, transparent), transparent 70%)' }} /></div>
         </>}>
         <div className="rlid" style={{ left: P.lid.x, top: P.lid.y, height: P.lid.h }} />
         <Receiver a={a} x={P.rcv.x} y={P.rcv.y} cue={cue} onCue={setCue} />

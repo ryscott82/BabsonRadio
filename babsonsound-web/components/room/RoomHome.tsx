@@ -50,7 +50,7 @@ import { bayBounds, homeSpots, roomLayout } from './geometry'
 import { Arm3D, Pivot3D } from './Arm3D'
 import { click, scratch } from './sound'
 
-const COVER = '/room/cover.jpg'
+const COVER = '/room/default-cover.jpg' // the beaver sleeve: the cover whenever a track has no album art
 const clock = (ms: number) => new Date(ms).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })
 const mmss = (s: number) => `${Math.floor(Math.max(0, s) / 60)}:${String(Math.floor(Math.max(0, s) % 60)).padStart(2, '0')}`
 const DOWS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']

@@ -15,37 +15,20 @@ enum RoomTex {
 
 /// The green back panel. A dark layer sits on top at night, so paper and controls above it keep their brightness.
 struct RoomWall: View {
-    @Environment(\.colorScheme) private var scheme
-    var body: some View {
-        ZStack {
-            Color(hex: "0F5A3C")
-            Image(RoomTex.green).resizable(resizingMode: .tile)
-            Color.black.opacity(scheme == .dark ? 0.5 : 0)
-        }
-    }
+    var body: some View { BayWall() }
 }
 
-/// A walnut shelf board across the column, with a light edge on top and a shadow underneath.
+/// A walnut shelf board across the column (spec §2).
 struct RoomShelf: View {
-    @Environment(\.colorScheme) private var scheme
-    var body: some View {
-        ZStack {
-            Image(RoomTex.walnutH).resizable(resizingMode: .tile)
-            Color.black.opacity(scheme == .dark ? 0.35 : 0)
-        }
-        .frame(height: 18)
-        .overlay(alignment: .top) { Rectangle().fill(Color.white.opacity(0.22)).frame(height: 1) }
-        .shadow(color: .black.opacity(0.5), radius: 5, x: 0, y: 4)
-    }
+    var body: some View { RoomShelfBoard() }
 }
 
 /// Paper sheet that keeps its brightness at night.
 struct RoomPaper: ViewModifier {
     func body(content: Content) -> some View {
         content
-            .background(Image(RoomTex.paper).resizable(resizingMode: .tile))
-            .clipShape(RoundedRectangle(cornerRadius: 3))
-            .shadow(color: .black.opacity(0.35), radius: 4, x: 0, y: 3)
+            .background(PaperFill(tile: 300))
+            .cssShadow(.rgba("000000", 0.4), x: 1, y: 3, blur: 6)
     }
 }
 extension View { func roomPaper() -> some View { modifier(RoomPaper()) } }
@@ -109,7 +92,7 @@ struct LiveRoomView<Drawer: View>: View {
                 }
                 // 4. featured shows
                 RoomBay(label: "Featured shows") {
-                    featured(inner).padding(.top, 8)
+                    FeaturedSleeves(inner: inner) { openShow = $0 }.padding(.top, 8)
                 }
                 // 5. the plant and the leaning records
                 RoomBay(height: 230) {
@@ -149,44 +132,6 @@ struct LiveRoomView<Drawer: View>: View {
             .rotationEffect(.degrees(-0.6))
     }
 
-    // MARK: featured shows: two to a row, the white label last (§8)
-
-    private func featured(_ inner: CGFloat) -> some View {
-        let cols = inner >= 700 - 52 ? 3 : 2
-        let n = cols == 3 ? 6 : 4
-        let pool = shows.shows.filter(\.isFeatured).isEmpty ? shows.shows : shows.shows.filter(\.isFeatured)
-        let real = Array(pool.prefix(n - 1))
-        let leans: [Double] = [6, 4, 7, 5, 4, 6]
-        let side = (inner - CGFloat(cols - 1) * 14) / CGFloat(cols)
-        return LazyVGrid(columns: Array(repeating: GridItem(.fixed(side), spacing: 14), count: cols), spacing: 14) {
-            ForEach(0..<n, id: \.self) { i in
-                Group {
-                    if i < real.count {
-                        let s = real[i]
-                        Button { openShow = s } label: {
-                            RoomSleeve(lean: leans[i % 6], perspective: 900, name: s.name, nameSize: 16) {
-                                ZStack {
-                                    SleeveBG.gradient(i)
-                                    AsyncImage(url: URL(string: s.artworkURL)) { img in img.resizable().scaledToFill() } placeholder: { Color.clear }
-                                }
-                            }
-                        }
-                        .buttonStyle(SleeveLiftStyle())
-                        .accessibilityLabel(s.name)
-                    } else if i == n - 1 {
-                        Button { TabRouter.shared.request = 3 } label: {
-                            RoomSleeve(lean: leans[i % 6], perspective: 900) { WhiteLabel() }
-                        }
-                        .buttonStyle(SleeveLiftStyle())
-                        .accessibilityLabel("Your show here: how to host a show")
-                    } else {
-                        RoomSleeve(lean: leans[i % 6], perspective: 900) { SleeveBG.gradient(i) }.accessibilityHidden(true)
-                    }
-                }
-                .frame(width: side, height: side)
-            }
-        }
-    }
 }
 
 /// Sleeves lift 8 pt while pressed (the site lifts them on hover).

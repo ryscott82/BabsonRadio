@@ -280,6 +280,8 @@ struct ScheduleView: View {
     private let daysLoaded = 14
     @State private var pickedDay = Calendar.current.startOfDay(for: Date())
     @State private var showMusic = true
+    @State private var calDay: Int? = nil
+    @State private var openShowItem: ShowItem?
     @State private var weekStart = Calendar.current.startOfDay(for: Date())
 
     private var textColor: Color { scheme == .dark ? .brDkText : .brLtText }
@@ -384,9 +386,9 @@ struct ScheduleView: View {
     }
 
     private func dayTitle(_ d: Date) -> String {
-        if cal.isDateInToday(d) { return "TODAY" }
-        if cal.isDateInTomorrow(d) { return "TOMORROW" }
-        return d.formatted(.dateTime.weekday(.wide).month(.abbreviated).day()).uppercased()
+        if cal.isDateInToday(d) { return "Today" }
+        if cal.isDateInTomorrow(d) { return "Tomorrow" }
+        return d.formatted(.dateTime.weekday(.wide).month(.abbreviated).day())
     }
 
     var body: some View {
@@ -394,7 +396,7 @@ struct ScheduleView: View {
             RoomPage {
                 RoomSheet {
                     VStack(alignment: .leading, spacing: 12) {
-                        Text("Schedule").font(BRFont.display(32)).foregroundColor(RoomInk.green)
+                        Text("Schedule").font(BRFont.display(30)).foregroundColor(RoomInk.green)
                         Text("This week · \(rangeLabel)").font(BRFont.body(14, .semibold)).foregroundColor(RoomInk.ink)
                             .frame(maxWidth: .infinity, alignment: .center)
                         weekStrip
@@ -408,7 +410,7 @@ struct ScheduleView: View {
                 }
                 RoomSheet {
                     VStack(alignment: .leading, spacing: 0) {
-                        Text(dayHeading(pickedDay)).font(BRFont.body(17, .bold)).foregroundColor(RoomInk.ink).padding(.bottom, 8)
+                        Text(dayHeading(pickedDay)).font(BRFont.display(18)).foregroundColor(RoomInk.green).padding(.bottom, 4)
                         let items = listItems
                         if items.isEmpty {
                             Text(slots.isLoading ? "Loading…" : AppConfigManager.shared.config.textValue("emptySchedule", default: "No live shows this day. Music is playing."))
@@ -430,8 +432,21 @@ struct ScheduleView: View {
                     }
                     .buttonStyle(.plain)
                 }
+                // Like the site's phone Schedule: the wall calendar and the featured records under the list (Ryan, Dec 14)
+                RoomBay { RoomWallCalendar(feed: slots.feed, picked: $calDay).padding(.top, 18) }
+                RoomBay(label: "Featured shows") {
+                    FeaturedSleeves(inner: roomInnerWidth(UIScreen.main.bounds.width)) { openShowItem = $0 }.padding(.top, 8)
+                }
             }
             .refreshable { await slots.loadFeed() }
+            .sheet(item: $openShowItem) { s in NavigationStack { ShowDetailView(show: s) } }
+            .onChange(of: calDay) { _, d in
+                // A day picked on the wall calendar shows that day in the list above.
+                var c = cal.dateComponents([.year, .month], from: Date()); c.day = d ?? cal.component(.day, from: Date())
+                guard let day = cal.date(from: c).map({ cal.startOfDay(for: $0) }) else { return }
+                if day < weekStart || day >= (cal.date(byAdding: .day, value: 7, to: weekStart) ?? day) { weekStart = day }
+                pickedDay = day
+            }
             .navigationTitle("")
             .profileButton()
             .navigationBarTitleDisplayMode(.inline)
@@ -748,28 +763,37 @@ struct ScheduleDayRow: View {
     @ObservedObject private var reminders = ReminderManager.shared
 
     private var live: Bool { entry.source != "auto" }
+    private var onNow: Bool { entry.startAt <= Date() && entry.endAt > Date() }
 
+    /// The site's schedule row (`.ur`): bold time (red for live shows), the title with its hosts, and the bell.
     var body: some View {
-        HStack(alignment: .top, spacing: 12) {
+        HStack(alignment: .center, spacing: 6) {
             Text(entry.startAt.formatted(date: .omitted, time: .shortened))
-                .font(BRFont.body(14, .bold)).foregroundColor(live ? RoomInk.red : RoomInk.ink)
+                .font(BRFont.body(15, .bold)).foregroundColor(live ? RInk.live : RInk.sub)
                 .frame(width: 72, alignment: .leading)
             Button(action: onTap) {
-                Text(live ? entry.title : entry.title + " music")
-                    .font(BRFont.body(15, .regular)).foregroundColor(RoomInk.ink)
-                    .multilineTextAlignment(.leading).frame(maxWidth: .infinity, alignment: .leading)
+                (Text(live ? entry.title : entry.title + " music")
+                 + Text(live && !entry.hosts.isEmpty ? " with \(entry.hosts.joined(separator: " and "))" : "")
+                 + Text(onNow ? " · Live" : "").foregroundColor(RInk.live).fontWeight(.bold))
+                    .font(BRFont.body(15, .regular)).foregroundColor(RInk.ink)
+                    .multilineTextAlignment(.leading).frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                    .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
             if live && AppConfigManager.shared.config.feature("reminders") {
                 let on = reminders.isOn(entry)
-                Button { Task { await reminders.toggle(entry) } } label: {
-                    Image(systemName: on ? "bell.fill" : "bell").foregroundColor(on ? RoomInk.green : RoomInk.sub).frame(width: 44, height: 44)
+                Button { UISelectionFeedbackGenerator().selectionChanged(); Task { await reminders.toggle(entry) } } label: {
+                    Image(systemName: on ? "bell.fill" : "bell").font(.system(size: 15, weight: .semibold))
+                        .foregroundColor(on ? RInk.green : Color(hex: "3A362E"))
+                        .frame(width: 26, height: 26)
+                        .frame(width: 44, height: 44)
+                        .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
-                .accessibilityLabel(on ? "Reminder on for \(entry.title)" : "Remind me about \(entry.title)")
+                .accessibilityLabel(on ? "Reminder on for \(entry.title)" : "Remind me before \(entry.title)")
             }
         }
-        .padding(.vertical, 8)
-        .overlay(alignment: .bottom) { Rectangle().fill(RoomInk.sub.opacity(0.25)).frame(height: 1) }
+        .padding(.horizontal, 1)
+        .overlay(alignment: .bottom) { Rectangle().fill(Color.rgba("1B1914", 0.18)).frame(height: 1) }
     }
 }

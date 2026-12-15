@@ -1,118 +1,137 @@
 import SwiftUI
 
-// MARK: - Room pages (mockup groups C, D, E)
-// Every tab except Live is the same wall: green back panel between two walnut rails, a paper sheet on each shelf bay.
-// RoomPage is the scrolling wall, RoomSheet is one bay with a paper sheet and the shelf under it.
+// MARK: - Room pages (mockup groups C, D, E), built from the site's room parts (RoomParts.swift, spec room-native-spec.md)
+// Every tab is the site's phone column: walnut rails, a green bay per shelf with a walnut shelf under it, paper sheets on the bays,
+// and the aluminum footer plate at the end. RoomPage is the scrolling column, RoomSheet is one bay with a paper sheet.
 
 enum RoomInk {
-    /// Paper keeps its brightness at night, so text on paper uses these fixed colors, not the light/dark ones.
-    static let ink = Color(hex: "1A1710")
-    static let sub = Color(hex: "6A6258")
-    static let green = Color(hex: "0B6B47")
-    static let red = Color(hex: "B3261E")
+    /// Paper keeps its brightness at night, so text on paper uses the site's ink colors, not the light/dark ones.
+    static let ink = RInk.ink        // #1B1914
+    static let sub = RInk.sub        // #45403A
+    static let green = RInk.green    // #0B5236 (site headings and accents on paper)
+    static let red = RInk.live       // #A3241A (live shows)
 }
 
+/// The scrolling column with the footer plate at the end.
 struct RoomPage<Content: View>: View {
+    var footer = true
     @ViewBuilder var content: () -> Content
-    @Environment(\.colorScheme) private var scheme
-
-    var body: some View {
-        GeometryReader { geo in
-            let rail: CGFloat = 10
-            ScrollView(showsIndicators: false) {
-                VStack(spacing: 0) { content() }
-                    .frame(width: geo.size.width - rail * 2)
-                    .padding(.horizontal, rail)
-                    .background(alignment: .leading) { railView.frame(width: rail) }
-                    .background(alignment: .trailing) { railView.frame(width: rail) }
-            }
-            .background(RoomWall().ignoresSafeArea())
-        }
-    }
-
-    private var railView: some View {
-        ZStack {
-            Image(RoomTex.walnutV).resizable(resizingMode: .tile)
-            Color.black.opacity(scheme == .dark ? 0.35 : 0)
-        }
-        .ignoresSafeArea()
-    }
+    var body: some View { RoomColumn(footer: footer) { content() } }
 }
 
-/// One bay: a paper sheet on the wall with a shelf under it.
+/// One bay with a paper sheet (`.paper`) and the shelf under it.
 struct RoomSheet<Content: View>: View {
-    var width: CGFloat = 1
+    var label: String? = nil
     @ViewBuilder var content: () -> Content
-
     var body: some View {
-        VStack(spacing: 0) {
-            // Paper stays bright at night, so everything on it is drawn with the light colors.
-            content()
-                .environment(\.colorScheme, .light)
-                .padding(16)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .roomPaper()
-                .padding(.horizontal, 14).padding(.vertical, 22)
-                .frame(maxWidth: .infinity)
-                .background(RoomWall())
-            RoomShelf()
-        }
+        RoomBay(label: label) { content().roomSheet() }
     }
 }
 
-/// The wall with a walnut rail down each side, for full-screen flows (sign-in, welcome, setup).
+/// The wall between two walnut rails, for full-screen flows (sign-in, welcome, setup): the site's column with one tall bay.
 struct RoomBackdrop: View {
     @Environment(\.colorScheme) private var scheme
     var body: some View {
         ZStack {
-            RoomWall()
-            HStack(spacing: 0) {
-                rail
-                Spacer(minLength: 0)
-                rail
-            }
+            Color(hex: "4A2D1B")
+            TexFill.walnutV()
+            if scheme == .dark { Color.rgba("000000", 0.5) }
+            BayWall().padding(.horizontal, 12)
         }
         .ignoresSafeArea()
     }
-    private var rail: some View {
-        ZStack {
-            Image(RoomTex.walnutV).resizable(resizingMode: .tile)
-            Color.black.opacity(scheme == .dark ? 0.35 : 0)
-        }
-        .frame(width: 10)
-    }
 }
 
-/// One bay with dark cards straight on the wall (no paper): everything inside is drawn with the dark colors.
+/// One bay whose content sits straight on the wall (no paper), drawn with the dark colors.
 struct RoomDarkBay<Content: View>: View {
+    var label: String? = nil
     @ViewBuilder var content: () -> Content
-
     var body: some View {
-        VStack(spacing: 0) {
+        RoomBay(label: label) {
             content()
                 .environment(\.colorScheme, .dark)
-                .padding(16)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .background(RoomWall())
-            RoomShelf()
         }
     }
 }
 
-/// The site's checkbox: a square with a green tick.
+/// The site's paper checkbox (`.cbx2`) with its label.
 struct RoomCheck: View {
     let title: String
     @Binding var isOn: Bool
     var body: some View {
-        Button { isOn.toggle() } label: {
-            HStack(spacing: 8) {
-                Image(systemName: isOn ? "checkmark.square" : "square").font(.system(size: 20))
-                Text(title).font(BRFont.body(15, .regular))
+        Button { UISelectionFeedbackGenerator().selectionChanged(); isOn.toggle() } label: {
+            HStack(spacing: 10) {
+                PaperCheck(on: isOn)
+                Text(title).font(BRFont.body(16, .regular))
             }
-            .foregroundColor(RoomInk.ink).frame(minHeight: 44)
+            .foregroundColor(RoomInk.ink).frame(minHeight: 44).contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .accessibilityAddTraits(.isToggle)
         .accessibilityValue(isOn ? "On" : "Off")
     }
 }
+
+/// The site's green "Subscribe" key (`.subscribe`), for main actions on paper.
+struct RoomGreenKeyStyle: ButtonStyle {
+    var big = false
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(BRFont.body(big ? 19 : 17, .bold)).foregroundColor(.white)
+            .padding(.horizontal, big ? 22 : 18).frame(minHeight: big ? 54 : 46)
+            .background(RoundedRectangle(cornerRadius: 8).fill(LinearGradient(colors: configuration.isPressed ? [Color(hex: "1B8159"), Color(hex: "0D5C3D")] : [Color(hex: "17734F"), Color(hex: "0B5236")], startPoint: .top, endPoint: .bottom)))
+            .insetEdges(top: .rgba("FFFFFF", 0.25), radius: 8)
+            .background(RoundedRectangle(cornerRadius: 8).fill(Color(hex: "063421")).offset(y: configuration.isPressed ? 1 : 2))
+            .cssShadow(.rgba("000000", 0.35), y: configuration.isPressed ? 2 : 4, blur: configuration.isPressed ? 4 : 8)
+            .offset(y: configuration.isPressed ? 1 : 0)
+    }
+}
+
+/// Featured shows on a shelf: sleeves two to a row (three from 700 wide), the white label last (spec §8).
+struct FeaturedSleeves: View {
+    let inner: CGFloat
+    var onOpen: (ShowItem) -> Void
+    @ObservedObject private var shows = ShowsManager.shared
+
+    var body: some View {
+        let cols = inner >= 648 ? 3 : 2
+        let n = cols == 3 ? 6 : 4
+        let pool = shows.shows.filter(\.isFeatured).isEmpty ? shows.shows : shows.shows.filter(\.isFeatured)
+        let real = Array(pool.prefix(n - 1))
+        let leans: [Double] = [6, 4, 7, 5, 4, 6]
+        let side = (inner - CGFloat(cols - 1) * 14) / CGFloat(cols)
+        LazyVGrid(columns: Array(repeating: GridItem(.fixed(side), spacing: 14), count: cols), spacing: 14) {
+            ForEach(0..<n, id: \.self) { i in
+                Group {
+                    if i < real.count {
+                        let s = real[i]
+                        Button { onOpen(s) } label: {
+                            RoomSleeve(lean: leans[i % 6], perspective: 900, name: s.name, nameSize: 16) {
+                                ZStack {
+                                    SleeveBG.gradient(i)
+                                    AsyncImage(url: URL(string: s.artworkURL)) { img in img.resizable().scaledToFill() } placeholder: { Color.clear }
+                                }
+                            }
+                        }
+                        .buttonStyle(SleeveLiftStyle())
+                        .accessibilityLabel(s.name)
+                    } else if i == n - 1 {
+                        Button { TabRouter.shared.request = 3 } label: {
+                            RoomSleeve(lean: leans[i % 6], perspective: 900) { WhiteLabel() }
+                        }
+                        .buttonStyle(SleeveLiftStyle())
+                        .accessibilityLabel("Your show here: how to host a show")
+                    } else {
+                        RoomSleeve(lean: leans[i % 6], perspective: 900) { SleeveBG.gradient(i) }.accessibilityHidden(true)
+                    }
+                }
+                .frame(width: side, height: side)
+            }
+        }
+        .task { if shows.shows.isEmpty { await shows.load() } }
+    }
+}
+
+/// Inside width of a bay on this screen (column max 900, rails 12, bay padding 14).
+func roomInnerWidth(_ screen: CGFloat) -> CGFloat { min(screen, 900) - 24 - 28 }

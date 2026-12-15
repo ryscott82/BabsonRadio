@@ -12,10 +12,9 @@ export interface Upright { x: number; h: number; px: number }
 export interface Pt { x: number; y: number }
 
 const D = 140, DC = 7000, EY = 400 // D is how deep the shelves look: 330 until Dec 15, when Ryan asked for less perspective shift down the long page
-// Where things stand is still measured against the original 330 px of depth, so every shelf item (and the baked lamp, plant and record shadows) keeps its place;
-// only how deep the floors, ceilings and side walls LOOK (D above) was flattened.
-const D_ITEMS = 330
-const sOf = (z: number) => DC / (DC + D_ITEMS - z)
+// Depth values for things on the shelves (z) were chosen for the original 330 px of depth, so they are scaled to the flatter D: an item keeps the same
+// share of the way from the back wall to the shelf front, stays on the floor, and still lines up with the (re-fitted) baked light.
+const sOf = (z: number) => DC / (DC + D - z * (D / 330))
 
 /** `extra` makes the one-screen page (About) taller by that many room pixels, so a tall window does not end in a strip of bare wood. */
 export function roomLayout(page: RoomPage, extra = 0) {

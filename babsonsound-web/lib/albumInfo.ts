@@ -21,7 +21,12 @@ export function albumKey(artist: string, album: string): string {
 
 /** The same key with edition words dropped ("(Deluxe Edition)", "[Remastered]"), so a deluxe album still finds its plain entry. */
 export function albumKeyLoose(artist: string, album: string): string {
-  return albumKey(artist, album.replace(/\s*[(\[][^)\]]*[)\]]/g, '').replace(/\s+[-–—]\s+(?:deluxe|remaster|expanded|special|anniversary).*$/i, ''))
+  return albumKey(artist, plainAlbum(album))
+}
+
+/** The album name without edition notes: "(Deluxe)", "[Remastered]", "- EP", "- Single", "- Deluxe Edition". */
+export function plainAlbum(album: string): string {
+  return album.replace(/\s*[(\[][^)\]]*[)\]]/g, '').replace(/\s+[-–—]\s+(?:deluxe|remaster|expanded|special|anniversary|ep\b|single\b).*$/i, '').replace(/\s+ep$/i, '').trim() || album
 }
 
 const strs = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string' && !!x.trim()).map(x => x.trim()) : [])

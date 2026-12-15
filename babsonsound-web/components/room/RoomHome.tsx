@@ -2,6 +2,7 @@
 
 import { shortTitle, shortArtist } from '@/lib/shortTrack'
 import { PlantTint } from './PlantTint'
+import AlbumSleeve from './AlbumSleeve'
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties } from 'react'
 import Link from 'next/link'
 import { useAuth } from '@/contexts/AuthContext'
@@ -100,6 +101,7 @@ function useHome() {
 
 function HomeLive({ shows }: { shows: RoomShow[] }) {
   const { a, cue, setCue, items, art, armOn } = useHome()
+  const [albumOpen, setAlbumOpen] = useState(false)
   const L = useMemo(() => roomLayout('home'), [])
   const P = useMemo(() => homeSpots(L), [L])
   const np = a.np
@@ -111,9 +113,10 @@ function HomeLive({ shows }: { shows: RoomShow[] }) {
           <Poster np={np} a={a} x={P.poster.x} y={P.poster.y} />
           <Clipboard items={items} x={P.clip.x} y={P.clip.y} />
           <WallCalendar items={items} x={P.cal.x} y={P.cal.y} />
-          <div className="lean2" style={{ left: P.sleeve.x, top: P.sleeve.y, width: P.sleeve.s, height: P.sleeve.s, transform: 'perspective(1400px) rotateX(6deg)' }}>
+          <div className="lean2 openable" role="button" tabIndex={0} onClick={() => setAlbumOpen(true)} onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setAlbumOpen(true) } }}
+               style={{ left: P.sleeve.x, top: P.sleeve.y, width: P.sleeve.s, height: P.sleeve.s, transform: 'perspective(1400px) rotateX(6deg)' }}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <div className="cover" role="img" aria-label={np?.title ? `Cover for ${np.title}` : 'Babson Radio'}><img src={art} alt="" /></div>
+            <div className="cover" aria-label={np?.title ? `Open the album for ${np.title}` : 'Open the album'}><img src={art} alt="" /><i className="glint" /></div>
           </div>
           <Sleeves items={featuredItems(shows, 6)} firstRow={2} />
         </>}
@@ -131,6 +134,7 @@ function HomeLive({ shows }: { shows: RoomShow[] }) {
         <div className="pot pot-terra" style={{ left: P.pot1.x, top: P.pot1.y, width: 124, height: 96, borderRadius: '4px 4px 36% 36% / 4px 4px 26% 26%' }}><span className="rim" /></div>
       </RoomShell>
       <PlayerDialogs a={a} />
+      {albumOpen && <AlbumSleeve np={np} art={art} onClose={() => setAlbumOpen(false)} />}
     </>
   )
 }
@@ -138,15 +142,16 @@ function HomeLive({ shows }: { shows: RoomShow[] }) {
 /** Home on phones and tablets: the record player on the receiver, the poster and clipboard, the calendar, the featured shows. */
 function HomeColumn({ shows }: { shows: RoomShow[] }) {
   const { a, cue, setCue, items, art, armOn } = useHome()
+  const [albumOpen, setAlbumOpen] = useState(false)
   const feat = featuredItems(shows, 6)
   return (
     <>
       <ColumnShell>
         <Bay style={{ paddingTop: 22 }}>
           <div className="rigrow">
-            <div className="lean2 flow sleevebox" style={{ transform: 'perspective(1400px) rotateX(5deg)' }}>
+            <div className="lean2 flow sleevebox openable" role="button" tabIndex={0} onClick={() => setAlbumOpen(true)} onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setAlbumOpen(true) } }} style={{ transform: 'perspective(1400px) rotateX(5deg)' }}>
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <div className="cover" role="img" aria-label={a.np?.title ? `Cover for ${a.np.title}` : 'Babson Radio'}><img src={art} alt="" /></div>
+              <div className="cover" aria-label={a.np?.title ? `Open the album for ${a.np.title}` : 'Open the album'}><img src={art} alt="" /><i className="glint" /></div>
             </div>
             <div className="rigbox">
               <Scaled w={580} h={264}>
@@ -190,6 +195,7 @@ function HomeColumn({ shows }: { shows: RoomShow[] }) {
         </Bay>
       </ColumnShell>
       <PlayerDialogs a={a} />
+      {albumOpen && <AlbumSleeve np={a.np} art={art} onClose={() => setAlbumOpen(false)} />}
     </>
   )
 }

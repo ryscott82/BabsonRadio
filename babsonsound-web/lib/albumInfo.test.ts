@@ -6,6 +6,7 @@ test('the key matches the credits file rule: lowercase, no accents, letters digi
   assert.equal(albumKey('Beyoncé', 'Lemonade!'), 'beyonce|lemonade')
   assert.equal(albumKey('Paramore', 'After  Laughter'), 'paramore|after laughter')
   assert.equal(albumKeyLoose('Paramore', 'After Laughter (Deluxe Edition)'), 'paramore|after laughter')
+  assert.equal(albumKeyLoose('Lizzo', 'Coconut Oil - EP'), 'lizzo|coconut oil')
 })
 
 test('credits file entries are found by key, tolerant of missing parts and bad data', () => {

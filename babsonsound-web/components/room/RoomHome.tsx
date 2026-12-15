@@ -106,7 +106,7 @@ function HomeLive({ shows }: { shows: RoomShow[] }) {
 
   return (
     <>
-      <RoomShell page="home" shows={shows} clear={[{ x: P.sleeve.x - 10, y: P.sleeve.y - 10, w: P.sleeve.s + 20, h: Math.max(0, P.tt.y - P.sleeve.y + 10) }, { x: P.sleeve.x - 10, y: P.tt.y, w: Math.max(0, Math.min(P.sleeve.s + 20, P.tt.x - P.sleeve.x + 10)), h: Math.max(0, P.sleeve.y + P.sleeve.s + 10 - P.tt.y) }]}
+      <RoomShell page="home" shows={shows} clear={{ x: P.tt.x, y: P.tt.y }}
         wall={<>
           <Poster np={np} a={a} x={P.poster.x} y={P.poster.y} />
           <Clipboard items={items} x={P.clip.x} y={P.clip.y} />

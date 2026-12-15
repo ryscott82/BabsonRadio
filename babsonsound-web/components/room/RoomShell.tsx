@@ -53,7 +53,7 @@ function bands(L: ReturnType<typeof roomLayout>): { top: number; h: number; size
   ]
 }
 
-export default function RoomShell({ page, shows, wall, children, front, clear }: { page: RoomPage; shows: RoomShow[]; wall?: ReactNode; children?: ReactNode; front?: ReactNode; clear?: { x: number; y: number; w: number; h: number }[] }) {
+export default function RoomShell({ page, shows, wall, children, front, clear }: { page: RoomPage; shows: RoomShow[]; wall?: ReactNode; children?: ReactNode; front?: ReactNode; clear?: { x: number; y: number } }) {
   // The one-screen page grows to fill a tall window (the room is as wide as the window allows, so the spare height becomes taller shelves, not bare wood).
   const [extra, setExtra] = useState(0)
   useEffect(() => {
@@ -92,6 +92,29 @@ export default function RoomShell({ page, shows, wall, children, front, clear }:
   // club lights only exist in the evening look: in the day look nothing blinks (Ryan, Dec 15)
   const club = { on: clubState.on && evening, style: clubState.on && evening ? clubState.style : undefined }
   const roomRef = useRef<HTMLDivElement>(null)
+  // Club mode: the album cover is left out of the light maps. The hole is measured from the cover as it is really drawn (its tilt included), so it
+  // matches exactly; below the record player's top edge it stops at the player's left side so the player itself keeps its light.
+  const [holes, setHoles] = useState<{ x: number; y: number; w: number; h: number }[]>([])
+  const clearX = clear?.x, clearY = clear?.y
+  useEffect(() => {
+    if (clearX === undefined || clearY === undefined) { setHoles([]); return }
+    const measure = () => {
+      const room = roomRef.current, cover = room?.querySelector('.lean2 .cover') as HTMLElement | null
+      if (!room || !cover) return
+      const rr = room.getBoundingClientRect(), cr = cover.getBoundingClientRect()
+      const k = rr.width / L.W
+      if (!k) return
+      const x = (cr.left - rr.left) / k, y = (cr.top - rr.top) / k, w = cr.width / k, h = cr.height / k
+      const top = Math.max(0, Math.min(h, clearY - y))
+      const next = [{ x, y, w, h: top }, { x, y: y + top, w: Math.max(0, Math.min(w, clearX - x)), h: h - top }]
+      setHoles(prev => prev.length === 2 && prev.every((p, i) => Math.abs(p.x - next[i].x) + Math.abs(p.y - next[i].y) + Math.abs(p.w - next[i].w) + Math.abs(p.h - next[i].h) < 0.5) ? prev : next)
+    }
+    measure()
+    const ro = new ResizeObserver(measure)
+    if (roomRef.current) ro.observe(roomRef.current)
+    window.addEventListener('resize', measure)
+    return () => { ro.disconnect(); window.removeEventListener('resize', measure) }
+  }, [clearX, clearY, L.W])
   const posters = usePosters(page)
   const [decorating, setDecorating] = useState(false)
   const [selPoster, setSelPoster] = useState<string | null>(null)
@@ -187,13 +210,13 @@ export default function RoomShell({ page, shows, wall, children, front, clear }:
             <span className="upfix" style={{ left: S.snake.x - 26, top: L.H - 50 }}><i /></span>
 
             {/* light: the day map multiplies the window light in; the evening map is the lamps (the strip, the lamp, the picture lights, the screens) */}
-            <div className="lmap lm-day" style={{ top: 0, ...holeVars(clear) }}>
+            <div className="lmap lm-day" style={{ top: 0, ...holeVars(holes) }}>
               {L.extra > 0
                 ? bands(L).map((b, i) => <div key={i} style={{ top: b.top, height: b.h, bottom: 'auto', backgroundImage: `url(/room/lm/${L.mapKey}/day.png)`, backgroundSize: b.size, backgroundPosition: b.pos, backgroundRepeat: 'no-repeat' }} />)
                 // eslint-disable-next-line @next/next/no-img-element
                 : <img src={`/room/lm/${L.mapKey}/day.png`} alt="" />}
             </div>
-            <div className="lmap lm-night" style={{ top: 0, ...holeVars(clear) }}>
+            <div className="lmap lm-night" style={{ top: 0, ...holeVars(holes) }}>
               <div className="amb" />
               {([['l-strip', 'var(--lc)'], ['l-lamp', 'var(--lc)'], ['l-pic', 'var(--lc)'], ['l-disp', '#3ee695']] as const).map(([c, bg]) => L.extra > 0
                 ? bands(L).map((b, i) => <div key={c + i} className={`lt ${c}`} style={{ background: bg, top: b.top, height: b.h, bottom: 'auto', WebkitMaskSize: b.size, maskSize: b.size, WebkitMaskPosition: b.pos, maskPosition: b.pos }} />)

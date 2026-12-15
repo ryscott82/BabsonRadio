@@ -883,3 +883,9 @@ main.hw-main:has(.room-page) { padding-top: var(--setup-h, 0px); padding-bottom:
 /* two holes (the part above the record player, and the part beside it), so the whole cover gets the same light */
 .room.club .lmap { -webkit-mask: linear-gradient(#000 0 0), linear-gradient(#000 0 0) var(--hx, 0px) var(--hy, 0px) / var(--hw, 0px) var(--hh, 0px) no-repeat, linear-gradient(#000 0 0) var(--hx2, 0px) var(--hy2, 0px) / var(--hw2, 0px) var(--hh2, 0px) no-repeat; -webkit-mask-composite: xor, xor;
   mask: linear-gradient(#000 0 0), linear-gradient(#000 0 0) var(--hx, 0px) var(--hy, 0px) / var(--hw, 0px) var(--hh, 0px) no-repeat, linear-gradient(#000 0 0) var(--hx2, 0px) var(--hy2, 0px) / var(--hw2, 0px) var(--hh2, 0px) no-repeat; mask-composite: exclude, exclude; }
+
+/* A very small hint of drywall on the wall (Ryan, Dec 15): a fine grain laid over the wall's own texture. */
+.room .bay .back { background-image: url(/room/drywall.webp), url(/room/greenwall.jpg); background-size: 320px auto, 700px auto; background-blend-mode: soft-light, normal; }
+.room.club .bay .back { background-image: url(/room/drywall.webp), url(/room/greenwall.jpg); background-size: 320px auto, 700px auto; background-blend-mode: soft-light, soft-light; }
+.room.dk .k-wall { background-image: url(/room/drywall.webp), url(/room/greenwall.jpg); background-size: 320px auto, 700px auto; background-blend-mode: soft-light, normal; }
+.room.dk.club .k-wall { background-image: url(/room/drywall.webp), url(/room/greenwall.jpg); background-size: 320px auto, 700px auto; background-blend-mode: soft-light, soft-light; }

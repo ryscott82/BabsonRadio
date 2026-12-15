@@ -10,7 +10,14 @@ struct AuthView: View {
     @State private var mode: Mode = .signIn
     @State private var email = ""   // just the part before the @
     @State private var domain = AuthManager.schoolDomains[0]   // default @babson.edu
-    private var fullEmail: String { email.trimmingCharacters(in: .whitespaces).lowercased() + domain }
+    /// "name-olin" means name@olin.edu, "name-wellesley" means name@wellesley.edu, like the site's login.
+    private var fullEmail: String {
+        let t = email.replacingOccurrences(of: " ", with: "").lowercased()
+        if t.contains("@") { return t }
+        if t.hasSuffix("-olin") { return String(t.dropLast(5)) + "@olin.edu" }
+        if t.hasSuffix("-wellesley") { return String(t.dropLast(10)) + "@wellesley.edu" }
+        return t + domain
+    }
     @State private var password = ""
     @State private var displayName = ""
     @State private var lastName = ""
@@ -111,7 +118,7 @@ struct AuthView: View {
                     }
 
                     BRTextField(
-                        placeholder: "School username",
+                        placeholder: mode == .signIn ? "Email or Babson username" : "School username",
                         text: $email,
                         icon: "envelope",
                         keyboardType: .emailAddress,

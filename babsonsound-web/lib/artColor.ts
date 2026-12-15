@@ -176,7 +176,7 @@ export function vividFromPixels(px: ArrayLike<number>, N: number): string[] {
     const center = col >= N * 0.25 && col < N * 0.75 && row >= N * 0.2 && row < N * 0.8
     if (skinLike(h, s, l) && center) continue
     const b = Math.floor(h / (360 / BINS)) % BINS
-    const v = s * (1 - Math.abs(2 * l - 1))
+    const v = s * s * s * (1 - Math.abs(2 * l - 1)) // strong colors count far more than big pale areas (a snowy blue sky must not outvote a red shirt)
     const tgt = s >= 0.3 && l >= 0.22 && l <= 0.85 ? bins[b] : s >= 0.08 ? soft[b] : null
     if (!tgt) continue
     tgt.score += v
@@ -192,14 +192,28 @@ export function vividFromPixels(px: ArrayLike<number>, N: number): string[] {
     }
     return out
   }
-  let got = pick(bins, 0.04)
+  let got = pick(bins, 0.02)
   if (!got.length) got = pick(soft, 0.04)
   // True cover colors: no boost in saturation; only very dark ones are lifted a little so they still glow.
   return got.map(c => hexOf(c.h, c.s, Math.max(0.36, Math.min(0.85, c.l))))
 }
 
-export function useArtVivid(url: string | undefined): string[] {
-  const [state, setState] = useState<{ url: string; colors: string[] }>({ url: '', colors: [] })
+/** The cover's background: the typical (median) color of its outer border, "#rrggbb", or '' when there are no pixels. */
+export function edgeColor(px: ArrayLike<number>, N: number): string {
+  const ch: number[][] = [[], [], []]
+  const m = Math.max(2, Math.round(N * 0.06))
+  for (let i = 0; i < px.length; i += 4) {
+    const p = i / 4, col = p % N, row = Math.floor(p / N)
+    if (col >= m && col < N - m && row >= m && row < N - m) continue
+    for (let c = 0; c < 3; c++) ch[c].push(px[i + c])
+  }
+  if (!ch[0].length) return ''
+  const med = (a: number[]) => a.sort((x, y) => x - y)[a.length >> 1]
+  return '#' + ch.map(a => Math.round(med(a)).toString(16).padStart(2, '0')).join('')
+}
+
+export function useArtVivid(url: string | undefined): { colors: string[]; bg: string } {
+  const [state, setState] = useState<{ url: string; colors: string[]; bg: string }>({ url: '', colors: [], bg: '' })
   useEffect(() => {
     if (!url) return
     let alive = true
@@ -212,13 +226,14 @@ export function useArtVivid(url: string | undefined): string[] {
         c.width = c.height = N
         const g = c.getContext('2d', { willReadFrequently: true })!
         g.drawImage(img, 0, 0, N, N)
-        const colors = vividFromPixels(g.getImageData(0, 0, N, N).data, N)
-        if (alive) setState({ url, colors })
-      } catch { if (alive) setState({ url, colors: [] }) }
+        const data = g.getImageData(0, 0, N, N).data
+        const colors = vividFromPixels(data, N), bg = edgeColor(data, N)
+        if (alive) setState({ url, colors, bg })
+      } catch { if (alive) setState({ url, colors: [], bg: '' }) }
     }
-    img.onerror = () => { if (alive) setState({ url, colors: [] }) }
+    img.onerror = () => { if (alive) setState({ url, colors: [], bg: '' }) }
     img.src = artSrc(url)
     return () => { alive = false }
   }, [url])
-  return url && state.url === url ? state.colors : []
+  return url && state.url === url ? { colors: state.colors, bg: state.bg } : { colors: [], bg: '' }
 }

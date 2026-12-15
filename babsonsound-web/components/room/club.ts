@@ -78,11 +78,11 @@ export function useClub(): { on: boolean; style: CSSProperties | undefined } {
   const [preset, setPreset] = useState('')
   const [forced, setForced] = useState(false)
   useEffect(() => { const sync = () => { const t = getArtTest(); setPreset(t.on ? t.preset : ''); setForced(clubForced()) }; sync(); return onPartyChange(sync) }, [])
-  const cover = useArtVivid(np?.art || undefined)
+  const { colors: cover, bg } = useArtVivid(np?.art || undefined)
   const [c1, c2, c3] = ledPalette(preset && ART_PRESETS[preset] ? ART_PRESETS[preset].colors : cover)
   const n = distinct, cs: [string, string, string] = [c1, c2, c3]
   const on = party || forced
-  const style = { '--c1': c1, '--c2': c2, '--c3': c3, '--k1': partnerTone(cs, 0, n), '--k2': partnerTone(cs, 1, n), '--k3': partnerTone(cs, 2, n),
+  const style = { '--c1': c1, '--c2': c2, '--c3': c3, '--wall': bg || partnerTone(cs, 0, n), '--k1': partnerTone(cs, 0, n), '--k2': partnerTone(cs, 1, n), '--k3': partnerTone(cs, 2, n),
     '--w1': whiteTone(c1), '--w2': whiteTone(c2), '--w3': whiteTone(c3) } as CSSProperties
   return { on, style: on ? style : undefined }
 }

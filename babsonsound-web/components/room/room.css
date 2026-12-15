@@ -846,8 +846,8 @@ main.hw-main:has(.room-page) { padding-top: var(--setup-h, 0px); padding-bottom:
 .room .glare { background: url(/room/record-sheen.png) center / 100% 100% no-repeat; -webkit-mask: none; mask: none; }
 
 /* Club mode: the green wall takes the cover's deep color too (color blend keeps the wall's texture and shading). */
-.room.club .bay .back { background-image: linear-gradient(var(--k1, transparent), var(--k1, transparent)), url(/room/greenwall.jpg); background-blend-mode: color, normal; }
-.room.dk.club .k-wall { background-image: linear-gradient(var(--k1, transparent), var(--k1, transparent)), url(/room/greenwall.jpg); background-blend-mode: color, normal; }
+.room.club .bay .back { background-image: linear-gradient(var(--wall, var(--k1, transparent)), var(--wall, var(--k1, transparent))), url(/room/greenwall.jpg); background-blend-mode: color, normal; }
+.room.dk.club .k-wall { background-image: linear-gradient(var(--wall, var(--k1, transparent)), var(--wall, var(--k1, transparent))), url(/room/greenwall.jpg); background-blend-mode: color, normal; }
 
 /* Club mode: plants take the album colors (a wash cut out in the plant's own shape), and the big color spots are eased off so the
    album art keeps its real colors. */
@@ -855,3 +855,8 @@ main.hw-main:has(.room-page) { padding-top: var(--setup-h, 0px); padding-bottom:
 .room.club .ptint { display: block; position: absolute; pointer-events: none; background: var(--pt); mix-blend-mode: color; opacity: .6;
   -webkit-mask: var(--pm) center / 100% 100% no-repeat; mask: var(--pm) center / 100% 100% no-repeat; }
 .room.club .chead, .room.club[data-beat] .chead { filter: opacity(.62); }
+
+/* Club mode, stronger tint on the receiver and the track card (Ryan, Dec 15). Text stays dark/white on top, so it reads. */
+.room.club .rcv::before { background: color-mix(in srgb, var(--k1, #3a3050) 60%, #c4c4cc); }
+.room.club .poster { background-image: linear-gradient(color-mix(in srgb, var(--k2, #3a3050) 38%, #fff), color-mix(in srgb, var(--k2, #3a3050) 38%, #fff)), url(/room/paper.jpg); background-blend-mode: multiply, normal; }
+.room.club .poster .head { background: color-mix(in srgb, var(--k1, #124a31) 70%, #0a0a0e); }

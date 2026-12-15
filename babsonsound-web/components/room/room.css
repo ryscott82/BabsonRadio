@@ -823,3 +823,8 @@ main.hw-main:has(.room-page) { padding-top: var(--setup-h, 0px); padding-bottom:
 }
 .room .upfix::after { background: linear-gradient(90deg, #17181a, #55585d 40%, #1c1d20); }
 .room .upfix i { background: radial-gradient(ellipse at 40% 30%, #6a6d72, #1e1f22); }
+
+/* Up next clipboard is always the same height (Ryan, Dec 15): a half-height board looks odd, so the sheet has a fixed size and clips what does not fit */
+.room .clipb:not(.flow) { height: 304px; box-sizing: border-box; }
+.room .clipb:not(.flow) .sheet { height: 100%; box-sizing: border-box; overflow: hidden; }
+.room .clipb.flow .sheet { min-height: 340px; }

@@ -1,7 +1,7 @@
 'use client'
 
 import { shortTitle, shortArtist } from '@/lib/shortTrack'
-import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties } from 'react'
 import Link from 'next/link'
 import { useAuth } from '@/contexts/AuthContext'
 import { api, apiGet } from '@/lib/auth'
@@ -21,6 +21,14 @@ import { setHeldMute, useLedSpectrum } from '@/lib/spectrum'
 import { SpotLight, SpotWall } from './ClubSpot'
 
 // the club spot for the trailing pothos on the home wall: a can right of its pot, aiming up and left
+// The day picked on the wall calendar, shared with the Up next clipboard (null = today). A tiny store so the two stay in step wherever they sit.
+let pickedDay: number | null = null
+const pickListeners = new Set<() => void>()
+function pickDay(n: number | null) { pickedDay = n; pickListeners.forEach(f => f()) }
+function usePickedDay(): number | null {
+  return useSyncExternalStore(cb => { pickListeners.add(cb); return () => { pickListeners.delete(cb) } }, () => pickedDay, () => null)
+}
+const HOUR = 3_600_000
 const trailSpot = (p: { x: number; y: number }, top = 0) => ({ x: p.x, y: p.y, w: 290, src: '/room/pothos-trail.webp', fx: p.x + 221, fy: p.y + 156, dir: -1, group: 'b2', color: 'var(--c3)', top } as const)
 import type { NowPlaying } from '@/lib/nowplaying'
 import RoomShell, { type RoomShow } from './RoomShell'
@@ -261,7 +269,15 @@ function Clipboard({ items, x = 0, y = 0, flow = false }: { items: SchedItem[] |
   const [msg, setMsg] = useState('')
   const [now, setNow] = useState(0)
   useEffect(() => { const tick = () => setNow(Date.now()); tick(); const i = setInterval(tick, 60_000); return () => clearInterval(i) }, [])
-  const next = (items ?? []).filter(it => it.endAt > now && it.startAt > now - 60_000).sort((p, q) => p.startAt - q.startAt).slice(0, 2)
+  const picked = usePickedDay()
+  const dn = new Date(now || 0)
+  const other = picked !== null && !!now && picked !== dn.getDate()
+  // Today: the next 3 hours of slots. Another day picked on the calendar: that day's slots, as many as fit on the board.
+  const next = (items ?? []).filter(it => {
+    if (!now) return false
+    if (other) { const sd = new Date(it.startAt); return sd.getFullYear() === dn.getFullYear() && sd.getMonth() === dn.getMonth() && sd.getDate() === picked }
+    return it.endAt > now && it.startAt > now - 60_000 && it.startAt < now + 3 * HOUR
+  }).sort((p, q) => p.startAt - q.startAt).slice(0, other ? 6 : 3)
   async function vote(label: string) {
     if (!v || busy) return
     click('switch'); setBusy(true); setMsg('')
@@ -275,19 +291,19 @@ function Clipboard({ items, x = 0, y = 0, flow = false }: { items: SchedItem[] |
       <span className="clipm clipm2" />
       <div className="sheet">
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
-          <h3 style={{ margin: 0, fontSize: 24, fontWeight: 700 }}>Up next</h3>
+          <h3 style={{ margin: 0, fontSize: 24, fontWeight: 700 }}>{other ? `${new Date(dn.getFullYear(), dn.getMonth(), picked!).toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric' })}` : 'Up next'}</h3>
           <Link href="/events" style={{ fontSize: 14, fontWeight: 600, color: '#083d28', textDecoration: 'none' }}>Events</Link>
         </div>
         {items === null && <div className="ur" style={{ borderBottom: 0 }}><span /><span>Loading…</span></div>}
-        {items !== null && next.length === 0 && <div className="ur" style={{ borderBottom: 0 }}><b style={{ color: '#083d28' }}>All day</b><span>Music around the clock</span></div>}
+        {items !== null && next.length === 0 && <div className="ur" style={{ borderBottom: 0 }}><b style={{ color: '#083d28' }}>All day</b><span>Music all day</span></div>}
         {next.map((it, i) => (
           <div key={it.id} className="ur" style={i === next.length - 1 ? { borderBottom: 0 } : undefined}>
             <b style={{ color: it.source === 'auto' ? '#083d28' : '#a3241a' }}>{clock(it.startAt)}</b>
             <span>{it.title}{it.source !== 'auto' && it.hosts.length ? ` with ${it.hosts[0]}` : ''}</span>
           </div>
         ))}
-        {!loading && !user && <p style={{ margin: '8px 0 0', fontSize: 14, fontWeight: 600 }}><Link href="/auth" className="ink2">Sign in</Link> to pick the next hour of music.</p>}
-        {v && (
+        {!other && !loading && !user && <p style={{ margin: '8px 0 0', fontSize: 14, fontWeight: 600 }}><Link href="/auth" className="ink2">Sign in</Link> to pick the next hour of music.</p>}
+        {v && !other && (
           <>
             <div style={{ marginTop: 6, fontSize: 14, fontWeight: 700 }}>Pick the {clock(v.blockStart)} music</div>
             {v.options.map(o => {
@@ -315,7 +331,8 @@ function Clipboard({ items, x = 0, y = 0, flow = false }: { items: SchedItem[] |
 export function WallCalendar({ items, x = 0, y = 0, flow = false }: { items: SchedItem[] | null; x?: number; y?: number; flow?: boolean }) {
   const [now, setNow] = useState(0)
   useEffect(() => { queueMicrotask(() => setNow(Date.now())) }, [])
-  const [day, setDay] = useState<number | null>(null)
+  const day = usePickedDay()
+  const setDay = pickDay
   const spot = flow ? { width: '100%', maxWidth: 420, margin: '18px auto 0' } : { left: x, top: y, width: 370 }
   if (!now) return <div className={`cal${flow ? ' flow' : ''}`} style={{ ...spot, height: 250, transform: 'rotate(-0.5deg)' }} />
   const d = new Date(now), yr = d.getFullYear(), mo = d.getMonth(), today = d.getDate()
@@ -335,7 +352,7 @@ export function WallCalendar({ items, x = 0, y = 0, flow = false }: { items: Sch
   const selDate = new Date(yr, mo, sel)
   const list = (live.get(sel) ?? []).sort((p, q) => p.startAt - q.startAt)
   const note = `${selDate.toLocaleDateString([], { month: 'short', day: 'numeric' })} (${DOWS[selDate.getDay()]}): ` +
-    (list.length ? list.map(it => `${it.title}, ${clock(it.startAt)}`).join('; ') + '. Music the rest of the day.' : 'No live shows. Music all day.')
+    (list.length ? list.map(it => `${it.title}, ${clock(it.startAt)}`).join('; ') + '. Music the rest of the day.' : 'Music all day.')
   return (
     <div className={`cal${flow ? ' flow' : ''}`} style={{ ...spot, transform: 'rotate(-0.5deg)' }}>
       <span className="nail" style={{ left: '50%', top: -22, marginLeft: -4 }} />

@@ -1,6 +1,6 @@
 import 'server-only'
 import { Timestamp, type Firestore } from 'firebase-admin/firestore'
-import { activePlaylists, clipInterval } from '../autoschedule'
+import { activePlaylists, canPlayAt, clipInterval, isCleanTime } from '../autoschedule'
 import { loadConfig, rebuildAutoSchedule } from './autoschedule'
 import { azSkip, syncToAzuraCast } from './azuracast'
 import { applyOverride } from './votes'
@@ -31,6 +31,7 @@ export async function forcePlaylist(db: Firestore, playlist: string, minutes: nu
   const cfg = await loadConfig(db)
   const label = activePlaylists(cfg).find(a => a.trim().toLowerCase() === playlist.trim().toLowerCase())
   if (!label) throw new Error('That playlist is not on the Auto DJ list, or it is left out for now.')
+  if (!canPlayAt(cfg, label, isCleanTime(cfg, now))) throw new Error(`${label} only has an explicit version, so it can only play from 8 PM to 6 AM.`)
   const start = Math.floor(now / 60_000) * 60_000
   const end = start + minutes * 60_000
   const real = (await buildScheduleFeed(db, { days: 2, showStudentHosts: false, now, includeAuto: false })).map(i => ({ startMs: i.startAt, endMs: i.endAt }))

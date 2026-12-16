@@ -1,7 +1,7 @@
 import 'server-only'
 import { isProtectedPlaylist } from '../protectedPlaylists'
 import { Timestamp, type Firestore } from 'firebase-admin/firestore'
-import { localParts, type AutoConfig } from '../autoschedule'
+import { azuraTarget, azuraTargets, localParts, splitAtCleanHours, type AutoConfig } from '../autoschedule'
 
 // Pushes the planned genre blocks into AzuraCast, one playlist per genre.
 //
@@ -86,10 +86,8 @@ export async function azuraStatus(cfg: AutoConfig): Promise<Status> {
     return {
       configured: true, ok: true,
       playlists: lists.map(p => ({ name: p.name, enabled: p.is_enabled !== false })),
-      genres: genresOf(cfg).map(g => {
-        const target = cfg.playlistMap[g] || g
-        return { genre: g, playlist: target, found: byName.has(norm(target)) }
-      }),
+      // One line per AzuraCast playlist behind each Auto DJ playlist (a playlist with clean and explicit versions has two).
+      genres: genresOf(cfg).flatMap(g => azuraTargets(cfg, g).map(target => ({ genre: g, playlist: target, found: byName.has(norm(target)) }))),
     }
   } catch (e) {
     return { configured: true, ok: false, error: e instanceof Error ? e.message : String(e), playlists: [], genres: [] }
@@ -110,22 +108,34 @@ export async function syncToAzuraCast(db: Firestore, cfg: AutoConfig, now = Date
     const byName = new Map(lists.map(p => [norm(p.name), p]))
 
     const genres = genresOf(cfg, blocks.map(b => b.label))
+    const off = new Set((cfg.playlists ?? []).filter(p => p.enabled === false).map(p => norm(p.name)))
+    // Every AzuraCast playlist the Auto DJ manages, with the times it should play. A block of a playlist with clean and explicit versions is cut
+    // where the clean hours start or end: the clean version gets the clean part, the explicit version the rest.
+    const plan = new Map<string, { target: string; items: ScheduleItem[]; blocks: number }>()
+    const slot = (target: string) => { const k = norm(target); const e = plan.get(k) ?? { target, items: [], blocks: 0 }; plan.set(k, e); return e }
+    for (const genre of genres) {
+      for (const t of azuraTargets(cfg, genre)) slot(t)
+      if (off.has(norm(genre))) continue // left out: its playlists are switched off
+      for (const b of blocks.filter(x => x.label === genre)) {
+        for (const piece of splitAtCleanHours(cfg, b.startMs, b.endMs)) {
+          const target = azuraTarget(cfg, genre, piece.clean)
+          if (!target) continue // an explicit-only playlist in the clean hours: nothing of it plays (should not be planned anyway)
+          const e = slot(target)
+          e.items.push(...blockToItems(piece.startMs, piece.endMs, cfg.timezone)); e.blocks++
+        }
+      }
+    }
     const updated: SyncResult['updated'] = []
     const missing: string[] = []
-    const off = new Set((cfg.playlists ?? []).filter(p => p.enabled === false).map(p => norm(p.name)))
-    for (const genre of genres) {
-      const target = cfg.playlistMap[genre] || genre
-      const pl = byName.get(norm(target))
-      const excluded = off.has(norm(genre))
-      if (pl && isProtectedPlaylist(pl.name)) continue // the always-on safety net is never scheduled or switched off
-      if (!pl) { if (!excluded && blocks.some(b => b.label === genre)) missing.push(target); continue }
-      // An excluded playlist, or one with no block coming up, is switched off in AzuraCast: a playlist that is on with no schedule plays all day.
-      const mine = excluded ? [] : blocks.filter(b => b.label === genre)
-      const items = mine.flatMap(b => blockToItems(b.startMs, b.endMs, cfg.timezone))
+    for (const e of plan.values()) {
+      const pl = byName.get(norm(e.target))
+      if (!pl) { if (e.items.length) missing.push(e.target); continue }
+      if (isProtectedPlaylist(pl.name)) continue // the always-on safety net is never scheduled or switched off
+      // A playlist with nothing coming up is switched off in AzuraCast: a playlist that is on with no schedule plays all day.
       await az(`/station/${station()}/playlist/${pl.id}`, {
-        method: 'PUT', body: JSON.stringify({ is_enabled: mine.length > 0, schedule_items: items }),
+        method: 'PUT', body: JSON.stringify({ is_enabled: e.items.length > 0, schedule_items: e.items }),
       })
-      updated.push({ playlist: pl.name, blocks: mine.length })
+      updated.push({ playlist: pl.name, blocks: e.blocks })
     }
     return { updated, missing }
   } catch (e) {

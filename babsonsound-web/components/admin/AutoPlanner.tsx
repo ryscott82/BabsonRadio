@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as RPointerEvent } from 'react'
 import { apiGet } from '@/lib/auth'
-import { QUIET, gridKey, localParts, normalizeMix, planAutoBlocks, type AutoConfig, type Daypart } from '@/lib/autoschedule'
+import { QUIET, gridKey, groupAzuraPlaylists, localParts, normalizeMix, planAutoBlocks, type AutoConfig, type AutoPlaylist, type Daypart } from '@/lib/autoschedule'
 import AutoMixGrid from './AutoMixGrid'
 import AutoSpecials from './AutoSpecials'
 
@@ -52,6 +52,10 @@ export default function AutoPlanner({ cfg, update }: { cfg: AutoConfig; update: 
 
   useEffect(() => { apiGet<{ items: Item[] }>('/api/schedule?days=4').then(r => setItems(r.items)).catch(() => {}) }, [])
   useEffect(() => { apiGet<{ stats: Stat[] }>('/api/admin/insights').then(r => setStats(r.stats)).catch(() => {}) }, [])
+  // AzuraCast's own playlist names: for the version boxes and for adding new playlists in one go.
+  const [azNames, setAzNames] = useState<string[]>([])
+  useEffect(() => { apiGet<{ playlists: { name: string }[] }>('/api/admin/autoschedule/azuracast').then(r => setAzNames((r.playlists ?? []).map(p => p.name))).catch(() => {}) }, [])
+  const [picked, setPicked] = useState<Record<string, boolean>>({})
   useEffect(() => { preview.current?.scrollTo({ top: Math.max(0, (new Date().getHours() - 1) * PX) }) }, [])
   useEffect(() => {
     const stop = () => { painting.current = false }
@@ -82,6 +86,31 @@ export default function AutoPlanner({ cfg, update }: { cfg: AutoConfig; update: 
   }
   /** Skip a playlist for now: it keeps its numbers, the others fill in, and AzuraCast stops playing it. */
   const setExcluded = (g: string, off: boolean) => update({ playlists: lists.map(p => (p.name === g ? { ...p, ...(off ? { enabled: false } : { enabled: undefined }) } : p)) })
+  /** Clean and explicit versions. 'one' = the same playlist any time; 'explicit' = explicit hours only; 'both' = a clean and an explicit version. */
+  const versionMode = (p: AutoPlaylist) => (p.clean ? 'both' : p.explicit ? 'explicit' : 'one')
+  function setVersions(g: string, patch: { mode?: string; clean?: string; explicit?: string }) {
+    update({ playlists: lists.map(p => {
+      if (p.name !== g) return p
+      const mode = patch.mode ?? versionMode(p)
+      const { clean: _c, explicit: _e, ...rest } = p; void _c; void _e
+      if (mode === 'one') return rest
+      // A guess from AzuraCast's names when a version is first switched on: "Pop (Clean)" and "Pop (Explicit)" for "Pop".
+      const guess = (kind: 'clean' | 'explicit') => azNames.find(n => n.toLowerCase().startsWith(g.toLowerCase()) && new RegExp(`\\(${kind}\\)`, 'i').test(n))
+      const explicit = patch.explicit || p.explicit || guess('explicit') || g
+      const clean = mode === 'both' ? patch.clean || p.clean || guess('clean') || g : ''
+      return { ...rest, ...(clean ? { clean } : {}), ...(explicit ? { explicit } : {}) }
+    }) })
+  }
+  const newFromAz = useMemo(() => groupAzuraPlaylists(azNames, cfg), [azNames, cfg])
+  /** Not offered ticked: AzuraCast's own fallback, jingles and archive playlists. */
+  const plumbing = (n: string) => /backup|beds|archive|copyright|jingle|sweeper|station id/i.test(n)
+  function addFromAz() {
+    const add = newFromAz.filter(g => picked[g.name] ?? !plumbing(g.name))
+    if (!add.length) return
+    const next = [...lists, ...add]
+    update({ playlists: next, mix: normalizeMix(cfg.mix, next.filter(p => !p.special)), defaultFillers: [...cfg.defaultFillers, ...add.map(a => a.name)] })
+    setPicked({})
+  }
   /** A special-occasion playlist leaves the mix above and plays only on special days. Its shares go to the others. */
   function setSpecialFlag(g: string, on: boolean) {
     const next = lists.map(p => (p.name === g ? { ...p, ...(on ? { special: true } : { special: undefined }) } : p))
@@ -154,11 +183,48 @@ export default function AutoPlanner({ cfg, update }: { cfg: AutoConfig; update: 
                     Leave out for now
                   </label>
                   <button type="button" className="text-sm text-br-dk-sub hover:text-br-red min-h-9" onClick={() => { if (window.confirm(`Remove ${g} from the Auto DJ? The playlist in AzuraCast is not deleted. To keep it for later, use "Leave out for now" instead.`)) removePlaylist(g) }}>Remove</button>
+                  {(() => {
+                    const pl = lists.find(p => p.name === g) as AutoPlaylist
+                    const mode = versionMode(pl)
+                    const pick = (v: string | undefined, key: 'clean' | 'explicit', label: string) => (
+                      <label className="flex items-center gap-2 text-sm text-br-dk-sub min-w-0">{label}
+                        <input key={v} className={`${box} min-w-0 w-48`} list="az-playlists" defaultValue={v ?? ''} placeholder="AzuraCast playlist"
+                               onBlur={e => { const x = e.target.value.trim(); if (x && x !== v) setVersions(g, { [key]: x }) }} /></label>
+                    )
+                    return (
+                      <div className="basis-full flex flex-wrap items-center gap-x-4 gap-y-1 pl-5">
+                        <select className={box} aria-label={`${g}: versions`} value={mode} onChange={e => setVersions(g, { mode: e.target.value })}>
+                          <option value="one">Plays any time</option>
+                          <option value="both">Clean and explicit versions</option>
+                          <option value="explicit">Explicit only (8 PM–6 AM)</option>
+                        </select>
+                        {mode === 'both' && pick(pl.clean, 'clean', 'Clean 6a–8p')}
+                        {mode !== 'one' && pick(pl.explicit, 'explicit', mode === 'both' ? 'Explicit 8p–6a' : 'Playlist')}
+                      </div>
+                    )
+                  })()}
                 </li>
               )
             })}
             {genres.length === 0 && <li className="px-3 py-2 text-sm text-br-dk-sub">No playlists yet. Add one below (the name must match an AzuraCast playlist).</li>}
           </ul>
+          <datalist id="az-playlists">{azNames.map(n => <option key={n} value={n} />)}</datalist>
+          {newFromAz.length > 0 && (
+            <div className="border border-br-dk-border p-3 space-y-2" data-testid="az-import">
+              <p className="text-sm text-br-dk-text">In AzuraCast but not on the Auto DJ yet. Clean and explicit versions are joined into one playlist.</p>
+              <ul className="space-y-1">
+                {newFromAz.map(n => (
+                  <li key={n.name}>
+                    <label className="flex items-center gap-2 text-sm text-br-dk-text min-h-9">
+                      <input type="checkbox" className="w-4 h-4" checked={picked[n.name] ?? !plumbing(n.name)} onChange={e => setPicked({ ...picked, [n.name]: e.target.checked })} />
+                      {n.name}<span className="text-br-dk-muted">{n.clean && n.explicit ? 'clean + explicit' : n.explicit ? 'explicit only' : ''}</span>
+                    </label>
+                  </li>
+                ))}
+              </ul>
+              <button type="button" className="sk-key px-3 py-1.5 text-sm min-h-9" onClick={addFromAz}>Add the ticked playlists</button>
+            </div>
+          )}
           <div className="flex gap-2">
             <input className={`${box} flex-1 min-w-0`} value={newName} onChange={e => setNewName(e.target.value)} placeholder="New playlist name"
                    onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); addPlaylist() } }} />

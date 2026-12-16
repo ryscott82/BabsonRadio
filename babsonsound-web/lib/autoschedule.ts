@@ -33,6 +33,13 @@ export interface AutoPlaylist {
   enabled?: boolean
   /** A special-occasion playlist (holidays, events): left out of the normal mix, and played only when a special day uses it. */
   special?: boolean
+  /**
+   * Clean and explicit versions: the AzuraCast playlists behind this one Auto DJ playlist. The clean one plays in the clean hours (6 AM to 8 PM),
+   * the explicit one the rest of the time. With only `explicit` set, the playlist plays only outside the clean hours (e.g. Rap). Neither set =
+   * the AzuraCast playlist of the same name (or the playlist map) plays at any time.
+   */
+  clean?: string
+  explicit?: string
 }
 
 export interface AutoConfig {
@@ -66,6 +73,7 @@ export interface AutoConfig {
   specials: AutoSpecial[]
 }
 
+import { CLEAN_HOURS } from './conduct.ts'
 import { LEVELS, DEFAULT_LEVEL, activeSpecial, sanitizeSpecials, sharesFromLevels, type AutoSpecial } from './autoSpecials.ts'
 export { LEVELS, DEFAULT_LEVEL, type AutoSpecial }
 
@@ -107,6 +115,65 @@ const plKey = (s: string) => s.trim().toLowerCase()
 export const mainPlaylists = (cfg: Pick<AutoConfig, 'playlists'>): AutoPlaylist[] => (cfg.playlists ?? []).filter(p => !p.special)
 /** The playlists that are on and in the normal mix (what listeners can vote for and the mix grid shows). */
 export const activeMainPlaylists = (cfg: Pick<AutoConfig, 'playlists'>): string[] => mainPlaylists(cfg).filter(p => p.enabled !== false).map(p => p.name)
+
+// ── Clean and explicit versions ─────────────────────────────────
+
+/** True in the clean hours (6 AM to 8 PM station time), when only clean music may play. */
+export function isCleanTime(cfg: Pick<AutoConfig, 'timezone'>, ms: number): boolean {
+  const m = localParts(ms, cfg.timezone).minutes
+  return m >= CLEAN_HOURS.startHour * 60 && m < CLEAN_HOURS.endHour * 60
+}
+const findPlaylist = (cfg: Pick<AutoConfig, 'playlists'>, name: string) => (cfg.playlists ?? []).find(p => plKey(p.name) === plKey(name))
+/** Explicit-only: has an explicit version and no clean one, so it waits for the explicit hours. */
+export const explicitOnly = (p: AutoPlaylist | undefined) => !!p?.explicit && !p.clean
+/** May this Auto DJ playlist play at a time that is (or is not) in the clean hours? */
+export const canPlayAt = (cfg: Pick<AutoConfig, 'playlists'>, name: string, clean: boolean) => !(clean && explicitOnly(findPlaylist(cfg, name)))
+/** The AzuraCast playlist that plays this Auto DJ playlist then: its clean or explicit version, or its own (mapped) name. Null = nothing may play. */
+export function azuraTarget(cfg: Pick<AutoConfig, 'playlists' | 'playlistMap'>, name: string, clean: boolean): string | null {
+  const p = findPlaylist(cfg, name)
+  if (p?.clean || p?.explicit) return clean ? p.clean ?? null : p.explicit ?? p.clean ?? null
+  return cfg.playlistMap?.[name] || name
+}
+/** Every AzuraCast playlist behind an Auto DJ playlist. */
+export function azuraTargets(cfg: Pick<AutoConfig, 'playlists' | 'playlistMap'>, name: string): string[] {
+  const p = findPlaylist(cfg, name)
+  if (p?.clean || p?.explicit) return [...new Set([p.clean, p.explicit].filter((x): x is string => !!x))]
+  return [cfg.playlistMap?.[name] || name]
+}
+/** A stretch of time cut where the clean hours start or end, each piece marked clean or not. */
+export function splitAtCleanHours(cfg: Pick<AutoConfig, 'timezone'>, startMs: number, endMs: number): { startMs: number; endMs: number; clean: boolean }[] {
+  const Q = 15 * 60_000
+  const out: { startMs: number; endMs: number; clean: boolean }[] = []
+  let a = startMs, c = isCleanTime(cfg, startMs)
+  for (let t = Math.floor(startMs / Q) * Q + Q; t < endMs; t += Q) {
+    const ct = isCleanTime(cfg, t)
+    if (ct !== c) { out.push({ startMs: a, endMs: t, clean: c }); a = t; c = ct }
+  }
+  out.push({ startMs: a, endMs: endMs, clean: c })
+  return out
+}
+
+/**
+ * Group AzuraCast playlists that are not on the Auto DJ yet into Auto DJ entries: "Pop (Clean)" and "Pop (Explicit)" become one "Pop" with both
+ * versions; "Party (Explicit)" alone becomes an explicit-only "Party"; anything else is added under its own name.
+ */
+export function groupAzuraPlaylists(names: string[], have: Pick<AutoConfig, 'playlists' | 'playlistMap'>): AutoPlaylist[] {
+  const used = new Set((have.playlists ?? []).flatMap(p => azuraTargets(have, p.name)).map(plKey))
+  const taken = new Set((have.playlists ?? []).map(p => plKey(p.name)))
+  const groups = new Map<string, AutoPlaylist>()
+  for (const n of names) {
+    if (used.has(plKey(n))) continue
+    const m = /^(.*?)\s*\((clean|explicit)\)\s*$/i.exec(n)
+    const base = m ? m[1].trim() : n.trim()
+    if (!base) continue
+    const g = groups.get(plKey(base)) ?? { name: base }
+    if (m && m[2].toLowerCase() === 'clean') g.clean = n
+    else if (m) g.explicit = n
+    else if (!g.clean && !g.explicit) g.name = n
+    groups.set(plKey(base), g)
+  }
+  return [...groups.values()].filter(g => !taken.has(plKey(g.name)))
+}
 
 /** The playlists that are on (not temporarily excluded), under their saved names. */
 export const activePlaylists = (cfg: Pick<AutoConfig, 'playlists'>): string[] => (cfg.playlists ?? []).filter(p => p.enabled !== false).map(p => p.name)
@@ -318,7 +385,7 @@ export function planAutoBlocks(opts: {
     })
 
   // 1–4: tag free slices by rule and merge neighbours
-  type Raw = { startMs: number; endMs: number; ruleId: string; pool: string[]; part?: Part; oneGenre?: boolean; dayKey?: number; special?: { playlist: string; share: number } }
+  type Raw = { startMs: number; endMs: number; ruleId: string; pool: string[]; part?: Part; oneGenre?: boolean; dayKey?: number; special?: { playlist: string; share: number }; clean: boolean }
   const allOn = cfg.playlists ? activeMainPlaylists(cfg) : []
   // Special days whose playlist is on the list and not left out.
   const everyOn = cfg.playlists ? activePlaylists(cfg) : []
@@ -327,11 +394,12 @@ export function planAutoBlocks(opts: {
   for (let t = first; t + step <= opts.untilMs; t += step) {
     if (taken(t, t + step)) continue
     const p = localParts(t, cfg.timezone)
+    const clean = isCleanTime(cfg, t)
     // 0) a special day   1) an hour set by hand   2) an older custom block   3) the mix for this part of the week
-    const sp = specials.length ? activeSpecial(specials, { y: p.y, m: p.m, d: p.d, minutes: p.minutes }) : undefined
+    const sp = specials.length ? activeSpecial(specials.filter(x => canPlayAt(cfg, x.playlist, clean)), { y: p.y, m: p.m, d: p.d, minutes: p.minutes }) : undefined
     const cell = sp ? undefined : cfg.grid?.[gridKey(p.dow, Math.floor(p.minutes / 60))]
     if (cell === QUIET) continue // nothing scheduled here: the default playlist plays
-    const cellName = cell ? allOn.find(a => plKey(a) === plKey(cell)) : undefined
+    const cellName = cell ? allOn.find(a => plKey(a) === plKey(cell) && canPlayAt(cfg, a, clean)) : undefined
     const rule = cellName || sp ? undefined : cfg.rules
       .filter(r => r.enabled !== false && ruleMatches(r, p.dow, p.minutes))
       .sort((a, b) => b.priority - a.priority)[0]
@@ -345,6 +413,7 @@ export function planAutoBlocks(opts: {
     else if (rule) { ruleId = rule.id; pool = poolOf(rule.fillers.length ? rule.fillers : cfg.defaultFillers, cfg) }
     else if (cfg.playlists) { part = partOf(p.dow, p.minutes); ruleId = `part:${part}`; pool = allOn.filter(a => mixOf(cfg, a, part as Part) > 0) }
     else { ruleId = 'default'; pool = poolOf(cfg.defaultFillers, cfg) } // an older caller without a playlist list
+    pool = pool.filter(f => canPlayAt(cfg, f, clean)) // explicit-only playlists wait for the explicit hours
     if (!pool.length) continue // nothing may play here (all excluded, or every number is 0): nothing is scheduled and the default playlist plays
     const last = raw[raw.length - 1]
     // Longest block here: the rule's own length (e.g. 2h at night) or the global maximum.
@@ -356,11 +425,11 @@ export function planAutoBlocks(opts: {
       : rule?.blockMinutes && ruleStart !== null
       ? ((p.minutes - ruleStart + 1440) % 1440) % rule.blockMinutes === 0
       : p.minutes % align === 0
-    if (last && !onBoundary && last.endMs === t && last.ruleId === ruleId && t + step - last.startMs <= blockMs) last.endMs = t + step
+    if (last && !onBoundary && last.endMs === t && last.ruleId === ruleId && last.clean === clean && t + step - last.startMs <= blockMs) last.endMs = t + step
     else {
       // The day this window began (a window running past midnight still belongs to the evening it started).
       const startedYesterday = ruleStart !== null && p.minutes < ruleStart
-      raw.push({ startMs: t, endMs: t + step, ruleId, pool, part, special, oneGenre: rule?.oneGenre,
+      raw.push({ startMs: t, endMs: t + step, ruleId, pool, part, special, clean, oneGenre: rule?.oneGenre,
         dayKey: Math.floor(Date.UTC(p.y, p.m - 1, p.d) / 86_400_000) - (startedYesterday ? 1 : 0) })
     }
   }
@@ -533,7 +602,8 @@ export function sanitizeConfig(input: unknown): AutoConfig {
         const name = text(p.name, 40)
         if (!name || /auto\s*-?dj/i.test(name) || seen.has(plKey(name))) return []
         seen.add(plKey(name))
-        return [{ name, ...(p.enabled === false ? { enabled: false } : {}), ...(p.special === true ? { special: true } : {}) }]
+        const clean = text(p.clean, 80), explicit = text(p.explicit, 80)
+        return [{ name, ...(p.enabled === false ? { enabled: false } : {}), ...(p.special === true ? { special: true } : {}), ...(clean ? { clean } : {}), ...(explicit ? { explicit } : {}) }]
       })
     : d.playlists.map(p => ({ ...p }))
   const canon = new Map(playlists.map(p => [plKey(p.name), p.name]))

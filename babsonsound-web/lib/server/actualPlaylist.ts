@@ -1,5 +1,6 @@
 import 'server-only'
 import { Timestamp, type Firestore } from 'firebase-admin/firestore'
+import { azuraTargets } from '../autoschedule'
 import { loadConfig } from './autoschedule'
 
 // Keeps the schedule honest. When AzuraCast is playing a different playlist than the auto-scheduler planned
@@ -45,8 +46,8 @@ export async function trackActual(db: Firestore, inp: ActualInput, now = Date.no
   // A jingle between two songs isn't a change of playlist; ignoring it keeps one steady record instead of dozens.
   if (isInterstitial(inp.playlist)) return
 
-  const target = planned ? (cfg.playlistMap[planned] || planned) : ''
-  const matches = !!planned && (norm(planned) === norm(inp.playlist) || norm(target) === norm(inp.playlist))
+  // Either version of the planned playlist counts as on plan (the clean one by day, the explicit one at night).
+  const matches = !!planned && (norm(planned) === norm(inp.playlist) || azuraTargets(cfg, planned).some(t => norm(t) === norm(inp.playlist)))
   const songStart = inp.playedAt > 0 ? inp.playedAt * 1000 : now
 
   if (matches) {
@@ -60,7 +61,8 @@ export async function trackActual(db: Firestore, inp: ActualInput, now = Date.no
   }
 
   // Something else is playing. Show it under the schedule's own name for that playlist when there is one.
-  const genre = Object.entries(cfg.playlistMap).find(([, p]) => norm(p) === norm(inp.playlist))?.[0]
+  const genre = (cfg.playlists ?? []).find(p => azuraTargets(cfg, p.name).some(t => norm(t) === norm(inp.playlist)) && norm(p.name) !== norm(inp.playlist))?.name
+    ?? Object.entries(cfg.playlistMap).find(([, p]) => norm(p) === norm(inp.playlist))?.[0]
   const label = genre || inp.playlist
   const end = Math.max(now, Math.min(now + ASSUME_MS, blockEnd || Infinity))
 

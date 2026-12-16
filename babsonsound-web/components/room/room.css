@@ -957,3 +957,17 @@ main.hw-main:has(.room-page) { padding-top: var(--setup-h, 0px); padding-bottom:
   .als-x { top: 10px; }
 }
 @media (prefers-reduced-motion: reduce) { .als, .als-gf, .als-disc, .als-eq u { animation: none !important; } }
+
+
+/* Club mode, final lighting pass (Ryan, Dec 16): no universal light. The room's own base is almost black; only the shelf strips, the can lights
+   and the soft downlights over the things people read light anything. */
+.room.club .lmap .amb { background: color-mix(in srgb, var(--k1, #18132a) 9%, #050408); }
+/* The readable things (poster, calendar, receiver, clipboard...) each sit under a recessed can in the board above: a cone of light that is
+   brightest at the top edge and falls off downward, tinted by the cover. */
+.room.club .lmap > .l-fill { background: radial-gradient(ellipse 80% 115% at 50% 0%, color-mix(in srgb, var(--w1, #8a8498) 75%, #302c3a) 0%, color-mix(in srgb, var(--k1, #3a3050) 55%, #1c1a24) 55%, rgba(0,0,0,0) 100%); filter: blur(10px); border-radius: 4px; }
+/* Plants get lighter and darker, not just their shadow: the leaves turn lit toward the can and fall into shade away from it. */
+.room .plit { display: none; }
+.room.club .plit { display: block; position: absolute; pointer-events: none;
+  background: linear-gradient(var(--pdir, 180deg), rgba(255,255,255,.62) 0%, rgba(255,255,255,0) 38%, rgba(0,0,0,0) 48%, rgba(0,0,0,.62) 100%);
+  -webkit-mask: var(--pm) center / 100% 100% no-repeat; mask: var(--pm) center / 100% 100% no-repeat; mix-blend-mode: soft-light; opacity: .95; }
+.room.club[data-beat] .plit { opacity: calc(.5 + .5 * var(--pbeat, 0)); }

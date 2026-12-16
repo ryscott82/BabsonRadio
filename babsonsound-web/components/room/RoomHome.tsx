@@ -127,7 +127,7 @@ function HomeLive({ shows }: { shows: RoomShow[] }) {
           <SpotWall {...trailSpot(P.pothos, bayBounds(L, P.pothos.x + 221, P.pothos.y + 156))} />
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img className="plant" src="/room/pothos-trail.webp" alt="" style={{ left: P.pothos.x, top: P.pothos.y, width: 290 }} />
-          <PlantTint src="/room/pothos-trail.webp" color="c3" style={{ left: P.pothos.x, top: P.pothos.y, width: 290 }} />
+          <PlantTint src="/room/pothos-trail.webp" color="c3" dir={-1} group="b2" style={{ left: P.pothos.x, top: P.pothos.y, width: 290 }} />
           <SpotLight {...trailSpot(P.pothos, bayBounds(L, P.pothos.x + 221, P.pothos.y + 156))} />
           <div className="night-only"><span className="spec" style={{ left: P.spec.x, top: P.spec.y, width: 300, height: 8, background: 'radial-gradient(ellipse, color-mix(in srgb, var(--lc) 45%, transparent), transparent 70%)' }} /></div>
         </>}>

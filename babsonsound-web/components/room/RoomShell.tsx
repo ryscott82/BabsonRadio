@@ -194,12 +194,12 @@ export default function RoomShell({ page, shows, wall, children, front, clear }:
 
             {/* eslint-disable-next-line @next/next/no-img-element */}
             {S.pothos2 && <img className="plant" src="/room/pothos-floor.webp" alt="" style={{ left: S.pothos2.x, top: S.pothos2.y, width: 230 }} />}
-            {S.pothos2 && <PlantTint src="/room/pothos-floor.webp" color="c2" style={{ left: S.pothos2.x, top: S.pothos2.y, width: 230 }} />}
+            {S.pothos2 && <PlantTint src="/room/pothos-floor.webp" color="c2" dir={-1} group="b3" style={{ left: S.pothos2.x, top: S.pothos2.y, width: 230 }} />}
             {spot2 && <SpotLight {...spot2} />}
             <SpotWall {...spot3} />
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img className="plant" src="/room/pothos-small.webp" alt="" style={{ left: S.pothos3.x, top: S.pothos3.y, width: 200 }} />
-            <PlantTint src="/room/pothos-small.webp" color="c1" style={{ left: S.pothos3.x, top: S.pothos3.y, width: 200 }} />
+            <PlantTint src="/room/pothos-small.webp" color="c1" dir={1} group="bs" style={{ left: S.pothos3.x, top: S.pothos3.y, width: 200 }} />
             <SpotLight {...spot3} />
             {front}
 

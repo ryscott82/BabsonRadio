@@ -181,7 +181,6 @@ struct LibraryView: View {
             .animation(.easeInOut(duration: 0.25), value: lib.savedIds)
             .navigationTitle("")
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .topBarLeading) { Text("Library").font(BRFont.display(24)).foregroundColor(scheme == .dark ? .brDkText : .brLtText) } }
             .profileButton()
             .onChange(of: searchFocused) { _, now in SearchState.shared.active = now }
             .onDisappear { SearchState.shared.active = false }

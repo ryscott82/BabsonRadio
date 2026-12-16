@@ -51,6 +51,10 @@ struct ContentView: View {
         TabView(selection: $tab) {
             LivePlayerView()
                 .id(liveLoad)
+                // Your picture in the corner opens Profile on every tab, Live included, like the website header (Ryan, Dec 16).
+                .overlay(alignment: .topTrailing) {
+                    if hSize != .regular && !hideBar { ProfileCircleButton().padding(.trailing, 16).padding(.top, 2) }
+                }
                 .modifier(TabBarStyle(hidden: hideBar))
                 .tag(0)
                 .tabItem {
@@ -95,18 +99,6 @@ struct ContentView: View {
                 }
             }
 
-            // Profile is the fifth tab (mockups, Dec 15). The circle button in the corner of each page still opens it as a sheet.
-            if appConfig.config.tabVisible("profile") {
-            ProfileView()
-                .padding(.leading, sideW).padding(.top, sideW > 0 ? 64 : 0)
-                .environment(\.hwFlushBottom, sideW > 0)
-                .ignoresSafeArea(.container, edges: sideW > 0 ? .bottom : [])
-                .modifier(TabBarStyle(hidden: hideBar))
-                .tag(4)
-                .tabItem {
-                    BRTabIcon(systemName: "person", label: "Profile")
-                }
-            }
         }
         // Measured on the full-size TabView (before the padding); the pane appears and disappears with no animation.
         // The floating tab bar sits on tan glass in light mode, so its selected item needs a darker green there (a brighter one is

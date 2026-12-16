@@ -456,11 +456,6 @@ struct ScheduleView: View {
             .navigationTitle("")
             .profileButton()
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .topBarLeading) {
-                    Text("Schedule").font(BRFont.display(24)).foregroundColor(scheme == .dark ? .brDkText : .brLtText)
-                }
-            }
         }
         .sheet(item: $selected) { ScheduleDetailView(entry: $0) }
         // A tapped show reminder: open that show once the schedule has loaded.

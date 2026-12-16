@@ -46,7 +46,6 @@ struct MembersView: View {
             }
             .navigationTitle("")
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .topBarLeading) { Text("Members").font(BRFont.display(24)).foregroundColor(scheme == .dark ? .brDkText : .brLtText) } }
             .profileButton()
         }
         .task(id: auth.currentUser?.id) { await reload() }

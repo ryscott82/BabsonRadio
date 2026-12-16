@@ -349,7 +349,7 @@ struct HostWelcomeView: View {
                 Spacer()
                 Image(systemName: "mic.fill").font(.system(size: 44)).foregroundColor(scheme == .dark ? .brAccent : .brGreen)
                 Text("Welcome, Host").font(BRFont.display(34)).foregroundColor(scheme == .dark ? .brDkText : .brLtText)
-                Text("Your Host panel is in Members.").font(BRFont.body(15, .regular)).foregroundColor(scheme == .dark ? .brDkSub : .brLtSub)
+                Text("Your Host panel is in Studio.").font(BRFont.body(15, .regular)).foregroundColor(scheme == .dark ? .brDkSub : .brLtSub)
                 Spacer()
                 Button(action: onContinue) {
                     Text("Continue").font(BRFont.display(15))

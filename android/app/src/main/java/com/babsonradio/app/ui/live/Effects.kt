@@ -18,6 +18,9 @@ import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import kotlinx.coroutines.launch
+import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -70,20 +73,51 @@ fun EmojiRain(events: Flow<String>, reduceMotion: Boolean, modifier: Modifier = 
     }
 }
 
-/** The cover's dark muted color, for album-hued mode (B11). Null while loading or when off. */
+/** How long a missing cover keeps the old one before the default beaver shows (site lib/holdValue.ts, Ryan Dec 15). */
+const val COVER_HOLD_MS = 12_000L
+
+/**
+ * The now-playing cover, handed on only once it has loaded. The old cover stays meanwhile (no blink to the default between songs);
+ * a broken picture never replaces a good one; with no cover for [COVER_HOLD_MS] the result goes null and the default beaver shows,
+ * which then stays at least that long and gives the lights its colors. Same rule as the site's useLoadedImage and iOS.
+ */
 @Composable
-fun rememberAlbumColor(url: String, enabled: Boolean): State<Color?> {
+fun rememberLoadedCover(url: String): State<androidx.compose.ui.graphics.ImageBitmap?> {
     val ctx: Context = LocalContext.current
-    return produceState<Color?>(null, url, enabled) {
-        value = null
-        if (!enabled || !url.startsWith("http")) return@produceState
-        val req = ImageRequest.Builder(ctx).data(url).allowHardware(false).size(128).build()
-        val res = SingletonImageLoader.get(ctx).execute(req)
-        val bmp: Bitmap = (res as? SuccessResult)?.image?.toBitmap() ?: return@produceState
+    val shown = remember { androidx.compose.runtime.mutableStateOf<androidx.compose.ui.graphics.ImageBitmap?>(null) }
+    LaunchedEffect(url) {
+        kotlinx.coroutines.coroutineScope {
+            // After 12 s with no cover: the default beaver sleeve, and the lights read their colors from it (shared rule, Dec 16).
+            val fallback = launch {
+                kotlinx.coroutines.delay(COVER_HOLD_MS)
+                shown.value = withContext(Dispatchers.Default) { android.graphics.BitmapFactory.decodeResource(ctx.resources, com.babsonradio.app.R.drawable.default_cover)?.asImageBitmap() }
+            }
+            if (url.startsWith("http")) {
+                val req = ImageRequest.Builder(ctx).data(url).allowHardware(false).size(1024).build()
+                // wait at most 6 s for a picture; a broken one never replaces a good one
+                val bmp = kotlinx.coroutines.withTimeoutOrNull(6_000) { (SingletonImageLoader.get(ctx).execute(req) as? SuccessResult)?.image?.toBitmap() }
+                if (bmp != null) { fallback.cancel(); shown.value = bmp.asImageBitmap() }
+            }
+        }
+    }
+    return shown
+}
+
+/**
+ * The cover's dark muted color, for album-hued mode (B11) and club lights. Read from the held cover, so the old color stays until a
+ * new cover has loaded and its color is read (never a flash of stock colors). Null only when off or before any cover.
+ */
+@Composable
+fun rememberAlbumColor(cover: androidx.compose.ui.graphics.ImageBitmap?, enabled: Boolean): State<Color?> {
+    val held = remember { androidx.compose.runtime.mutableStateOf<Color?>(null) }
+    LaunchedEffect(cover, enabled) {
+        if (!enabled) { held.value = null; return@LaunchedEffect }
+        val bmp = cover?.asAndroidBitmap() ?: return@LaunchedEffect
         val rgb = withContext(Dispatchers.Default) {
             val p = Palette.from(bmp).generate()
             p.getDarkMutedColor(p.getMutedColor(p.getDominantColor(0)))
         }
-        if (rgb != 0) value = Color(rgb)
+        if (rgb != 0) held.value = Color(rgb)
     }
+    return held
 }

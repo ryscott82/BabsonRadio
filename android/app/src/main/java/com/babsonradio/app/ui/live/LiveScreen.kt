@@ -92,8 +92,10 @@ fun LiveScreen(config: AppConfig, signedIn: Boolean, invisible: Boolean = false,
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     val dark = LocalDark.current
     val hueOn by com.babsonradio.app.data.Prefs.albumHue.collectAsStateWithLifecycle()
-    val hue by rememberAlbumColor(np.art, hueOn && config.features.albumHue)
-    val clubHue by rememberAlbumColor(np.art, com.babsonradio.app.ui.room.Club.on)
+    // Held cover: the old one stays until the new one has loaded; the default beaver only after 12 s with none (Ryan, Dec 15).
+    val cover by rememberLoadedCover(np.art)
+    val hue by rememberAlbumColor(cover, hueOn && config.features.albumHue)
+    val clubHue by rememberAlbumColor(cover, com.babsonradio.app.ui.room.Club.on)
     LaunchedEffect(clubHue) { com.babsonradio.app.ui.room.Club.cover = clubHue }
     val cfg = androidx.compose.ui.platform.LocalConfiguration.current
     // Sideways on a phone: the full screen board (B8). Tablets keep the two-pane layout.
@@ -142,7 +144,7 @@ fun LiveScreen(config: AppConfig, signedIn: Boolean, invisible: Boolean = false,
     val db = -12f + volume * 17f
     val volLabel = if (volume <= 0f) "Off" else "%+.0f dB".format(db).replace("+0 dB", "0 dB")
 
-    if (landscape) Board(np, emojis, signedIn && config.features.reactions && !invisible, { vm.react(it) }, hue, vm.rain, reduceMotion) else Box(Modifier.fillMaxSize()) {
+    if (landscape) Board(np, cover, emojis, signedIn && config.features.reactions && !invisible, { vm.react(it) }, hue, vm.rain, reduceMotion) else Box(Modifier.fillMaxSize()) {
         androidx.compose.runtime.CompositionLocalProvider(com.babsonradio.app.ui.room.LocalRoomHue provides (if (dark) hue else null)) {   // album colors only at night (Ryan)
         com.babsonradio.app.ui.room.ColumnFrame(dark, Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
             // B1 hero: no title bar on Live, the room runs up under the status bar
@@ -151,12 +153,12 @@ fun LiveScreen(config: AppConfig, signedIn: Boolean, invisible: Boolean = false,
                     val inner = maxWidth
                     Column {
                         com.babsonradio.app.ui.room.Sleeve(Modifier.fillMaxWidth(.62f), tilt = 5f) {
-                            if (np.art.startsWith("http")) AsyncImage(np.art, "Cover for ${np.title}", Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+                            if (cover != null) androidx.compose.foundation.Image(cover!!, "Cover for ${np.title}", Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
                             else androidx.compose.foundation.Image(androidx.compose.ui.res.painterResource(com.babsonradio.app.R.drawable.default_cover), "Babson Radio", Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
                         }
                         Box(Modifier.layout { m, c -> val pl = m.measure(c); val up = 54.dp.roundToPx(); layout(pl.width, pl.height - up) { pl.place(0, -up) } }) {
                             com.babsonradio.app.ui.room.Rig(inner,
-                                art = { if (np.art.startsWith("http")) AsyncImage(np.art, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop) else androidx.compose.foundation.Image(androidx.compose.ui.res.painterResource(com.babsonradio.app.R.drawable.default_cover), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop) },
+                                art = { if (cover != null) androidx.compose.foundation.Image(cover!!, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop) else androidx.compose.foundation.Image(androidx.compose.ui.res.painterResource(com.babsonradio.app.R.drawable.default_cover), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop) },
                                 s = com.babsonradio.app.ui.room.RigState(playing, loading, volume, volLabel,
                                     readout = if (onAir && np.showTitle.isNotBlank()) "Live · ${np.showTitle}" else "Babson Radio · live",
                                     skipLabel = "Skip", skipAsked = false, canSkip = signedIn && !onAir, eqOn = config.features.eqMode != "off"),
@@ -301,11 +303,12 @@ private fun Stars(onPick: (Int) -> Unit) {
 
 /** B8: full screen board for a sideways phone: big cover, title, reaction keys and the QR. */
 @Composable
-private fun Board(np: com.babsonradio.app.data.NowPlaying, emojis: List<String>, canReact: Boolean, onReact: (String) -> Unit, hue: Color?, rain: kotlinx.coroutines.flow.Flow<String>, reduceMotion: Boolean) {
+private fun Board(np: com.babsonradio.app.data.NowPlaying, cover: androidx.compose.ui.graphics.ImageBitmap?, emojis: List<String>, canReact: Boolean, onReact: (String) -> Unit, hue: Color?, rain: kotlinx.coroutines.flow.Flow<String>, reduceMotion: Boolean) {
     Box(Modifier.fillMaxSize().background(Color(0xFF0E0E0E)).background(hue?.copy(alpha = 0.4f) ?: Color.Transparent)) {
         Row(Modifier.fillMaxSize().padding(20.dp), horizontalArrangement = Arrangement.spacedBy(24.dp), verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.fillMaxHeight().aspectRatio(1f).background(Color(0xFF111111))) {
-                if (np.art.startsWith("http")) AsyncImage(np.art, "Album art for ${np.title}", Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+                if (cover != null) androidx.compose.foundation.Image(cover, "Album art for ${np.title}", Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+                else androidx.compose.foundation.Image(androidx.compose.ui.res.painterResource(com.babsonradio.app.R.drawable.default_cover), "Babson Radio", Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
             }
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 if (np.isLive) HwOnAir()

@@ -43,7 +43,6 @@ struct LiveRoomView<Drawer: View>: View {
     @ObservedObject private var auth = AuthManager.shared
     @StateObject private var slots = SlotsManager()
     @StateObject private var skipModel = SkipModel()
-    @State private var showDrawer = false
     @State private var openShow: ShowItem?
     @State private var pickedDay: Int?
 
@@ -82,7 +81,7 @@ struct LiveRoomView<Drawer: View>: View {
                 // 2. the poster and the clipboard
                 RoomBay {
                     VStack(spacing: 14) {
-                        RoomPoster(onDrawer: { showDrawer = true })
+                        RoomPoster()   // no drawer (Ryan, Dec 16): stars for the song sit on the poster
                         RoomClipboard(feed: slots.feed, loading: slots.isLoading, pickedDay: pickedDay)
                     }
                 }
@@ -115,13 +114,6 @@ struct LiveRoomView<Drawer: View>: View {
         .task(id: "\(np?.title ?? "")|\(auth.isSignedIn)|\(autoPlay)") {
             guard auth.isSignedIn, auth.currentUser?.isGuest != true, autoPlay else { skipModel.skip = nil; return }
             while !Task.isCancelled { await skipModel.load(); try? await Task.sleep(nanoseconds: 10_000_000_000) }
-        }
-        .sheet(isPresented: $showDrawer) {
-            ScrollView { drawer().padding(.vertical, 20) }
-                .background(PaperFill(tile: 300).ignoresSafeArea())
-                .environment(\.colorScheme, .light)
-                .presentationDetents([.medium, .large])
-                .presentationDragIndicator(.visible)
         }
         .sheet(item: $openShow) { s in NavigationStack { ShowDetailView(show: s) } }
     }

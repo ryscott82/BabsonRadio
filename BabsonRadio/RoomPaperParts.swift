@@ -67,8 +67,10 @@ struct RoomPoster: View {
                     }
                 }
                 if !extras.message.isEmpty { Text(extras.message).font(BRFont.body(14, .regular)).foregroundColor(Color(hex: "2B2721")).padding(.top, 6) }
-                if let onDrawer, AppConfigManager.shared.config.feature("rateSong") || AppConfigManager.shared.config.feature("rateShow") {
-                    InkLink(title: "Rate this song and show", size: 15, action: onDrawer)
+                // Ryan, Dec 16: no drawer, just stars for the song. Show ratings are the average of their songs (server side).
+                if auth.isSignedIn, auth.currentUser?.isGuest != true, AppConfigManager.shared.config.feature("rateSong"),
+                   let np, np.ratingsOn != false, !np.title.isEmpty, np.showOnly != true {
+                    PosterStars(title: np.title, artist: np.artist).padding(.top, 12)
                 }
             }
             .padding(.horizontal, 18).padding(.top, 12)
@@ -452,5 +454,41 @@ struct RoomWallCalendar: View {
         }
         .frame(height: 16)
         .accessibilityHidden(true)
+    }
+}
+
+
+/// Five stars on the poster for the song that is playing (site: the poster's rating row). Tap a star to rate; tap the same one again
+/// to keep it. Loads your earlier rating whenever the song changes.
+struct PosterStars: View {
+    let title: String
+    let artist: String
+    @ObservedObject private var extras = LiveExtrasModel.shared
+    var body: some View {
+        HStack(spacing: 10) {
+            Text("Rate this song").font(BRFont.body(15, .semibold)).foregroundColor(RInk.ink)
+            HStack(spacing: 2) {
+                ForEach(1...5, id: \.self) { n in
+                    Button {
+                        UISelectionFeedbackGenerator().selectionChanged()
+                        Task { await extras.rateSong(n, title: title, artist: artist) }
+                    } label: {
+                        Image(systemName: n <= extras.songStars ? "star.fill" : "star")
+                            .font(.system(size: 22, weight: .semibold))
+                            .foregroundColor(n <= extras.songStars ? Color(hex: "C9A227") : Color.rgba("1B1914", 0.35))
+                            .frame(width: 34, height: 44)
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+        }
+        .task(id: title + "|" + artist) { await extras.loadSongStars(title: title, artist: artist) }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Rate this song")
+        .accessibilityValue(extras.songStars == 0 ? "Not rated" : "\(extras.songStars) of 5 stars")
+        .accessibilityAdjustableAction { d in
+            let n = d == .increment ? min(5, extras.songStars + 1) : max(1, extras.songStars - 1)
+            Task { await extras.rateSong(n, title: title, artist: artist) }
+        }
     }
 }

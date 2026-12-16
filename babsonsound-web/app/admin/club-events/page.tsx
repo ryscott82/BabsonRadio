@@ -9,7 +9,7 @@ import { eventProblem, toInput } from '@/lib/strikesAdmin'
 interface Ev { id: string; title: string; startAt: number; endAt: number; place: string; details: string }
 const when = (ms: number) => new Date(ms).toLocaleString('en-US', { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })
 
-// Club events: add, edit and remove the events shown on the Members page. E-board and Admin. Loads when opened and after each change.
+// Club events: add, edit and remove the events shown on the Studio page. E-board and Admin. Loads when opened and after each change.
 export default function ClubEventsPage() {
   const { user, isDirector, loading } = useAuth()
   const router = useRouter()

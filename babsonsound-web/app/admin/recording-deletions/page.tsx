@@ -9,7 +9,7 @@ import { mmss } from '@/lib/membersPage'
 
 interface Item { id: string; title: string; requestedBy: string; reason: string; at: number; visibility: string; duration: number }
 
-// Hosts ask to delete a recorded show from the Members page; E-board and Admins approve or decline here. Approving removes it from the library and AzuraCast.
+// Hosts ask to delete a recorded show from the Studio page; E-board and Admins approve or decline here. Approving removes it from the library and AzuraCast.
 export default function RecordingDeletionsPage() {
   const { user, isDirector, loading } = useAuth()
   const router = useRouter()

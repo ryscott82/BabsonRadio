@@ -30,7 +30,7 @@ export default function QuietHoursPanel() {
 
   return (
     <Page title="Quiet hours" sub="When members get the keep-it-low warning">
-      <p className="text-lg max-w-3xl">Members booking during these hours see a keep-it-low warning; nothing is blocked. Drag across the week to paint quiet hours on or off.</p>
+      <p className="text-lg max-w-3xl">Studio members booking during these hours see a keep-it-low warning; nothing is blocked. Drag across the week to paint quiet hours on or off.</p>
       {!q && !err && <Skeleton h={160} />}
       {q && (
         <Card>

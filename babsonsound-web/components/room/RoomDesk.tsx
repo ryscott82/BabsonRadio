@@ -233,7 +233,7 @@ function Resources({ m }: { m: Member }) {
             ? <span title="Opens once you finish the training" style={{ color: '#5c574e' }}>{t.title} (after the training)</span>
             : <Link href={t.href}>{t.title}</Link>}</li>
         ))}
-        {GUIDES.map(g => <li key={g.slug}><Link href={`/members/guides/${g.slug}`}>{g.title}</Link></li>)}
+        {GUIDES.map(g => <li key={g.slug}><Link href={`/studio/guides/${g.slug}`}>{g.title}</Link></li>)}
         <li><Link href="/events">Events</Link></li>
       </ul>
     </>

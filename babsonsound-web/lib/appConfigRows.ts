@@ -40,7 +40,7 @@ export const APP_ROWS: readonly RawDef[] = [
   text('app.text.quietHoursNotice', 'Apps: quiet hours notice', ['text', 'quietHoursNotice'], 'The studio has quiet hours at this time. You can still book it.'),
   text('app.text.supportEmail', 'Apps: support email', ['text', 'supportEmail'], 'radio@babson.edu'),
   ...APP_LIBRARY_CATEGORIES.map(c => bool(`app.library.${c}`, `Apps: library category ${c}`, ['library', c])),
-  ...APP_MEMBERS_SECTIONS.map(s => bool(`app.members.${s}`, `Apps: Members section ${s}`, ['members', s])),
+  ...APP_MEMBERS_SECTIONS.map(s => bool(`app.members.${s}`, `Apps: Studio section ${s}`, ['members', s])),
   text('app.links.privacy', 'Apps: privacy policy link', ['links', 'privacy'], 'https://babsonradio.com/privacy'),
   text('app.links.terms', 'Apps: terms link', ['links', 'terms'], 'https://babsonradio.com/terms'),
   text('app.links.deleteAccount', 'Apps: delete account link', ['links', 'deleteAccount'], 'https://babsonradio.com/delete-account'),

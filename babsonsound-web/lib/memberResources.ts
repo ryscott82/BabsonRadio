@@ -1,6 +1,6 @@
 // The Resources section on the Members page: tools, and how-to and troubleshooting guides.
 // To add a guide: write content/guides/<slug>.md (Markdown: # title, ## headings, lists, **bold**, links) and add one line to GUIDES.
-// It appears under Resources and at babsonradio.com/members/guides/<slug>.
+// It appears under Resources and at babsonradio.com/studio/guides/<slug>.
 
 export interface Guide { slug: string; title: string; summary: string }
 

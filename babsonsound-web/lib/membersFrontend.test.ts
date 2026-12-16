@@ -273,7 +273,7 @@ test('a show request asks for two ticks (gear, content) with links, not the long
   const host = src('components/HostShow.tsx'), acks = src('components/HostAcks.tsx'), flow = src('lib/hostFlow.ts'), route = src('app/api/slots/request/route.ts')
   assert.doesNotMatch(host, /HostAgreements/)
   assert.match(host, /<HostAcks gear=\{gearAck\} content=\{contentAck\}/); assert.match(host, /gearAck: true, contentAck: true/)
-  assert.match(flow, /\/members\/guides\/gear-policy/); assert.match(flow, /\/members\/guides\/content-requirements/)
+  assert.match(flow, /\/studio\/guides\/gear-policy/); assert.match(flow, /\/studio\/guides\/content-requirements/)
   assert.match(acks, /target="_blank"/)
   assert.match(route, /const legacyApp = b\.gearAck === undefined && b\.contentAck === undefined/)
   assert.match(route, /!legacyApp && \(b\.gearAck !== true \|\| b\.contentAck !== true\)/) // a client that sends the boxes must send both true

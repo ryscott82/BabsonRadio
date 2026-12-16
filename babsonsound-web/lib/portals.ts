@@ -78,7 +78,7 @@ export const EBOARD_MENU: PortalGroup[] = [
     { href: '/admin/show-updates', title: 'Show changes', text: 'Review edits hosts made' },
     { href: '/admin/recording-deletions', title: 'Recording deletions', text: 'Approve or decline requests to delete a recorded show' },
     { href: '/admin/studio-list', title: 'Studio list', text: 'Who is coming to the studio, with a CSV' },
-    { href: '/admin/club-events', title: 'Club events', text: 'Add and edit events shown on the Members page' },
+    { href: '/admin/club-events', title: 'Club events', text: 'Add and edit events shown on the Studio page' },
   ] },
   { title: 'Marketing', links: [
     { href: '/admin/poster-maker', title: 'Poster maker', text: 'Make posters, posts and stories, publish to the home page or Instagram' },

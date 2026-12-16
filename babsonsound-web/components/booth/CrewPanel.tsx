@@ -93,7 +93,7 @@ export default function CrewPanel({ crew, driverName, sessionId, onAir, getToken
         <Pop id="pop-crew" title="Add someone to the studio" onClose={() => setAdding(false)} plain>
           <div className="row" style={{ alignItems: 'flex-start', gap: 16 }}>
             <div style={{ width: 150, display: 'flex', flexDirection: 'column', gap: 6 }}>
-              <T b>Members</T>
+              <T b>Studio</T>
               <T s>Scan with your phone to join the studio. You are added to the show.</T>
               <DoorCode size={132} caption="Scan to join" />
             </div>

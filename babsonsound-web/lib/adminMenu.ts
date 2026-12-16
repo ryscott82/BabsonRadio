@@ -48,7 +48,7 @@ export const SECTIONS: MenuTab[] = [
     { href: '/admin/slots', icon: 'slots', title: 'Show requests', text: 'Approve or decline requests', badge: 'pending' },
     { href: '/admin/show-updates', icon: 'updates', title: 'Show changes', text: 'Review edits hosts made' },
     { href: '/admin/studio-list', icon: 'training', title: 'Studio list', text: 'Who is coming to the studio and shows, with a CSV' },
-    { href: '/admin/club-events', icon: 'announce', title: 'Club events', text: 'Add and edit events shown on the Members page' },
+    { href: '/admin/club-events', icon: 'announce', title: 'Club events', text: 'Add and edit events shown on the Studio page' },
   ] }] }),
   tab({ id: 'content', title: 'Content', icon: 'library', groups: [
     { tiles: [

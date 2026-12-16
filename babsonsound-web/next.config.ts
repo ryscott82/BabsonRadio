@@ -10,7 +10,7 @@ const nextConfig: NextConfig = {
   outputFileTracingIncludes: { '/api/admin/docs': ['./content/docs/**/*'], '/api/eboard/brand': ['./content/brand/**/*'], '/api/eboard/resources': ['./content/eboard-training/**/*'] },
   // Old addresses keep working (the Shows list moved onto the Library page).
   async redirects() {
-    return LEGACY_REDIRECTS.map(r => ({ ...r, permanent: true }));
+    return [...LEGACY_REDIRECTS.map(r => ({ ...r, permanent: true })), { source: '/members/guides/:slug', destination: '/studio/guides/:slug', permanent: true }];
   },
   async headers() {
     return [

@@ -327,19 +327,25 @@ class AudioPlayerManager: ObservableObject {
             nowPlayingSubtitle = np.artist
         }
         if changed && np.art.isEmpty { coverHuntUntil = Date().addingTimeInterval(coverHuntWindow) }
+        // Hold rule (Ryan, Dec 15; site lib/holdValue.ts): the old cover and its light colors stay until the new cover has
+        // actually loaded, so nothing blinks to the default between songs. If no cover turns up, the default beaver takes over
+        // only after 12 seconds, and then stays at least as long (a new cover replaces it as soon as one loads).
+        if changed { coverMissingSince = nil }
         if np.art.isEmpty {
-            // No cover yet. Keep the old one for a while; if it was recent, assume the new one is coming and poll fast.
-            if coverImage != nil {
-                if Date().timeIntervalSince(lastCoverAt) > coverLinger && Date() > coverHuntUntil { clearCover() }
-                else if coverHuntUntil < Date() && Date().timeIntervalSince(lastCoverAt) <= coverLinger {
-                    coverHuntUntil = Date().addingTimeInterval(coverHuntWindow)
-                }
+            noteCoverMissing()
+            if coverImage != nil && coverHuntUntil < Date() && Date().timeIntervalSince(lastCoverAt) <= coverLinger {
+                coverHuntUntil = Date().addingTimeInterval(coverHuntWindow)
             }
             coverPending = coverHuntUntil > Date()
         } else {
             coverPending = false
             coverHuntUntil = .distantPast
-            if np.art != artworkURL { await loadArtwork(np.art) }
+            if np.art != artworkURL {
+                if await loadArtwork(np.art) { coverMissingSince = nil; coverClearTask?.cancel() }
+                else { noteCoverMissing() }   // a broken or slow picture never replaces a good one
+            } else {
+                coverMissingSince = nil; coverClearTask?.cancel()
+            }
         }
         if changed || artworkURL.isEmpty == false { updateNowPlayingInfo() }
         scheduleAdvance(for: np)
@@ -383,22 +389,47 @@ class AudioPlayerManager: ObservableObject {
         }
     }
 
-    private func loadArtwork(_ urlString: String) async {
-        guard let url = URL(string: urlString),
-              let (data, _) = try? await URLSession.shared.data(from: url),
-              let image = UIImage(data: data) else { return }   // keep what we have; the next poll retries
+    /// The longest a cover may take to arrive before it counts as missing (site IMAGE_WAIT_MS).
+    private let imageWait: TimeInterval = 6
+    /// How long a missing cover keeps the old one before the default beaver shows (site holdMs).
+    private let coverHold: TimeInterval = 12
+    private var coverMissingSince: Date?
+    private var coverClearTask: Task<Void, Never>?
+
+    /// Starts the 12-second clock the first time this song's cover is found missing; the default only shows if it runs out.
+    private func noteCoverMissing() {
+        guard coverMissingSince == nil else { return }
+        coverMissingSince = Date()
+        coverClearTask?.cancel()
+        coverClearTask = Task { [weak self] in
+            try? await Task.sleep(nanoseconds: UInt64((self?.coverHold ?? 12) * 1_000_000_000))
+            guard !Task.isCancelled, let self, self.coverMissingSince != nil else { return }
+            if self.coverImage != nil { self.clearCover() }
+        }
+    }
+
+    /// Loads a cover and swaps it in only once the whole picture is here. Returns false if it failed or took too long.
+    @discardableResult
+    private func loadArtwork(_ urlString: String) async -> Bool {
+        guard let url = URL(string: urlString) else { return false }
+        var req = URLRequest(url: url); req.timeoutInterval = imageWait
+        guard let (data, _) = try? await URLSession.shared.data(for: req),
+              let image = UIImage(data: data) else { return false }   // keep what we have; the next poll retries
         artworkURL = urlString
         artwork = MPMediaItemArtwork(boundsSize: image.size) { _ in image }
         coverImage = image
         lastCoverAt = Date()
         ArtTheme.shared.update(from: image)
+        return true
     }
 
+    /// The cover really is missing: the default beaver shows (the room draws it when coverImage is nil), and the lights read
+    /// their colors from the beaver sleeve, so they change once, to colors that match what is on screen.
     private func clearCover() {
         artworkURL = ""
         artwork = nil
         coverImage = nil
-        ArtTheme.shared.update(from: nil)
+        ArtTheme.shared.update(from: UIImage(named: "room_cover"))
     }
 
     // MARK: - Lock Screen / Control Center

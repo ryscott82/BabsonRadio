@@ -3,6 +3,7 @@
 import { shortTitle, shortArtist } from '@/lib/shortTrack'
 import { PlantTint } from './PlantTint'
 import AlbumSleeve from './AlbumSleeve'
+import { useLoadedImage } from '@/lib/holdValue'
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties } from 'react'
 import Link from 'next/link'
 import { useAuth } from '@/contexts/AuthContext'
@@ -96,7 +97,9 @@ function useHome() {
   const tape = useTape()
   useEffect(() => { setTapeVolume(gainOf(Math.min(a.level, UNITY))) }, [a.level])
   const armOn = a.isPlaying || a.isBuffering || cue || tape.playing || tape.buffering
-  return { a, cue, setCue, items, art: tape.ep?.art || a.np?.art || COVER, armOn }
+  // The cover only changes when the next one has really loaded; if it never comes, the default shows after 12 s, so nothing blinks between songs.
+  const wanted = useLoadedImage(tape.ep?.art || a.np?.art || '')
+  return { a, cue, setCue, items, art: wanted || COVER, armOn }
 }
 
 function HomeLive({ shows }: { shows: RoomShow[] }) {

@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 
 /** Covers from another server are read through our own copy (/api/art), because the radio server doesn't allow cross-origin reads. */
 export function artSrc(url: string): string {
@@ -137,6 +137,7 @@ export function paletteFromPixels(px: ArrayLike<number>, N: number): string[] {
 
 export function useArtPalette(url: string | undefined): string[] {
   const [state, setState] = useState<{ url: string; colors: string[] }>({ url: '', colors: [] })
+  const [last, setLast] = useState<string[]>([])
   useEffect(() => {
     if (!url || !ART_THEME) return
     let alive = true
@@ -157,8 +158,17 @@ export function useArtPalette(url: string | undefined): string[] {
     img.src = artSrc(url)
     return () => { alive = false }
   }, [url])
-  return ART_THEME && url && state.url === url ? state.colors : []
+  // the previous cover's palette stays until the next one is read (and for 15 s if there is none), so the page colors never flick
+  const fresh = useMemo(() => (ART_THEME && url && state.url === url && state.colors.length ? state.colors : null), [url, state])
+  useEffect(() => { if (fresh) setLast(fresh) }, [fresh])
+  useEffect(() => {
+    if (fresh) return
+    const tm = setTimeout(() => setLast([]), 15_000)
+    return () => clearTimeout(tm)
+  }, [fresh, url])
+  return fresh ?? last
 }
+
 
 /**
  * Club-light colors, read straight from the cover (not averaged and not softened like the page theme): the hues that carry the most
@@ -214,6 +224,7 @@ export function edgeColor(px: ArrayLike<number>, N: number): string {
 
 export function useArtVivid(url: string | undefined): { colors: string[]; bg: string } {
   const [state, setState] = useState<{ url: string; colors: string[]; bg: string }>({ url: '', colors: [], bg: '' })
+  const [last, setLast] = useState<{ colors: string[]; bg: string }>({ colors: [], bg: '' })
   useEffect(() => {
     if (!url) return
     let alive = true
@@ -235,5 +246,13 @@ export function useArtVivid(url: string | undefined): { colors: string[]; bg: st
     img.src = artSrc(url)
     return () => { alive = false }
   }, [url])
-  return url && state.url === url ? { colors: state.colors, bg: state.bg } : { colors: [], bg: '' }
+  // keep the last good colors while the next cover is read (and for a short while if there is none), so the lights never flick to stock colors
+  const fresh = useMemo(() => (url && state.url === url && state.colors.length ? { colors: state.colors, bg: state.bg } : null), [url, state])
+  useEffect(() => { if (fresh) setLast(fresh) }, [fresh])
+  useEffect(() => {
+    if (fresh) return
+    const tm = setTimeout(() => setLast({ colors: [], bg: '' }), 15_000)
+    return () => clearTimeout(tm)
+  }, [fresh, url])
+  return fresh ?? last
 }

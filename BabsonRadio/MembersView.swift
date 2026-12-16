@@ -413,7 +413,7 @@ struct DeskScreenFill: View {
     }
 }
 
-/// The app bar across the top of the screen: the beaver, "Members" and the ON AIR lamp.
+/// The app bar across the top of the screen: the beaver, "Studio" and the ON AIR lamp.
 struct DeskAppBar: View {
     let onAir: Bool
     let playing: Bool
@@ -425,7 +425,7 @@ struct DeskAppBar: View {
                 .frame(width: 26, height: 26)
                 .background(RoundedRectangle(cornerRadius: 6).fill(Color(hex: "0B5236")))
                 .overlay(RoundedRectangle(cornerRadius: 6).stroke(Color.rgba("000000", 0.4), lineWidth: 1).blur(radius: 1).clipShape(RoundedRectangle(cornerRadius: 6)))
-            Text("Members").font(BRFont.body(15, .bold))
+            Text("Studio").font(BRFont.body(15, .bold))
                 .foregroundColor(night ? Color(hex: "DFE1E4") : Color(hex: "2A2C2F"))
                 .shadow(color: night ? .clear : .rgba("FFFFFF", 0.7), radius: 0, y: 1)
             Spacer()

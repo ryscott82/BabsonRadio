@@ -95,7 +95,7 @@ struct ContentView: View {
                 .modifier(TabBarStyle(hidden: hideBar))
                 .tag(3)
                 .tabItem {
-                    BRTabIcon(systemName: "person.2", label: "Members")
+                    BRTabIcon(systemName: "mic", label: "Studio")
                 }
             }
 

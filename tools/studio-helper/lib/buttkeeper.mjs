@@ -2,7 +2,7 @@
 // later. Every 15 s the helper asks BUTT for its status; once it has not answered for 45 s (closed, crashed, or open but frozen), the
 // keeper asks the BUTT restart (lib/buttrestart.mjs) to bring it back: it starts BUTT if it is not running, or closes a frozen one first.
 // If BUTT still doesn't come back, the next try waits longer each time (1, 2, 4, 8 minutes, then every 15). It stands down while an admin
-// has closed the booth panel (booth-exit flag, 30 minutes) or the PC is in maintenance, so BUTT can be closed on purpose to change settings.
+// has closed the booth panel (booth-exit flag, up to 30 minutes, over as soon as the booth page is back: lib/exitflag.mjs) or the PC is in maintenance, so BUTT can be closed on purpose to change settings.
 
 /**
  * deps: { status() -> Promise (rejects when BUTT does not answer), restart() -> Promise<string> (buttRestart.request),

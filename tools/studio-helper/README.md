@@ -89,7 +89,7 @@ that is open. Pressing it:
 `GIT_PATH` override the defaults. Log lines start with `UPDATE`; the script writes `C:\BabsonRadio\update.log`.
 
 ## Exit panel and maintenance
-**Exit panel** on the booth is for admins and E-board only. The website puts `x: true` in their control token, and the helper's `/exit-booth` refuses anyone else. The booth comes back by itself after 30 minutes, or straight away with the **Babson Radio Booth** shortcut. For maintenance, use `BR-stop-kiosk.cmd` on the Desktop (stops the booth, helper and watchdog) and `BR-resume-kiosk.cmd` afterwards.
+**Exit panel** on the booth is for admins and E-board only. The website puts `x: true` in their control token, and the helper's `/exit-booth` refuses anyone else. The booth comes back by itself after 30 minutes, or straight away with the **Babson Radio Booth** shortcut. While the panel is closed the watchdog, the key blocker and the BUTT keeper (which reopens BUTT) all stand down, so BUTT can be closed on purpose; as soon as the booth page is open again (its first ping to the helper), the helper removes the Exit flag and all three are back on, without waiting out the 30 minutes. For maintenance, use `BR-stop-kiosk.cmd` on the Desktop (stops the booth, helper and watchdog) and `BR-resume-kiosk.cmd` afterwards.
 
 ## Who can go live
 - Directors and admins: any time.

@@ -19,6 +19,7 @@ import { createDoorWatch } from './lib/doorwatch.mjs'
 import { createUpdates, CHECK_MS } from './lib/updates.mjs'
 import { createButtRestart } from './lib/buttrestart.mjs'
 import { createButtKeeper } from './lib/buttkeeper.mjs'
+import { createExitFlag } from './lib/exitflag.mjs'
 import { fileURLToPath } from 'node:url'
 import { createRequire } from 'node:module'
 import { createMicVolume } from './lib/micvolume.mjs'
@@ -307,11 +308,13 @@ const buttRestart = createButtRestart({
 })
 // Keep BUTT open: if it stops answering for 45 s (closed, crashed or frozen), start it again. BUTT_KEEPER=0 turns it off. See lib/buttkeeper.mjs.
 const EXIT_FLAG = process.env.BOOTH_EXIT_FLAG || 'C:\\BabsonRadio\\booth-exit.flag'
+// The Exit panel flag: stands the keeper, the watchdog and the key blocker down, and is removed as soon as the booth page is back (lib/exitflag.mjs).
+const exitFlag = createExitFlag({ read: () => readFileSync(EXIT_FLAG, 'utf8'), remove: () => unlinkSync(EXIT_FLAG), now: Date.now, log })
 const buttKeeper = createButtKeeper({
   status, now: Date.now, log, restart: () => buttRestart.request(), restarting: () => buttRestart.restarting(),
   standDown: () => {
     if (existsSync(process.env.MAINTENANCE_FLAG || 'C:\\BabsonRadio\\maintenance.flag')) return true
-    try { return Date.now() - Date.parse(readFileSync(EXIT_FLAG, 'utf8').trim()) < 30 * 60_000 } catch { return false }
+    return exitFlag.active()
   },
 })
 if (process.env.BUTT_KEEPER !== '0') setInterval(() => { void buttKeeper.tick() }, 15_000).unref?.()
@@ -516,6 +519,9 @@ const server = createServer(async (req, res) => {
   const origin = local ? (req.headers.origin || LOCAL_ORIGIN) : req.headers.origin || ''
   const allowed = local || ORIGINS.includes(origin) || (process.env.ALLOW_LOCALHOST === '1' && /^http:\/\/localhost:\d+$/.test(origin))
   if (!allowed) return send(res, 403, { error: 'Not allowed.' })
+  // Only the booth page itself sends /ping (other site pages on the PC ask /status), so a ping means the panel is up again: an Exit panel
+  // pause ends now instead of after 30 minutes.
+  if (req.method === 'GET' && req.url.split('?')[0] === '/ping') exitFlag.boothSeen()
 
   // Chrome asks before a public site may reach 127.0.0.1 (Private Network Access preflight).
   if (req.method === 'OPTIONS') {

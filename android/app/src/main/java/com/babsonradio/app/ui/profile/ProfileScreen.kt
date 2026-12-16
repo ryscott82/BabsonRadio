@@ -65,6 +65,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
@@ -154,7 +155,8 @@ fun ProfileScreen(config: AppConfig, me: Me?, signedIn: Boolean, onSignIn: () ->
     }
 
     Scaffold(containerColor = Color.Transparent, topBar = {
-        TopAppBar(title = { Text(page.title, fontFamily = HeadFont, fontWeight = FontWeight.Bold) },
+        // In the sheet: no top bar on the profile home (no title text, Ryan Dec 16); sub-pages get a back arrow and their name.
+        if (page != Page.Home) TopAppBar(title = { Text(page.title, fontFamily = HeadFont, fontWeight = FontWeight.Bold) },
             colors = TopAppBarDefaults.topAppBarColors(containerColor = if (dark) Color(0xFF1C1A17) else Color(0xFFFBF8F1)),
             navigationIcon = { if (page != Page.Home) IconButton({ page = if (page == Page.Delete) Page.Privacy else Page.Home }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") } },
             actions = { if (page == Page.Friends) TextButton({
@@ -618,5 +620,17 @@ private fun DeletePage() {
             Text(if (busy) "Deleting…" else "Delete my account", fontFamily = HeadFont, fontWeight = FontWeight.Bold, fontSize = 17.sp,
                 color = Color.White.copy(if (sure && pw.isNotEmpty()) 1f else .6f))
         }
+    }
+}
+
+
+/** Your picture, 38 dp, top right on every tab (navigation like the website). Opens Profile. */
+@Composable
+fun MeAvatar(me: Me?, onClick: () -> Unit) {
+    val name = listOf(me?.firstName, me?.lastName).filter { !it.isNullOrBlank() }.joinToString(" ")
+    Box(Modifier.size(38.dp).shadow(4.dp, CircleShape).background(Color.White, CircleShape).padding(2.dp)
+        .semantics { role = Role.Button; contentDescription = "Your profile" }
+        .clickable { onClick() }, contentAlignment = Alignment.Center) {
+        Avatar(name.ifBlank { me?.username ?: "" }, me?.avatarColor ?: "babson-green", 34)
     }
 }

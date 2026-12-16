@@ -25,6 +25,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
@@ -66,10 +67,13 @@ private val ALL_TABS = listOf(
     TabDef("schedule", "Schedule", Icons.Filled.CalendarMonth),
     TabDef("library", "Library", Icons.Filled.LibraryMusic),
     TabDef("members", "Members", Icons.Filled.Group),
-    TabDef("profile", "Profile", Icons.Filled.Person),
 ).associateBy { it.id }
 
-/** Gate order: maintenance and update gate (from app config), then auth flow or guest, then the five tabs (spec section 2). */
+/**
+ * Gate order: maintenance and update gate (from app config), then auth flow or guest, then the tabs (spec section 2).
+ * Navigation like the website (Ryan, Dec 16, option 1): four tabs (Live, Schedule, Library, Members), no title text in any top bar,
+ * and your picture top right on every tab, which opens Profile as a paper sheet. Profile is no longer a tab.
+ */
 @Composable
 fun AppRoot(app: BabsonApp) {
     val config by app.configStore.config.collectAsStateWithLifecycle()
@@ -79,6 +83,7 @@ fun AppRoot(app: BabsonApp) {
     var laterVerify by rememberSaveable { mutableStateOf(false) }
     var wantsSignIn by rememberSaveable { mutableStateOf(false) }
     var setupOpen by rememberSaveable { mutableStateOf(false) }
+    var profileOpen by rememberSaveable { mutableStateOf(false) }
     var setupLater by rememberSaveable { mutableStateOf(false) }
 
     LaunchedEffect(session) { if (session is Session.SignedIn) AuthRepo.refreshMe() }
@@ -148,10 +153,22 @@ fun AppRoot(app: BabsonApp) {
         },
         contentWindowInsets = WindowInsets(0),
     ) { pad ->
+        val avatar: @Composable androidx.compose.foundation.layout.BoxScope.() -> Unit = {
+            if (signedIn != null) Box(Modifier.align(androidx.compose.ui.Alignment.TopEnd).windowInsetsPadding(WindowInsets.statusBars).padding(top = 8.dp, end = 12.dp)) {
+                com.babsonradio.app.ui.profile.MeAvatar(me) { profileOpen = true }
+            }
+        }
         if (wide) Row(Modifier.fillMaxSize().padding(pad)) {
             Box(Modifier.weight(1f).fillMaxSize()) { Content("live") }
-            Box(Modifier.weight(1f).fillMaxSize()) { Content(current) }
-        } else Box(Modifier.fillMaxSize().padding(pad)) { Content(current) }
+            Box(Modifier.weight(1f).fillMaxSize()) { Content(current); avatar() }
+        } else Box(Modifier.fillMaxSize().padding(pad)) { Content(current); avatar() }
+    }
+    if (profileOpen) androidx.compose.material3.ModalBottomSheet(onDismissRequest = { profileOpen = false },
+        sheetState = androidx.compose.material3.rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        containerColor = androidx.compose.ui.graphics.Color(0xFF4A2D1B)) {
+        Box(Modifier.fillMaxWidth().fillMaxHeight(.94f)) {
+            ProfileScreen(config, me, signedIn != null) { profileOpen = false; AuthRepo.guestMode.value = false; wantsSignIn = true }
+        }
     }
 }
 

@@ -119,7 +119,7 @@ fun AppRoot(app: BabsonApp) {
     @Composable
     fun NativeTab(id: String) {
         when (id) {
-            "live" -> LiveScreen(config, signedIn != null, me?.invisible == true)
+            "live" -> LiveScreen(config, signedIn != null, me?.invisible == true, canRate = me?.isStudent == true)
             "schedule" -> ScheduleScreen(config, signedIn != null)
             "library" -> if (config.features.library) LibraryScreen(config, isStudent, me) { AuthRepo.guestMode.value = false } else Unit
             "members" -> MembersScreen(config, me, isStudent) { AuthRepo.guestMode.value = false }

@@ -43,6 +43,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
+import com.babsonradio.app.ui.room.ruledBox
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -80,7 +85,7 @@ import kotlin.math.pow
 /** Live tab (B1 to B9): the site's phone bookshelf column, option A. Scrolls as one wall unit; nothing is pinned. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun LiveScreen(config: AppConfig, signedIn: Boolean, invisible: Boolean = false, vm: LiveViewModel = viewModel()) {
+fun LiveScreen(config: AppConfig, signedIn: Boolean, invisible: Boolean = false, canRate: Boolean = signedIn, vm: LiveViewModel = viewModel()) {
     val np by vm.nowPlaying.collectAsStateWithLifecycle()
     val schedule by vm.schedule.collectAsStateWithLifecycle()
     val playing by PlayerConnection.playing.collectAsStateWithLifecycle()
@@ -102,7 +107,6 @@ fun LiveScreen(config: AppConfig, signedIn: Boolean, invisible: Boolean = false,
     val landscape = cfg.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE && cfg.smallestScreenWidthDp < 600
     val reduceMotion = remember { android.provider.Settings.Global.getFloat(ctx.contentResolver, android.provider.Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f }
     var volume by remember { mutableFloatStateOf(12f / 17f) }
-    var sheet by remember { mutableStateOf(false) }
 
     // Poll only while this screen is on top and the app is in the foreground (never from the background).
     DisposableEffect(lifecycle) {
@@ -190,7 +194,16 @@ fun LiveScreen(config: AppConfig, signedIn: Boolean, invisible: Boolean = false,
                             !signedIn -> Text("Sign in to react and rate.", Modifier.padding(top = 14.dp), fontSize = 14.sp, color = Color(0xFF2B2721))
                             config.features.reactions && emojis.isNotEmpty() -> com.babsonradio.app.ui.room.TearStrip(emojis.map { it to emojiLabel(it) }, reduceMotion) { vm.react(it) }
                         }
-                        if (signedIn && (config.features.rateSong || config.features.rateShow)) com.babsonradio.app.ui.room.InkLink("Rate this") { sheet = true }
+                        // The host's pinned message (it lived in the drawer, which is gone)
+                        np.note?.takeIf { it.message.isNotBlank() }?.let { n ->
+                            Column(Modifier.padding(top = 12.dp).fillMaxWidth().ruledBox().padding(10.dp)) {
+                                if (n.headline.isNotBlank()) Text(n.headline, fontWeight = FontWeight.Bold, fontSize = 15.sp, color = Color(0xFF1B1914))
+                                Text(n.message, fontSize = 14.sp, color = Color(0xFF2B2721))
+                            }
+                        }
+                        // No drawer (Ryan, Dec 16): one "Rate this song" row on the poster; signed-in students, songs only (not show-only or live talk).
+                        // There is no show rating in the app: the server averages song ratings into the show's rating.
+                        if (canRate && config.features.rateSong && hasSong && !np.showOnly) PosterStars(np.title + "|" + np.artist) { vm.rateSong(it) }
                     }
                     com.babsonradio.app.ui.room.Clipboard {
                         val d = pickedDay
@@ -261,17 +274,6 @@ fun LiveScreen(config: AppConfig, signedIn: Boolean, invisible: Boolean = false,
         EmojiRain(vm.rain, reduceMotion)
     }
 
-    if (sheet) ModalBottomSheet(onDismissRequest = { sheet = false }) {
-        Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            np.note?.takeIf { it.message.isNotBlank() }?.let { n ->
-                if (n.headline.isNotBlank()) Text(n.headline, style = MaterialTheme.typography.titleMedium)
-                Text(n.message)
-            }
-            if (config.features.rateSong && np.title.isNotBlank()) { Text("Rate this song", style = MaterialTheme.typography.titleMedium); Stars { vm.rateSong(it) } }
-            if (config.features.rateShow && np.occId.isNotBlank()) { Text("Rate this show", style = MaterialTheme.typography.titleMedium); Stars { vm.rateShow(it) } }
-            TextButton({ sheet = false }, Modifier.padding(bottom = 16.dp)) { Text("Close") }
-        }
-    }
 
     if (guard.asking) AlertDialog(
         onDismissRequest = {}, title = { Text("Still listening?") }, text = { Text("Babson Radio will stop in 2 minutes unless you say yes.") },
@@ -293,11 +295,17 @@ private fun emojiLabel(e: String): String = when (e) { "🔥" -> "Fire"; "❤️
 
 private fun fmt(sec: Int): String = "%d:%02d".format(sec / 60, sec % 60)
 
+/** "Rate this song" and five stars on the poster: 22 sp, gold #C9A227 when set, ink 35% when not, 34x44 touch areas. Resets per song. */
 @Composable
-private fun Stars(onPick: (Int) -> Unit) {
-    var picked by remember { mutableStateOf(0) }
-    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-        for (i in 1..5) HwKey(if (i <= picked) "★" else "☆", { picked = i; onPick(i) }, description = "$i stars")
+private fun PosterStars(songKey: String, onPick: (Int) -> Unit) {
+    var picked by remember(songKey) { mutableStateOf(0) }
+    Row(Modifier.padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text("Rate this song", Modifier.padding(end = 6.dp), fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = Color(0xFF2B2721))
+        for (i in 1..5) Box(Modifier.size(34.dp, 44.dp)
+            .semantics { role = androidx.compose.ui.semantics.Role.Button; contentDescription = "$i stars"; selected = i <= picked }
+            .clickable { picked = i; onPick(i) }, contentAlignment = Alignment.Center) {
+            Text(if (i <= picked) "★" else "☆", fontSize = 22.sp, color = if (i <= picked) Color(0xFFC9A227) else Color(0xFF1B1914).copy(.35f))
+        }
     }
 }
 

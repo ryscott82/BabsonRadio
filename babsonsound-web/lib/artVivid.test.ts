@@ -28,3 +28,11 @@ test('a pale icy cover keeps its own tint instead of a stock color', () => {
 test('pure grey gives nothing', () => {
   assert.deepEqual(vividFromPixels(img(() => [128, 128, 128]), N), [])
 })
+
+test('blond hair and skin in the middle do not outvote a red sweater below', () => {
+  // 16x16: hair (gold) fills the middle, a red sweater sits in the bottom rows
+  const c = vividFromPixels(img((x, y) => (y >= 13 ? [200, 25, 35] : x > 2 && x < 13 && y > 1 ? [225, 170, 80] : [30, 30, 40])), N)
+  assert.ok(c.length >= 1)
+  const h = hueOf(c[0])
+  assert.ok(h < 8 || h > 350, 'main color is the red, got hue ' + h)
+})

@@ -71,7 +71,12 @@ function hexOf(h: number, s: number, l: number): string {
 const hueGap = (a: number, b: number) => { const d = Math.abs(a - b) % 360; return d > 180 ? 360 - d : d }
 
 /** Skin-tone-like pixel (warm hue, medium saturation and lightness): ignored in the middle of the picture, where faces tend to be. */
-function skinLike(h: number, s: number, l: number) { return h >= 5 && h <= 45 && s >= 0.15 && s <= 0.7 && l >= 0.2 && l <= 0.8 }
+function skinLike(h: number, s: number, l: number) {
+  // skin (peach/tan) and hair (blond, ginger, brown): warm yellow-orange hues. Reds below 12 degrees stay out of this on purpose (a red sweater is a color, not skin).
+  return h >= 12 && h <= 58 && s >= 0.12 && s <= 0.9 && l >= 0.18 && l <= 0.88
+}
+/** The middle of the picture, where faces and hair usually sit (wide: hair frames the face). */
+function inFaceZone(col: number, row: number, N: number) { return col >= N * 0.15 && col < N * 0.85 && row >= N * 0.08 && row < N * 0.85 }
 
 /**
  * [main color, paired green, second color] from a cover. Gray, near-black/white and face-colored pixels from the
@@ -100,9 +105,8 @@ export function paletteFromPixels(px: ArrayLike<number>, N: number): string[] {
     if (s < 0.16 || l < 0.1 || l > 0.92) continue
     let w = s * (1 - Math.abs(2 * l - 1)) + 0.01
     if (skinLike(h, s, l)) {
-      const center = col >= N * 0.25 && col < N * 0.75 && row >= N * 0.2 && row < N * 0.8
-      if (center) continue
-      w *= 0.3
+      if (inFaceZone(col, row, N)) continue
+      w *= 0.25
     }
     const b = bins[Math.floor(h / (360 / BINS)) % BINS]
     b.n++; count++
@@ -182,11 +186,11 @@ export function vividFromPixels(px: ArrayLike<number>, N: number): string[] {
   for (let i = 0; i < px.length; i += 4) {
     const p = i / 4, col = p % N, row = Math.floor(p / N)
     const [h, s, l] = hslOf(px[i], px[i + 1], px[i + 2])
+    let v0 = 1
     if (l < 0.08 || l > 0.95) continue
-    const center = col >= N * 0.25 && col < N * 0.75 && row >= N * 0.2 && row < N * 0.8
-    if (skinLike(h, s, l) && center) continue
+    if (skinLike(h, s, l)) { if (inFaceZone(col, row, N)) continue; v0 = 0.25 }
     const b = Math.floor(h / (360 / BINS)) % BINS
-    const v = s * s * s * (1 - Math.abs(2 * l - 1)) // strong colors count far more than big pale areas (a snowy blue sky must not outvote a red shirt)
+    const v = s * s * s * (1 - Math.abs(2 * l - 1)) * v0 // strong colors count far more than big pale areas (a snowy blue sky must not outvote a red shirt)
     const tgt = s >= 0.3 && l >= 0.22 && l <= 0.85 ? bins[b] : s >= 0.08 ? soft[b] : null
     if (!tgt) continue
     tgt.score += v

@@ -14,7 +14,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CalendarMonth
-import androidx.compose.material.icons.filled.Group
+import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.LibraryMusic
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Radio
@@ -66,12 +66,12 @@ private val ALL_TABS = listOf(
     TabDef("live", "Live", Icons.Filled.Radio),
     TabDef("schedule", "Schedule", Icons.Filled.CalendarMonth),
     TabDef("library", "Library", Icons.Filled.LibraryMusic),
-    TabDef("members", "Members", Icons.Filled.Group),
+    TabDef("members", "Studio", Icons.Filled.Mic),
 ).associateBy { it.id }
 
 /**
  * Gate order: maintenance and update gate (from app config), then auth flow or guest, then the tabs (spec section 2).
- * Navigation like the website (Ryan, Dec 16, option 1): four tabs (Live, Schedule, Library, Members), no title text in any top bar,
+ * Navigation like the website (Ryan, Dec 16, option 1): four tabs (Live, Schedule, Library, Studio; Members renamed Dec 16), no title text in any top bar,
  * and your picture top right on every tab, which opens Profile as a paper sheet. Profile is no longer a tab.
  */
 @Composable

@@ -171,7 +171,7 @@ fun SetupSheet(me: Me, onDismiss: () -> Unit) {
                     GreenKey("Save", Modifier.fillMaxWidth(), enabled = first.isNotBlank() && !busy, busy = busy) { save(buildJsonObject { put("firstName", first.trim()); put("lastName", last.trim()) }) }
                 }
                 "host" -> {
-                    Title("Want to host a show?", "Book a slot from Members whenever you're ready.")
+                    Title("Want to host a show?", "Book a slot in Studio whenever you're ready.")
                     GreenKey("Got it", Modifier.fillMaxWidth(), busy = busy) { save(buildJsonObject { }) }
                 }
             }

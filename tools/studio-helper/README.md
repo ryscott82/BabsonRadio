@@ -1,6 +1,6 @@
 # Studio helper (go-live page on the studio PC)
 
-The studio PC runs Chrome in kiosk mode on **babsonradio.com/booth**. People sign in with their own Babson Sound account, press **Go live**, type songs as they play, and **End show**. This small program sits between that page and BUTT. BUTT still does all the audio.
+The studio PC runs Chrome in kiosk mode on **http://127.0.0.1:7781/booth**: this helper serves the booth page and every picture and font from `www/` (made by `babsonsound-web/scripts/booth-local.sh`, updated with the helper), so the panel keeps working when babsonradio.com is down. Signing in is Firebase as on the website; the page's `/api` calls are passed on to babsonradio.com, whose Cloudflare Worker answers the booth's routes while Vercel is down. `.env` needs `FIREBASE_API_KEY` (the website's public web key) for signing in to work. People sign in with their own Babson Sound account, press **Go live**, type songs as they play, and **End show**. This small program sits between that page and BUTT. BUTT still does all the audio.
 
 ## What's on the page
 Glass screens on the oak desk, sized for the studio screen (1920×1080):

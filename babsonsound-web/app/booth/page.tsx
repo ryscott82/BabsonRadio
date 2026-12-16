@@ -1,11 +1,10 @@
 'use client'
 
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { useRouter } from 'next/navigation'
 import { useAuth } from '@/contexts/AuthContext'
 import { api, apiGet, signOut } from '@/lib/auth'
 import { LIVE_REQUEST_POLL_MS, requestKey, type LiveRequestStatus } from '@/lib/liveRequest'
-import { BYPASS_UID, countdownText, heroMode, idleStep, bookingLines, quietBanner, type AdPlan, type HelperUpdate, type StudioStatus } from '@/lib/booth'
+import { BYPASS_UID, siteHref, countdownText, heroMode, idleStep, bookingLines, quietBanner, type AdPlan, type HelperUpdate, type StudioStatus } from '@/lib/booth'
 import { boothFetch, errText, helper, loadPref, mmss, savePref, type Butt, type Track } from '@/components/booth/helper'
 import DoorClaim from '@/components/booth/DoorClaim'
 import CrewPanel from '@/components/booth/CrewPanel'
@@ -35,6 +34,10 @@ import { useStudioStatus } from '@/components/booth/useStudioStatus'
 import { Btn, Ck, DoorCode, Field, Header, HelpPop, Ic, Key, Note, Pop, Stage, T } from '@/components/booth/es2/Stage'
 import { adCue as adBreakCue, stationIdCue, type Cue } from '@/lib/onAirCues'
 import { SHOW_CATEGORIES, type ShowRating } from '@/lib/recordingsCore'
+import { installBoothTutorial, setTutorial, tutorialOn } from '@/lib/boothTutorial'
+
+// Tutorial mode (Settings, admins and E-board): the booth answers its own calls with made-up data. Does nothing when it is off.
+installBoothTutorial()
 
 // Studio PC kiosk (Chrome --kiosk on babsonradio.com/booth): one hardware panel, 960 x 540 and doubled on the studio screen
 // (components/booth/es2). Left: the loudness meter (with auto level). Centre: the time, the show, who is here and the big
@@ -165,7 +168,6 @@ const plain = (t: string) => t.replace(/\bBUTT(?:’s|'s)?\b/g, 'the station app
 
 function Console({ butt, buttRef, buttErr, browserSt, onExitPanel, night, bypass, onBypassEnd, autoLive, onWantLive, onUnlock }: { butt: Butt | null; buttRef: React.MutableRefObject<Butt | null>; buttErr: string; browserSt: BrowserState | null; onExitPanel: (token?: string) => void | Promise<void>; night: boolean; bypass: { pin: string; session: Session } | null; onBypassEnd: () => void; autoLive: boolean; onWantLive: (v: boolean) => void; onUnlock: (pin: string) => void }) {
   const { isGuest, user } = useAuth()
-  const router = useRouter()
   const [s, setS] = useState<Session | null>(bypass?.session ?? null)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState('')
@@ -284,6 +286,9 @@ function Console({ butt, buttRef, buttErr, browserSt, onExitPanel, night, bypass
     return () => clearInterval(t)
   }, [askSt, refresh])
 
+  // Tutorial mode (made-up data) is on in this browser.
+  const [tutorial, setTut] = useState(false)
+  useEffect(() => { queueMicrotask(() => setTut(tutorialOn())) }, [])
   // On air: the station ID (due at the top of the hour, plays by itself at 7 past) and the ads (15 minutes to play them, then they play by
   // themselves). Both count down for 30 seconds on the panel first, and play straight away over whatever is on.
   const [tick, setTick] = useState(() => Date.now())
@@ -447,7 +452,7 @@ function Console({ butt, buttRef, buttErr, browserSt, onExitPanel, night, bypass
               <T s>Do it right here, or later on your phone at babsonradio.com/training.</T>
               <div className="keys">
                 <Key onClick={() => void leave('sign_out')}>Sign out</Key>
-                <Key size="green-220x34" onClick={() => router.push('/training')}>Start the training</Key>
+                <Key size="green-220x34" onClick={() => window.location.assign(siteHref('/training'))}>Start the training</Key>
               </div>
             </div>
           </div>
@@ -682,8 +687,13 @@ function Console({ butt, buttRef, buttErr, browserSt, onExitPanel, night, bypass
             <div className="cap eng" style={{ left: 24, top: 192 }}>This computer{isAdmin || canExit ? ' and staff' : ''}</div>
             <Btn id="sb3" onClick={() => { setPop(''); setModal('sound') }}>Audio setup</Btn>
             {/* Admins: the babsonradio.com admin settings in this window (already signed in). "Back to the booth" brings them back. */}
-            <Btn id="sb4" disabled={!isAdmin || !idle} title="Admins: the station's admin settings on babsonradio.com" onClick={() => router.push('/eboard')}>Station admin</Btn>
+            <Btn id="sb4" disabled={!isAdmin || !idle} title="Admins: the station's admin settings on babsonradio.com" onClick={() => window.location.assign(siteHref('/eboard'))}>Station admin</Btn>
             <Btn id="sb5" disabled={!canExit || !idle} title="E-board and admins: close this panel for 30 minutes" onClick={async () => { setPop(''); let tk = ''; try { tk = await token() } catch { /* the helper decides */ } void onExitPanel(tk) }}>Close the booth</Btn>
+            {/* Made-up shows and a pretend studio, for recording how-to videos. Admins and E-board turn it on; anyone can turn it off. */}
+            <div className="cap eng" style={{ left: 24, top: 258 }}>Videos</div>
+            <Key size="metal-150x28" id="sb6" style={{ left: 24, top: 272 }} on={tutorial} disabled={!tutorial && (!canExit || !idle)}
+                 title="Made-up shows and data, for recording how-to videos. Nothing goes on air or to the website."
+                 onClick={() => setTutorial(!tutorial, s?.name ?? '')}>{tutorial ? 'Tutorial mode: on' : 'Tutorial mode'}</Key>
           </Pop>
         )}
 

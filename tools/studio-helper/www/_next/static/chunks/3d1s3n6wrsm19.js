@@ -1,0 +1,1 @@
+(globalThis.TURBOPACK||(globalThis.TURBOPACK=[])).push(["object"==typeof document?document.currentScript:void 0,23261,a=>{"use strict";var b=a.i(43476),c=a.i(71645),d=a.i(18566);a.s(["default",0,function(){let a=(0,d.useRouter)();return(0,c.useEffect)(()=>{a.replace("/eboard")},[a]),(0,b.jsx)("div",{className:"min-h-[60vh]"})}])}]);

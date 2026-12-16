@@ -42,3 +42,4 @@ next-env.d.ts
 
 !.env.example
 design-shots/
+.next-booth-local/

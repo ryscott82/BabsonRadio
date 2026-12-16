@@ -193,6 +193,8 @@ Format: `BR-<AREA>-<NNN>`. Unexpected server errors also show a `ref`: search Ve
 | BR-BTH-002 | **Studio helper refused**: The helper on the studio PC rejected the control token (expired, or signed with another secret). | Sign out and sign in again on the studio PC. | Check the PC clock is right and the two STUDIO_PC_SECRET values match. |
 | BR-BTH-003 | **Studio session over**: The studio PC session this request belongs to ended or belongs to someone else. | Sign in again on the studio PC. | — |
 | BR-BTH-004 | **Studio PC not set up**: STUDIO_PC_SECRET is missing or too short on the website server. | Tell a station admin. | Add STUDIO_PC_SECRET (32+ random characters) in Vercel and redeploy. Use the same value in tools/studio-helper/.env. |
+| BR-BTH-005 | **Website not reachable from the studio PC**: The studio PC's own copy of the booth could not reach babsonradio.com (no internet, or the site and its backup both down). | Check the studio PC's internet. Music and the sound board still work. | The helper passes the booth's /api calls to SITE_URL; check the PC's network and that babsonradio.com answers. |
+| BR-BTH-006 | **Needs the website**: babsonradio.com's server is down and its backup can't do this one (door QR sign-in, guests, Request to go live). | Sign in on the studio PC instead, or try again when the site is back. | Answered by the Cloudflare fallback Worker while Vercel is down. |
 
 ## Library worker
 

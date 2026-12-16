@@ -8,6 +8,13 @@ import { createHmac, timingSafeEqual } from 'node:crypto'
 
 export const BOOTH_HELPER_PORT = 7781
 export const BOOTH_HELPER_ORIGIN = `http://127.0.0.1:${BOOTH_HELPER_PORT}`
+/** The booth page as the studio PC serves it (the helper serves the page and its pictures, so the panel keeps working when the website is down). */
+export const LOCAL_BOOTH_URL = `${BOOTH_HELPER_ORIGIN}/booth`
+export const SITE_ORIGIN = 'https://babsonradio.com'
+/** This page came from the studio PC's helper, not from the website. */
+export const boothIsLocal = () => typeof window !== 'undefined' && window.location.origin === BOOTH_HELPER_ORIGIN
+/** A website page to open from the booth: on the PC's own copy of the booth it has to be the full website address. */
+export const siteHref = (path: string) => (boothIsLocal() ? SITE_ORIGIN + path : path)
 export const TOKEN_TTL_MS = 15 * 60_000
 export const NONCE_MAX_AGE_MS = 2 * 60_000
 /** Hosts can go live from this long before their show starts until this long after it ends. */

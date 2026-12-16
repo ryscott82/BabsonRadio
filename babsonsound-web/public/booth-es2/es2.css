@@ -306,3 +306,5 @@ canvas.low{display:block}
 /* Split view: the panel-sounds switch has no room for its words, so it hides (it is on the full panel). */
 #stage[data-split=split] #audiosw,#stage[data-split=split] #audioled{display:none}
 .btn:disabled>.fill{opacity:1}
+#brandsub.tut{color:#b3401a;font-weight:700;cursor:pointer;padding:0}
+#stage[data-theme=night] #brandsub.tut{color:var(--org)}

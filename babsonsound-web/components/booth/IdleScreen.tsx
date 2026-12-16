@@ -1,11 +1,10 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
-import { useRouter } from 'next/navigation'
 import { signIn } from '@/lib/auth'
 import DoorClaim from './DoorClaim'
 import { boothFetch, errText, helper } from './helper'
-import { themeNow } from '@/lib/booth'
+import { siteHref, themeNow } from '@/lib/booth'
 import { Btn, DoorCode, Field, Header, HelpPop, Ic, Key, Led, LowImg, LowQr, Pop, Stage, T, Tick } from './es2/Stage'
 
 // What the studio PC shows when nobody is signed in (the Welcome face of the panel): a big clock, a greeting, what is on now and next. Useful even when nobody is
@@ -28,7 +27,6 @@ export default function IdleScreen({ onBypass }: { onBypass: (pin: string, sessi
   const [now, setNow] = useState(() => Date.now())
   const [data, setData] = useState<Idle | null>(null)
   const [view, setView] = useState<'home' | 'signin' | 'guest' | 'video' | 'pin'>('home')
-  const router = useRouter()
   const [bypassErr, setBypassErr] = useState('')
   const [help, setHelp] = useState(false)
   const [videoId, setVideoId] = useState('')
@@ -131,7 +129,7 @@ export default function IdleScreen({ onBypass }: { onBypass: (pin: string, sessi
           <div id="scanhead" className="eng">Scan to sign in to the Radio room</div>
           <div id="qr" className="lw" data-mx="soft"><LowQr src="/booth/door-qr.svg" size={196} alt="QR code to sign in at the studio" /></div>
           <Btn id="signhere" kind="gr" onClick={toSignIn}>No phone? Click to sign in manually</Btn>
-          <Btn id="wb0" onClick={() => router.push('/slots')}>Book a show</Btn>
+          <Btn id="wb0" onClick={() => window.location.assign(siteHref('/slots'))}>Book a show</Btn>
           <Btn id="wb1" onClick={() => setView('guest')}>Training video</Btn>
           <Btn id="wb2" onClick={() => { setBypassErr(''); setView('pin') }} title="For admins: opens the booth without a sign-in">Admin PIN</Btn>
 

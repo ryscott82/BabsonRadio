@@ -111,7 +111,7 @@ export default function RecordShow(p: {
       ) : up && !up.failed ? (
         <Btn id="golive" kind="lv" disabled aria-label={`Uploading ${up.pct}% complete`}>
           <b className="upl">{up.pct >= 100 ? 'Uploaded, finishing up' : `Uploading ${up.pct}% Complete`}</b>
-          <span className="keep">{up.word}</span>
+          <span className="keep">Go live opens when it’s done</span>
         </Btn>
       ) : (
         <Btn id="golive" kind="lv" onClick={() => act('start', '/record/start')} disabled={!!busy || !p.checksOk || !p.st?.canRecord || p.live || !p.ready}>

@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { usePathname, useRouter } from 'next/navigation'
 import { useAuth } from '@/contexts/AuthContext'
-import { shouldReturnToBooth, themeNow } from '@/lib/booth'
+import { LOCAL_BOOTH_URL, shouldReturnToBooth, themeNow } from '@/lib/booth'
 import { helper, loadPref, type Butt } from './helper'
 
 /** Studio PC only: if the kiosk ends up on some other page (the sign-in page, a followed link) and nobody touches it for 90 seconds, go back to /booth.
@@ -37,11 +37,12 @@ export default function ReturnToBooth() {
     const tick = setInterval(async () => {
       try { const b = await helper<Butt>('/status'); live.current = { onAir: b.connected || b.connecting, recording: b.recording, sound: b.signal && !b.silence } } catch { /* helper not answering: nothing to protect */ }
       if (live.current.sound) last.current = Date.now()
-      if (shouldReturnToBooth({ pathname: path, idleMs: Date.now() - last.current, onAir: live.current.onAir, recording: live.current.recording, soundOnInput: live.current.sound, signedIn })) router.replace('/booth')
+      if (shouldReturnToBooth({ pathname: path, idleMs: Date.now() - last.current, onAir: live.current.onAir, recording: live.current.recording, soundOnInput: live.current.sound, signedIn })) window.location.replace(LOCAL_BOOTH_URL)
     }, 5000)
     return () => { clearInterval(tick); evs.forEach(e => window.removeEventListener(e, touch)) }
   }, [path, router, signedIn])
   // Away from the booth on the studio PC (booking a show, signing in): a way back that needs no keyboard.
   if (!pc || path === '/booth') return null
-  return <a href="/booth" className="gbtn fixed bottom-4 right-4 z-[90] h-16 px-8 text-2xl grid place-items-center">Back to the booth</a>
+  // The studio PC's own copy of the booth (served by the helper), so the way back works even when the website is down.
+  return <a href={LOCAL_BOOTH_URL} className="gbtn fixed bottom-4 right-4 z-[90] h-16 px-8 text-2xl grid place-items-center">Back to the booth</a>
 }

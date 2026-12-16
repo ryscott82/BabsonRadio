@@ -4,6 +4,8 @@ import { LEGACY_REDIRECTS } from "./lib/siteNav";
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  // scripts/booth-local.sh builds the studio PC's copy of the booth into its own folder, so it never mixes with a normal build.
+  ...(process.env.NEXT_DIST_DIR ? { distDir: process.env.NEXT_DIST_DIR } : {}),
   // The commit this build came from, baked into the page, so the booth can tell when a newer version is deployed (/version.json).
   env: { NEXT_PUBLIC_BUILD_SHA: process.env.VERCEL_GIT_COMMIT_SHA ?? '' },
   // The admin guides page reads these files at run time, so they must ship with the server function.

@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
+import { setTutorial, tutorialOn } from '@/lib/boothTutorial'
 import { mountStage } from './painter'
 import { loadPref, savePref } from '../helper'
 
@@ -210,6 +211,9 @@ export function Header({ now, onLink, onHelp, onSettings, browser }: {
 }) {
   const [audio, setAudio] = useState(() => loadPref('panelSounds') === '1')
   useEffect(() => { soundOn = audio }, [audio])
+  // Tutorial mode says so under the name, and that line turns it off (so it can be ended from the welcome screen too).
+  const [tut, setTut] = useState(false)
+  useEffect(() => { queueMicrotask(() => setTut(tutorialOn())) }, [])
   const d = new Date(now)
   return (
     <div id="hdr" className="g nofull">
@@ -217,7 +221,9 @@ export function Header({ now, onLink, onHelp, onSettings, browser }: {
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <div id="icon" className="hf"><img src="/booth-es2/common/beaver.png" width={28} height={28} alt="" /></div>
       <div id="brand" className="eng hf">Babson Radio</div>
-      <div id="brandsub" className="eng s hf">Studio booth</div>
+      {tut
+        ? <button type="button" id="brandsub" className="eng s hf tut" title="Tutorial mode: made-up data. Tap to turn it off." onClick={() => setTutorial(false)}>Tutorial mode · turn off</button>
+        : <div id="brandsub" className="eng s hf">Studio booth</div>}
       <div id="onair" className="lw row px" role="status">On air</div>
       <div id="clock" className="lw row px">
         <span id="clockdate">{d.toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric' }).replace(',', '')}</span>

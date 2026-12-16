@@ -1,7 +1,7 @@
 // Babson Radio studio helper. Runs on the studio PC next to BUTT and lets the kiosk page (babsonradio.com/booth) drive it.
 // Plain Node 18+, no packages. Start: node helper.mjs   (settings in .env next to this file, see .env.example)
 //
-// It only listens on 127.0.0.1, only answers the website's origin, and only obeys a control token the website signed with
+// It only listens on 127.0.0.1, only answers the website's origin (and its own copy of the booth page), and only obeys a control token the website signed with
 // STUDIO_PC_SECRET after checking the person may go live. The format matches babsonsound-web/lib/booth.ts.
 
 import { createServer } from 'node:http'
@@ -22,6 +22,7 @@ import { createButtKeeper } from './lib/buttkeeper.mjs'
 import { fileURLToPath } from 'node:url'
 import { createRequire } from 'node:module'
 import { createMicVolume } from './lib/micvolume.mjs'
+import { firebaseConfig, fromLocalPage, proxy, serveFile } from './lib/localpage.mjs'
 
 const here = dirname(fileURLToPath(import.meta.url))
 const envFile = join(here, '.env')
@@ -495,9 +496,25 @@ function readBody(req) {
   })
 }
 
+// The studio PC's own copy of the booth page (lib/localpage.mjs): www/ is made by babsonsound-web/scripts/booth-local.sh.
+const WWW = join(here, 'www')
+const FIREBASE_WEB = firebaseConfig(process.env)
+const LOCAL_ORIGIN = `http://127.0.0.1:${PORT}`
+const HELPER_GETS = new Set(['/ping', '/attest', '/status', '/gain', '/record/state'])
+
 const server = createServer(async (req, res) => {
-  const origin = req.headers.origin || ''
-  const allowed = ORIGINS.includes(origin) || (process.env.ALLOW_LOCALHOST === '1' && /^http:\/\/localhost:\d+$/.test(origin))
+  const local = fromLocalPage(req.headers, PORT)
+  // The page and its files, and the page's /api calls passed on to the website. Only for the page this helper served.
+  if (local) {
+    const path = new URL(req.url, LOCAL_ORIGIN).pathname
+    if (path.startsWith('/api/')) return proxy(req, res, SITE_URL).catch(e => send(res, 502, { error: e.message }))
+    if (req.method === 'GET' && !HELPER_GETS.has(path) && !path.startsWith('/library/play/') && !path.startsWith('/record/file/')) {
+      if (serveFile(WWW, path, res, FIREBASE_WEB)) return
+      if (path === '/' || path === '/booth') return send(res, 404, { error: 'The booth page is not on this PC yet. Run update-helper.' })
+    }
+  }
+  const origin = local ? (req.headers.origin || LOCAL_ORIGIN) : req.headers.origin || ''
+  const allowed = local || ORIGINS.includes(origin) || (process.env.ALLOW_LOCALHOST === '1' && /^http:\/\/localhost:\d+$/.test(origin))
   if (!allowed) return send(res, 403, { error: 'Not allowed.' })
 
   // Chrome asks before a public site may reach 127.0.0.1 (Private Network Access preflight).

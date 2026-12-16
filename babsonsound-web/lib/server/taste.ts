@@ -1,8 +1,10 @@
 import 'server-only'
 import { Timestamp, type Firestore } from 'firebase-admin/firestore'
 
-// What listeners like, per genre block or show, learned from four signals over the last 60 days:
-// how many people were listening, song ratings, block/show ratings, and reactions per listener.
+// What listeners like, per genre block or show, learned from three signals over the last 60 days:
+// how many people were listening, the show rating, and reactions per listener.
+// Listeners rate songs only (stars). A person's rating of a show or Auto DJ block is the average of the songs they rated in it
+// (written to `ratings` by /api/live/song-rating), and the show rating is the average of those, so each listener counts once however many songs they rate.
 // Each signal is compared with the station average and pulled toward it when there is little data,
 // so one rating can not swing the schedule. The result is a weight per label (1 = average).
 
@@ -98,7 +100,7 @@ async function scanTaste(db: Firestore, now: number, tz: string): Promise<LabelS
     return cnt ? tot / cnt : 0
   }
   const g = {
-    l: avg(x => x.listeners, x => x.samples), s: avg(x => x.songStars, x => x.songRatings),
+    l: avg(x => x.listeners, x => x.samples),
     b: avg(x => x.blockStars, x => x.blockRatings), r: avg(x => x.reactions, () => 1),
   }
   // relative = shrunk value / station average (1 = average). Signals with no station data are skipped.
@@ -106,8 +108,9 @@ async function scanTaste(db: Firestore, now: number, tz: string): Promise<LabelS
   for (const x of all) {
     const parts = [
       { w: 0.4, r: rel(x.listeners, x.samples, g.l) },
-      { w: 0.25, r: rel(x.songStars, x.songRatings, g.s) },
-      { w: 0.2, r: rel(x.blockStars, x.blockRatings, g.b) },
+      // The show rating: the average of each listener's song average (older direct show ratings count the same way). Song stars are not counted
+      // again on their own, since they are already in it.
+      { w: 0.45, r: rel(x.blockStars, x.blockRatings, g.b) },
       { w: 0.15, r: rel(x.reactions, x._rxL, g.r) },
     ]
     const ws = parts.reduce((a, p) => a + p.w, 0)

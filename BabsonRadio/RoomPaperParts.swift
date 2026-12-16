@@ -67,6 +67,19 @@ struct RoomPoster: View {
                     }
                 }
                 if !extras.message.isEmpty { Text(extras.message).font(BRFont.body(14, .regular)).foregroundColor(Color(hex: "2B2721")).padding(.top, 6) }
+                // The host's pinned note (it lived in the drawer): a pencil-ruled box above the stars, like Android.
+                if let hn = np?.note, !(hn.headline.isEmpty && hn.message.isEmpty) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        if !hn.headline.isEmpty { Text(hn.headline).font(BRFont.body(15, .bold)) }
+                        if !hn.message.isEmpty { Text(hn.message).font(BRFont.body(14, .regular)) }
+                    }
+                    .foregroundColor(RInk.ink)
+                    .padding(.horizontal, 10).padding(.vertical, 8)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .background(RoundedRectangle(cornerRadius: 6).fill(Color.rgba("FFFFFF", 0.35)))
+                    .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(Color.rgba("1B1914", 0.2), lineWidth: 1))
+                    .padding(.top, 12)
+                }
                 // Ryan, Dec 16: no drawer, just stars for the song. Show ratings are the average of their songs (server side).
                 if auth.isSignedIn, auth.currentUser?.isGuest != true, AppConfigManager.shared.config.feature("rateSong"),
                    let np, np.ratingsOn != false, !np.title.isEmpty, np.showOnly != true {

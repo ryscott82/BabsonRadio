@@ -247,7 +247,7 @@ export const SEASON_PRESETS: SeasonPreset[] = [
     // Ryan, Dec 15: from Nov 1 one hour a day; Dec 1-10 about a third; the two weeks before Christmas half; Dec 23-25 all day. Never after Christmas.
     key: 'christmas', match: /christmas/i,
     specials: [
-      { id: 'xmas-november', name: 'Christmas: one hour a day', when: { type: 'days', from: [11, 1], to: [11, 30] }, hours: { start: '17:00', end: '18:00' }, share: 1 },
+      { id: 'xmas-november', name: 'Christmas: one hour a day', when: { type: 'days', from: [11, 1], to: [11, 30] }, hours: { start: '12:00', end: '13:00' }, share: 1 },
       { id: 'xmas-december', name: 'Christmas: a third', when: { type: 'days', from: [12, 1], to: [12, 22] }, share: 0.33 },
       { id: 'xmas-two-weeks', name: 'Christmas: half', when: { type: 'days', from: [12, 11], to: [12, 22] }, share: 0.5 },
       { id: 'xmas-days', name: 'Christmas: all day', when: { type: 'days', from: [12, 23], to: [12, 25] }, share: 1 },

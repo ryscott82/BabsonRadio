@@ -100,9 +100,9 @@ test('Christmas and Halloween set themselves up once', () => {
   assert.deepEqual(s.seeded, ['christmas', 'halloween'])
   assert.equal(s.playlists.find(p => p.name === 'Christmas')?.special, true)
   assert.deepEqual(s.specials.filter(x => x.playlist === 'Christmas').map(x => x.id), ['xmas-november', 'xmas-december', 'xmas-two-weeks', 'xmas-days'])
-  // the ramp: Nov 1 one hour (5 to 6 PM), Dec 5 a third, Dec 15 half, Dec 24 all day, never Dec 26 or Oct 31
+  // the ramp: Nov 1 one hour (noon to 1 PM), Dec 5 a third, Dec 15 half, Dec 24 all day, never Dec 26 or Oct 31
   const at = (y: number, m: number, d: number, h = 12) => activeSpecial(s.specials, { y, m, d, minutes: h * 60 })
-  assert.equal(at(2027, 11, 1, 17)?.share, 1); assert.equal(at(2027, 11, 1, 12), undefined)
+  assert.equal(at(2027, 11, 1, 12)?.share, 1); assert.equal(at(2027, 11, 1, 17), undefined)
   assert.equal(at(2027, 12, 5)?.share, 0.33); assert.equal(at(2027, 12, 15)?.share, 0.5); assert.equal(at(2027, 12, 24)?.share, 1)
   assert.equal(at(2027, 12, 26), undefined)
   assert.ok(!inSeason(s, 'Christmas', 2027, 10, 31) && inSeason(s, 'Christmas', 2027, 11, 1) && !inSeason(s, 'Christmas', 2027, 12, 26))

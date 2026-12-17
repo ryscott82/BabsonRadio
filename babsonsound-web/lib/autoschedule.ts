@@ -31,7 +31,10 @@ export interface AutoRule {
 export interface AutoPlaylist {
   name: string
   enabled?: boolean
-  /** A special-occasion playlist (holidays, events): left out of the normal mix, and played only when a special day uses it. */
+  /**
+   * Seasonal (holidays, events): it is in season only on the days its special days cover (Christmas: Nov 1 to Dec 25). Out of season it never plays
+   * and is hidden from the mix grid; in season it shows in the grid (starting at Never) and its special days add it to the music.
+   */
   special?: boolean
   /**
    * Clean and explicit versions: the AzuraCast playlists behind this one Auto DJ playlist. The clean one plays in the clean hours (6 AM to 8 PM),
@@ -71,10 +74,12 @@ export interface AutoConfig {
   mixLevels: Record<string, Partial<Record<Part, number>>>
   /** Holidays and events: they replace (or, with a share under 1, mix into) the normal music on their days. */
   specials: AutoSpecial[]
+  /** Season set-ups already done once (e.g. "christmas"), so a removed or changed ramp is not put back. */
+  seeded: string[]
 }
 
 import { CLEAN_HOURS } from './conduct.ts'
-import { LEVELS, DEFAULT_LEVEL, activeSpecial, sanitizeSpecials, sharesFromLevels, type AutoSpecial } from './autoSpecials.ts'
+import { LEVELS, DEFAULT_LEVEL, SEASON_PRESETS, activeSpecial, coversDay, sanitizeSpecials, sharesFromLevels, type AutoSpecial } from './autoSpecials.ts'
 export { LEVELS, DEFAULT_LEVEL, type AutoSpecial }
 
 export interface Interval { startMs: number; endMs: number }
@@ -105,16 +110,49 @@ export const DEFAULT_CONFIG: AutoConfig = {
   grid: {},
   mixLevels: {},
   specials: [],
+  seeded: [],
 }
 
 // ── Playlists the Auto DJ may use ───────────────────────────────
 
 const plKey = (s: string) => s.trim().toLowerCase()
 
-/** The playlists that join the normal mix: not special-occasion ones. */
-export const mainPlaylists = (cfg: Pick<AutoConfig, 'playlists'>): AutoPlaylist[] => (cfg.playlists ?? []).filter(p => !p.special)
-/** The playlists that are on and in the normal mix (what listeners can vote for and the mix grid shows). */
-export const activeMainPlaylists = (cfg: Pick<AutoConfig, 'playlists'>): string[] => mainPlaylists(cfg).filter(p => p.enabled !== false).map(p => p.name)
+/** Every playlist is in the mix; a seasonal one only counts on the days it is in season (see inSeason). */
+export const mainPlaylists = (cfg: Pick<AutoConfig, 'playlists'>): AutoPlaylist[] => cfg.playlists ?? []
+
+/** Is this playlist in season on a station-local day? Non-seasonal playlists always are; a seasonal one on the days its (switched-on) special days cover. */
+export function inSeason(cfg: Pick<AutoConfig, 'playlists' | 'specials'>, name: string, y: number, m: number, d: number): boolean {
+  const p = (cfg.playlists ?? []).find(x => plKey(x.name) === plKey(name))
+  if (!p?.special) return true
+  return (cfg.specials ?? []).some(s => s.enabled !== false && plKey(s.playlist) === plKey(name) && coversDay(s.when, y, m, d))
+}
+/** The playlists that are on and in season at a moment (what listeners can vote for then). */
+export function activeMainPlaylists(cfg: Pick<AutoConfig, 'playlists' | 'specials' | 'timezone'>, ms = Date.now()): string[] {
+  const p = localParts(ms, cfg.timezone ?? 'America/New_York')
+  return activePlaylists(cfg).filter(n => inSeason(cfg, n, p.y, p.m, p.d))
+}
+
+/**
+ * The first time a Christmas or Halloween playlist is on the list, it is made seasonal and gets its ramp as special days (SEASON_PRESETS).
+ * Done once per season (recorded in `seeded`). Returns the same config when there is nothing to do.
+ */
+export function seedSeasons(cfg: AutoConfig): AutoConfig {
+  let out = cfg
+  for (const preset of SEASON_PRESETS) {
+    if ((out.seeded ?? []).includes(preset.key)) continue
+    const pl = (out.playlists ?? []).find(p => preset.match.test(p.name))
+    if (!pl) continue
+    const has = (out.specials ?? []).some(s => plKey(s.playlist) === plKey(pl.name))
+    const taken = new Set((out.specials ?? []).map(s => s.id))
+    out = {
+      ...out,
+      playlists: out.playlists.map(p => (p === pl ? { ...p, special: true } : p)),
+      specials: has ? out.specials : [...(out.specials ?? []), ...preset.specials.filter(s => !taken.has(s.id)).map(s => ({ ...s, playlist: pl.name }))],
+      seeded: [...(out.seeded ?? []), preset.key],
+    }
+  }
+  return out
+}
 
 // ── Clean and explicit versions ─────────────────────────────────
 
@@ -189,16 +227,17 @@ export function poolOf(fillers: string[], cfg: Pick<AutoConfig, 'playlists'>): s
   return hit.length ? hit : active
 }
 
-// ── The five parts of the week ──────────────────────────────────
+// ── The six parts of the week ──────────────────────────────────
 
-/** Mornings 5a–12p, afternoons 12–5p, evenings 5–9p, then the night: Sun–Wed nights are weeknights, Thu, Fri and Sat nights are weekend nights (Thursday is a party night at Babson) (a night belongs to the day it starts). */
-export type Part = 'morning' | 'afternoon' | 'evening' | 'weekdayNight' | 'weekendNight'
+/** Mornings 5a–12p, afternoons 12–5p, evenings 5–9p, nights 9p–2a (Sun–Wed nights are weeknights, Thu, Fri and Sat nights are weekend nights; Thursday is a party night at Babson), and overnight 2–5a every day. */
+export type Part = 'morning' | 'afternoon' | 'evening' | 'weekdayNight' | 'weekendNight' | 'overnight'
 export const PARTS: { id: Part; label: string; when: string }[] = [
   { id: 'morning', label: 'Mornings', when: '5a–12p' },
   { id: 'afternoon', label: 'Afternoons', when: '12–5p' },
   { id: 'evening', label: 'Evenings', when: '5–9p' },
-  { id: 'weekdayNight', label: 'Weeknights', when: 'Sun–Wed, 9p–5a' },
-  { id: 'weekendNight', label: 'Weekend nights', when: 'Thu–Sat, 9p–5a' },
+  { id: 'weekdayNight', label: 'Weeknights', when: 'Sun–Wed 9p–2a' },
+  { id: 'weekendNight', label: 'Weekend nights', when: 'Thu–Sat 9p–2a' },
+  { id: 'overnight', label: 'Overnight', when: '2–5a' },
 ]
 const PART_IDS = PARTS.map(p => p.id)
 /** The grid value that means "nothing scheduled here" (AzuraCast's default plays). */
@@ -212,6 +251,7 @@ export function partOf(dow: number, minutes: number): Part {
   if (h >= 5 && h < 12) return 'morning'
   if (h >= 12 && h < 17) return 'afternoon'
   if (h >= 17 && h < 21) return 'evening'
+  if (h >= 2 && h < 5) return 'overnight'
   const nightDow = h >= 21 ? dow : (dow + 6) % 7 // after midnight it is still the night that began yesterday
   return nightDow >= 4 && nightDow <= 6 ? 'weekendNight' : 'weekdayNight'
 }
@@ -222,7 +262,9 @@ export function colorOnByDefault(cfg: Pick<AutoConfig, 'colorChanging' | 'colorW
   if (cfg.colorChanging) return true
   if (cfg.colorWeekendNights === false) return false
   const p = localParts(ms, cfg.timezone)
-  return partOf(p.dow, p.minutes) === 'weekendNight'
+  const part = partOf(p.dow, p.minutes)
+  // Overnight after a Thursday, Friday or Saturday night is still that weekend night.
+  return part === 'weekendNight' || (part === 'overnight' && [4, 5, 6].includes((p.dow + 6) % 7))
 }
 export const gridKey = (dow: number, hour: number) => `${dow}-${hour}`
 
@@ -386,7 +428,7 @@ export function planAutoBlocks(opts: {
 
   // 1–4: tag free slices by rule and merge neighbours
   type Raw = { startMs: number; endMs: number; ruleId: string; pool: string[]; part?: Part; oneGenre?: boolean; dayKey?: number; special?: { playlist: string; share: number }; clean: boolean }
-  const allOn = cfg.playlists ? activeMainPlaylists(cfg) : []
+  const allOn = cfg.playlists ? activePlaylists(cfg) : []
   // Special days whose playlist is on the list and not left out.
   const everyOn = cfg.playlists ? activePlaylists(cfg) : []
   const specials = (cfg.specials ?? []).flatMap(sp => { const name = everyOn.find(a => plKey(a) === plKey(sp.playlist)); return name ? [{ ...sp, playlist: name }] : [] })
@@ -395,11 +437,12 @@ export function planAutoBlocks(opts: {
     if (taken(t, t + step)) continue
     const p = localParts(t, cfg.timezone)
     const clean = isCleanTime(cfg, t)
+    const ok = (name: string) => canPlayAt(cfg, name, clean) && inSeason(cfg, name, p.y, p.m, p.d)
     // 0) a special day   1) an hour set by hand   2) an older custom block   3) the mix for this part of the week
     const sp = specials.length ? activeSpecial(specials.filter(x => canPlayAt(cfg, x.playlist, clean)), { y: p.y, m: p.m, d: p.d, minutes: p.minutes }) : undefined
     const cell = sp ? undefined : cfg.grid?.[gridKey(p.dow, Math.floor(p.minutes / 60))]
     if (cell === QUIET) continue // nothing scheduled here: the default playlist plays
-    const cellName = cell ? allOn.find(a => plKey(a) === plKey(cell) && canPlayAt(cfg, a, clean)) : undefined
+    const cellName = cell ? allOn.find(a => plKey(a) === plKey(cell) && ok(a)) : undefined
     const rule = cellName || sp ? undefined : cfg.rules
       .filter(r => r.enabled !== false && ruleMatches(r, p.dow, p.minutes))
       .sort((a, b) => b.priority - a.priority)[0]
@@ -413,7 +456,7 @@ export function planAutoBlocks(opts: {
     else if (rule) { ruleId = rule.id; pool = poolOf(rule.fillers.length ? rule.fillers : cfg.defaultFillers, cfg) }
     else if (cfg.playlists) { part = partOf(p.dow, p.minutes); ruleId = `part:${part}`; pool = allOn.filter(a => mixOf(cfg, a, part as Part) > 0) }
     else { ruleId = 'default'; pool = poolOf(cfg.defaultFillers, cfg) } // an older caller without a playlist list
-    pool = pool.filter(f => canPlayAt(cfg, f, clean)) // explicit-only playlists wait for the explicit hours
+    pool = pool.filter(ok) // explicit-only playlists wait for the explicit hours; seasonal ones play only in season
     if (!pool.length) continue // nothing may play here (all excluded, or every number is 0): nothing is scheduled and the default playlist plays
     const last = raw[raw.length - 1]
     // Longest block here: the rule's own length (e.g. 2h at night) or the global maximum.
@@ -508,7 +551,7 @@ export function planAutoBlocks(opts: {
  * The mix for every playlist on the list, with each part's shares adding up to exactly 1 (two decimals). Numbers are clamped to 0–1, a missing
  * one starts at the default (or an equal share), and the part is then scaled so it adds up to 1. A part where everything is 0 becomes equal shares.
  */
-export function normalizeMix(v: unknown, playlists: { name: string }[]): AutoConfig['mix'] {
+export function normalizeMix(v: unknown, playlists: { name: string; special?: boolean }[]): AutoConfig['mix'] {
   const src = (v && typeof v === 'object' ? v : {}) as Record<string, unknown>
   const keys = playlists.map(p => plKey(p.name))
   const out: AutoConfig['mix'] = Object.fromEntries(keys.map(k => [k, {}]))
@@ -517,7 +560,13 @@ export function normalizeMix(v: unknown, playlists: { name: string }[]): AutoCon
     let vals = keys.map(k => {
       const mine = (src[k] ?? Object.entries(src).find(([name]) => plKey(name) === k)?.[1] ?? {}) as Record<string, unknown>
       const x = Number(mine[id])
-      return mine[id] !== undefined && mine[id] !== null && mine[id] !== '' && Number.isFinite(x) ? Math.min(1, Math.max(0, x)) : DEFAULT_CONFIG.mix[k]?.[id] ?? 1 / n
+      if (mine[id] !== undefined && mine[id] !== null && mine[id] !== '' && Number.isFinite(x)) return Math.min(1, Math.max(0, x))
+      // Overnight is newer than the other parts: a saved mix without it starts from the weeknight numbers.
+      const night = Number(mine.weekdayNight)
+      if (id === 'overnight' && mine.weekdayNight !== undefined && Number.isFinite(night)) return Math.min(1, Math.max(0, night))
+      // A seasonal playlist with no numbers yet starts at Never: its special days bring it in.
+      if (playlists[keys.indexOf(k)]?.special) return 0
+      return DEFAULT_CONFIG.mix[k]?.[id] ?? 1 / n
     })
     let sum = vals.reduce((a, b) => a + b, 0)
     if (sum <= 0) { vals = vals.map(() => 1); sum = n }
@@ -565,14 +614,16 @@ function cleanGrid(v: unknown, playlists: AutoPlaylist[]): Record<string, string
  * that part (so a part never needs adding up by hand); otherwise the saved numbers are kept (and each part is rescaled to add up to 1).
  */
 function mixAndLevels(mixIn: unknown, levelsIn: unknown, playlists: AutoPlaylist[]): Pick<AutoConfig, 'mix' | 'mixLevels'> {
-  const main = playlists.filter(p => !p.special)
+  const main = playlists
   const keys = main.map(p => plKey(p.name))
   const mix = normalizeMix(mixIn, main)
   const src = (levelsIn && typeof levelsIn === 'object' ? levelsIn : {}) as Record<string, Record<string, unknown> | undefined>
   const mixLevels: AutoConfig['mixLevels'] = {}
   for (const id of PART_IDS) {
-    const words = keys.map(k => { const raw = src[k]?.[id]; const x = Number(raw); return raw !== undefined && raw !== null && raw !== '' && Number.isInteger(x) && x >= 0 && x <= 4 ? x : null })
-    if (!keys.length || words.some(x => x === null)) continue
+    const saved = keys.map(k => { const raw = src[k]?.[id]; const x = Number(raw); return raw !== undefined && raw !== null && raw !== '' && Number.isInteger(x) && x >= 0 && x <= 4 ? x : null })
+    // Words decide a part once any playlist has one there; a playlist without one counts as Never if seasonal (or newly added to the list), else Sometimes.
+    if (!keys.length || saved.every(x => x === null)) continue
+    const words = saved.map((x, i) => x ?? (main[i].special ? 0 : DEFAULT_LEVEL))
     const shares = sharesFromLevels(words as number[])
     keys.forEach((k, i) => { mixLevels[k] = { ...(mixLevels[k] ?? {}), [id]: words[i] as number }; mix[k][id] = shares[i] })
   }
@@ -655,6 +706,7 @@ export function sanitizeConfig(input: unknown): AutoConfig {
     ...mixAndLevels(o.mix, o.mixLevels, playlists),
     grid: cleanGrid(o.grid, playlists),
     specials: sanitizeSpecials(o.specials, playlists.map(p => p.name)),
+    seeded: (Array.isArray(o.seeded) ? o.seeded : []).map(x => text(x, 30)).filter((x, i, a) => x && a.indexOf(x) === i).slice(0, 20),
     defaultFillers: (() => { const keep = onList(list(o.defaultFillers)); return keep.length ? keep : canon.size ? playlists.map(p => p.name) : list(o.defaultFillers).length ? list(o.defaultFillers) : d.defaultFillers })(),
     rules,
   }
@@ -666,7 +718,7 @@ export function sanitizeConfig(input: unknown): AutoConfig {
 // use these lists. A per-rule on/off is part of `rules`, so it is a Director field.
 
 /** What a Director may change (and read). */
-export const DIRECTOR_FIELDS = ['rules', 'defaultFillers', 'playlists', 'mix', 'grid', 'mixLevels', 'specials'] as const
+export const DIRECTOR_FIELDS = ['rules', 'defaultFillers', 'playlists', 'mix', 'grid', 'mixLevels', 'specials', 'seeded'] as const
 /** What only an Admin may change. `enabled` (the master switch) is also shown to Directors, read-only. */
 export const ADMIN_FIELDS = [
   'enabled', 'timezone', 'horizonHours', 'stepMinutes', 'maxBlockMinutes', 'lockMinutes', 'learn', 'colorChanging', 'colorWeekendNights', 'weightOverrides', 'syncToAzuraCast', 'playlistMap',
@@ -679,7 +731,7 @@ export const DIRECTOR_READ_ONLY = ['enabled'] as const
 export type DirectorView = Pick<AutoConfig, (typeof DIRECTOR_FIELDS)[number]> & { enabled: boolean }
 
 /** What a Director is sent: the rules and default fillers, and whether Auto DJ is on. Nothing else. */
-export const directorView = (cfg: AutoConfig): DirectorView => ({ enabled: cfg.enabled, rules: cfg.rules, defaultFillers: cfg.defaultFillers, playlists: cfg.playlists, mix: cfg.mix, grid: cfg.grid, mixLevels: cfg.mixLevels, specials: cfg.specials })
+export const directorView = (cfg: AutoConfig): DirectorView => ({ enabled: cfg.enabled, rules: cfg.rules, defaultFillers: cfg.defaultFillers, playlists: cfg.playlists, mix: cfg.mix, grid: cfg.grid, mixLevels: cfg.mixLevels, specials: cfg.specials, seeded: cfg.seeded })
 
 /** Fields in a Director's request that they may not set (any key that is not a Director field, even if the value is unchanged). */
 export const forbiddenForDirector = (posted: unknown): string[] =>
@@ -697,5 +749,6 @@ export function applyDirectorSave(current: AutoConfig, posted: unknown): AutoCon
     grid: o.grid === undefined ? current.grid : o.grid,
     mixLevels: o.mixLevels === undefined ? current.mixLevels : o.mixLevels,
     specials: o.specials === undefined ? current.specials : o.specials,
+    seeded: o.seeded === undefined ? current.seeded : o.seeded,
   })
 }

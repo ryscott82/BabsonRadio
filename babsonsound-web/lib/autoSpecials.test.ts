@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {
-  DEFAULT_CONFIG, activeMainPlaylists, planAutoBlocks, sanitizeConfig, setShare, mixOf, type AutoConfig,
+  DEFAULT_CONFIG, activeMainPlaylists, inSeason, planAutoBlocks, sanitizeConfig, seedSeasons, mixOf, type AutoConfig,
 } from './autoschedule.ts'
 import { SPECIAL_PRESETS, activeSpecial, coversDay, describeWhen, easterOf, levelFromShare, sanitizeSpecials, sharesFromLevels, type AutoSpecial, type SpecialWhen } from './autoSpecials.ts'
 
@@ -78,16 +78,46 @@ test('a special under 100% mixes in about that share of the airtime and the rest
   assert.ok(min('Pop Hits') > 0 && min('Jazz House') > 0)
 })
 
-test('special-occasion playlists stay out of the normal mix and the vote list', () => {
-  const cfg = cfgWith()
-  assert.deepEqual(activeMainPlaylists(cfg), ['Pop Hits', 'Jazz House'])
-  assert.equal('holiday classics' in cfg.mix, false)
-  for (const part of ['morning', 'afternoon', 'evening', 'weekdayNight', 'weekendNight'] as const) {
-    assert.equal(Math.round((mixOf(cfg, 'Pop Hits', part) + mixOf(cfg, 'Jazz House', part)) * 100), 100)
+test('a seasonal playlist plays only in season, starts at Never in the mix, and is offered in votes only in season', () => {
+  const cfg = cfgWith({ specials: [sp({ id: 'season', share: 0.4, when: { type: 'days', from: [12, 1], to: [12, 25] } })] })
+  assert.equal(mixOf(cfg, 'Holiday Classics', 'morning'), 0)
+  for (const part of ['morning', 'afternoon', 'evening', 'weekdayNight', 'weekendNight', 'overnight'] as const) {
+    assert.equal(Math.round((mixOf(cfg, 'Pop Hits', part) + mixOf(cfg, 'Jazz House', part) + mixOf(cfg, 'Holiday Classics', part)) * 100), 100)
   }
-  assert.ok(plan(cfg, Date.UTC(2026, 5, 1), 24 * 3).every(b => b.label !== 'Holiday Classics'))
-  const next = setShare(cfg, 'Pop Hits', 'morning', 0.7)
-  assert.equal(next['pop hits'].morning, 0.7); assert.equal(next['jazz house'].morning, 0.3)
+  assert.ok(inSeason(cfg, 'Holiday Classics', 2026, 12, 10)); assert.ok(!inSeason(cfg, 'Holiday Classics', 2026, 12, 26)); assert.ok(inSeason(cfg, 'Pop Hits', 2026, 12, 26))
+  assert.deepEqual(activeMainPlaylists(cfg, Date.UTC(2026, 5, 1, 12)), ['Pop Hits', 'Jazz House'])
+  assert.deepEqual(activeMainPlaylists(cfg, Date.UTC(2026, 11, 10, 12)), ['Pop Hits', 'Jazz House', 'Holiday Classics'])
+  // Even set to Mostly in the grid, it never plays out of season.
+  const loud = cfgWith({ specials: cfg.specials, mixLevels: Object.fromEntries(['pop hits', 'jazz house', 'holiday classics'].map((k, i) => [k, { morning: i === 2 ? 4 : 2, afternoon: i === 2 ? 4 : 2, evening: i === 2 ? 4 : 2, weekdayNight: i === 2 ? 4 : 2, weekendNight: i === 2 ? 4 : 2, overnight: i === 2 ? 4 : 2 }])) })
+  assert.ok(plan(loud, Date.UTC(2026, 11, 27), 48).every(b => b.label !== 'Holiday Classics'))
+  assert.ok(plan(loud, Date.UTC(2026, 10, 20), 48).every(b => b.label !== 'Holiday Classics'))
+  assert.ok(plan(loud, Date.UTC(2026, 11, 8), 48).some(b => b.label === 'Holiday Classics'))
+})
+
+test('Christmas and Halloween set themselves up once', () => {
+  const base = sanitizeConfig({ ...DEFAULT_CONFIG, playlists: [{ name: 'Pop Hits' }, { name: 'Christmas' }, { name: 'Halloween Hits' }] })
+  const s = seedSeasons(base)
+  assert.deepEqual(s.seeded, ['christmas', 'halloween'])
+  assert.equal(s.playlists.find(p => p.name === 'Christmas')?.special, true)
+  assert.deepEqual(s.specials.filter(x => x.playlist === 'Christmas').map(x => x.id), ['xmas-november', 'xmas-december', 'xmas-two-weeks', 'xmas-days'])
+  // the ramp: Nov 1 one hour (5 to 6 PM), Dec 5 a third, Dec 15 half, Dec 24 all day, never Dec 26 or Oct 31
+  const at = (y: number, m: number, d: number, h = 12) => activeSpecial(s.specials, { y, m, d, minutes: h * 60 })
+  assert.equal(at(2027, 11, 1, 17)?.share, 1); assert.equal(at(2027, 11, 1, 12), undefined)
+  assert.equal(at(2027, 12, 5)?.share, 0.33); assert.equal(at(2027, 12, 15)?.share, 0.5); assert.equal(at(2027, 12, 24)?.share, 1)
+  assert.equal(at(2027, 12, 26), undefined)
+  assert.ok(!inSeason(s, 'Christmas', 2027, 10, 31) && inSeason(s, 'Christmas', 2027, 11, 1) && !inSeason(s, 'Christmas', 2027, 12, 26))
+  // Halloweekend 2027: Oct 31 is a Sunday, the nearest Saturday is Oct 30, so Thu Oct 28 to Sun Oct 31; the week before is Oct 21 to 27.
+  assert.equal(at(2027, 10, 29)?.id, 'halloweekend'); assert.equal(at(2027, 10, 31)?.id, 'halloweekend'); assert.equal(at(2027, 10, 24)?.id, 'halloween-week')
+  assert.equal(at(2027, 10, 20), undefined); assert.equal(at(2027, 11, 1)?.playlist, undefined)
+  // Done once: removing the days keeps them removed.
+  assert.equal(seedSeasons({ ...s, specials: [] }).specials.length, 0)
+  assert.equal(seedSeasons(sanitizeConfig({ ...DEFAULT_CONFIG, playlists: [{ name: 'Pop Hits' }] })).seeded.length, 0)
+})
+
+test('the weekend nearest Oct 31 moves with the calendar', () => {
+  const hw = { type: 'nearWeekend', month: 10, day: 31 } as SpecialWhen
+  assert.ok(coversDay(hw, 2026, 10, 29) && coversDay(hw, 2026, 11, 1)) // 2026: Oct 31 is a Saturday
+  assert.ok(coversDay(hw, 2029, 11, 1) && coversDay(hw, 2029, 11, 4)) // 2029: Oct 31 is a Wednesday, so Sat Nov 3
 })
 
 test('specials are cleaned on save: unknown playlist or bad dates are dropped, shares are limited', () => {
@@ -116,12 +146,14 @@ test('the words are relative weights that adapt to the number of playlists', () 
   assert.equal(levelFromShare(0, 4), 0); assert.equal(levelFromShare(0.25, 4), 2); assert.equal(levelFromShare(0.6, 4), 4)
 })
 
-test('saved words decide a part once every normal playlist has one; otherwise the numbers stay', () => {
+test('saved words decide a part once any playlist has one there; with none the numbers stay', () => {
   const words = { 'pop hits': { morning: 4, evening: 2 }, 'jazz house': { morning: 0, evening: 2 } }
   const cfg = cfgWith({ mixLevels: words })
   assert.equal(mixOf(cfg, 'Pop Hits', 'morning'), 1); assert.equal(mixOf(cfg, 'Jazz House', 'morning'), 0)
   assert.equal(mixOf(cfg, 'Pop Hits', 'evening'), 0.5)
   const partial = cfgWith({ mixLevels: { 'pop hits': { morning: 4 } } })
-  assert.deepEqual(partial.mixLevels, {})
-  assert.equal(mixOf(partial, 'Pop Hits', 'morning'), 0.5)
+  assert.equal(partial.mixLevels['jazz house'].morning, 2) // a playlist without a word counts as Sometimes
+  assert.equal(partial.mixLevels['holiday classics'].morning, 0) // a seasonal one as Never
+  assert.equal(mixOf(partial, 'Pop Hits', 'morning'), 0.8)
+  assert.equal(mixOf(partial, 'Pop Hits', 'afternoon'), 0.5) // no words in this part: numbers stay
 })

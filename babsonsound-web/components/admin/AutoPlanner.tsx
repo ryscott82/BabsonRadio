@@ -6,7 +6,7 @@ import { QUIET, gridKey, groupAzuraPlaylists, localParts, normalizeMix, planAuto
 import AutoMixGrid from './AutoMixGrid'
 import AutoSpecials from './AutoSpecials'
 
-// Auto DJ settings. Normally nobody edits a schedule: each playlist has a number from 0 to 1 for five parts of the week
+// Auto DJ settings. Normally nobody edits a schedule: each playlist has a number from 0 to 1 for six parts of the week
 // (mornings, afternoons, evenings, weeknights, weekend nights) saying how often it plays, and the Auto DJ fills the schedule from those.
 // Below, a weekly grid lets staff pin a playlist (or silence) to specific hours; that is rarely needed.
 // Right: the next 3 days, redrawn as you edit. Real shows and booked slots are grey and the Auto DJ works around them.
@@ -43,6 +43,16 @@ export default function AutoPlanner({ cfg, update }: { cfg: AutoConfig; update: 
   const [brush, setBrush] = useState<string>(genres[0] ?? QUIET) // '' = back to automatic
   const [items, setItems] = useState<Item[]>([])
   const [now] = useState(() => Date.now())
+  // A full week on desktop, three days on smaller screens.
+  const [days, setDays] = useState(3)
+  useEffect(() => {
+    const mq = window.matchMedia('(min-width: 1024px)')
+    const set = () => setDays(mq.matches ? 7 : 3)
+    set(); mq.addEventListener('change', set)
+    return () => mq.removeEventListener('change', set)
+  }, [])
+  const dayList = Array.from({ length: days }, (_, i) => i)
+  const cols = `2.75rem repeat(${days}, minmax(0, 1fr))`
   const [stats, setStats] = useState<Stat[]>([])
   const preview = useRef<HTMLDivElement | null>(null)
   const painter = useRef<HTMLDivElement | null>(null)
@@ -50,7 +60,7 @@ export default function AutoPlanner({ cfg, update }: { cfg: AutoConfig; update: 
   const gridNow = useRef(cfg.grid ?? {})
   useEffect(() => { gridNow.current = cfg.grid ?? {} }, [cfg.grid])
 
-  useEffect(() => { apiGet<{ items: Item[] }>('/api/schedule?days=4').then(r => setItems(r.items)).catch(() => {}) }, [])
+  useEffect(() => { apiGet<{ items: Item[] }>('/api/schedule?days=8').then(r => setItems(r.items)).catch(() => {}) }, [])
   useEffect(() => { apiGet<{ stats: Stat[] }>('/api/admin/insights').then(r => setStats(r.stats)).catch(() => {}) }, [])
   // AzuraCast's own playlist names: for the version boxes and for adding new playlists in one go.
   const [azNames, setAzNames] = useState<string[]>([])
@@ -70,7 +80,7 @@ export default function AutoPlanner({ cfg, update }: { cfg: AutoConfig; update: 
   function removePlaylist(g: string) {
     const left = lists.filter(p => p.name !== g)
     update({
-      playlists: left, mix: normalizeMix(cfg.mix, left.filter(p => !p.special)),
+      playlists: left, mix: normalizeMix(cfg.mix, left),
       specials: (cfg.specials ?? []).filter(s => s.playlist !== g),
       grid: Object.fromEntries(Object.entries(cfg.grid ?? {}).filter(([, v]) => v !== g)),
       rules: cfg.rules.map(r => ({ ...r, fillers: r.fillers.filter(x => x !== g) })).filter(r => r.quiet || r.fillers.length > 0),
@@ -81,7 +91,7 @@ export default function AutoPlanner({ cfg, update }: { cfg: AutoConfig; update: 
   function addPlaylist() {
     const v = newName.trim()
     if (!v) return
-    if (!genres.some(g => g.toLowerCase() === v.toLowerCase())) { const next = [...lists, { name: v }]; update({ playlists: next, mix: normalizeMix(cfg.mix, next.filter(p => !p.special)), defaultFillers: [...cfg.defaultFillers, v] }) }
+    if (!genres.some(g => g.toLowerCase() === v.toLowerCase())) { const next = [...lists, { name: v }]; update({ playlists: next, mix: normalizeMix(cfg.mix, next), defaultFillers: [...cfg.defaultFillers, v] }) }
     setNewName('')
   }
   /** Skip a playlist for now: it keeps its numbers, the others fill in, and AzuraCast stops playing it. */
@@ -108,14 +118,11 @@ export default function AutoPlanner({ cfg, update }: { cfg: AutoConfig; update: 
     const add = newFromAz.filter(g => picked[g.name] ?? !plumbing(g.name))
     if (!add.length) return
     const next = [...lists, ...add]
-    update({ playlists: next, mix: normalizeMix(cfg.mix, next.filter(p => !p.special)), defaultFillers: [...cfg.defaultFillers, ...add.map(a => a.name)] })
+    update({ playlists: next, mix: normalizeMix(cfg.mix, next), defaultFillers: [...cfg.defaultFillers, ...add.map(a => a.name)] })
     setPicked({})
   }
-  /** A special-occasion playlist leaves the mix above and plays only on special days. Its shares go to the others. */
-  function setSpecialFlag(g: string, on: boolean) {
-    const next = lists.map(p => (p.name === g ? { ...p, ...(on ? { special: true } : { special: undefined }) } : p))
-    update({ playlists: next, mix: normalizeMix(cfg.mix, next.filter(p => !p.special)), mixLevels: {}, defaultFillers: cfg.defaultFillers.filter(x => x !== g || !on) })
-  }
+  /** A seasonal playlist plays (and shows in the matrix) only on the days its special days cover. */
+  const setSpecialFlag = (g: string, on: boolean) => update({ playlists: lists.map(p => (p.name === g ? { ...p, ...(on ? { special: true } : { special: undefined }) } : p)) })
 
   // ── Hours set by hand ──
   function paint(dow: number, hour: number) {
@@ -145,44 +152,41 @@ export default function AutoPlanner({ cfg, update }: { cfg: AutoConfig; update: 
     const real = items.filter(i => i.source !== 'auto').map(i => ({ startMs: i.startAt, endMs: i.endAt, label: i.title, real: true }))
     let plan: Seg[] = []
     try {
-      plan = planAutoBlocks({ cfg, fromMs: dayStart, untilMs: dayStart + 3 * DAY_MS, busy: real, weekly: [],
+      plan = planAutoBlocks({ cfg, fromMs: dayStart, untilMs: dayStart + days * DAY_MS, busy: real, weekly: [],
         weights: Object.fromEntries(stats.map(x => [x.label.toLowerCase(), x.weight])),
         partWeights: Object.fromEntries(stats.map(x => [x.label.toLowerCase(), x.parts])) })
         .map(b => ({ startMs: b.startMs, endMs: b.endMs, label: b.label, real: false }))
     } catch { /* an unfinished setting: show only the real shows */ }
     return [...plan, ...real]
-  }, [cfg, items, dayStart, stats])
+  }, [cfg, items, dayStart, stats, days])
 
   const hours = Array.from({ length: 24 }, (_, h) => h)
   const nowTop = ((now - dayStart) / HOUR_MS) * PX
 
   return (
     <div className="space-y-4">
-    <div className="grid lg:grid-cols-[minmax(0,32rem)_minmax(0,1fr)] gap-4 items-start">
-      <div className="space-y-4 min-w-0">
+    <div className="space-y-4">
+      <div className="space-y-4 min-w-0 max-w-4xl">
         {/* How often each playlist plays: the tap grid (and the advanced sliders) */}
         <AutoMixGrid cfg={cfg} update={update} />
 
-        {/* The playlist list */}
-        <section className="sk-raised p-3 space-y-3">
-          <h2 className="text-br-gold text-sm">Playlists</h2>
-          <p className="text-sm text-br-dk-sub">Mark a holiday or event playlist as <strong>Special occasion</strong>: it leaves the grid above and plays only on the special days you set below.</p>
+        {/* Playlist settings: rarely needed, so folded away (open by itself when AzuraCast has playlists that are not added yet) */}
+        <details className="sk-raised p-3 space-y-3" open={newFromAz.length > 0 || genres.length === 0}>
+          <summary className="cursor-pointer select-none text-br-gold text-sm min-h-9">Playlist settings: add, remove, clean and explicit versions, seasonal{newFromAz.length > 0 ? ` · ${newFromAz.length} new in AzuraCast` : ''}</summary>
+          <p className="text-sm text-br-dk-sub pt-2">A <strong>seasonal</strong> playlist only plays, and only shows in the matrix, on the days its special days cover (Christmas: Nov 1 to Dec 25).</p>
           <ul className="divide-y divide-br-dk-border border border-br-dk-border">
             {genres.map(g => {
               const sp = lists.find(p => p.name === g)?.special === true
               return (
-                <li key={g} className="px-3 py-2 flex flex-wrap items-center gap-x-4 gap-y-1">
+                <li key={g} className="px-3 py-1.5 flex flex-wrap items-center gap-x-4 gap-y-1">
                   <span aria-hidden className="w-2.5 h-2.5 shrink-0" style={{ background: `hsl(${hue(g)} 55% 50%)` }} />
-                  <span className={`flex-1 min-w-32 text-base font-semibold text-br-dk-text truncate ${isOff(g) ? 'line-through opacity-60' : ''}`}>{g}{isOff(g) && <span className="ml-2 text-sm font-normal text-br-dk-muted no-underline">Left out for now</span>}</span>
+                  <span className={`flex-1 min-w-32 text-sm font-semibold text-br-dk-text truncate ${isOff(g) ? 'line-through opacity-60' : ''}`}>{g}</span>
                   <label className="flex items-center gap-2 text-sm text-br-dk-text min-h-9">
                     <input type="checkbox" className="w-4 h-4" checked={sp} onChange={e => setSpecialFlag(g, e.target.checked)} />
-                    Special occasion
+                    Seasonal
                   </label>
-                  <label className="flex items-center gap-2 text-sm text-br-dk-text min-h-9">
-                    <input type="checkbox" className="w-4 h-4" checked={isOff(g)} onChange={e => setExcluded(g, e.target.checked)} />
-                    Leave out for now
-                  </label>
-                  <button type="button" className="text-sm text-br-dk-sub hover:text-br-red min-h-9" onClick={() => { if (window.confirm(`Remove ${g} from the Auto DJ? The playlist in AzuraCast is not deleted. To keep it for later, use "Leave out for now" instead.`)) removePlaylist(g) }}>Remove</button>
+                  {isOff(g) && <button type="button" className="text-sm text-br-dk-sub underline min-h-9" onClick={() => setExcluded(g, false)}>Left out: put back</button>}
+                  <button type="button" className="text-sm text-br-dk-sub hover:text-br-red min-h-9" onClick={() => { if (window.confirm(`Remove ${g} from the Auto DJ? The playlist in AzuraCast is not deleted. To keep it, set its boxes to Never instead.`)) removePlaylist(g) }}>Remove</button>
                   {(() => {
                     const pl = lists.find(p => p.name === g) as AutoPlaylist
                     const mode = versionMode(pl)
@@ -230,8 +234,8 @@ export default function AutoPlanner({ cfg, update }: { cfg: AutoConfig; update: 
                    onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); addPlaylist() } }} />
             <button type="button" className="sk-key px-3 py-1.5 text-sm" onClick={addPlaylist}>Add</button>
           </div>
-          <p className="text-sm text-br-dk-muted">A new playlist gets an equal share everywhere, and the others shrink to make room. A playlist you leave out keeps its share on screen, and the others fill in for it when the schedule is built.</p>
-        </section>
+          <p className="text-sm text-br-dk-muted">A new playlist starts at Sometimes everywhere. Set its boxes to Never to keep it quiet.</p>
+        </details>
 
         {/* Hours set by hand */}
         <details className="sk-raised p-3" open={handCount > 0}>
@@ -291,26 +295,26 @@ export default function AutoPlanner({ cfg, update }: { cfg: AutoConfig; update: 
         )}
       </div>
 
-      {/* Right: next 3 days */}
-      <section className="sk-raised p-3 min-w-0 lg:sticky lg:top-20">
+      {/* Preview: a full week on desktop, three days on smaller screens */}
+      <section className="sk-raised p-3 min-w-0">
         <div className="flex items-baseline justify-between gap-3 mb-2">
-          <h2 className="text-br-gold text-sm">Next 3 days</h2>
+          <h2 className="text-br-gold text-sm">{days === 7 ? 'The coming week' : 'Next 3 days'}</h2>
           <span className="text-sm text-br-dk-muted">Preview of these settings. Grey = booked shows.</span>
         </div>
-        <div className="grid grid-cols-[2.75rem_repeat(3,minmax(0,1fr))] text-sm text-br-dk-sub border-b border-br-dk-border">
+        <div className="grid text-sm text-br-dk-sub border-b border-br-dk-border" style={{ gridTemplateColumns: cols }}>
           <span />
-          {[0, 1, 2].map(d => (
+          {dayList.map(d => (
             <span key={d} className="px-1 py-1 text-center">{new Date(dayStart + d * DAY_MS + 12 * HOUR_MS).toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric', timeZone: cfg.timezone })}</span>
           ))}
         </div>
         <div ref={preview} className="overflow-y-auto max-h-[70vh]">
-          <div className="grid grid-cols-[2.75rem_repeat(3,minmax(0,1fr))] relative" style={{ height: 24 * PX }}>
+          <div className="grid relative" style={{ height: 24 * PX, gridTemplateColumns: cols }}>
             <div className="relative">
               {hours.filter(h => h > 0).map(h => (
                 <span key={h} className="absolute right-1 text-sm text-br-dk-muted -translate-y-1/2" style={{ top: h * PX }}>{clock(`${h}:00`)}</span>
               ))}
             </div>
-            {[0, 1, 2].map(d => {
+            {dayList.map(d => {
               const ds = dayStart + d * DAY_MS
               return (
                 <div key={d} className="relative border-l border-br-dk-border">

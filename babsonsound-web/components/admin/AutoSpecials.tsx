@@ -143,7 +143,7 @@ export default function AutoSpecials({ cfg, update }: { cfg: AutoConfig; update:
       <p className="text-sm text-br-dk-sub">
         Holidays and events that change the music. Tap a day, or drag across days, to give it a playlist. Live shows and bookings always win. Special days replace the numbers above on those days.
       </p>
-      {playlists.length === 0 && <p className="text-sm text-br-dk-sub">Add a playlist first (and mark it &ldquo;Special occasion&rdquo; if it is only for holidays).</p>}
+      {playlists.length === 0 && <p className="text-sm text-br-dk-sub">Add a playlist first (and tick Seasonal if it is only for holidays).</p>}
 
       <div className="grid xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] gap-4 items-start">
         <div className="space-y-2 min-w-0" onPointerUp={() => { if (dragging.current) finishDrag() }} onPointerLeave={() => { if (dragging.current && !hover) { dragging.current = false; setAnchor(null) } }}>
@@ -180,7 +180,7 @@ export default function AutoSpecials({ cfg, update }: { cfg: AutoConfig; update:
                 : <p className="text-sm text-br-dk-sub">{describeWhen(draft.when)}</p>}
               <label className="block"><span className="block text-sm text-br-dk-sub mb-1">Playlist</span>
                 <select className="sk-field w-full px-2 py-1.5 text-base text-br-dk-text min-h-11" value={draft.playlist} onChange={e => setDraft({ ...draft, playlist: e.target.value })}>
-                  {playlists.some(p => p.special) && <optgroup label="Special occasion">{playlists.filter(p => p.special).map(p => <option key={p.name} value={p.name}>{p.name}</option>)}</optgroup>}
+                  {playlists.some(p => p.special) && <optgroup label="Seasonal">{playlists.filter(p => p.special).map(p => <option key={p.name} value={p.name}>{p.name}</option>)}</optgroup>}
                   <optgroup label="Other playlists">{playlists.filter(p => !p.special).map(p => <option key={p.name} value={p.name}>{p.name}</option>)}</optgroup>
                 </select></label>
               <div>
@@ -211,7 +211,7 @@ export default function AutoSpecials({ cfg, update }: { cfg: AutoConfig; update:
                 </div>
               )}
               {draft.playlist && !playlists.find(p => p.name === draft.playlist)?.special && (
-                <p className="text-xs text-br-dk-muted">{draft.playlist} also plays in the normal mix. Mark a playlist &ldquo;Special occasion&rdquo; below to keep it for special days only.</p>
+                <p className="text-xs text-br-dk-muted">{draft.playlist} is not seasonal, so it also plays the rest of the year as the matrix says. Tick Seasonal under Playlist settings to keep it to its special days.</p>
               )}
               <div className="flex flex-wrap gap-2">
                 <button type="button" className="sk-key px-4 py-2 text-base min-h-11" style={{ borderColor: 'var(--br-accent)', color: 'var(--br-accent)' }} onClick={save}>Save</button>

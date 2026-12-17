@@ -53,16 +53,21 @@ const week = (cfg: ReturnType<typeof sanitizeConfig>) => planAutoBlocks({ cfg, f
 const hoursOf = (bs: { startMs: number; endMs: number; label: string }[], f: string) => bs.filter(b => b.label === f).reduce((a, b) => a + (b.endMs - b.startMs) / 3_600_000, 0)
 const ALL = (v: number) => ({ morning: v, afternoon: v, evening: v, weekdayNight: v, weekendNight: v })
 
-test('five parts of the week, a night belongs to the day it starts', () => {
-  assert.equal(PARTS.length, 5)
+test('six parts of the week: a night belongs to the day it starts, and overnight is 2 to 5 AM every day', () => {
+  assert.equal(PARTS.length, 6)
   assert.equal(partOf(1, 6 * 60), 'morning'); assert.equal(partOf(1, 12 * 60), 'afternoon'); assert.equal(partOf(1, 17 * 60), 'evening')
   assert.equal(partOf(1, 21 * 60), 'weekdayNight'); assert.equal(partOf(3, 21 * 60), 'weekdayNight') // Wed night
-  assert.equal(partOf(4, 21 * 60), 'weekendNight'); assert.equal(partOf(5, 2 * 60), 'weekendNight') // Thu night, and Fri 2am is still Thursday's
+  assert.equal(partOf(4, 21 * 60), 'weekendNight'); assert.equal(partOf(5, 60), 'weekendNight') // Thu night, and Fri 1am is still Thursday's
   assert.equal(partOf(5, 21 * 60), 'weekendNight'); assert.equal(partOf(6, 23 * 60), 'weekendNight')
-  assert.equal(partOf(0, 2 * 60), 'weekendNight') // Sunday 2am is still Saturday's night
-  assert.equal(partOf(4, 2 * 60), 'weekdayNight')  // Thursday 2am is Wednesday's night
-  assert.equal(partOf(6, 2 * 60), 'weekendNight')  // Saturday 2am is Friday's night
-  assert.equal(partOf(1, 2 * 60), 'weekdayNight')  // Monday 2am is Sunday's night
+  assert.equal(partOf(0, 90), 'weekendNight') // Sunday 1:30am is still Saturday's night
+  assert.equal(partOf(4, 60), 'weekdayNight')  // Thursday 1am is Wednesday's night
+  for (const dow of [0, 1, 2, 3, 4, 5, 6]) { assert.equal(partOf(dow, 2 * 60), 'overnight'); assert.equal(partOf(dow, 4 * 60 + 59), 'overnight') }
+  assert.equal(partOf(1, 5 * 60), 'morning')
+})
+
+test('a saved mix without overnight numbers starts overnight from the weeknight numbers', () => {
+  const c = sanitizeConfig({ ...DEFAULT_CONFIG, playlists: PL('A', 'B'), mix: { a: { morning: 0.5, afternoon: 0.5, evening: 0.5, weekdayNight: 0.8, weekendNight: 0.5 }, b: { morning: 0.5, afternoon: 0.5, evening: 0.5, weekdayNight: 0.2, weekendNight: 0.5 } } })
+  assert.equal(mixOf(c, 'A', 'overnight'), 0.8); assert.equal(mixOf(c, 'B', 'overnight'), 0.2)
 })
 
 test('with nothing set by hand the mix fills the week, and a number is how often it plays', () => {

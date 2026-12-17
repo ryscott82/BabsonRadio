@@ -11,6 +11,11 @@ export type SpecialWhen =
   | { type: 'nth'; month: number; weekday: number; nth: number }
   /** Easter Sunday plus `offset` days, every year. */
   | { type: 'easter'; offset: number }
+  /**
+   * The weekend nearest a date, every year (Halloweekend: the Thursday to Sunday around the Saturday nearest Oct 31; Thursday is a weekend night at
+   * Babson). `before: 7` = the seven days leading up to that weekend instead.
+   */
+  | { type: 'nearWeekend'; month: number; day: number; before?: number }
 
 export interface AutoSpecial {
   id: string
@@ -40,6 +45,14 @@ export function easterOf(y: number): [number, number] {
   return [month, day]
 }
 
+const DAY = 86_400_000
+/** The Saturday nearest a date (UTC midnight ms): ahead if it is 3 days or less away, otherwise the one before. */
+export function nearestSaturday(y: number, m: number, d: number): number {
+  const t = Date.UTC(y, m - 1, d)
+  const ahead = (6 - new Date(t).getUTCDay() + 7) % 7
+  return ahead <= 3 ? t + ahead * DAY : t - (7 - ahead) * DAY
+}
+
 /** Does this special's date rule cover the calendar day y-m-d? (Ignores hours.) */
 export function coversDay(w: SpecialWhen, y: number, m: number, d: number): boolean {
   if (w.type === 'days') {
@@ -53,6 +66,12 @@ export function coversDay(w: SpecialWhen, y: number, m: number, d: number): bool
     if (m !== w.month || dowOf(y, m, d) !== w.weekday) return false
     return w.nth > 0 ? d > (w.nth - 1) * 7 && d <= w.nth * 7 : d + 7 > daysIn(y, m)
   }
+  if (w.type === 'nearWeekend') {
+    const sat = nearestSaturday(y, w.month, w.day)
+    const here = Date.UTC(y, m - 1, d)
+    const from = w.before ? sat - (w.before + 2) * DAY : sat - 2 * DAY, to = w.before ? sat - 3 * DAY : sat + DAY
+    return here >= from && here <= to
+  }
   const [em, ed] = easterOf(y)
   const t = new Date(Date.UTC(y, em - 1, ed + w.offset))
   return t.getUTCMonth() + 1 === m && t.getUTCDate() === d
@@ -60,6 +79,7 @@ export function coversDay(w: SpecialWhen, y: number, m: number, d: number): bool
 
 /** How many days the rule spans (smaller = more specific, so Christmas Eve beats the Christmas season). */
 export function spanDays(w: SpecialWhen): number {
+  if (w.type === 'nearWeekend') return w.before ? w.before : 4
   if (w.type !== 'days') return 1
   const a = Date.UTC(2001, w.from[0] - 1, w.from[1]), b = Date.UTC(w.from[0] > w.to[0] || (w.from[0] === w.to[0] && w.from[1] > w.to[1]) ? 2002 : 2001, w.to[0] - 1, w.to[1])
   return Math.round((b - a) / 86_400_000) + 1
@@ -124,6 +144,8 @@ export const SPECIAL_PRESETS: SpecialPreset[] = [
   fixed('xmas-eve', 'Christmas Eve', 12, 24),
   fixed('xmas', 'Christmas Day', 12, 25),
   fixed('nye', "New Year's Eve", 12, 31),
+  { key: 'halloweekend', name: 'Halloweekend', when: { type: 'nearWeekend', month: 10, day: 31 } },
+  { key: 'halloween-week', name: 'Week before Halloweekend', when: { type: 'nearWeekend', month: 10, day: 31, before: 7 } },
 ]
 
 /** A short plain description of the rule: "Dec 1–25 · every year". */
@@ -131,6 +153,7 @@ const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct
 const WD = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
 export function describeWhen(w: SpecialWhen): string {
   if (w.type === 'easter') return w.offset === 0 ? 'Easter Sunday · every year' : `Easter ${w.offset > 0 ? '+' : '−'}${Math.abs(w.offset)} days · every year`
+  if (w.type === 'nearWeekend') return `${w.before ? `${w.before} days before the` : 'The'} weekend nearest ${MON[w.month - 1]} ${w.day} (Thu–Sun) · every year`
   if (w.type === 'nth') return `${w.nth === -1 ? 'Last' : ['', '1st', '2nd', '3rd', '4th'][w.nth]} ${WD[w.weekday]} of ${MON[w.month - 1]} · every year`
   const one = w.from[0] === w.to[0] && w.from[1] === w.to[1]
   const f = `${MON[w.from[0] - 1]} ${w.from[1]}`, t = w.from[0] === w.to[0] ? `${w.to[1]}` : `${MON[w.to[0] - 1]} ${w.to[1]}`
@@ -161,6 +184,10 @@ export function sanitizeSpecials(v: unknown, playlistNames: string[]): AutoSpeci
     } else if (w.type === 'nth') {
       const month = Number(w.month), weekday = Number(w.weekday), nth = Number(w.nth)
       if (Number.isInteger(month) && month >= 1 && month <= 12 && Number.isInteger(weekday) && weekday >= 0 && weekday <= 6 && [1, 2, 3, 4, -1].includes(nth)) when = { type: 'nth', month, weekday, nth }
+    } else if (w.type === 'nearWeekend') {
+      const month = Number(w.month), day = Number(w.day), before = Number(w.before ?? 0)
+      if (Number.isInteger(month) && month >= 1 && month <= 12 && Number.isInteger(day) && day >= 1 && day <= daysIn(2024, month) && Number.isInteger(before) && before >= 0 && before <= 21)
+        when = { type: 'nearWeekend', month, day, ...(before ? { before } : {}) }
     } else if (w.type === 'easter') {
       const offset = Number(w.offset)
       if (Number.isInteger(offset) && offset >= -60 && offset <= 60) when = { type: 'easter', offset }
@@ -209,3 +236,29 @@ export function levelFromShare(share: number, n: number): number {
   const r = share * Math.max(1, n)
   return r < 0.7 ? 1 : r < 1.4 ? 2 : r < 2 ? 3 : 4
 }
+
+// ── Seasons set up by themselves ──
+// The first time a Christmas (or Halloween) playlist is on the Auto DJ list, it becomes seasonal and gets its ramp as special days. Each is done once
+// (recorded in `seeded`), so staff can change or remove the days afterwards and they stay that way.
+
+export interface SeasonPreset { key: string; match: RegExp; specials: Omit<AutoSpecial, 'playlist'>[] }
+export const SEASON_PRESETS: SeasonPreset[] = [
+  {
+    // Ryan, Dec 15: from Nov 1 one hour a day; Dec 1-10 about a third; the two weeks before Christmas half; Dec 23-25 all day. Never after Christmas.
+    key: 'christmas', match: /christmas/i,
+    specials: [
+      { id: 'xmas-november', name: 'Christmas: one hour a day', when: { type: 'days', from: [11, 1], to: [11, 30] }, hours: { start: '17:00', end: '18:00' }, share: 1 },
+      { id: 'xmas-december', name: 'Christmas: a third', when: { type: 'days', from: [12, 1], to: [12, 22] }, share: 0.33 },
+      { id: 'xmas-two-weeks', name: 'Christmas: half', when: { type: 'days', from: [12, 11], to: [12, 22] }, share: 0.5 },
+      { id: 'xmas-days', name: 'Christmas: all day', when: { type: 'days', from: [12, 23], to: [12, 25] }, share: 1 },
+    ],
+  },
+  {
+    // Ryan, Dec 16: now and then the week before Halloweekend, and on Halloweekend.
+    key: 'halloween', match: /hallowe'?en|spooky/i,
+    specials: [
+      { id: 'halloween-week', name: 'Halloween: now and then', when: { type: 'nearWeekend', month: 10, day: 31, before: 7 }, share: 0.15 },
+      { id: 'halloweekend', name: 'Halloweekend', when: { type: 'nearWeekend', month: 10, day: 31 }, share: 0.25 },
+    ],
+  },
+]

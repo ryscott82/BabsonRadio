@@ -1,7 +1,7 @@
 import 'server-only'
 import { Timestamp, type Firestore } from 'firebase-admin/firestore'
 import {
-  DEFAULT_CONFIG, applyDirectorSave, clipInterval, endAfter, parseClock, planAutoBlocks, sanitizeConfig,
+  DEFAULT_CONFIG, applyDirectorSave, seedSeasons, clipInterval, endAfter, parseClock, planAutoBlocks, sanitizeConfig,
   type AutoConfig, type Interval, type PlannedBlock, type WeeklyEntry,
 } from '../autoschedule'
 import { syncToAzuraCast, type SyncResult } from './azuracast'
@@ -16,7 +16,7 @@ let configCache: { at: number; value: Promise<AutoConfig> } | null = null
 
 export function loadConfig(db: Firestore): Promise<AutoConfig> {
   if (configCache && Date.now() - configCache.at < 20_000) return configCache.value.then(c => structuredClone(c))
-  const value = db.collection(CONFIG_DOC[0]).doc(CONFIG_DOC[1]).get().then(snap => (snap.exists ? sanitizeConfig(snap.data()) : DEFAULT_CONFIG))
+  const value = db.collection(CONFIG_DOC[0]).doc(CONFIG_DOC[1]).get().then(snap => (snap.exists ? seedSeasons(sanitizeConfig(snap.data())) : DEFAULT_CONFIG))
   const entry = { at: Date.now(), value }
   configCache = entry
   value.catch(() => { if (configCache === entry) configCache = null })

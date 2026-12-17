@@ -73,7 +73,7 @@ export async function voteOptions(db: Firestore, blockMs: number): Promise<strin
   // Only playlists that are on in the Auto DJ's list. If none of the saved genres match, every playlist that is on is offered.
   const cfg = await loadConfig(db).catch(() => null)
   // Explicit-only playlists (e.g. Rap) are offered only for hours outside the clean hours.
-  const active = cfg?.playlists ? activeMainPlaylists(cfg).filter(a => canPlayAt(cfg, a, isCleanTime(cfg, blockMs))) : []
+  const active = cfg?.playlists ? activeMainPlaylists(cfg, blockMs).filter(a => canPlayAt(cfg, a, isCleanTime(cfg, blockMs))) : []
   if (active.length) {
     const on = pool.filter(g => active.some(a => a.toLowerCase() === g.toLowerCase()))
     pool = on.length ? on : active

@@ -69,7 +69,7 @@ test('an Admin can change everything', () => {
 
 test('a Director GET carries the rules, default fillers and a read-only on/off, and nothing else', () => {
   const v = directorView({ ...saved(), rules: sanitizeConfig({ rules: newRules }).rules })
-  assert.deepEqual(Object.keys(v).sort(), ['defaultFillers', 'enabled', 'grid', 'mix', 'mixLevels', 'playlists', 'rules', 'specials'])
+  assert.deepEqual(Object.keys(v).sort(), ['defaultFillers', 'enabled', 'grid', 'mix', 'mixLevels', 'playlists', 'rules', 'seeded', 'specials'])
   const text = JSON.stringify(v)
   for (const secret of ['Lofi (live)', 'America/Chicago', 'playlistMap', 'weightOverrides', 'calendar', 'apiKey', 'AZURACAST', 'timezone', 'syncToAzuraCast']) assert.equal(text.includes(secret), false, secret)
 })

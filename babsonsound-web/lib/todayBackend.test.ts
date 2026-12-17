@@ -184,7 +184,7 @@ test('the E-board label: shown for the stored value `director`, which does not c
   assert.deepEqual(Object.keys(ROLE_LABEL), ['guest', 'student', 'arts', 'director', 'admin'])
   assert.equal(STAFF_ONLY, 'E-board and admins only.')
   assert.match(src('lib/server/http.ts'), /need\(req, a => a\.level === 'director' \|\| a\.level === 'admin', STAFF_ONLY\)/)
-  assert.match(src('lib/server/access.ts'), /'director'/, 'the stored value is untouched')
+  assert.match(src('lib/accessCore.ts'), /'director'/, 'the stored value is untouched')
   for (const p of ['lib/server/studio.ts', 'lib/studioRules.ts', 'app/api/studio/sessions/route.ts', 'app/api/training/route.ts', 'app/api/studioaccess/route.ts', 'app/api/admin/studio/grant/route.ts']) {
     assert.doesNotMatch(src(p), /(HttpError\(\d+, |no\(\d+, '[A-Z0-9-]+', )['"`][^'"`]*\b[Dd]irector/, p)
   }

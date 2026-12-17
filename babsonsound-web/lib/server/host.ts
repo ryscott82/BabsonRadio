@@ -1,9 +1,9 @@
 import 'server-only'
 import { Timestamp, type Firestore, type QueryDocumentSnapshot } from 'firebase-admin/firestore'
 import type { DecodedIdToken } from 'firebase-admin/auth'
-import { endAfter, localParts, occursOn, parseClock, type Repeat } from '../autoschedule'
 import { loadConfig } from './autoschedule'
-import { localDate, localToUtc } from './tz'
+import { localDate } from './tz'
+import { expandHostShows, occurrenceId, type HostShow } from '../hostShowsCore'
 import { HttpError, requireUser } from './http'
 import { accessOf } from './access'
 
@@ -12,14 +12,7 @@ import { accessOf } from './access'
 
 export const HOST_WINDOW_MS = 4 * 3_600_000
 
-export interface HostShow {
-  key: string            // weekly:<id> or slot:<id>
-  kind: 'weekly' | 'slot'
-  refId: string          // schedule doc id or airSlots doc id
-  title: string
-  startAt: number
-  endAt: number
-}
+export type { HostShow }
 
 /** Host mode: today (station time) is a day one of your shows is on. A show that runs past midnight counts the next day too. */
 export function hostDayActive(shows: HostShow[], now: number, tz: string): boolean {
@@ -29,7 +22,7 @@ export function hostDayActive(shows: HostShow[], now: number, tz: string): boole
 }
 
 export const showOpen = (s: HostShow, now: number) => now >= s.startAt - HOST_WINDOW_MS && now <= s.endAt + HOST_WINDOW_MS
-export const occurrenceId = (s: Pick<HostShow, 'key' | 'startAt'>) => `${s.key.replace(':', '-')}_${s.startAt}`
+export { occurrenceId }
 
 // The Host tab check (Nav asks every minute, for everyone) can use a 90 s old copy of the person's slots and weekly shows;
 // the host controls themselves always read fresh (brief = false).
@@ -55,34 +48,9 @@ function hostDocs(db: Firestore, uid: string, brief: boolean) {
 
 /** This person's shows from yesterday through the next `days` days (weekly shows they host, and their approved student slots). */
 export async function hostShows(db: Firestore, uid: string, now: number, days = 7, brief = false): Promise<HostShow[]> {
-  const out: HostShow[] = []
   const tz = (await loadConfig(db)).timezone
-
   const { slots, weekly } = await hostDocs(db, uid, brief)
-  for (const d of slots) {
-    const startAt = (d.get('startAt') as Timestamp).toMillis(), endAt = (d.get('endAt') as Timestamp).toMillis()
-    if (endAt < now - 86_400_000 || startAt > now + days * 86_400_000) continue
-    out.push({ key: `slot:${d.id}`, kind: 'slot', refId: d.id, title: d.get('title') ?? 'Your show', startAt, endAt })
-  }
-
-  for (let off = -1; off <= days; off++) {
-    const probe = now + off * 86_400_000
-    const [y, m, dd] = localDate(probe, tz)
-    const dow = localParts(probe, tz).dow
-    for (const w of weekly) {
-      if (w.get('isActive') === false) continue
-      if (!occursOn({ dayOfWeek: w.get('dayOfWeek'), repeat: w.get('repeat'), anchor: w.get('anchor'), weeks: w.get('weeks'), dates: w.get('dates') } as Repeat & { dayOfWeek?: number }, dow, y, m, dd)) continue
-      const s = parseClock(String(w.get('startTime') ?? ''))
-      if (s === null) continue
-      const e = parseClock(String(w.get('endTime') ?? ''))
-      const endMin = e !== null ? endAfter(s, e) : s + 60
-      out.push({
-        key: `weekly:${w.id}`, kind: 'weekly', refId: w.id, title: w.get('showName') ?? 'Your show',
-        startAt: localToUtc(y, m, dd, s, tz), endAt: localToUtc(y, m, dd, endMin, tz),
-      })
-    }
-  }
-  return out.sort((a, b) => a.startAt - b.startAt)
+  return expandHostShows(slots, weekly, now, days, tz)
 }
 
 /** Admins can always use the controls. */

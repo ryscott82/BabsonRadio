@@ -285,10 +285,17 @@ export function daypartOf(ms: number, timeZone: string): Daypart {
 
 const DOW = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
 
+// Building an Intl.DateTimeFormat costs far more than using one, and this runs in loops: one per time zone, kept.
+const partsFmt = new Map<string, Intl.DateTimeFormat>()
+
 export function localParts(ms: number, timeZone: string): { dow: number; minutes: number; y: number; m: number; d: number } {
-  const parts = new Intl.DateTimeFormat('en-US', {
-    timeZone, weekday: 'short', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
-  }).formatToParts(new Date(ms))
+  let f = partsFmt.get(timeZone)
+  if (!f) {
+    f = new Intl.DateTimeFormat('en-US', { timeZone, weekday: 'short', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
+    if (partsFmt.size > 20) partsFmt.clear()
+    partsFmt.set(timeZone, f)
+  }
+  const parts = f.formatToParts(new Date(ms))
   const get = (t: string) => parts.find(p => p.type === t)?.value ?? ''
   return {
     dow: DOW.indexOf(get('weekday')), minutes: Number(get('hour')) * 60 + Number(get('minute')),

@@ -20,8 +20,9 @@ html[data-night] .room::before{background:radial-gradient(ellipse at 50% 30%,rgb
 .plate{display:flex;align-items:center;gap:8px;padding:6px 12px;border-radius:5px;background:#c9ccd0 url(img/metal-day.png) center/cover;color:#1a1a1a;font-weight:700;font-size:19px;box-shadow:2px 3px 0 rgba(0,0,0,.45),inset 1px 1px 0 rgba(255,255,255,.6),inset -1px -1px 0 rgba(0,0,0,.3)}
 .plate img{height:26px}
 .key{margin-left:auto;width:42px;height:42px;border:0;border-radius:8px;background:linear-gradient(#fbf7ea,#e1dac3);box-shadow:0 2px 0 #9d9378,0 3px 6px rgba(0,0,0,.45);font-size:20px;cursor:pointer}
-.wall{position:relative;z-index:2;max-width:1100px;margin:0 auto;padding:18px 14px 40px;display:grid;gap:22px;grid-template-columns:1fr;align-items:start}
-@media(min-width:860px){.wall{grid-template-columns:330px 1fr 290px;gap:28px;padding:26px 24px 50px}.wall .c1{grid-column:1}.wall .c2{grid-column:2}.wall .c3{grid-column:3}}
+.wall{position:relative;z-index:2;max-width:1400px;margin:0 auto;padding:18px 14px 40px;display:grid;gap:22px;grid-template-columns:1fr;align-items:start}
+@media(max-width:1099px){.wall{max-width:640px}}
+@media(min-width:1100px){.wall{grid-template-columns:minmax(0,1.9fr) minmax(0,1fr) minmax(0,.85fr);gap:28px;padding:26px 24px 50px}.wall .c1{grid-column:1}.wall .c2{grid-column:2}.wall .c3{grid-column:3}}
 /* shelf plank under each group */
 .shelf{position:relative;padding-bottom:16px}
 .shelf::after{content:"";position:absolute;left:-10px;right:-10px;bottom:0;height:14px;border-radius:2px;background:linear-gradient(rgba(255,232,200,.32),rgba(0,0,0,0) 30%,rgba(0,0,0,.35)),url(img/walnut-h.jpg) 0 0/1300px auto;box-shadow:0 5px 9px rgba(0,0,0,.55)}
@@ -42,11 +43,57 @@ html[data-night] .room::before{background:radial-gradient(ellipse at 50% 30%,rgb
 .cover{aspect-ratio:1;width:100%;max-width:250px;margin:0 auto;background:#123 center/cover;box-shadow:0 8px 18px rgba(0,0,0,.6);transform:perspective(1400px) rotateX(5deg)}
 .beaver{width:150px;display:block;margin:0 auto -6px;filter:drop-shadow(0 6px 8px rgba(0,0,0,.5))}
 /* receiver: black panel with the green equalizer and the Play key */
-.rcv{position:relative;display:flex;gap:16px;align-items:center;padding:18px;border-radius:9px;background:#1b1c1e url(img/metal-night.png) center/cover;box-shadow:0 6px 16px rgba(0,0,0,.7),inset 0 1px 0 rgba(255,255,255,.12)}
-.screen #scr{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}.screen{flex:1;min-width:0;height:96px;border-radius:6px;padding:10px 12px;background:linear-gradient(#0a1a12,#06100a);box-shadow:inset 0 2px 6px #000,0 0 0 1px #2c3a30;color:#7fe7a6;font:22px/1.1 "VT323",ui-monospace,monospace;display:flex;flex-direction:column;justify-content:center;gap:6px}
-.playkey{width:112px;height:96px;border:0;border-radius:6px;background:linear-gradient(#3a3a3a,#171717);color:#e8e8e8;font:700 19px "Barlow Semi Condensed",sans-serif;box-shadow:0 3px 0 #000,0 4px 8px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.2);cursor:pointer}
-.playkey:disabled{opacity:.5}
-.playkey svg{display:block;margin:0 auto 2px}
+.alu-d { color: #d9dadb; background: linear-gradient(180deg, rgba(255,255,255,.14), rgba(255,255,255,0) 40%, rgba(0,0,0,.25)), #2a2b2d url(img/steel.jpg) 0 0 / 520px auto; background-blend-mode: normal, multiply;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.22), inset 0 -1px 0 rgba(0,0,0,.6), 0 0 0 1px #0b0b0c; }
+.rcv { position: absolute; width: 580px; height: 118px; padding: 7px 10px 9px; border-radius: 4px; background: linear-gradient(#232426, #0f1011); box-shadow: inset 0 1px 0 rgba(255,255,255,.18), inset 0 -2px 3px rgba(0,0,0,.6), 0 0 0 1px #050506; }
+.rcv .facep { position: relative; height: 100%; border-radius: 2px; display: flex; align-items: center; gap: 14px; padding: 0 14px; }
+.eng { font-size: 14px; font-weight: 700; color: #d6d8da; line-height: 1; text-shadow: 0 -1px 0 rgba(0,0,0,.6); }
+.dial { position: relative; z-index: 26; flex: 1; height: 76px; border-radius: 6px; overflow: hidden; padding: 7px 10px; display: flex; flex-direction: column; gap: 5px;
+  background: radial-gradient(ellipse at 50% 70%, rgba(62,230,149,.16), rgba(62,230,149,0) 70%), linear-gradient(rgba(6,20,13,.86), rgba(6,20,13,.86)), #06100b url(img/glass.jpg) center / cover;
+  box-shadow: inset 0 2px 7px rgba(0,0,0,.95), 0 0 0 2px #121210, 0 0 0 3px #4a4a44, 0 1px 0 3px rgba(255,255,255,.06); }
+.dial::after { content: ''; position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(112deg, rgba(255,255,255,.13) 0, rgba(255,255,255,.06) 30%, rgba(255,255,255,0) 42%),
+    repeating-linear-gradient(0deg, rgba(0,0,0,.32) 0 1px, rgba(0,0,0,0) 1px 3px), repeating-linear-gradient(90deg, rgba(0,0,0,.32) 0 1px, rgba(0,0,0,0) 1px 3px); }
+.dial .read { display: flex; justify-content: space-between; font-size: 14px; font-weight: 700; color: #8ff0b6; text-shadow: 0 0 6px rgba(80,255,160,.6); line-height: 1; font-variant-numeric: tabular-nums; }
+.eqm { flex: 1; display: flex; gap: 2px; }
+.eqm .c { flex: 1; display: flex; align-items: flex-end; background: repeating-linear-gradient(to top, rgba(143,240,182,.12) 0 3px, rgba(0,0,0,0) 3px 5px); }
+.eqm .c > i { display: block; width: 100%; height: 40%; background: repeating-linear-gradient(to top, #8ff0b6 0 3px, rgba(0,0,0,0) 3px 5px); filter: drop-shadow(0 0 3px rgba(80,255,160,.75)) drop-shadow(0 0 8px rgba(80,255,160,.35)); animation: eqs 1.2s steps(1) infinite; }
+.eqm.paused .c > i { animation-play-state: paused; opacity: .35; }
+@keyframes eqs { 0% { height: 35%; } 12% { height: 70%; } 25% { height: 45%; } 37% { height: 85%; } 50% { height: 55%; } 62% { height: 30%; } 75% { height: 65%; } 87% { height: 40%; } }
+.vknob { position: relative; width: 80px; height: 80px; border-radius: 50%; border: 0; padding: 0; cursor: ns-resize; touch-action: none; flex: none;
+  background: radial-gradient(circle at 45% 32%, rgba(255,255,255,.28), rgba(255,255,255,0) 55%), conic-gradient(#3a3b3e, #6c6e72 12%, #2a2b2d 25%, #5a5c60 38%, #232426 50%, #646669 62%, #2d2e31 75%, #707276 88%, #3a3b3e);
+  box-shadow: 0 0 0 2px #0a0a0b, 0 0 0 3px #8d9094, 0 0 0 5px #1a1b1c, 0 5px 7px rgba(0,0,0,.6); }
+.vknob .ind { position: absolute; inset: 0; border-radius: 50%; }
+.vknob .ind::after { content: ''; position: absolute; left: 50%; top: 7px; width: 4px; height: 18px; margin-left: -2px; border-radius: 2px; background: #e9eaeb; box-shadow: 0 0 2px rgba(255,255,255,.4); }
+.pkey { position: relative; width: 74px; height: 40px; border: 0; border-radius: 3px; cursor: pointer; display: grid; place-items: center; color: #e6e7e8; transition: transform .06s;
+  background: linear-gradient(rgba(255,255,255,.16), rgba(255,255,255,0) 45%, rgba(0,0,0,.3)), #2d2e30 url(img/steel.jpg) 0 0/300px auto; background-blend-mode: normal, multiply;
+  box-shadow: 0 3px 0 #050506, 0 4px 5px rgba(0,0,0,.5), inset 0 1px 0 rgba(255,255,255,.28); }
+.pkey:active, .pkey.on { transform: translateY(3px); box-shadow: 0 0 0 #050506, 0 1px 2px rgba(0,0,0,.5), inset 0 2px 3px rgba(0,0,0,.5); }
+.led { position: relative; z-index: 26; width: 6px; height: 6px; border-radius: 50%; background: #2a1310; box-shadow: inset 0 1px 1px rgba(0,0,0,.6); }
+.led.on { background: #ff5a3c; box-shadow: 0 0 6px 2px rgba(255,90,60,.7); }
+.led.g.on { background: #4dff9e; box-shadow: 0 0 6px 2px rgba(77,255,158,.7); }
+.ticks { position: absolute; inset: -9px; border-radius: 50%; pointer-events: none;
+  background: repeating-conic-gradient(from -135deg, rgba(220,222,224,.55) 0 1.5deg, rgba(0,0,0,0) 1.5deg 15deg); -webkit-mask: radial-gradient(circle, transparent 0 45px, #000 46px 48px, transparent 49px); mask: radial-gradient(circle, transparent 0 45px, #000 46px 48px, transparent 49px); }
+.pkey svg { width: 22px; height: 22px; }
+.eqm[data-real="true"] .c > i { animation: none; height: calc(var(--lv, 0) * 100%); transition: height .06s linear; }
+.dial .read .tn { color: #c9f7da; }
+.eqm.sim .c > i { animation: none; height: calc(var(--lv, .1) * 100%); }
+.eqm.sim .c > b { position: absolute; left: 0; right: 0; height: 3px; bottom: calc(var(--pk, .1) * 100%); background: #c8ffe0; box-shadow: 0 0 4px rgba(80,255,160,.8); }
+.eqm .c { position: relative; }
+.rcvwrap{position:relative;width:100%;height:calc(118px*var(--s,1))}
+.rcv{position:absolute;left:0;top:0;transform:scale(var(--s,1));transform-origin:0 0}
+.rcv .vknob,.rcv .pkey,.rcv .eng,.rcv .ticks{position:relative;z-index:26}.ticks{position:absolute!important}
+.rcv .led,.rcv .dial{z-index:26}
+.screw{position:absolute;width:6px;height:6px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#f4f5f6,#7d8084 70%);box-shadow:inset 0 0 0 .5px rgba(0,0,0,.4),0 .5px 1px rgba(0,0,0,.5)}
+.screw::after{content:"";position:absolute;left:1px;right:1px;top:2.5px;height:1px;background:rgba(0,0,0,.45);transform:rotate(var(--sr,30deg))}
+.rcv .pkey:disabled{cursor:default}
+html[data-night] .ticks{background:repeating-conic-gradient(from -135deg,color-mix(in srgb,var(--lc) 80%,#fff) 0 1.5deg,rgba(0,0,0,0) 1.5deg 15deg);filter:drop-shadow(0 0 2px var(--lc))}
+html[data-night] .vknob .ind::after{background:#fff;box-shadow:0 0 6px 1px color-mix(in srgb,var(--lc) 80%,#fff)}
+html[data-night] .rcv .eng{color:#f1ead8;text-shadow:0 0 6px color-mix(in srgb,var(--lc) 70%,transparent)}
+html[data-night] .rcv .pkey{color:#fff}
+html[data-night] .rcv .pkey svg{filter:drop-shadow(0 0 3px color-mix(in srgb,var(--lc) 90%,#fff))}
+html[data-night] .eqm .c>i{opacity:.6;filter:drop-shadow(0 0 3px rgba(80,255,160,.5))}
+html[data-night] .dial .read{opacity:.85}
 /* clipboard */
 .clipb{position:relative;padding:18px 0 0;background:#7a5230 url(img/walnut-v.jpg) 0 0/auto 700px;border-radius:5px;box-shadow:0 5px 12px rgba(0,0,0,.6);padding:34px 12px 12px;transform:rotate(-.3deg)}
 .clipm{position:absolute;left:50%;top:10px;width:118px;height:34px;margin-left:-59px;border-radius:6px 6px 3px 3px;background:linear-gradient(#b9bcbf,#6e7175 45%,#9a9da1 60%,#55585c);box-shadow:0 3px 4px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.5)}
@@ -91,10 +138,16 @@ html:not([data-night]) .lights,html:not([data-night]) .glow{display:none}
         <div class="cover" id="cover" role="img" aria-label="Cover" style="background-image:url(img/cover.jpg)"></div>
       </div>
       <div class="shelf">
-        <div class="rcv">
-          <div class="screen"><span id="scr">Babson Radio · live</span></div>
-          <button class="playkey" id="play" type="button" disabled><svg id="ico" width="32" height="32" viewBox="0 0 24 24" fill="#e8e8e8"><path d="M7 4l13 8-13 8z"/></svg><span id="plab">Loading</span></button>
-        </div>
+        <div class="rcvwrap" id="rcvwrap"><div class="rcv"><div class="facep alu-d">
+          <div style="display:flex;flex-direction:column;align-items:center;gap:6px"><span style="position:relative;display:block"><span class="ticks"></span>
+            <button type="button" class="vknob" id="knob" role="slider" aria-label="Volume" aria-valuemin="0" aria-valuemax="100"><span class="ind" id="ind"></span></button></span><span class="eng">Volume</span></div>
+          <div class="dial"><div class="read"><span id="read">Babson Radio · live</span><span id="db">-3 dB</span></div><div class="eqm sim" id="eqm"></div></div>
+          <div style="display:grid;grid-template-columns:auto auto;gap:8px 10px;justify-items:center"><span class="led g" id="led"></span><span class="led"></span>
+            <button type="button" class="pkey" id="play" aria-label="Play" disabled></button>
+            <button type="button" class="pkey" disabled style="opacity:.5" aria-label="Skip (needs the main site)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6v12l8.5-6z" fill="currentColor"/><rect x="15.5" y="6" width="2.6" height="12" rx="1" fill="currentColor"/></svg></button>
+            <span class="eng" id="plab">Play</span><span class="eng">Skip</span></div>
+          <span class="screw" style="left:4px;top:4px"></span><span class="screw" style="right:4px;top:4px;--sr:80deg"></span><span class="screw" style="left:4px;bottom:4px;--sr:120deg"></span><span class="screw" style="right:4px;bottom:4px"></span>
+        </div></div></div>
         <audio id="audio" preload="none"></audio>
       </div>
     </div>
@@ -126,21 +179,44 @@ function setNight(n){n?root.setAttribute('data-night',''):root.removeAttribute('
 const saved=(()=>{try{return localStorage.getItem('br-mode')}catch{return null}})(),h=new Date().getHours()
 setNight(saved?saved==='night':(h>=19||h<7))
 $('mode').onclick=()=>{const n=!root.hasAttribute('data-night');setNight(n);try{localStorage.setItem('br-mode',n?'night':'day')}catch{}}
-// equalizer bars + club lights: every beat fades the next light group on and the last one off
-const lights=[...$('lights').children],glow=$('glow')
-let beat=0,playing=false,BPM=118
-function tick(){
-  beat++;const on=beat%lights.length
-  lights.forEach((l,i)=>l.style.opacity=i===on?.95:(i===(on+lights.length-1)%lights.length?.35:.08))
-  glow.style.opacity=beat%2?.55:.25
-}
-setInterval(tick,60000/BPM)
+// the main site's receiver: volume knob in dB, the green screen with the equalizer (its simulated motion), Play. The sound is the live stream only.
+const PLAY_SVG='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z" fill="currentColor"/></svg>',PAUSE_SVG='<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1" fill="currentColor"/><rect x="14" y="5" width="4" height="14" rx="1" fill="currentColor"/></svg>'
+let playing=false
+const MIN_DB=-12,MAX_DB=5,UNITY=-MIN_DB/(MAX_DB-MIN_DB),dbOf=p=>MIN_DB+Math.min(1,Math.max(0,p))*(MAX_DB-MIN_DB),gainOf=p=>p<=.001?0:Math.pow(10,Math.min(0,dbOf(p))/20),labelOf=p=>p<=.001?'Off':Math.round(dbOf(p))+' dB'
+let pos=(()=>{try{const v=parseFloat(localStorage.getItem('br-vol3'));if(v>0&&v<=UNITY)return v}catch{}return(-3-MIN_DB)/(MAX_DB-MIN_DB)})()
+function setPos(p){pos=Math.max(0,Math.min(UNITY,p));audio.volume=gainOf(pos);$('ind').style.transform=`rotate(${Math.round(-135+pos*270)}deg)`;$('db').textContent=labelOf(pos);$('knob').setAttribute('aria-valuenow',Math.round(pos*100));try{localStorage.setItem('br-vol3',pos)}catch{}}
+setPos(pos)
+let drag=null;const knob=$('knob')
+knob.onpointerdown=e=>{knob.setPointerCapture(e.pointerId);drag={y:e.clientY,p:pos}}
+knob.onpointermove=e=>{if(drag)setPos(drag.p+(drag.y-e.clientY)/160)}
+knob.onpointerup=knob.onpointercancel=()=>{drag=null}
+knob.onkeydown=e=>{if(e.key==='ArrowUp'||e.key==='ArrowRight'){e.preventDefault();setPos(pos+1/17)}if(e.key==='ArrowDown'||e.key==='ArrowLeft'){e.preventDefault();setPos(pos-1/17)}}
+// scale the 580-wide receiver to its column
+const wrap=$('rcvwrap');const fit=()=>wrap.style.setProperty('--s',Math.min(1,wrap.clientWidth/580));fit();new ResizeObserver(fit).observe(wrap)
+// equalizer (same motion as the main site when it can't read the stream) + club lights that fade one group to the next on every beat
+const eqm=$('eqm');for(let i=0;i<16;i++){const c=document.createElement('span');c.className='c';c.append(document.createElement('i'),document.createElement('b'));eqm.append(c)}
+const lights=[...$('lights').children],glow=$('glow');let beat=0
+function lightBeat(){beat++;const on=playing?beat%lights.length:-1
+  lights.forEach((l,i)=>l.style.opacity=on<0?.08:i===on?.95:(i===(on+lights.length-1)%lights.length?.35:.08))
+  glow.style.opacity=!playing?0:beat%2?.55:.25}
+{const n=16,lv=new Array(n).fill(0),pk=new Array(n).fill(0),hold=new Array(n).fill(0),wob=new Array(n).fill(0);let last=performance.now(),t=0,lastBeat=-1
+ const loop=now=>{requestAnimationFrame(loop);const dt=Math.min(100,now-last)/1000;last=now;if(document.hidden)return;t+=dt
+  const bi=Math.floor(t*2.05);if(bi!==lastBeat){lastBeat=bi;lightBeat()}
+  const beatp=(t*2.05)%1,kick=Math.exp(-beatp*9),snare=Math.exp(-(((t*2.05)+.5)%1)*12)*(Math.floor(t*2.05)%2?1:.35),hat=Math.exp(-((t*8.2)%1)*18)
+  for(let i=0;i<n;i++){const f=i/(n-1);wob[i]=(wob[i]+(Math.random()-.5)*.18)*.92
+   let tg=(.62-.32*f)+.35*kick*Math.max(0,1-f*3)+.3*snare*Math.exp(-Math.pow((f-.45)/.18,2))+.44*hat*Math.max(0,f-.55)+wob[i]
+   tg=playing?Math.max(.03,Math.min(.97,tg)):0;lv[i]+=(tg-lv[i])*(tg>lv[i]?.55:.09)
+   if(lv[i]>=pk[i]){pk[i]=lv[i];hold[i]=.45}else if((hold[i]-=dt)<0)pk[i]=Math.max(lv[i],pk[i]-dt*.6)
+   const c=eqm.children[i];c.style.setProperty('--lv',lv[i].toFixed(3));c.style.setProperty('--pk',pk[i].toFixed(3))}}
+ requestAnimationFrame(loop)}
 // live stream
 let listenUrl=''
+function ui(){play.innerHTML=playing?PAUSE_SVG:PLAY_SVG;play.setAttribute('aria-label',playing?'Pause':'Play');play.classList.toggle('on',playing);$('led').classList.toggle('on',playing);$('plab').textContent=playing?'Pause':'Play'}
+ui()
 play.onclick=()=>{
-  if(!audio.paused){audio.pause();audio.removeAttribute('src');audio.load();playing=false;$('plab').textContent='Play';return}
-  audio.src=listenUrl+(listenUrl.includes('?')?'&':'?')+'t='+Date.now()
-  audio.play().then(()=>{playing=true;$('plab').textContent='Pause'}).catch(()=>{$('plab').textContent='Retry'})
+  if(!audio.paused){audio.pause();audio.removeAttribute('src');audio.load();playing=false;ui();return}
+  audio.src=listenUrl+(listenUrl.includes('?')?'&':'?')+'t='+Date.now();audio.volume=gainOf(pos)
+  audio.play().then(()=>{playing=true;ui()}).catch(()=>{$('plab').textContent='Retry'})
 }
 let np=null
 async function nowPlaying(){
@@ -153,10 +229,10 @@ async function nowPlaying(){
     $('line').textContent=d.live&&d.live.is_live?'Live show':'Music around the clock'
     if(s.art)$('cover').style.backgroundImage=`url(${s.art})`
     const nx=d.playing_next&&d.playing_next.song;if(nx&&nx.title){$('next').hidden=false;$('next').textContent='Next: '+nx.title+(nx.artist?' · '+nx.artist:'')}
-    if(!playing)$('plab').textContent=listenUrl?'Play':'Loading';play.disabled=!listenUrl
-    $('scr').textContent=s.title||'Babson Radio'
+    play.disabled=!listenUrl
+    $('read').textContent=d.live&&d.live.is_live?'Live · '+(d.live.streamer_name||'On air'):'Babson Radio · live'
     if(np.duration>0){$('progw').hidden=false;np._t=Date.now()}
-  }catch{$('scr').textContent='Reconnecting…'}
+  }catch{$('read').textContent='Reconnecting…'}
 }
 setInterval(()=>{if(np&&np.duration>0){const e=Math.min(np.duration,np.elapsed+(Date.now()-np._t)/1000);$('prog').style.width=(e/np.duration*100)+'%'}},1000)
 // snapshot: shows, events, banner
@@ -188,13 +264,8 @@ function drawEvents(ev){
   for(const e of ev){const r=el('div',null,'ur');r.style.gridTemplateColumns='84px 1fr';r.append(el('b',new Date(e.startAt).toLocaleDateString([],{month:'short',day:'numeric'})),el('span',e.title+(e.place?' · '+e.place:'')));b.append(r)}
 }
 
-// DEMO: until the daily snapshot has real shows, show a sample schedule so the layout can be judged. Set DEMO=false to remove.
-const DEMO=true
-function demoData(){const d=new Date();d.setMinutes(0,0,0);const H=36e5,t=(day,hr)=>{const x=new Date(d);x.setDate(x.getDate()+day);x.setHours(hr,0,0,0);return x.getTime()},e=(a,b,c,x)=>({title:a,hosts:b,startAt:c,endAt:c+H,category:x,format:'show'})
- return{schedule:[e('The Morning Drive',['Sam'],t(0,Math.max(d.getHours()+1,8)),'music'),e('Indie Hour',['Priya'],t(1,14),'music'),e('Talk Tuesday',['Alex','Dana'],t(1,19),'talk'),e('Jazz at Night',['Jordan'],t(3,21),'music'),e('Sports Roundup',['Mika'],t(5,18),'talk')],events:[{title:'Open mic night',place:'Sorenson Center',startAt:t(2,19),endAt:t(2,21)},{title:'Spring DJ showcase',place:'Knight Auditorium',startAt:t(8,20),endAt:t(8,23)}],generatedAt:Date.now(),announcement:null}}
 async function load(){
   let s=null;try{s=await snapshot()}catch{}
-  if(DEMO&&!(s&&s.schedule&&s.schedule.length))s=demoData()
   const items=(s&&s.schedule)||[]
   drawCal(items);drawUp(items);if(s){drawEvents(s.events);if(s.announcement&&s.announcement.text){$('ann').hidden=false;$('ann').textContent=s.announcement.text}
     if(Date.now()-(s.generatedAt||0)>36*3600e3){$('asof').hidden=false;$('asof').textContent='Schedule saved '+new Date(s.generatedAt).toLocaleDateString()+'. It may be out of date.'}}

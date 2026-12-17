@@ -20,6 +20,7 @@ import { blocksOfDay, days as buildDays, overlapsAny, timeLabel, touchesQuiet, t
 import { buildIcs, categoryWord, clearDraft, clampLength, lengthsFor, levelAt, loadDraft, moreLengths, nextOpen, saveDraft, studioLine, weekNotice, type ShowType } from '@/lib/hostFlow'
 import { guestsProblem, toPayload, type GuestChip } from '@/lib/guestPicker'
 import { bannedNotice, fmtWhen, type Standing } from '@/lib/membersPage'
+import AddSongs from '@/components/room/AddSongs'
 
 interface Options {
   canLive: boolean; trainedReason: null | 'training' | 'expired'
@@ -246,6 +247,7 @@ export default function HostShow() {
             <button type="button" onClick={() => downloadIcs(sent)} className="sk-key rounded-lg px-4 min-h-11 text-base text-br-dk-text">Add to calendar</button>
             <a href="#mine" className="sk-key rounded-lg px-4 min-h-11 inline-flex items-center text-base text-br-gold">See My shows</a>
           </div>
+          <AddSongs big />
         </section>
       )}
 

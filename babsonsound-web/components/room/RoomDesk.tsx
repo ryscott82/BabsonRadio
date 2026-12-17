@@ -23,6 +23,7 @@ import { click } from './sound'
 import RecordedShows from './RecordedShows'
 import ProfileSettings from '@/components/ProfileSettings'
 import HostShow from '@/components/HostShow'
+import AddSongs from './AddSongs'
 import ScheduleEvent from './ScheduleEvent'
 
 interface MeTraining { studioExpiresAt?: number | null; radioExpiresAt?: number | null; studioExpired?: boolean; radioExpired?: boolean }
@@ -494,7 +495,7 @@ function Scheduler({ m, week, weekDays, compact, onLookAhead, onBack }: { m: Mem
   const firstDay = weekDays[0]
   const rowStarts = firstDay && rules ? blocksOfDay(firstDay.startMs, rules.openHour, rules.closeHour) : []
 
-  if (done) return <ThankYou line="You're approved." detail={`Studio booking, ${fmtWhen(done.startAt)} to ${timeLabel(done.endAt)}.${done.warning ? ` ${done.warning}` : ''}`} onDone={() => { setDone(null); onBack() }} />
+  if (done) return <ThankYou line="You're approved." detail={`Studio booking, ${fmtWhen(done.startAt)} to ${timeLabel(done.endAt)}.${done.warning ? ` ${done.warning}` : ''}`} songs={done.id} onDone={() => { setDone(null); onBack() }} />
   return (
     <div className="k-body">
       <div className="k-well" style={{ display: 'flex', flexDirection: 'column', minHeight: 0 }}>
@@ -557,6 +558,7 @@ function Scheduler({ m, week, weekDays, compact, onLookAhead, onBack }: { m: Mem
             </>
           )}
         </form>
+        <AddSongs />
         <div className="k-well" style={{ flex: 1 }}>
           <h4>My bookings</h4>
           <p style={{ margin: '0 0 6px', fontSize: 12, fontWeight: 600 }}>{hold.line} Next show: {m.next ? `${m.next.title}, ${fmtWhen(m.next.startAt)}${m.next.status === 'pending' ? ' (pending)' : ''}` : 'none'}. <Link href="/profile?host=1" className="k-ink">My shows</Link></p>
@@ -581,7 +583,7 @@ function Scheduler({ m, week, weekDays, compact, onLookAhead, onBack }: { m: Mem
 }
 
 /** The end of a booking: thanks, and whether it is approved or will be. */
-function ThankYou({ line, detail, onDone }: { line: string; detail: string; onDone: () => void }) {
+function ThankYou({ line, detail, onDone, songs }: { line: string; detail: string; onDone: () => void; songs?: string }) {
   return (
     <div className="k-body" style={{ gridTemplateColumns: '1fr', alignContent: 'center', textAlign: 'center' }} role="status">
       <div>
@@ -589,7 +591,8 @@ function ThankYou({ line, detail, onDone }: { line: string; detail: string; onDo
         <h3 style={{ margin: '0 0 6px', fontSize: 38 }}>Thank you</h3>
         <p style={{ margin: '0 0 6px', fontSize: 24, fontWeight: 700 }}>{line}</p>
         <p className="k-sub" style={{ margin: '0 0 16px', fontSize: 17, fontWeight: 600 }}>{detail}</p>
-        <button type="button" className="ekey go" onClick={() => { click('clunk'); onDone() }}>Done</button>
+        {songs !== undefined && <AddSongs bookingId={songs} big />}
+        <div style={{ marginTop: 16 }}><button type="button" className="ekey go" onClick={() => { click('clunk'); onDone() }}>Done</button></div>
       </div>
     </div>
   )

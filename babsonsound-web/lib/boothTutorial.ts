@@ -176,6 +176,16 @@ const json = (body: unknown, status = 200) => new Response(JSON.stringify(body),
 
 /** In Tutorial mode, put the stand-in in front of fetch. Safe to call more than once. */
 export function installBoothTutorial() {
+  // The studio PC can also open the booth at /booth?tutorial=1 (or =0) to turn Tutorial mode on or off without signing in: the
+  // BR-tutorial-on / BR-tutorial-off shortcuts on the PC's Desktop do that. Only on the PC's own copy of the booth.
+  try {
+    const q = new URLSearchParams(window.location.search).get('tutorial')
+    if ((q === '1' || q === '0') && window.location.origin === BOOTH_HELPER_ORIGIN) {
+      if (q === '1') { window.localStorage.setItem(KEY, '1'); window.localStorage.setItem(KEY + '.name', window.localStorage.getItem(KEY + '.name') || '') }
+      else { window.localStorage.removeItem(KEY); window.localStorage.removeItem(KEY + '.name') }
+      window.history.replaceState(null, '', window.location.pathname)
+    }
+  } catch { /* storage blocked: nothing changes */ }
   if (!tutorialOn()) return
   const w = window as unknown as { __brTutorial?: boolean }
   if (w.__brTutorial) return

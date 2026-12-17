@@ -145,7 +145,7 @@ export default function AutoSpecials({ cfg, update }: { cfg: AutoConfig; update:
       </p>
       {playlists.length === 0 && <p className="text-sm text-br-dk-sub">Add a playlist first (and tick Seasonal if it is only for holidays).</p>}
 
-      <div className="space-y-3">
+      <div className="grid lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] gap-4 items-start">
         <div className="space-y-2 min-w-0" onPointerUp={() => { if (dragging.current) finishDrag() }} onPointerLeave={() => { if (dragging.current && !hover) { dragging.current = false; setAnchor(null) } }}>
           <div className="flex items-center gap-2">
             <button type="button" className="sk-key px-3 py-1 text-sm min-h-9" aria-label="Earlier months" onClick={() => shift(-1)}>‹</button>

@@ -173,7 +173,7 @@ export default function AutoPlanner({ cfg, update }: { cfg: AutoConfig; update: 
 
   return (
     <div className="space-y-4">
-    {/* Two columns on desktop: how often (left), special days calendar (right). The week preview runs underneath. */}
+    {/* Two columns on desktop: how often (left), the week preview (right). The special days calendar runs underneath. */}
     <div className="grid lg:grid-cols-2 gap-4 items-start">
       <div className="space-y-4 min-w-0">
         {/* How often each playlist plays: the tap grid (and the advanced sliders) */}
@@ -288,11 +288,8 @@ export default function AutoPlanner({ cfg, update }: { cfg: AutoConfig; update: 
         )}
       </div>
 
-      <div className="min-w-0"><AutoSpecials cfg={cfg} update={update} /></div>
-    </div>
-
       {/* Preview: a full week on desktop, three days on smaller screens */}
-      <section className="sk-raised p-3 min-w-0">
+      <section className="sk-raised p-3 min-w-0 lg:sticky lg:top-20">
         <div className="flex items-baseline justify-between gap-3 mb-2">
           <h2 className="text-br-gold text-sm">{days === 7 ? 'The coming week' : 'Next 3 days'}</h2>
           <span className="text-sm text-br-dk-muted">Preview of these settings. Grey = booked shows.</span>
@@ -333,6 +330,8 @@ export default function AutoPlanner({ cfg, update }: { cfg: AutoConfig; update: 
           </div>
         </div>
       </section>
+    </div>
+    <AutoSpecials cfg={cfg} update={update} />
     </div>
   )
 }

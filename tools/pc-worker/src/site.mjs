@@ -42,6 +42,8 @@ export function makeSite(cfg, getIdToken) {
     token: async () => { const r = await call('/api/worker/token', { signedOnly: true }); addSecret(r.token); return r },
     reconcile: () => call('/api/worker/reconcile'),
     enqueueScan: () => call('/api/worker/enqueue', { body: { type: 'library.scan' } }),
+    /** The whole music list, for the Studio page's "Add your songs" search. Replaces the last list. */
+    libraryList: songs => call('/api/worker/library-list', { body: { songs }, tries: 2 }),
     /** Records changes in libraryChanges. Must succeed BEFORE the change is made in AzuraCast. */
     recordChanges: (jobId, changes) => call('/api/worker/changes', { body: { jobId, changes }, tries: 2 }),
     listChanges: (jobId, after) => call(`/api/worker/changes?${new URLSearchParams({ ...(jobId ? { jobId } : {}), ...(after ? { after: String(after) } : {}) })}`, { method: 'GET' }),

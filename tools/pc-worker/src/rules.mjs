@@ -99,3 +99,17 @@ export function planUndo(changes, pick) {
     .sort((a, b) => b.at - a.at)
     .map(c => ({ changeId: c.id, songId: String(c.songId), field: c.field, restore: c.old, ...(c.artist ? { artist: c.artist } : {}), ...(c.title ? { title: c.title } : {}) }))
 }
+
+/** The site's song list from a library.json snapshot: {a, t, al?} per song with an artist or title, trimmed, one per artist+title. */
+export function libraryListOf(rows) {
+  const seen = new Set(), out = []
+  for (const r of rows || []) {
+    const a = String(r?.artist ?? '').trim().slice(0, 200), t = String(r?.title ?? '').trim().slice(0, 200), al = String(r?.album ?? '').trim().slice(0, 200)
+    if (!a && !t) continue
+    const k = sortKeyOf(a, t)
+    if (seen.has(k)) continue
+    seen.add(k)
+    out.push(al ? { a, t, al } : { a, t })
+  }
+  return out
+}

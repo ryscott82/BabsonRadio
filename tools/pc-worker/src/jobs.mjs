@@ -2,7 +2,7 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { collection, doc, getDoc, getDocs, limit, query, serverTimestamp, updateDoc, where } from 'firebase/firestore'
 import { log } from './log.mjs'
-import { APPLY_KINDS, planApply, planUndo } from './rules.mjs'
+import { APPLY_KINDS, libraryListOf, planApply, planUndo } from './rules.mjs'
 import { runTool } from './python.mjs'
 
 // One runner per job type. Proposal jobs only read AzuraCast and write pending proposals. library.apply and library.undo are
@@ -166,7 +166,15 @@ export const RUNNERS = {
     const r = await tool(ctx, 'azuracast_export.py', ['--json', '--out', out, ...limitArgs(ctx.cfg)], {})
     const s = r.summary || {}
     writeFileSync(join(ctx.cfg.stateDir, 'scan.json'), JSON.stringify({ count: s.count ?? 0, maxId: s.maxId ?? 0, at: Date.now() }))
-    return `${s.count ?? 0} songs; ${s.missingArt ?? 0} without art; ${s.missingTags ?? 0} missing artist or title.`
+    // send the music list to the site so members can search what is already here (Studio page, Add your songs); a failure only warns
+    let sent = ''
+    try {
+      const rows = readJson(out, { songs: [] }).songs || []
+      const list = libraryListOf(rows)
+      const res = await ctx.site.libraryList(list)
+      sent = ` Sent ${res.kept ?? list.length} to the site's song list.`
+    } catch (e) { log.warn(`Could not send the song list to the site: ${e.message}`); sent = ' Song list not sent to the site.' }
+    return `${s.count ?? 0} songs; ${s.missingArt ?? 0} without art; ${s.missingTags ?? 0} missing artist or title.${sent}`
   },
 
   'library.fetch_metadata': (ctx, p) => proposeJob(ctx, 'apply_metadata.py', ['--propose', ...(p.onlyMissing ? ['--only-missing'] : []), ...idsArgs(ctx, p)], m => ctx.proposals.metadata(m)),

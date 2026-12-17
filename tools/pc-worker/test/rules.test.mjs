@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { cleanJobParams, planApply, planUndo, sortKeyOf } from '../src/rules.mjs'
+import { cleanJobParams, libraryListOf, planApply, planUndo, sortKeyOf } from '../src/rules.mjs'
 
 test('params: allowlist, types and limits', () => {
   assert.deepEqual(cleanJobParams('library.scan', {}), { ok: true, params: {} })
@@ -32,4 +32,14 @@ test('undo: newest first, once, never undo records', () => {
   ]
   assert.deepEqual(planUndo(ch, { jobId: 'j' }).map(s => s.changeId), ['b'])
   assert.equal(sortKeyOf('Beyoncé', 'Halo!'), 'beyonce|halo')
+})
+
+test('libraryListOf: trims, drops empty and duplicate songs, album only when set', () => {
+  const out = libraryListOf([
+    { artist: ' Paramore ', title: 'Hard Times', album: 'After Laughter' },
+    { artist: 'paramore', title: 'Hard  Times!', album: 'Other' },
+    { artist: '', title: '' },
+    { artist: 'Wham!', title: 'Last Christmas', album: '' },
+  ])
+  assert.deepEqual(out, [{ a: 'Paramore', t: 'Hard Times', al: 'After Laughter' }, { a: 'Wham!', t: 'Last Christmas' }])
 })

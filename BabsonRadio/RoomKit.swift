@@ -33,13 +33,8 @@ struct RoomSheet<Content: View>: View {
 struct RoomBackdrop: View {
     @Environment(\.colorScheme) private var scheme
     var body: some View {
-        ZStack {
-            Color(hex: "4A2D1B")
-            TexFill.walnutV()
-            if scheme == .dark { Color.rgba("000000", 0.5) }
-            BayWall().padding(.horizontal, 12)
-        }
-        .ignoresSafeArea()
+        // Full-screen flows sit on the painted drywall wall (Ryan, Dec 17), no wood rails.
+        DrywallWall().ignoresSafeArea()
     }
 }
 

@@ -175,17 +175,19 @@ struct RoomColumn<Content: View>: View {
                 if footer { ColumnPlinth() }
             }
             .padding(.horizontal, 12)
+            // the walnut posts belong to the shelving unit only
+            .background {
+                ZStack {
+                    Color(hex: "4A2D1B")
+                    TexFill.walnutV()
+                    if scheme == .dark { Color.rgba("000000", 0.5) }
+                }
+            }
             .frame(maxWidth: 900)
             .frame(maxWidth: .infinity)
         }
-        .background {
-            ZStack {
-                Color(hex: "4A2D1B")
-                TexFill.walnutV()
-                if scheme == .dark { Color.rgba("000000", 0.5) }
-            }
-            .ignoresSafeArea()
-        }
+        // Around and behind the built-in unit is the painted drywall wall, not wood (Ryan, Dec 17).
+        .background { DrywallWall().ignoresSafeArea() }
     }
 }
 
@@ -264,6 +266,19 @@ struct ClubStrip: View {
                     .padding(.horizontal, 10).padding(.top, 1)
             }
             .animation(.easeInOut(duration: 0.8), value: i)
+        }
+    }
+}
+
+/// The room's wall: painted drywall (the bay paint #1F4A34 with drywall grain in hard-light at 300), darker in the evening.
+struct DrywallWall: View {
+    @Environment(\.colorScheme) private var scheme
+    @ObservedObject private var lights = RoomLighting.shared
+    var body: some View {
+        ZStack {
+            (lights.clubOn && scheme == .dark ? lights.wall : Color(hex: "1F4A34"))
+            TexFill(tex: .drywall, tile: 300).blendMode(.hardLight)
+            if scheme == .dark { Color.rgba("060A08", 0.6) }
         }
     }
 }

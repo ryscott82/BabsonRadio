@@ -202,7 +202,8 @@ const wrap=$('rcvwrap');const fit=()=>wrap.style.setProperty('--s',Math.min(1,wr
 // equalizer (same motion as the main site when it can't read the stream) + club lights that fade one group to the next on every beat
 const eqm=$('eqm');for(let i=0;i<16;i++){const c=document.createElement('span');c.className='c';c.append(document.createElement('i'),document.createElement('b'));eqm.append(c)}
 const lights=[...$('lights').children],glow=$('glow'),still=matchMedia('(prefers-reduced-motion: reduce)').matches
-const env=[0,0,0];let showCat='',clubCols=null
+// minimum fade times (seconds): a light never gets brighter or dimmer faster than this, so nothing flickers
+const FADE_IN=.2,FADE_OUT=.8,env=[0,0,0];let showCat='',clubCols=null
 // club colors from the album cover, as on the main site (cover hues, strong LED tint; pink/violet/cyan while the cover is unreadable). Talk-style shows get the plain warm lights.
 const TALK=['talk','interview','news','podcast'],FALL=['hsl(330 100% 58%)','hsl(252 100% 64%)','hsl(187 100% 55%)']
 let palFor=''
@@ -227,7 +228,7 @@ function paint(){
 }
 function lightFrame(kick,snare,hat,dt){
   if(still)return
-  const t=[kick,snare,hat];for(let b=0;b<3;b++)env[b]+=(t[b]-env[b])*(t[b]>env[b]?1-Math.exp(-dt/.05):1-Math.exp(-dt/.35))
+  const t=[kick,snare,hat];for(let b=0;b<3;b++)env[b]+=(t[b]-env[b])*(t[b]>env[b]?1-Math.exp(-dt/FADE_IN):1-Math.exp(-dt/FADE_OUT))
   const club=mode==='club'&&clubCols&&!TALK.includes(showCat),k=club?1:.55
   lights.forEach((l,i)=>l.style.opacity=(.12+.85*env[[0,1,2,0][i]]*k).toFixed(2))
   glow.style.opacity=(.28+.3*env[0]).toFixed(2)

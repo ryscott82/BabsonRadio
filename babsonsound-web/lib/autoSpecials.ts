@@ -241,15 +241,21 @@ export function levelFromShare(share: number, n: number): number {
 // The first time a Christmas (or Halloween) playlist is on the Auto DJ list, it becomes seasonal and gets its ramp as special days. Each is done once
 // (recorded in `seeded`), so staff can change or remove the days afterwards and they stay that way.
 
+/** December Christmas hours before the last days: 6 AM to 9 PM (Ryan, Dec 17). */
+export const XMAS_HOURS = { start: '06:00', end: '21:00' }
+/** Seeded December Christmas days without hours: they get XMAS_HOURS once (key in `seeded`). */
+export const XMAS_HOURS_FIX = { key: 'christmas-by-9pm', ids: ['xmas-december', 'xmas-two-weeks'] }
+
 export interface SeasonPreset { key: string; match: RegExp; specials: Omit<AutoSpecial, 'playlist'>[] }
 export const SEASON_PRESETS: SeasonPreset[] = [
   {
     // Ryan, Dec 15: from Nov 1 one hour a day; Dec 1-10 about a third; the two weeks before Christmas half; Dec 23-25 all day. Never after Christmas.
+    // Ryan, Dec 17: not past 9 PM, except Dec 23-25.
     key: 'christmas', match: /christmas/i,
     specials: [
       { id: 'xmas-november', name: 'Christmas: one hour a day', when: { type: 'days', from: [11, 1], to: [11, 30] }, hours: { start: '12:00', end: '13:00' }, share: 1 },
-      { id: 'xmas-december', name: 'Christmas: a third', when: { type: 'days', from: [12, 1], to: [12, 22] }, share: 0.33 },
-      { id: 'xmas-two-weeks', name: 'Christmas: half', when: { type: 'days', from: [12, 11], to: [12, 22] }, share: 0.5 },
+      { id: 'xmas-december', name: 'Christmas: a third', when: { type: 'days', from: [12, 1], to: [12, 22] }, hours: XMAS_HOURS, share: 0.33 },
+      { id: 'xmas-two-weeks', name: 'Christmas: half', when: { type: 'days', from: [12, 11], to: [12, 22] }, hours: XMAS_HOURS, share: 0.5 },
       { id: 'xmas-days', name: 'Christmas: all day', when: { type: 'days', from: [12, 23], to: [12, 25] }, share: 1 },
     ],
   },

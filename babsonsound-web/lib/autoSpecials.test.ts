@@ -97,7 +97,7 @@ test('a seasonal playlist plays only in season, starts at Never in the mix, and 
 test('Christmas and Halloween set themselves up once', () => {
   const base = sanitizeConfig({ ...DEFAULT_CONFIG, playlists: [{ name: 'Pop Hits' }, { name: 'Christmas' }, { name: 'Halloween Hits' }] })
   const s = seedSeasons(base)
-  assert.deepEqual(s.seeded, ['christmas', 'halloween'])
+  assert.deepEqual(s.seeded, ['christmas', 'halloween', 'christmas-by-9pm'])
   assert.equal(s.playlists.find(p => p.name === 'Christmas')?.special, true)
   assert.deepEqual(s.specials.filter(x => x.playlist === 'Christmas').map(x => x.id), ['xmas-november', 'xmas-december', 'xmas-two-weeks', 'xmas-days'])
   // the ramp: Nov 1 one hour (noon to 1 PM), Dec 5 a third, Dec 15 half, Dec 24 all day, never Dec 26 or Oct 31
@@ -105,13 +105,29 @@ test('Christmas and Halloween set themselves up once', () => {
   assert.equal(at(2027, 11, 1, 12)?.share, 1); assert.equal(at(2027, 11, 1, 17), undefined)
   assert.equal(at(2027, 12, 5)?.share, 0.33); assert.equal(at(2027, 12, 15)?.share, 0.5); assert.equal(at(2027, 12, 24)?.share, 1)
   assert.equal(at(2027, 12, 26), undefined)
+  // not past 9 PM before Dec 23 (Ryan, Dec 17); all night Dec 23-25
+  assert.equal(at(2027, 12, 5, 20)?.share, 0.33); assert.equal(at(2027, 12, 15, 22), undefined); assert.equal(at(2027, 12, 15, 3), undefined)
+  assert.equal(at(2027, 12, 24, 23)?.share, 1)
   assert.ok(!inSeason(s, 'Christmas', 2027, 10, 31) && inSeason(s, 'Christmas', 2027, 11, 1) && !inSeason(s, 'Christmas', 2027, 12, 26))
   // Halloweekend 2027: Oct 31 is a Sunday, the nearest Saturday is Oct 30, so Thu Oct 28 to Sun Oct 31; the week before is Oct 21 to 27.
   assert.equal(at(2027, 10, 29)?.id, 'halloweekend'); assert.equal(at(2027, 10, 31)?.id, 'halloweekend'); assert.equal(at(2027, 10, 24)?.id, 'halloween-week')
   assert.equal(at(2027, 10, 20), undefined); assert.equal(at(2027, 11, 1, 15)?.playlist, undefined)
   // Done once: removing the days keeps them removed.
   assert.equal(seedSeasons({ ...s, specials: [] }).specials.length, 0)
-  assert.equal(seedSeasons(sanitizeConfig({ ...DEFAULT_CONFIG, playlists: [{ name: 'Pop Hits' }] })).seeded.length, 0)
+  assert.deepEqual(seedSeasons(sanitizeConfig({ ...DEFAULT_CONFIG, playlists: [{ name: 'Pop Hits' }] })).seeded, ['christmas-by-9pm'])
+})
+
+test('Christmas days saved before Dec 17 get the 9 PM stop once', () => {
+  const old = sanitizeConfig({ ...DEFAULT_CONFIG, playlists: [{ name: 'Christmas', special: true }], seeded: ['christmas'], specials: [
+    { id: 'xmas-december', name: 'a third', playlist: 'Christmas', when: { type: 'days', from: [12, 1], to: [12, 22] }, share: 0.33 },
+    { id: 'xmas-days', name: 'all day', playlist: 'Christmas', when: { type: 'days', from: [12, 23], to: [12, 25] }, share: 1 },
+  ] } as AutoConfig)
+  const s = seedSeasons(old)
+  assert.deepEqual(s.specials.find(x => x.id === 'xmas-december')?.hours, { start: '06:00', end: '21:00' })
+  assert.equal(s.specials.find(x => x.id === 'xmas-days')?.hours, undefined)
+  // staff can clear the hours afterwards and they stay cleared
+  const cleared = { ...s, specials: s.specials.map(x => ({ ...x, hours: undefined })) }
+  assert.equal(seedSeasons(cleared).specials.find(x => x.id === 'xmas-december')?.hours, undefined)
 })
 
 test('the weekend nearest Oct 31 moves with the calendar', () => {

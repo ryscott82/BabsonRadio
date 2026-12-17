@@ -79,7 +79,7 @@ export interface AutoConfig {
 }
 
 import { CLEAN_HOURS } from './conduct.ts'
-import { LEVELS, DEFAULT_LEVEL, SEASON_PRESETS, activeSpecial, coversDay, sanitizeSpecials, sharesFromLevels, type AutoSpecial } from './autoSpecials.ts'
+import { LEVELS, DEFAULT_LEVEL, SEASON_PRESETS, XMAS_HOURS, XMAS_HOURS_FIX, activeSpecial, coversDay, sanitizeSpecials, sharesFromLevels, type AutoSpecial } from './autoSpecials.ts'
 export { LEVELS, DEFAULT_LEVEL, type AutoSpecial }
 
 export interface Interval { startMs: number; endMs: number }
@@ -149,6 +149,13 @@ export function seedSeasons(cfg: AutoConfig): AutoConfig {
       playlists: out.playlists.map(p => (p === pl ? { ...p, special: true } : p)),
       specials: has ? out.specials : [...(out.specials ?? []), ...preset.specials.filter(s => !taken.has(s.id)).map(s => ({ ...s, playlist: pl.name }))],
       seeded: [...(out.seeded ?? []), preset.key],
+    }
+  }
+  if (!(out.seeded ?? []).includes(XMAS_HOURS_FIX.key)) {
+    out = {
+      ...out,
+      specials: (out.specials ?? []).map(s => (XMAS_HOURS_FIX.ids.includes(s.id) && !s.hours ? { ...s, hours: { ...XMAS_HOURS } } : s)),
+      seeded: [...(out.seeded ?? []), XMAS_HOURS_FIX.key],
     }
   }
   return out

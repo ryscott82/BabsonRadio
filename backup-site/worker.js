@@ -3,6 +3,8 @@
 // Settings (Cloudflare > Workers > Settings > Variables): BACKUP_URL = https://<your-pages-project>.pages.dev   TIMEOUT_MS = 6000 (optional)
 export default {
   async fetch(request, env) {
+    // The backup page's own pictures and fonts live on the Pages project under /br-backup/ (the main site has nothing there, and when it is paused it answers 402 for every file).
+    if (request.method === 'GET' && new URL(request.url).pathname.startsWith('/br-backup/')) return fetch(env.BACKUP_URL + new URL(request.url).pathname, { cf: { cacheTtl: 3600, cacheEverything: true } })
     const wantsPage = request.method === 'GET' && (request.headers.get('accept') || '').includes('text/html')
     if (!wantsPage) return fetch(request) // APIs, images, scripts: straight through
     const ms = Number(env.TIMEOUT_MS) || 6000

@@ -3,21 +3,21 @@
 <title>Babson Radio</title>
 <meta name="robots" content="noindex">
 <style>
-@font-face{font-family:'Barlow Semi Condensed';font-weight:400;font-style:normal;font-display:swap;src:url(fonts/barlow-semi-condensed-latin-400-normal.woff2) format('woff2')}
-@font-face{font-family:'Barlow Semi Condensed';font-weight:500;font-style:normal;font-display:swap;src:url(fonts/barlow-semi-condensed-latin-500-normal.woff2) format('woff2')}
-@font-face{font-family:'Barlow Semi Condensed';font-weight:600;font-style:normal;font-display:swap;src:url(fonts/barlow-semi-condensed-latin-600-normal.woff2) format('woff2')}
-@font-face{font-family:'Barlow Semi Condensed';font-weight:700;font-style:normal;font-display:swap;src:url(fonts/barlow-semi-condensed-latin-700-normal.woff2) format('woff2')}
-@font-face{font-family:'VT323';font-weight:400;font-display:swap;src:url(fonts/vt323-latin-400-normal.woff2) format('woff2')}
+@font-face{font-family:'Barlow Semi Condensed';font-weight:400;font-style:normal;font-display:swap;src:url(/br-backup/fonts/barlow-semi-condensed-latin-400-normal.woff2) format('woff2')}
+@font-face{font-family:'Barlow Semi Condensed';font-weight:500;font-style:normal;font-display:swap;src:url(/br-backup/fonts/barlow-semi-condensed-latin-500-normal.woff2) format('woff2')}
+@font-face{font-family:'Barlow Semi Condensed';font-weight:600;font-style:normal;font-display:swap;src:url(/br-backup/fonts/barlow-semi-condensed-latin-600-normal.woff2) format('woff2')}
+@font-face{font-family:'Barlow Semi Condensed';font-weight:700;font-style:normal;font-display:swap;src:url(/br-backup/fonts/barlow-semi-condensed-latin-700-normal.woff2) format('woff2')}
+@font-face{font-family:'VT323';font-weight:400;font-display:swap;src:url(/br-backup/fonts/vt323-latin-400-normal.woff2) format('woff2')}
 :root{--lc:#ffb36b;--paperink:#1b1914;--green:#124a31;--ink2:#083d28}
 *{box-sizing:border-box}
 html,body{margin:0}
 body{font-family:"Barlow Semi Condensed","Arial Narrow",system-ui,sans-serif;color:var(--paperink);line-height:1.25;background:#1c120b;min-height:100vh}
 /* the room: walnut frame around a green wall, shelves, plant */
-.room{position:relative;min-height:100vh;overflow:hidden;background:#1f4a34 url(img/greenwall.jpg) 0 0/700px auto}
+.room{position:relative;min-height:100vh;overflow:hidden;background:#1f4a34 url(/br-backup/img/greenwall.jpg) 0 0/700px auto}
 .room::before{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 30%,rgba(255,220,170,.10),rgba(0,0,0,.55) 100%)}
 html[data-night] .room::before{background:radial-gradient(ellipse at 50% 30%,rgba(255,179,107,.10),rgba(0,0,0,.75) 100%)}
-.bar{position:relative;z-index:3;display:flex;align-items:center;gap:10px;padding:8px 12px;background:#4a2d1b url(img/walnut-h.jpg) 0 0/1300px auto;box-shadow:0 3px 10px rgba(0,0,0,.6),inset 0 -2px 0 rgba(255,226,190,.25)}
-.plate{display:flex;align-items:center;gap:8px;padding:6px 12px;border-radius:5px;background:#c9ccd0 url(img/metal-day.png) center/cover;color:#1a1a1a;font-weight:700;font-size:19px;box-shadow:2px 3px 0 rgba(0,0,0,.45),inset 1px 1px 0 rgba(255,255,255,.6),inset -1px -1px 0 rgba(0,0,0,.3)}
+.bar{position:relative;z-index:3;display:flex;align-items:center;gap:10px;padding:8px 12px;background:#4a2d1b url(/br-backup/img/walnut-h.jpg) 0 0/1300px auto;box-shadow:0 3px 10px rgba(0,0,0,.6),inset 0 -2px 0 rgba(255,226,190,.25)}
+.plate{display:flex;align-items:center;gap:8px;padding:6px 12px;border-radius:5px;background:#c9ccd0 url(/br-backup/img/metal-day.png) center/cover;color:#1a1a1a;font-weight:700;font-size:19px;box-shadow:2px 3px 0 rgba(0,0,0,.45),inset 1px 1px 0 rgba(255,255,255,.6),inset -1px -1px 0 rgba(0,0,0,.3)}
 .plate img{height:30px;width:auto}
 .key{margin-left:auto;width:42px;height:42px;border:0;border-radius:8px;background:linear-gradient(#fbf7ea,#e1dac3);box-shadow:0 2px 0 #9d9378,0 3px 6px rgba(0,0,0,.45);font-size:20px;cursor:pointer}
 .wall{position:relative;z-index:2;max-width:1400px;margin:0 auto;padding:18px 14px 40px;display:grid;gap:22px;grid-template-columns:1fr;align-items:start}
@@ -25,9 +25,9 @@ html[data-night] .room::before{background:radial-gradient(ellipse at 50% 30%,rgb
 @media(min-width:1100px){.wall{grid-template-columns:minmax(0,1.9fr) minmax(0,1fr) minmax(0,.85fr);gap:28px;padding:26px 24px 50px}.wall .c1{grid-column:1}.wall .c2{grid-column:2}.wall .c3{grid-column:3}}
 /* shelf plank under each group */
 .shelf{position:relative;padding-bottom:16px}
-.shelf::after{content:"";position:absolute;left:-10px;right:-10px;bottom:0;height:14px;border-radius:2px;background:linear-gradient(rgba(255,232,200,.32),rgba(0,0,0,0) 30%,rgba(0,0,0,.35)),url(img/walnut-h.jpg) 0 0/1300px auto;box-shadow:0 5px 9px rgba(0,0,0,.55)}
+.shelf::after{content:"";position:absolute;left:-10px;right:-10px;bottom:0;height:14px;border-radius:2px;background:linear-gradient(rgba(255,232,200,.32),rgba(0,0,0,0) 30%,rgba(0,0,0,.35)),url(/br-backup/img/walnut-h.jpg) 0 0/1300px auto;box-shadow:0 5px 9px rgba(0,0,0,.55)}
 /* paper pieces (copied from the main site's room) */
-.paper{position:relative;background:#efe8d4 url(img/paper.jpg) 0 0/400px auto;box-shadow:0 1px 1px rgba(0,0,0,.25),1px 2px 4px rgba(0,0,0,.35)}
+.paper{position:relative;background:#efe8d4 url(/br-backup/img/paper.jpg) 0 0/400px auto;box-shadow:0 1px 1px rgba(0,0,0,.25),1px 2px 4px rgba(0,0,0,.35)}
 .tack{position:absolute;width:12px;height:12px;border-radius:50%;z-index:2;background:radial-gradient(circle at 35% 30%,#fff,#b7babd 50%,#5d6064);box-shadow:1px 2px 2px rgba(0,0,0,.5)}
 .poster{padding:0 0 16px;transform:rotate(.5deg)}
 .poster .head{position:relative;padding:14px 18px 12px;color:#fffaf0;background:var(--green);overflow:hidden}
@@ -43,13 +43,13 @@ html[data-night] .room::before{background:radial-gradient(ellipse at 50% 30%,rgb
 .cover{aspect-ratio:1;width:100%;max-width:250px;margin:0 auto;background:#123 center/cover;box-shadow:0 8px 18px rgba(0,0,0,.6);transform:perspective(1400px) rotateX(5deg)}
 .beaver{width:150px;display:block;margin:0 auto -6px;filter:drop-shadow(0 6px 8px rgba(0,0,0,.5))}
 /* receiver: black panel with the green equalizer and the Play key */
-.alu-d { color: #d9dadb; background: linear-gradient(180deg, rgba(255,255,255,.14), rgba(255,255,255,0) 40%, rgba(0,0,0,.25)), #2a2b2d url(img/steel.jpg) 0 0 / 520px auto; background-blend-mode: normal, multiply;
+.alu-d { color: #d9dadb; background: linear-gradient(180deg, rgba(255,255,255,.14), rgba(255,255,255,0) 40%, rgba(0,0,0,.25)), #2a2b2d url(/br-backup/img/steel.jpg) 0 0 / 520px auto; background-blend-mode: normal, multiply;
   box-shadow: inset 0 1px 0 rgba(255,255,255,.22), inset 0 -1px 0 rgba(0,0,0,.6), 0 0 0 1px #0b0b0c; }
 .rcv { position: absolute; width: 580px; height: 118px; padding: 7px 10px 9px; border-radius: 4px; background: linear-gradient(#232426, #0f1011); box-shadow: inset 0 1px 0 rgba(255,255,255,.18), inset 0 -2px 3px rgba(0,0,0,.6), 0 0 0 1px #050506; }
 .rcv .facep { position: relative; height: 100%; border-radius: 2px; display: flex; align-items: center; gap: 14px; padding: 0 14px; }
 .eng { font-size: 14px; font-weight: 700; color: #d6d8da; line-height: 1; text-shadow: 0 -1px 0 rgba(0,0,0,.6); }
 .dial { position: relative; z-index: 26; flex: 1; height: 76px; border-radius: 6px; overflow: hidden; padding: 7px 10px; display: flex; flex-direction: column; gap: 5px;
-  background: radial-gradient(ellipse at 50% 70%, rgba(62,230,149,.16), rgba(62,230,149,0) 70%), linear-gradient(rgba(6,20,13,.86), rgba(6,20,13,.86)), #06100b url(img/glass.jpg) center / cover;
+  background: radial-gradient(ellipse at 50% 70%, rgba(62,230,149,.16), rgba(62,230,149,0) 70%), linear-gradient(rgba(6,20,13,.86), rgba(6,20,13,.86)), #06100b url(/br-backup/img/glass.jpg) center / cover;
   box-shadow: inset 0 2px 7px rgba(0,0,0,.95), 0 0 0 2px #121210, 0 0 0 3px #4a4a44, 0 1px 0 3px rgba(255,255,255,.06); }
 .dial::after { content: ''; position: absolute; inset: 0; pointer-events: none;
   background: linear-gradient(112deg, rgba(255,255,255,.13) 0, rgba(255,255,255,.06) 30%, rgba(255,255,255,0) 42%),
@@ -66,7 +66,7 @@ html[data-night] .room::before{background:radial-gradient(ellipse at 50% 30%,rgb
 .vknob .ind { position: absolute; inset: 0; border-radius: 50%; }
 .vknob .ind::after { content: ''; position: absolute; left: 50%; top: 7px; width: 4px; height: 18px; margin-left: -2px; border-radius: 2px; background: #e9eaeb; box-shadow: 0 0 2px rgba(255,255,255,.4); }
 .pkey { position: relative; width: 74px; height: 40px; border: 0; border-radius: 3px; cursor: pointer; display: grid; place-items: center; color: #e6e7e8; transition: transform .06s;
-  background: linear-gradient(rgba(255,255,255,.16), rgba(255,255,255,0) 45%, rgba(0,0,0,.3)), #2d2e30 url(img/steel.jpg) 0 0/300px auto; background-blend-mode: normal, multiply;
+  background: linear-gradient(rgba(255,255,255,.16), rgba(255,255,255,0) 45%, rgba(0,0,0,.3)), #2d2e30 url(/br-backup/img/steel.jpg) 0 0/300px auto; background-blend-mode: normal, multiply;
   box-shadow: 0 3px 0 #050506, 0 4px 5px rgba(0,0,0,.5), inset 0 1px 0 rgba(255,255,255,.28); }
 .pkey:active, .pkey.on { transform: translateY(3px); box-shadow: 0 0 0 #050506, 0 1px 2px rgba(0,0,0,.5), inset 0 2px 3px rgba(0,0,0,.5); }
 .led { position: relative; z-index: 26; width: 6px; height: 6px; border-radius: 50%; background: #2a1310; box-shadow: inset 0 1px 1px rgba(0,0,0,.6); }
@@ -95,15 +95,15 @@ html[data-night] .rcv .pkey svg{filter:drop-shadow(0 0 3px color-mix(in srgb,var
 html[data-night] .eqm .c>i{opacity:.6;filter:drop-shadow(0 0 3px rgba(80,255,160,.5))}
 html[data-night] .dial .read{opacity:.85}
 /* clipboard */
-.clipb{position:relative;padding:18px 0 0;background:#7a5230 url(img/walnut-v.jpg) 0 0/auto 700px;border-radius:5px;box-shadow:0 5px 12px rgba(0,0,0,.6);padding:34px 12px 12px;transform:rotate(-.3deg)}
+.clipb{position:relative;padding:18px 0 0;background:#7a5230 url(/br-backup/img/walnut-v.jpg) 0 0/auto 700px;border-radius:5px;box-shadow:0 5px 12px rgba(0,0,0,.6);padding:34px 12px 12px;transform:rotate(-.3deg)}
 .clipm{position:absolute;left:50%;top:10px;width:118px;height:34px;margin-left:-59px;border-radius:6px 6px 3px 3px;background:linear-gradient(#b9bcbf,#6e7175 45%,#9a9da1 60%,#55585c);box-shadow:0 3px 4px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.5)}
-.sheet{padding:22px 14px 10px;background:#f6f2e6 url(img/paper.jpg) 0 0/300px auto;box-shadow:0 1px 2px rgba(0,0,0,.3)}
+.sheet{padding:22px 14px 10px;background:#f6f2e6 url(/br-backup/img/paper.jpg) 0 0/300px auto;box-shadow:0 1px 2px rgba(0,0,0,.3)}
 .sheet h3{margin:0;font-size:24px}
 .ur{display:grid;grid-template-columns:74px 1fr;gap:6px;padding:6px 1px;border-bottom:1px solid rgba(27,25,20,.18);font-size:15px}
 .ur:last-child{border-bottom:0}.ur b{color:#a3241a}.ur .auto{color:#083d28}
 .sheet .sm{font-size:13px;color:#45403a;margin:6px 0 0}
 /* wall calendar */
-.cal{padding:20px 16px 12px;background:#f6f1e4 url(img/paper.jpg) 0 0/360px auto;transform:rotate(-.5deg);box-shadow:0 1px 1px rgba(0,0,0,.25),1px 2px 4px rgba(0,0,0,.35);position:relative}
+.cal{padding:20px 16px 12px;background:#f6f1e4 url(/br-backup/img/paper.jpg) 0 0/360px auto;transform:rotate(-.5deg);box-shadow:0 1px 1px rgba(0,0,0,.25),1px 2px 4px rgba(0,0,0,.35);position:relative}
 .cal .rings{position:absolute;left:20px;right:20px;top:-6px;height:16px}
 .cal .rings::before{content:"";position:absolute;left:0;right:0;top:0;height:12px;background:repeating-linear-gradient(90deg,rgba(0,0,0,0) 0 4px,#c9ccd0 4px 6px,#6c6f73 6px 8px,rgba(0,0,0,0) 8px 14px)}
 .cal .rings::after{content:"";position:absolute;left:0;right:0;top:10px;height:6px;background:radial-gradient(circle at 50% 50%,#2a2a28 0 2.5px,rgba(0,0,0,0) 3px) 0 0/14px 6px repeat-x}
@@ -125,7 +125,7 @@ html:not([data-night]) .lights,html:not([data-night]) .glow{display:none}
 [hidden]{display:none}
 </style></head><body>
 <div class="room" id="room">
-  <div class="bar"><div class="plate"><img src="img/beaver.png" alt=""> Babson Radio</div><button class="key" id="mode" type="button" aria-label="Switch day and night">☾</button></div>
+  <div class="bar"><div class="plate"><img src="/br-backup/img/beaver.png" alt=""> Babson Radio</div><button class="key" id="mode" type="button" aria-label="Switch day and night">☾</button></div>
   <div class="glow" id="glow"></div>
   <div class="lights" id="lights"><i></i><i></i><i></i><i></i></div>
   <div class="wall">
@@ -133,7 +133,7 @@ html:not([data-night]) .lights,html:not([data-night]) .glow{display:none}
       <div class="banner" id="notice"><b>We’re working on the main site!</b> Here’s a mini-version in the meantime.</div>
       <div class="banner" id="ann" hidden></div>
       <div class="shelf">
-        <div class="cover" id="cover" role="img" aria-label="Cover" style="background-image:url(img/cover.jpg)"></div>
+        <div class="cover" id="cover" role="img" aria-label="Cover" style="background-image:url(/br-backup/img/cover.jpg)"></div>
       </div>
       <div class="shelf">
         <div class="rcvwrap" id="rcvwrap"><div class="rcv"><div class="facep alu-d">
@@ -164,7 +164,7 @@ html:not([data-night]) .lights,html:not([data-night]) .glow{display:none}
       <div class="hang" id="evwrap"><div class="clipb" id="evbox" hidden><span class="clipm"></span><div class="sheet"><h3>Events</h3><div id="ev"></div></div></div></div>
     </div>
   </div>
-  <img class="plant" src="img/pothos-trail.webp" alt="">
+  <img class="plant" src="/br-backup/img/pothos-trail.webp" alt="">
 </div>
 <script>
 const BASE='https://a12.asurahosting.com',STATION='babson_radio',FIREBASE_PROJECT='babson-radio',FIREBASE_API_KEY='AIzaSyApnh0zzzpewz4vyvlbdoLhOp8JJ-g3F-I'
@@ -260,7 +260,7 @@ async function nowPlaying(){
     $('title').textContent=s.title||'Babson Radio';$('artist').textContent=s.artist||''
     $('state').textContent=d.live&&d.live.is_live?'On air':'Now playing'
     const lv=d.live&&d.live.is_live;$('line').hidden=!lv;$('line').textContent=lv?'Live show':''
-    const art=s.art||'img/cover.jpg';if(s.art)$('cover').style.backgroundImage=`url(${s.art})`;palette(art)
+    const real=s.art&&!/generic|\/static\//.test(s.art)?s.art:'';const art=real||'/br-backup/img/cover.jpg';$('cover').style.backgroundImage=`url(${art})`;palette(art)
     const nx=d.playing_next&&d.playing_next.song;if(nx&&nx.title){$('next').hidden=false;$('next').textContent='Next: '+nx.title+(nx.artist?' · '+nx.artist:'')}
     play.disabled=!listenUrl
     $('read').textContent=d.live&&d.live.is_live?'Live · '+(d.live.streamer_name||'On air'):'Babson Radio · live'

@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as RPointerEvent } from 'react'
 import { apiGet } from '@/lib/auth'
-import { QUIET, gridKey, groupAzuraPlaylists, localParts, normalizeMix, planAutoBlocks, type AutoConfig, type AutoPlaylist, type Daypart } from '@/lib/autoschedule'
+import { QUIET, gridKey, groupAzuraPlaylists, seedSeasons, localParts, normalizeMix, planAutoBlocks, type AutoConfig, type AutoPlaylist, type Daypart } from '@/lib/autoschedule'
 import AutoMixGrid from './AutoMixGrid'
 import AutoSpecials from './AutoSpecials'
 
@@ -65,7 +65,6 @@ export default function AutoPlanner({ cfg, update }: { cfg: AutoConfig; update: 
   // AzuraCast's own playlist names: for the version boxes and for adding new playlists in one go.
   const [azNames, setAzNames] = useState<string[]>([])
   useEffect(() => { apiGet<{ playlists: { name: string }[] }>('/api/admin/autoschedule/azuracast').then(r => setAzNames((r.playlists ?? []).map(p => p.name))).catch(() => {}) }, [])
-  const [picked, setPicked] = useState<Record<string, boolean>>({})
   useEffect(() => { preview.current?.scrollTo({ top: Math.max(0, (new Date().getHours() - 1) * PX) }) }, [])
   useEffect(() => {
     const stop = () => { painting.current = false }
@@ -114,12 +113,21 @@ export default function AutoPlanner({ cfg, update }: { cfg: AutoConfig; update: 
   const newFromAz = useMemo(() => groupAzuraPlaylists(azNames, cfg), [azNames, cfg])
   /** Not offered ticked: AzuraCast's own fallback, jingles and archive playlists. */
   const plumbing = (n: string) => /backup|beds|archive|copyright|jingle|sweeper|station id/i.test(n)
-  function addFromAz() {
-    const add = newFromAz.filter(g => picked[g.name] ?? !plumbing(g.name))
+  // Every AzuraCast playlist is part of the Auto DJ (except AzuraCast's own plumbing): new ones join by themselves, starting at Sometimes
+  // (seasonal ones at Never), and are saved with the next Save or Rebuild. Not wanted? Set its boxes to Never.
+  const joined = useRef('')
+  useEffect(() => {
+    const add = newFromAz.filter(g => !plumbing(g.name))
+    const sig = add.map(g => g.name).join('|')
+    if (!add.length || joined.current === sig) return
+    joined.current = sig
+    addFromAz(add)
+  })
+  function addFromAz(add: AutoPlaylist[]) {
     if (!add.length) return
-    const next = [...lists, ...add]
-    update({ playlists: next, mix: normalizeMix(cfg.mix, next), defaultFillers: [...cfg.defaultFillers, ...add.map(a => a.name)] })
-    setPicked({})
+    // A Christmas or Halloween playlist gets its seasonal ramp straight away (the same set-up the server does when it loads the settings).
+    const seeded = seedSeasons({ ...cfg, playlists: [...lists, ...add] })
+    update({ playlists: seeded.playlists, specials: seeded.specials, seeded: seeded.seeded, mix: normalizeMix(cfg.mix, seeded.playlists), defaultFillers: [...cfg.defaultFillers, ...add.map(a => a.name)] })
   }
   /** A seasonal playlist plays (and shows in the matrix) only on the days its special days cover. */
   const setSpecialFlag = (g: string, on: boolean) => update({ playlists: lists.map(p => (p.name === g ? { ...p, ...(on ? { special: true } : { special: undefined }) } : p)) })
@@ -165,15 +173,16 @@ export default function AutoPlanner({ cfg, update }: { cfg: AutoConfig; update: 
 
   return (
     <div className="space-y-4">
-    <div className="space-y-4">
-      <div className="space-y-4 min-w-0 max-w-4xl">
+    {/* Two columns on desktop: how often (left), special days calendar (right). The week preview runs underneath. */}
+    <div className="grid lg:grid-cols-2 gap-4 items-start">
+      <div className="space-y-4 min-w-0">
         {/* How often each playlist plays: the tap grid (and the advanced sliders) */}
         <AutoMixGrid cfg={cfg} update={update} />
 
         {/* Playlist settings: rarely needed, so folded away (open by itself when AzuraCast has playlists that are not added yet) */}
-        <details className="sk-raised p-3 space-y-3" open={newFromAz.length > 0 || genres.length === 0}>
-          <summary className="cursor-pointer select-none text-br-gold text-sm min-h-9">Playlist settings: add, remove, clean and explicit versions, seasonal{newFromAz.length > 0 ? ` · ${newFromAz.length} new in AzuraCast` : ''}</summary>
-          <p className="text-sm text-br-dk-sub pt-2">A <strong>seasonal</strong> playlist only plays, and only shows in the matrix, on the days its special days cover (Christmas: Nov 1 to Dec 25).</p>
+        <details className="sk-raised p-3 space-y-3">
+          <summary className="cursor-pointer select-none text-br-gold text-sm min-h-9">Playlist settings (rarely needed): clean and explicit versions, seasonal</summary>
+          <p className="text-sm text-br-dk-sub pt-2">Every AzuraCast playlist is included automatically. A <strong>seasonal</strong> playlist only plays, and only shows in the matrix, on the days its special days cover (Christmas: Nov 1 to Dec 25).</p>
           <ul className="divide-y divide-br-dk-border border border-br-dk-border">
             {genres.map(g => {
               const sp = lists.find(p => p.name === g)?.special === true
@@ -213,22 +222,6 @@ export default function AutoPlanner({ cfg, update }: { cfg: AutoConfig; update: 
             {genres.length === 0 && <li className="px-3 py-2 text-sm text-br-dk-sub">No playlists yet. Add one below (the name must match an AzuraCast playlist).</li>}
           </ul>
           <datalist id="az-playlists">{azNames.map(n => <option key={n} value={n} />)}</datalist>
-          {newFromAz.length > 0 && (
-            <div className="border border-br-dk-border p-3 space-y-2" data-testid="az-import">
-              <p className="text-sm text-br-dk-text">In AzuraCast but not on the Auto DJ yet. Clean and explicit versions are joined into one playlist.</p>
-              <ul className="space-y-1">
-                {newFromAz.map(n => (
-                  <li key={n.name}>
-                    <label className="flex items-center gap-2 text-sm text-br-dk-text min-h-9">
-                      <input type="checkbox" className="w-4 h-4" checked={picked[n.name] ?? !plumbing(n.name)} onChange={e => setPicked({ ...picked, [n.name]: e.target.checked })} />
-                      {n.name}<span className="text-br-dk-muted">{n.clean && n.explicit ? 'clean + explicit' : n.explicit ? 'explicit only' : ''}</span>
-                    </label>
-                  </li>
-                ))}
-              </ul>
-              <button type="button" className="sk-key px-3 py-1.5 text-sm min-h-9" onClick={addFromAz}>Add the ticked playlists</button>
-            </div>
-          )}
           <div className="flex gap-2">
             <input className={`${box} flex-1 min-w-0`} value={newName} onChange={e => setNewName(e.target.value)} placeholder="New playlist name"
                    onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); addPlaylist() } }} />
@@ -295,6 +288,9 @@ export default function AutoPlanner({ cfg, update }: { cfg: AutoConfig; update: 
         )}
       </div>
 
+      <div className="min-w-0"><AutoSpecials cfg={cfg} update={update} /></div>
+    </div>
+
       {/* Preview: a full week on desktop, three days on smaller screens */}
       <section className="sk-raised p-3 min-w-0">
         <div className="flex items-baseline justify-between gap-3 mb-2">
@@ -337,8 +333,6 @@ export default function AutoPlanner({ cfg, update }: { cfg: AutoConfig; update: 
           </div>
         </div>
       </section>
-    </div>
-    <AutoSpecials cfg={cfg} update={update} />
     </div>
   )
 }

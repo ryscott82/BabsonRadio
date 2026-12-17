@@ -59,7 +59,7 @@ test('AzuraCast playlists are grouped: Clean/Explicit pairs become one, a lone E
     { name: 'Christmas' },
     { name: 'Party', explicit: 'Party (Explicit)' },
     { name: 'Pop', clean: 'Pop (Clean)', explicit: 'Pop (Explicit)' },
-    { name: 'Rap' },
+    { name: 'Rap', explicit: 'Rap' },
   ])
   // Once added, they are not offered again.
   assert.deepEqual(groupAzuraPlaylists(names, sanitizeConfig({ ...DEFAULT_CONFIG, playlists: [...have.playlists, ...out] })), [])

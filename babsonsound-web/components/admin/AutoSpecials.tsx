@@ -104,7 +104,7 @@ export default function AutoSpecials({ cfg, update }: { cfg: AutoConfig; update:
     const cells: (number | null)[] = [...Array(first).fill(null), ...Array.from({ length: daysIn(y, m) }, (_, i) => i + 1)]
     return (
       <div key={`${y}-${m}`} className="min-w-0">
-        <div className="font-semibold text-br-dk-text mb-1">{MONTHS[m - 1]} {y}</div>
+        <div className="font-semibold text-sm text-br-dk-text mb-1">{MONTHS[m - 1]} {y}</div>
         <div className="grid grid-cols-7 gap-[3px] select-none" role="grid" aria-label={`${MONTHS[m - 1]} ${y}`}>
           {['S', 'M', 'T', 'W', 'T', 'F', 'S'].map((c, i) => <div key={i} className="text-center text-xs text-br-dk-muted">{c}</div>)}
           {cells.map((d, i) => {
@@ -118,14 +118,14 @@ export default function AutoSpecials({ cfg, update }: { cfg: AutoConfig; update:
             const color = s ? `hsl(${hue(s.playlist)} 50% 38% / ${s.share >= 1 ? 0.95 : 0.6})` : undefined
             return (
               <button key={id} type="button" role="gridcell" title={s ? `${s.name}: ${s.playlist}` : 'Tap to add a special'}
-                      className={`relative h-12 rounded-md text-left px-1 py-0.5 text-xs border overflow-hidden ${s ? 'text-white border-transparent' : 'text-br-dk-sub border-br-dk-border bg-br-surface2/40'}`}
+                      className={`relative h-9 rounded text-left px-0.5 py-0 text-[10px] border overflow-hidden ${s ? 'text-white border-transparent' : 'text-br-dk-sub border-br-dk-border bg-br-surface2/40'}`}
                       style={{ background: color, outline: inSel ? '2px solid #fff' : isToday ? '2px solid var(--br-accent)' : undefined, outlineOffset: -2 }}
                       onPointerDown={e => { if (e.pointerType === 'mouse') { dragging.current = true; setAnchor(id); setHover(id) } }}
                       onPointerEnter={() => { if (dragging.current) setHover(id) }}
                       onPointerUp={() => { if (dragging.current) finishDrag() }}
                       onClick={e => { if (e.detail === 0 || (e as unknown as PointerEvent).pointerType !== 'mouse') openDay(id, id) }}>
                 <span className="block font-medium leading-none">{d}</span>
-                {s && s.id !== before?.id && <span className="block leading-tight truncate text-[10px] opacity-90">{s.name}</span>}
+                {s && s.id !== before?.id && <span className="block leading-tight truncate text-[9px] opacity-90">{s.name}</span>}
               </button>
             )
           })}
@@ -145,14 +145,14 @@ export default function AutoSpecials({ cfg, update }: { cfg: AutoConfig; update:
       </p>
       {playlists.length === 0 && <p className="text-sm text-br-dk-sub">Add a playlist first (and tick Seasonal if it is only for holidays).</p>}
 
-      <div className="grid xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] gap-4 items-start">
+      <div className="space-y-3">
         <div className="space-y-2 min-w-0" onPointerUp={() => { if (dragging.current) finishDrag() }} onPointerLeave={() => { if (dragging.current && !hover) { dragging.current = false; setAnchor(null) } }}>
           <div className="flex items-center gap-2">
             <button type="button" className="sk-key px-3 py-1 text-sm min-h-9" aria-label="Earlier months" onClick={() => shift(-1)}>‹</button>
             <button type="button" className="sk-key px-3 py-1 text-sm min-h-9" aria-label="Later months" onClick={() => shift(1)}>›</button>
             <button type="button" className="text-sm text-br-dk-sub underline" onClick={() => setBase({ y: today.y, m: today.m })}>Today</button>
           </div>
-          <div className="grid md:grid-cols-2 gap-4">{month(base.y, base.m)}{month(second.y, second.m)}</div>
+          <div className="grid grid-cols-2 gap-3">{month(base.y, base.m)}{month(second.y, second.m)}</div>
           {legend.length > 0 && (
             <div className="flex flex-wrap gap-2 pt-1">
               {legend.map(s => <span key={s.playlist} className="text-xs text-white px-2.5 py-0.5 rounded-full" style={{ background: `hsl(${hue(s.playlist)} 50% 38%)` }}>{s.playlist}</span>)}

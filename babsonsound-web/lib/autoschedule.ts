@@ -195,6 +195,8 @@ export function splitAtCleanHours(cfg: Pick<AutoConfig, 'timezone'>, startMs: nu
  * Group AzuraCast playlists that are not on the Auto DJ yet into Auto DJ entries: "Pop (Clean)" and "Pop (Explicit)" become one "Pop" with both
  * versions; "Party (Explicit)" alone becomes an explicit-only "Party"; anything else is added under its own name.
  */
+/** AzuraCast playlists that hold explicit songs without saying so in their name (Ryan, Dec 16: Rap). They play only 8 PM to 6 AM. */
+const EXPLICIT_ONLY = /^rap$/i
 export function groupAzuraPlaylists(names: string[], have: Pick<AutoConfig, 'playlists' | 'playlistMap'>): AutoPlaylist[] {
   const used = new Set((have.playlists ?? []).flatMap(p => azuraTargets(have, p.name)).map(plKey))
   const taken = new Set((have.playlists ?? []).map(p => plKey(p.name)))
@@ -207,7 +209,7 @@ export function groupAzuraPlaylists(names: string[], have: Pick<AutoConfig, 'pla
     const g = groups.get(plKey(base)) ?? { name: base }
     if (m && m[2].toLowerCase() === 'clean') g.clean = n
     else if (m) g.explicit = n
-    else if (!g.clean && !g.explicit) g.name = n
+    else if (!g.clean && !g.explicit) { g.name = n; if (EXPLICIT_ONLY.test(n)) g.explicit = n }
     groups.set(plKey(base), g)
   }
   return [...groups.values()].filter(g => !taken.has(plKey(g.name)))

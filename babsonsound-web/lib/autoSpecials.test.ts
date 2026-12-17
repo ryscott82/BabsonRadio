@@ -108,7 +108,7 @@ test('Christmas and Halloween set themselves up once', () => {
   assert.ok(!inSeason(s, 'Christmas', 2027, 10, 31) && inSeason(s, 'Christmas', 2027, 11, 1) && !inSeason(s, 'Christmas', 2027, 12, 26))
   // Halloweekend 2027: Oct 31 is a Sunday, the nearest Saturday is Oct 30, so Thu Oct 28 to Sun Oct 31; the week before is Oct 21 to 27.
   assert.equal(at(2027, 10, 29)?.id, 'halloweekend'); assert.equal(at(2027, 10, 31)?.id, 'halloweekend'); assert.equal(at(2027, 10, 24)?.id, 'halloween-week')
-  assert.equal(at(2027, 10, 20), undefined); assert.equal(at(2027, 11, 1)?.playlist, undefined)
+  assert.equal(at(2027, 10, 20), undefined); assert.equal(at(2027, 11, 1, 15)?.playlist, undefined)
   // Done once: removing the days keeps them removed.
   assert.equal(seedSeasons({ ...s, specials: [] }).specials.length, 0)
   assert.equal(seedSeasons(sanitizeConfig({ ...DEFAULT_CONFIG, playlists: [{ name: 'Pop Hits' }] })).seeded.length, 0)

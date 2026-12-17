@@ -18,7 +18,7 @@ body{font-family:"Barlow Semi Condensed","Arial Narrow",system-ui,sans-serif;col
 html[data-night] .room::before{background:radial-gradient(ellipse at 50% 30%,rgba(255,179,107,.10),rgba(0,0,0,.75) 100%)}
 .bar{position:relative;z-index:3;display:flex;align-items:center;gap:10px;padding:8px 12px;background:#4a2d1b url(img/walnut-h.jpg) 0 0/1300px auto;box-shadow:0 3px 10px rgba(0,0,0,.6),inset 0 -2px 0 rgba(255,226,190,.25)}
 .plate{display:flex;align-items:center;gap:8px;padding:6px 12px;border-radius:5px;background:#c9ccd0 url(img/metal-day.png) center/cover;color:#1a1a1a;font-weight:700;font-size:19px;box-shadow:2px 3px 0 rgba(0,0,0,.45),inset 1px 1px 0 rgba(255,255,255,.6),inset -1px -1px 0 rgba(0,0,0,.3)}
-.plate img{height:26px}
+.plate img{height:30px;width:auto}
 .key{margin-left:auto;width:42px;height:42px;border:0;border-radius:8px;background:linear-gradient(#fbf7ea,#e1dac3);box-shadow:0 2px 0 #9d9378,0 3px 6px rgba(0,0,0,.45);font-size:20px;cursor:pointer}
 .wall{position:relative;z-index:2;max-width:1400px;margin:0 auto;padding:18px 14px 40px;display:grid;gap:22px;grid-template-columns:1fr;align-items:start}
 @media(max-width:1099px){.wall{max-width:640px}}
@@ -117,17 +117,15 @@ html[data-night] .dial .read{opacity:.85}
 .banner{padding:12px 14px;background:#fff3c9;color:#4a3600;border-left:6px solid #d9a400;font-weight:600;box-shadow:0 3px 8px rgba(0,0,0,.5);border-radius:2px;font-size:16px}
 .stack{display:grid;gap:14px}.c3.stack{gap:30px;margin-top:-6px}.hang{position:relative}
 .plant{position:absolute;pointer-events:none;z-index:1;right:-30px;top:60px;width:200px}@media(max-width:859px){.plant{width:110px;right:-14px;opacity:.55}}
-.foot{position:relative;z-index:2;text-align:center;color:#e7dcc2;font-size:13px;opacity:.85;padding:0 0 22px}
-/* club lights: soft strips that fade on the beat, one group after another */
+/* night lights: the room's warm lights and the club strips swell and fade with the beat (smooth, not flashing) */
 .lights{position:absolute;left:0;right:0;top:56px;z-index:1;display:flex;justify-content:space-around;pointer-events:none}
-.lights i{width:22%;height:3px;border-radius:2px;background:color-mix(in srgb,var(--lc) 40%,#fff);box-shadow:0 0 8px 3px color-mix(in srgb,var(--lc) 70%,transparent),0 0 26px 10px color-mix(in srgb,var(--lc) 30%,transparent);opacity:.1;transition:opacity .35s ease-out}
-.glow{position:absolute;inset:0;z-index:1;pointer-events:none;opacity:0;background:radial-gradient(ellipse at 50% 0%,color-mix(in srgb,var(--lc) 35%,transparent),transparent 65%);transition:opacity .4s ease-out}
+.lights i{width:22%;height:3px;border-radius:2px;background:var(--sw,#fff);height:4px;box-shadow:0 0 10px 4px color-mix(in srgb,var(--sc,#ffb36b) 80%,transparent),0 0 40px 22px color-mix(in srgb,var(--sc,#ffb36b) 45%,transparent),0 18px 90px 40px color-mix(in srgb,var(--sk,#ffb36b) 40%,transparent);opacity:.15}
+.glow{position:absolute;inset:0;z-index:1;pointer-events:none;opacity:.3;background:radial-gradient(ellipse at 50% 0%,color-mix(in srgb,var(--gc,var(--lc)) 38%,transparent),transparent 65%)}
 html:not([data-night]) .lights,html:not([data-night]) .glow{display:none}
-@media(prefers-reduced-motion:reduce){.lights i,.glow{transition:none}}
 [hidden]{display:none}
 </style></head><body>
 <div class="room" id="room">
-  <div class="bar"><div class="plate"><img src="img/sound-logo.png" alt=""> Babson Radio</div><button class="key" id="mode" type="button" aria-label="Switch day and night">☾</button></div>
+  <div class="bar"><div class="plate"><img src="img/beaver.png" alt=""> Babson Radio</div><button class="key" id="mode" type="button" aria-label="Switch day and night">☾</button></div>
   <div class="glow" id="glow"></div>
   <div class="lights" id="lights"><i></i><i></i><i></i><i></i></div>
   <div class="wall">
@@ -155,29 +153,37 @@ html:not([data-night]) .lights,html:not([data-night]) .glow{display:none}
       <div class="shelf">
         <div class="paper poster"><span class="tack" style="left:8px;top:8px"></span><span class="tack" style="right:8px;top:8px"></span>
           <div class="head"><div class="top"><span id="state">Now playing</span><span>Babson Radio</span></div><h2 id="title">Babson Radio</h2></div>
-          <div class="body"><div class="artist" id="artist"></div><div class="line" id="line">Music around the clock</div>
+          <div class="body"><div class="artist" id="artist"></div><div class="line" id="line" hidden></div>
             <div class="prog" id="progw" hidden><i id="prog"></i></div><div class="note" id="next" hidden></div></div></div>
       </div>
       <div class="shelf"><div class="cal" id="cal"><span class="rings"></span></div></div>
     </div>
     <div class="c3 stack">
-      <div class="hang"><div class="clipb"><span class="clipm"></span><div class="sheet"><h3>Up next</h3><div id="up"><div class="ur"><b class="auto">All day</b><span>Music around the clock</span></div></div>
+      <div class="hang" id="upwrap" hidden><div class="clipb"><span class="clipm"></span><div class="sheet"><h3>Up next</h3><div id="up"></div>
         <p class="sm" id="asof" hidden></p></div></div></div>
       <div class="hang" id="evwrap"><div class="clipb" id="evbox" hidden><span class="clipm"></span><div class="sheet"><h3>Events</h3><div id="ev"></div></div></div></div>
     </div>
   </div>
   <img class="plant" src="img/pothos-trail.webp" alt="">
-  <p class="foot">Babson Sound · the radio keeps playing even when the website rests</p>
 </div>
 <script>
 const BASE='https://a12.asurahosting.com',STATION='babson_radio',FIREBASE_PROJECT='babson-radio',FIREBASE_API_KEY='AIzaSyApnh0zzzpewz4vyvlbdoLhOp8JJ-g3F-I'
 const $=id=>document.getElementById(id),audio=$('audio'),play=$('play'),root=document.documentElement
 const el=(t,x,c)=>{const e=document.createElement(t);if(x!=null)e.textContent=x;if(c)e.className=c;return e}
 const clock=t=>new Date(t).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})
-// day / night (night after 7 PM) — the key remembers a choice
-function setNight(n){n?root.setAttribute('data-night',''):root.removeAttribute('data-night');$('mode').textContent=n?'☀':'☾'}
-const saved=(()=>{try{return localStorage.getItem('br-mode')}catch{return null}})(),h=new Date().getHours()
-setNight(saved?saved==='night':(h>=19||h<7))
+// Day and night follow the sun at Babson (Wellesley, MA): the evening look and the warm lights start an hour or so before sunset and run through it;
+// once it is fully dark outside (sun 6 degrees below the horizon) the club lights take over. The key picks day or night by hand and remembers it for this browser.
+const LAT=42.2989,LON=-71.2635
+function sunElev(t=Date.now()){const R=Math.PI/180,d=t/864e5+2440587.5-2451545,g=(357.529+.98560028*d)*R,q=280.459+.98564736*d,L=(q+1.915*Math.sin(g)+.02*Math.sin(2*g))*R,e=(23.439-4e-7*d)*R
+  const ra=Math.atan2(Math.cos(e)*Math.sin(L),Math.cos(L)),dec=Math.asin(Math.sin(e)*Math.sin(L)),gmst=((18.697374558+24.06570982441908*d)%24+24)%24,H=(gmst*15+LON)*R-ra
+  return Math.asin(Math.sin(LAT*R)*Math.sin(dec)+Math.cos(LAT*R)*Math.cos(dec)*Math.cos(H))/R}
+let mode='warm'
+function setNight(n){n?root.setAttribute('data-night',''):root.removeAttribute('data-night');$('mode').textContent=n?'\u2600':'\u263e'
+  const e=sunElev();mode=e<-6?'club':'warm';try{paint()}catch{}}
+const savedMode=()=>{try{return localStorage.getItem('br-mode')}catch{return null}}
+const autoNight=()=>sunElev()<8
+setNight(savedMode()?savedMode()==='night':autoNight())
+setInterval(()=>{const sv=savedMode();setNight(sv?sv==='night':autoNight())},60000)
 $('mode').onclick=()=>{const n=!root.hasAttribute('data-night');setNight(n);try{localStorage.setItem('br-mode',n?'night':'day')}catch{}}
 // the main site's receiver: volume knob in dB, the green screen with the equalizer (its simulated motion), Play. The sound is the live stream only.
 const PLAY_SVG='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z" fill="currentColor"/></svg>',PAUSE_SVG='<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1" fill="currentColor"/><rect x="14" y="5" width="4" height="14" rx="1" fill="currentColor"/></svg>'
@@ -195,14 +201,40 @@ knob.onkeydown=e=>{if(e.key==='ArrowUp'||e.key==='ArrowRight'){e.preventDefault(
 const wrap=$('rcvwrap');const fit=()=>wrap.style.setProperty('--s',Math.min(1,wrap.clientWidth/580));fit();new ResizeObserver(fit).observe(wrap)
 // equalizer (same motion as the main site when it can't read the stream) + club lights that fade one group to the next on every beat
 const eqm=$('eqm');for(let i=0;i<16;i++){const c=document.createElement('span');c.className='c';c.append(document.createElement('i'),document.createElement('b'));eqm.append(c)}
-const lights=[...$('lights').children],glow=$('glow');let beat=0
-function lightBeat(){beat++;const on=playing?beat%lights.length:-1
-  lights.forEach((l,i)=>l.style.opacity=on<0?.08:i===on?.95:(i===(on+lights.length-1)%lights.length?.35:.08))
-  glow.style.opacity=!playing?0:beat%2?.55:.25}
+const lights=[...$('lights').children],glow=$('glow'),still=matchMedia('(prefers-reduced-motion: reduce)').matches
+const env=[0,0,0];let showCat='',clubCols=null
+// club colors from the album cover, as on the main site (cover hues, strong LED tint; pink/violet/cyan while the cover is unreadable). Talk-style shows get the plain warm lights.
+const TALK=['talk','interview','news','podcast'],FALL=['hsl(330 100% 58%)','hsl(252 100% 64%)','hsl(187 100% 55%)']
+let palFor=''
+function palette(url){
+  if(!url||palFor===url)return;palFor=url
+  const im=new Image();im.crossOrigin='anonymous'
+  im.onload=()=>{try{const c=document.createElement('canvas');c.width=c.height=40;const x=c.getContext('2d');x.drawImage(im,0,0,40,40);const px=x.getImageData(0,0,40,40).data
+    const hist=new Array(24).fill(0),sat=new Array(24).fill(0)
+    for(let i=0;i<px.length;i+=4){const r=px[i]/255,g=px[i+1]/255,b=px[i+2]/255,mx=Math.max(r,g,b),mn=Math.min(r,g,b),d=mx-mn,l=(mx+mn)/2;if(d===0)continue;const sa=d/(1-Math.abs(2*l-1));if(sa<.18||l<.06)continue
+      const h=(mx===r?((g-b)/d+6)%6:mx===g?(b-r)/d+2:(r-g)/d+4)*60,k=Math.floor(h/15)%24;hist[k]+=sa;sat[k]+=sa*sa}
+    const top=hist.map((v,k)=>[v,k]).sort((a,b)=>b[0]-a[0]).filter(v=>v[0]>3).slice(0,3).map(v=>`hsl(${v[1]*15+7} 85% 56%)`)
+    setCols(top.length?top:FALL)}catch{setCols(FALL)}}
+  im.onerror=()=>setCols(FALL);im.src=url
+}
+function setCols(c){const a=[...c];while(a.length<3)a.push(a[0]);clubCols=a;paint()}
+function paint(){
+  const club=mode==='club'&&clubCols&&!TALK.includes(showCat)
+  if(club)glow.style.setProperty('--gc',clubCols[0]);else glow.style.removeProperty('--gc')
+  lights.forEach((l,i)=>{if(club){const c=clubCols[i%3],n=clubCols[(i+1)%3],m=/^hsl\((\d+) (\d+)%/.exec(c),h=m?m[1]:0
+    l.style.setProperty('--sc',c);l.style.setProperty('--sk',`hsl(${(clubCols[(i+1)%3].match(/\d+/)||[h])[0]} 85% 46%)`);l.style.setProperty('--sw',`hsl(${h} 70% 90%)`)}
+    else{l.style.removeProperty('--sc');l.style.removeProperty('--sk');l.style.removeProperty('--sw')}})
+}
+function lightFrame(kick,snare,hat,dt){
+  if(still)return
+  const t=[kick,snare,hat];for(let b=0;b<3;b++)env[b]+=(t[b]-env[b])*(t[b]>env[b]?1-Math.exp(-dt/.05):1-Math.exp(-dt/.35))
+  const club=mode==='club'&&clubCols&&!TALK.includes(showCat),k=club?1:.55
+  lights.forEach((l,i)=>l.style.opacity=(.12+.85*env[[0,1,2,0][i]]*k).toFixed(2))
+  glow.style.opacity=(.28+.3*env[0]).toFixed(2)
+}
 {const n=16,lv=new Array(n).fill(0),pk=new Array(n).fill(0),hold=new Array(n).fill(0),wob=new Array(n).fill(0);let last=performance.now(),t=0,lastBeat=-1
  const loop=now=>{requestAnimationFrame(loop);const dt=Math.min(100,now-last)/1000;last=now;if(document.hidden)return;t+=dt
-  const bi=Math.floor(t*2.05);if(bi!==lastBeat){lastBeat=bi;lightBeat()}
-  const beatp=(t*2.05)%1,kick=Math.exp(-beatp*9),snare=Math.exp(-(((t*2.05)+.5)%1)*12)*(Math.floor(t*2.05)%2?1:.35),hat=Math.exp(-((t*8.2)%1)*18)
+  const beatp=(t*2.05)%1,kick=Math.exp(-beatp*9),snare=Math.exp(-(((t*2.05)+.5)%1)*12)*(Math.floor(t*2.05)%2?1:.35),hat=Math.exp(-((t*8.2)%1)*18);lightFrame(kick,snare*.9,hat,dt)
   for(let i=0;i<n;i++){const f=i/(n-1);wob[i]=(wob[i]+(Math.random()-.5)*.18)*.92
    let tg=(.62-.32*f)+.35*kick*Math.max(0,1-f*3)+.3*snare*Math.exp(-Math.pow((f-.45)/.18,2))+.44*hat*Math.max(0,f-.55)+wob[i]
    tg=playing?Math.max(.03,Math.min(.97,tg)):0;lv[i]+=(tg-lv[i])*(tg>lv[i]?.55:.09)
@@ -226,8 +258,8 @@ async function nowPlaying(){
     listenUrl=d.station&&d.station.listen_url||listenUrl
     $('title').textContent=s.title||'Babson Radio';$('artist').textContent=s.artist||''
     $('state').textContent=d.live&&d.live.is_live?'On air':'Now playing'
-    $('line').textContent=d.live&&d.live.is_live?'Live show':'Music around the clock'
-    if(s.art)$('cover').style.backgroundImage=`url(${s.art})`
+    const lv=d.live&&d.live.is_live;$('line').hidden=!lv;$('line').textContent=lv?'Live show':''
+    const art=s.art||'img/cover.jpg';if(s.art)$('cover').style.backgroundImage=`url(${s.art})`;palette(art)
     const nx=d.playing_next&&d.playing_next.song;if(nx&&nx.title){$('next').hidden=false;$('next').textContent='Next: '+nx.title+(nx.artist?' · '+nx.artist:'')}
     play.disabled=!listenUrl
     $('read').textContent=d.live&&d.live.is_live?'Live · '+(d.live.streamer_name||'On air'):'Babson Radio · live'
@@ -250,12 +282,12 @@ function drawCal(items){
   const cells=[];for(let i=first-1;i>=0;i--)cells.push([prev-i,1]);for(let n=1;n<=days;n++)cells.push([n,0]);for(let n=1;cells.length%7;n++)cells.push([n,1])
   for(const[n,m]of cells){const s=el('span',n,m?'mute':(n===today?'today':'')+(!m&&live.has(n)?' has':''));if(!m&&live.has(n))s.append(el('i',null,'cring'));g.append(s)}
   c.append(g);const l=(live.get(today)||[]).sort((a,b)=>a.startAt-b.startAt)
-  c.append(el('div',d.toLocaleDateString([],{month:'short',day:'numeric'})+': '+(l.length?l.map(i=>i.title+', '+clock(i.startAt)).join('; ')+'. Music the rest of the day.':'No live shows. Music all day.'),'n'))
+  if(l.length)c.append(el('div',d.toLocaleDateString([],{month:'short',day:'numeric'})+': '+(l.length?l.map(i=>i.title+', '+clock(i.startAt)).join('; '):''),'n'))
 }
 function drawUp(items){
   const up=$('up');up.textContent='';const now=Date.now()
   const nx=items.filter(i=>i.endAt>now&&i.format!=='playlist').sort((a,b)=>a.startAt-b.startAt).slice(0,3)
-  if(!nx.length){up.append(Object.assign(el('div',null,'ur'),{}));up.lastChild.append(el('b','All day','auto'),el('span','Music around the clock'));return}
+  $('upwrap').hidden=!nx.length;if(!nx.length)return
   for(const i of nx){const r=el('div',null,'ur');r.append(el('b',clock(i.startAt)),el('span',i.title+(i.hosts&&i.hosts[0]?' with '+i.hosts[0]:'')));up.append(r)}
 }
 function drawEvents(ev){
@@ -266,7 +298,7 @@ function drawEvents(ev){
 
 async function load(){
   let s=null;try{s=await snapshot()}catch{}
-  const items=(s&&s.schedule)||[]
+  const items=(s&&s.schedule)||[];const cur=items.find(i=>i.startAt<=Date.now()&&i.endAt>Date.now());showCat=cur&&cur.category||'';paint()
   drawCal(items);drawUp(items);if(s){drawEvents(s.events);if(s.announcement&&s.announcement.text){$('ann').hidden=false;$('ann').textContent=s.announcement.text}
     if(Date.now()-(s.generatedAt||0)>36*3600e3){$('asof').hidden=false;$('asof').textContent='Schedule saved '+new Date(s.generatedAt).toLocaleDateString()+'. It may be out of date.'}}
 }

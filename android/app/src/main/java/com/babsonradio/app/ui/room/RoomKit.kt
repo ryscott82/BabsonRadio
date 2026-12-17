@@ -20,6 +20,7 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.draw.shadow
@@ -89,13 +90,32 @@ private fun DrawScope.edges(t: Float, l: Float, r: Float, b: Float, aT: Float, a
     if (r > 0) drawRect(Brush.horizontalGradient(listOf(Color.Transparent, k.copy(aS)), size.width - r, size.width), Offset(size.width - r, 0f), Size(r, size.height))
 }
 
-/** .room.colr: the walnut column everything sits in (walnut-v, "auto 1300px"; night adds a 50% black layer). */
+/**
+ * Painted drywall behind and around the built-in unit (Ryan, Dec 17): #1F4A34 with drywall.webp in hard light at 300,
+ * rgba(6,10,8,.6) over it in the evening, the cover's wall color in club. Sign-in and pushed pages sit on it with no rails.
+ */
+fun Modifier.drywall(dark: Boolean, wall: Brush): Modifier = this
+    .background(if (Club.on) Club.paint() else Color(0xFF1F4A34))
+    .drawBehind {
+        drawRect(wall, blendMode = androidx.compose.ui.graphics.BlendMode.Hardlight)
+        if (dark) drawRect(Color(0xFF060A08).copy(.6f))
+    }
+
+/** The drywall brush (drywall.webp tiled at 300). */
 @Composable
-fun ColumnFrame(dark: Boolean, modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
+fun drywallTex(): Brush = tex(R.drawable.drywall, tileW = 300.dp)
+
+/**
+ * The shelving column on the drywall. [rails] = the unit's walnut posts (12 dp each side) drawn only behind the column itself,
+ * never as the screen background; false for sign-in and pushed pages (no rails).
+ */
+@Composable
+fun ColumnFrame(dark: Boolean, modifier: Modifier = Modifier, rails: Boolean = true, content: @Composable ColumnScope.() -> Unit) {
     val wood = tex(R.drawable.walnut_v, tileH = 1300.dp)
-    Box(modifier.clipToBounds().background(Color(0xFF4A2D1B)).background(wood)) {
-        if (dark) Box(Modifier.matchParentSize().background(Color.Black.copy(.5f)))
-        Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp), content = content)
+    Box(modifier.clipToBounds().drywall(dark, drywallTex())) {
+        Column(Modifier.fillMaxWidth()
+            .then(if (rails) Modifier.background(Color(0xFF4A2D1B)).background(wood).drawWithContent { if (dark) drawRect(Color.Black.copy(.5f)); drawContent() } else Modifier)
+            .padding(horizontal = 12.dp), content = content)
     }
 }
 

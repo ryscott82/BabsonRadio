@@ -164,7 +164,7 @@ fun ProfileScreen(config: AppConfig, me: Me?, signedIn: Boolean, onSignIn: () ->
             }) { Text("Invite", color = head()) } })
     }) { pad ->
         CompositionLocalProvider(LocalNight provides dark) {
-            ColumnFrame(dark, Modifier.fillMaxSize().padding(pad).verticalScroll(rememberScrollState())) {
+            ColumnFrame(dark, Modifier.fillMaxSize().padding(pad).verticalScroll(rememberScrollState()), rails = false) {
                 if (!signedIn) {
                     Sheet {
                         Text("Sign in to see your profile", fontFamily = HeadFont, fontWeight = FontWeight.Bold, fontSize = 24.sp, color = ink())

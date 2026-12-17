@@ -88,11 +88,11 @@ fun AuthFlow(config: com.babsonradio.app.data.AppConfig, startOnSignIn: Boolean 
         return
     }
     val title = when (page) { Page.SignIn -> "Sign in"; Page.SignUp -> "Create account"; else -> "Forgot password" }
-    androidx.compose.material3.Scaffold(topBar = {
+    androidx.compose.material3.Scaffold(containerColor = androidx.compose.ui.graphics.Color(0xFF1F4A34), topBar = {
         androidx.compose.material3.TopAppBar(title = { Text(title, fontFamily = com.babsonradio.app.ui.HeadFont, fontWeight = FontWeight.Bold) },
             navigationIcon = { androidx.compose.material3.IconButton({ page = if (page == Page.Forgot) Page.SignIn else Page.Welcome }) { Icon(androidx.compose.material.icons.Icons.AutoMirrored.Filled.ArrowBack, "Back") } })
     }) { pad ->
-        com.babsonradio.app.ui.room.ColumnFrame(dark, Modifier.fillMaxSize().padding(pad).verticalScroll(rememberScrollState())) {
+        com.babsonradio.app.ui.room.ColumnFrame(dark, Modifier.fillMaxSize().padding(pad).verticalScroll(rememberScrollState()), rails = false) {
             com.babsonradio.app.ui.room.Bay(dark, Modifier.heightIn(min = 640.dp)) {
                 com.babsonradio.app.ui.room.PaperCard(dark) {
                     when (page) {

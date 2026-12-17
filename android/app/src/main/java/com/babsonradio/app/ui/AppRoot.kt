@@ -26,6 +26,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.fillMaxHeight
+import com.babsonradio.app.ui.room.drywall
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
@@ -158,15 +159,15 @@ fun AppRoot(app: BabsonApp) {
                 com.babsonradio.app.ui.profile.MeAvatar(me) { profileOpen = true }
             }
         }
-        if (wide) Row(Modifier.fillMaxSize().padding(pad)) {
+        if (wide) Row(Modifier.fillMaxSize().drywall(LocalDark.current, com.babsonradio.app.ui.room.drywallTex()).padding(pad)) {
             Box(Modifier.weight(1f).fillMaxSize()) { Content("live") }
             Box(Modifier.weight(1f).fillMaxSize()) { Content(current); avatar() }
-        } else Box(Modifier.fillMaxSize().padding(pad)) { Content(current); avatar() }
+        } else Box(Modifier.fillMaxSize().drywall(LocalDark.current, com.babsonradio.app.ui.room.drywallTex()).padding(pad)) { Content(current); avatar() }
     }
     if (profileOpen) androidx.compose.material3.ModalBottomSheet(onDismissRequest = { profileOpen = false },
         sheetState = androidx.compose.material3.rememberModalBottomSheetState(skipPartiallyExpanded = true),
-        containerColor = androidx.compose.ui.graphics.Color(0xFF4A2D1B)) {
-        Box(Modifier.fillMaxWidth().fillMaxHeight(.94f)) {
+        containerColor = androidx.compose.ui.graphics.Color(0xFF1F4A34)) {
+        Box(Modifier.fillMaxWidth().fillMaxHeight(.94f).drywall(LocalDark.current, com.babsonradio.app.ui.room.drywallTex())) {
             ProfileScreen(config, me, signedIn != null) { profileOpen = false; AuthRepo.guestMode.value = false; wantsSignIn = true }
         }
     }

@@ -1,5 +1,4 @@
 import { BOOTH_HELPER_ORIGIN } from '@/lib/booth'
-import { tutorialOn, tutorialTrackUrl } from '@/lib/boothTutorial'
 import type { CSSProperties } from 'react'
 
 // Talks to the studio helper on 127.0.0.1 (tools/studio-helper).
@@ -33,7 +32,7 @@ export async function helper<T>(path: string, body?: Record<string, unknown>): P
 }
 
 export const trackUrl = (id: string, token: string) =>
-  tutorialOn() ? tutorialTrackUrl(id) : `${BOOTH_HELPER_ORIGIN}/library/play/${encodeURIComponent(id)}?token=${encodeURIComponent(token)}`
+  `${BOOTH_HELPER_ORIGIN}/library/play/${encodeURIComponent(id)}?token=${encodeURIComponent(token)}`  // Tutorial mode too: the PC's real library
 
 export const mmss = (sec: number) => {
   const s = Math.max(0, Math.floor(sec)), h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), x = s % 60

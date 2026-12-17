@@ -596,7 +596,8 @@ const server = createServer(async (req, res) => {
 
     const track = /^\/library\/play\/([^/]+)$/.exec(url.pathname)
     if (req.method === 'GET' && track) {
-      if (!verifyToken(url.searchParams.get('token'))) return send(res, 401, { error: 'Sign in again on the studio PC.', code: 'BR-BTH-002' }, origin)
+      // The PC's own copy of the booth may play the library without a sign-in (Tutorial mode uses the real library); the website needs one.
+      if (!local && !verifyToken(url.searchParams.get('token'))) return send(res, 401, { error: 'Sign in again on the studio PC.', code: 'BR-BTH-002' }, origin)
       return await streamTrack(track[1], req, res, origin)
     }
 
@@ -606,6 +607,12 @@ const server = createServer(async (req, res) => {
     // Putting the mic back to its normal level needs no sign-in either: the booth does it on the way back to the sign-in screen.
     if (url.pathname === '/gain/reset') { await readBody(req); return send(res, 200, { db: midi() ? setGain(0) : await micVolume.set(0) }, origin) }
     const b = await readBody(req)
+    // Searching the library is read-only: the PC's own copy of the booth may do it without a sign-in (Tutorial mode uses the real library).
+    if (url.pathname === '/library' && local) {
+      const kind = ['beds', 'ids', 'pads', 'ads', 'all'].includes(b.kind) ? b.kind : 'all'
+      const rows = await library()
+      return send(res, 200, { tracks: searchLibrary(rows, b.q, kind), total: rows.length }, origin)
+    }
     const c = verifyToken(b.token)
     if (!c) return send(res, 401, { error: 'Sign in again on the studio PC.', code: 'BR-BTH-002' }, origin)
 

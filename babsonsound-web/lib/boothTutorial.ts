@@ -19,7 +19,7 @@ export function setTutorial(on: boolean, name = '') {
   } catch { /* storage blocked: nothing changes */ }
   window.location.reload()
 }
-const tutorialName = () => { try { return window.localStorage.getItem(KEY + '.name') || 'Demo Host' } catch { return 'Demo Host' } }
+const tutorialName = () => { try { return window.localStorage.getItem(KEY + '.name') || 'Ryan' } catch { return 'Ryan' } }  // Ryan hosts the made-up show on now
 
 type J = Record<string, unknown>
 
@@ -162,6 +162,8 @@ function helperAnswer(path: string, b: J): J | null {
 function apiAnswer(path: string, b: J): J {
   const p = path.split('?')[0]
   if (p === '/api/booth/session') return session('student')
+  // The green key on the welcome screen in Tutorial mode: no sign-in, the made-up host of the show on now.
+  if (p === '/api/booth/bypass' && b.pin === 'tutorial') { st.uid = BYPASS_UID; return session('student') }
   if (p === '/api/booth/bypass') { st.uid = BYPASS_UID; return session('admin', true) }
   if (p === '/api/booth/idle') return idle()
   if (p === '/api/booth/studio-status') return { quiet: false, quietUntil: null, quietStartsAt: null }

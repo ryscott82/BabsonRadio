@@ -20,8 +20,16 @@ class BabsonApp : Application() {
 
     override fun onCreate() {
         super.onCreate()
-        FirebaseApp.initializeApp(this)
-        AppCheckInstaller.install()
+        if (BuildConfig.USE_EMULATORS) {
+            // Demo mode: the laptop's Firebase emulators (project demo-babsonradio, same as `npm run dev:emulated`). No App Check.
+            FirebaseApp.initializeApp(this, com.google.firebase.FirebaseOptions.Builder()
+                .setProjectId("demo-babsonradio").setApplicationId("1:59924433878:android:7bcfaac3b73de6486df277").setApiKey("demo-key").build())
+            com.google.firebase.auth.FirebaseAuth.getInstance().useEmulator("127.0.0.1", 9099)
+            com.google.firebase.firestore.FirebaseFirestore.getInstance().useEmulator("127.0.0.1", 8080)
+        } else {
+            FirebaseApp.initializeApp(this)
+            AppCheckInstaller.install()
+        }
         com.babsonradio.app.data.Prefs.init(this)
         configStore = ConfigStore(this)
         createChannels()

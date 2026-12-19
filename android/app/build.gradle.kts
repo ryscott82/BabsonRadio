@@ -47,8 +47,14 @@ android {
         // No applicationIdSuffix on debug: google-services.json only has a client for com.babsonradio.app.
         debug {
             versionNameSuffix = "-debug"
+            // Demo mode (default for debug while the site is paused): talk to the laptop's `npm run dev:emulated` and the Firebase
+            // emulators through `adb reverse` (127.0.0.1 on the phone = the laptop). Build with -PbrDemo=false to use babsonradio.com.
+            val demo = (project.findProperty("brDemo") ?: "true").toString() != "false"
+            buildConfigField("String", "BASE_URL", if (demo) "\"http://127.0.0.1:3000\"" else "\"https://babsonradio.com\"")
+            buildConfigField("boolean", "USE_EMULATORS", demo.toString())
         }
         release {
+            buildConfigField("boolean", "USE_EMULATORS", "false")
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")

@@ -199,7 +199,7 @@ fun WalnutPlinth(dark: Boolean) {
 
 /**
  * Walnut crown (Dec 23, Ryan): every shelf page but Live starts with walnut filling the status-bar area, so the top of the page is
- * wood, never unlit wall. Runs edge to edge (through ColumnFrame's 12 dp side padding); its lower edge throws a soft shadow.
+ * wood, never unlit wall. Only the status-bar safe zone (Ryan, Dec 23: the avatar floats on the first bay). Runs edge to edge (through ColumnFrame's 12 dp side padding); its lower edge throws a soft shadow.
  */
 @Composable
 fun WalnutCrown(dark: Boolean) {
@@ -212,7 +212,7 @@ fun WalnutCrown(dark: Boolean) {
             val p = m.measure(c.copy(minWidth = w, maxWidth = w))
             layout(c.maxWidth, p.height) { p.place(-extra / 2, 0) }
         }
-        .height(bar + 10.dp).background(Color(0xFF4A2D1B)).background(wood)
+        .height(bar).background(Color(0xFF4A2D1B)).background(wood)
         .drawWithContent {
             drawContent()
             if (dark) drawRect(Color.Black.copy(.45f))

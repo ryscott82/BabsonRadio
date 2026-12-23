@@ -25,6 +25,8 @@ import okhttp3.Request
 @Serializable data class TextSlots(
     val liveBanner: String = "", val emptySchedule: String = "Nothing scheduled for this day.",
     val quietHoursNotice: String = "", val supportEmail: String = "radio@babson.edu",
+    /** Schedule music blocks: "fill" (just enough to fill the page), "all" or "none" (Ryan, Dec 23). */
+    val scheduleMusic: String = "fill",
 )
 @Serializable data class LibraryCfg(val categories: List<SectionCfg> = emptyList())
 @Serializable data class MembersCfg(val sections: List<SectionCfg> = emptyList())

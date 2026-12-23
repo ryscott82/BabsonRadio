@@ -1,5 +1,6 @@
 package com.babsonradio.app.ui.schedule
 
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -98,7 +99,6 @@ fun ScheduleScreen(config: AppConfig, signedIn: Boolean) {
     val ink = if (dark) InkNight else Ink
     val green = if (dark) Color(0xFF6FCF93) else Color(0xFF0B6B47)
     var weekOff by remember { mutableStateOf(0) }
-    var showMusic by remember { mutableStateOf(true) }
     val zone = runCatching { ZoneId.of(r?.timezone ?: "America/New_York") }.getOrDefault(ZoneId.of("America/New_York"))
     fun day(it: ScheduleItem) = Instant.ofEpochMilli(it.startAt.toLong()).atZone(zone).toLocalDate()
     val today = LocalDate.now(zone)
@@ -108,7 +108,6 @@ fun ScheduleScreen(config: AppConfig, signedIn: Boolean) {
     val weekStart = today.minusDays((today.dayOfWeek.value % 7).toLong()).plusWeeks(weekOff.toLong())
     val week = (0L until 7L).map { weekStart.plusDays(it) }
     val liveDays = items.filter { it.source != "auto" }.map { day(it) }.toSet()
-    val dayList = items.filter { day(it) == sel && (showMusic || it.source != "auto") }.sortedBy { it.startAt }
     val ctx = androidx.compose.ui.platform.LocalContext.current
 
     val scroll = rememberScrollState()
@@ -117,6 +116,21 @@ fun ScheduleScreen(config: AppConfig, signedIn: Boolean) {
     var event by remember { mutableStateOf<SoundEvent?>(null) }
     LaunchedEffect(Unit) { events = runCatching { Net.get("/api/events/all", EventsReply.serializer(), anonymous = true).events }.getOrDefault(emptyList()) }
 
+    // The page is always at least the phone's height (Ryan, Dec 23): the Events bay stretches so no bare wall shows under the last shelf.
+    androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize()) {
+    val viewH = maxHeight
+    val density = androidx.compose.ui.platform.LocalDensity.current
+    // Live shows always; music blocks per config text scheduleMusic: fill = just enough rows for the page (~46 dp each after ~470 dp of chrome, min 3), all, none.
+    val dayAll = items.filter { day(it) == sel }.sortedBy { it.startAt }
+    val liveRows = dayAll.filter { it.source != "auto" }
+    val nowMs = System.currentTimeMillis()
+    val music = dayAll.filter { it.source == "auto" }.let { m -> if (sel == today) m.filter { it.endAt > nowMs }.ifEmpty { m } else m }
+    val musicRows = when (config.text.scheduleMusic) {
+        "all" -> music
+        "none" -> emptyList()
+        else -> music.take((maxOf(3, ((viewH - 470.dp) / 46.dp).toInt()) - liveRows.size).coerceAtLeast(0))
+    }
+    val dayList = (liveRows + musicRows).sortedBy { it.startAt }
     ColumnFrame(dark, Modifier.fillMaxSize().verticalScroll(scroll)) {
         com.babsonradio.app.ui.room.WalnutCrown(dark)
         Bay(dark) {
@@ -157,21 +171,14 @@ fun ScheduleScreen(config: AppConfig, signedIn: Boolean) {
                         if (live && signedIn && config.features.reminders && it.reminderKey.isNotBlank()) Icon(Icons.Outlined.Notifications, "Remind me", tint = ink.copy(.7f), modifier = Modifier.size(20.dp))
                     }
                 }
-                Row(Modifier.fillMaxWidth().padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Row(Modifier.weight(1f).clickable { showMusic = !showMusic }.padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Box(Modifier.size(22.dp).border(2.dp, Color(0xFF3A362E), RoundedCornerShape(2.dp)).background(Color.White.copy(.4f)), contentAlignment = Alignment.Center) {
-                            if (showMusic) Text("✓", color = Color(0xFF1D6B4A), fontWeight = FontWeight.Bold)
-                        }
-                        Text("Show music", fontSize = 15.sp, color = ink)
-                    }
-                    Text("Events", Modifier.clickable { scope.launch { scroll.animateScrollTo(eventsY) } }.padding(6.dp),
-                        fontWeight = FontWeight.SemiBold, fontSize = 14.sp, color = if (dark) green else Color(0xFF083D28))
-                }
+                // No "Show music" check (Ryan, Dec 23): the server decides what shows; music fills the day. The Events link jumps to the Events paper.
+                Text("Events", Modifier.align(Alignment.End).clickable { scope.launch { scroll.animateScrollTo(eventsY) } }.padding(6.dp),
+                    fontWeight = FontWeight.SemiBold, fontSize = 14.sp, color = if (dark) green else Color(0xFF083D28))
             }
         }
         ShelfBoard(dark)
         // C5: Events (Babson Sound and Campus Groups) are a second paper on the Schedule tab; the Events link scrolls here.
-        Bay(dark, Modifier.onGloballyPositioned { eventsY = it.positionInParent().y.toInt() }) {
+        Bay(dark, Modifier.heightIn(min = (viewH - with(density) { eventsY.toDp() } - 20.dp).coerceAtLeast(0.dp)).onGloballyPositioned { eventsY = it.positionInParent().y.toInt() }) {
             PaperCard(dark) {
                 Text("Events", fontFamily = HeadFont, fontWeight = FontWeight.Bold, fontSize = 28.sp, color = green)
                 Text("From Campus Groups and Babson Sound.", fontSize = 14.sp, color = ink.copy(.75f))
@@ -198,6 +205,7 @@ fun ScheduleScreen(config: AppConfig, signedIn: Boolean) {
             }
         }
         ShelfBoard(dark)
+    }
     }
 
     event?.let { e -> EventSheet(e, zone, today) { event = null } }

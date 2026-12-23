@@ -147,7 +147,7 @@ fun AppRoot(app: BabsonApp) {
                 }
             } }
             // A7: the Complete Sign Up banner stays on Live until the open setup steps are done (one prompt per visit).
-            else if (signedIn != null && current == "live" && !setupLater) androidx.compose.foundation.layout.Column { com.babsonradio.app.ui.room.WalnutCrown(LocalDark.current); com.babsonradio.app.ui.auth.SetupBanner(me) { setupOpen = true } }
+            else if (signedIn != null && current == "live" && !setupLater) androidx.compose.foundation.layout.Column { com.babsonradio.app.ui.auth.SetupBanner(me) { setupOpen = true } }
         },
         bottomBar = {
             val cfg = androidx.compose.ui.platform.LocalConfiguration.current
@@ -159,7 +159,17 @@ fun AppRoot(app: BabsonApp) {
         },
         contentWindowInsets = WindowInsets(0),
     ) { pad ->
+        // App Store contrast (Dec 23, matches iOS): on shelf pages the walnut crown stays pinned behind the status bar and the icons are
+        // white; Live has no crown, so its icons go dark on the lit day wall and white in evening and club lights.
+        val darkNow = LocalDark.current
+        val view = androidx.compose.ui.platform.LocalView.current
+        val banner = signedIn != null && ((!signedIn.verified && !laterVerify) || (current == "live" && !setupLater && com.babsonradio.app.ui.auth.setupBannerShows(me)))
+        val lightIcons = current != "live" || darkNow || banner
+        androidx.compose.runtime.SideEffect {
+            (view.context as? android.app.Activity)?.window?.let { w -> androidx.core.view.WindowCompat.getInsetsController(w, view).isAppearanceLightStatusBars = !lightIcons }
+        }
         val avatar: @Composable androidx.compose.foundation.layout.BoxScope.() -> Unit = {
+            if (current != "live") Box(Modifier.align(androidx.compose.ui.Alignment.TopStart).fillMaxWidth()) { com.babsonradio.app.ui.room.WalnutCrown(darkNow) }
             if (signedIn != null) Box(Modifier.align(androidx.compose.ui.Alignment.TopEnd).windowInsetsPadding(WindowInsets.statusBars).padding(top = 8.dp, end = 12.dp)) {
                 com.babsonradio.app.ui.profile.MeAvatar(me) { profileOpen = true }
             }

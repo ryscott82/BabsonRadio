@@ -79,9 +79,13 @@ private val SHEET_STEPS = setOf("name", "birthday", "gradYear", "phone", "host")
 fun openSetupSteps(me: Me?): Int = me?.setup?.steps?.count { !it.done && it.id in SHEET_STEPS } ?: 0
 
 @Composable
+fun setupBannerShows(me: Me?) = openSetupSteps(me) != 0 && me?.setup?.next in SHEET_STEPS
+
+@Composable
 fun SetupBanner(me: Me?, onContinue: () -> Unit) {
     val left = openSetupSteps(me)
-    if (left == 0 || me?.setup?.next !in SHEET_STEPS) return
+    if (!setupBannerShows(me)) return
+    com.babsonradio.app.ui.room.WalnutCrown(com.babsonradio.app.ui.LocalDark.current)   // dark wood behind the status bar icons
     Row(Modifier.fillMaxWidth().background(Color(0xFFDADCDF)).background(tex(R.drawable.hw_steel))
         .padding(start = 16.dp, end = 12.dp, top = 8.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {

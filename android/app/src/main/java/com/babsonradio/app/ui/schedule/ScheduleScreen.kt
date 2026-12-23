@@ -58,7 +58,6 @@ import com.babsonradio.app.ui.room.Ink
 import com.babsonradio.app.ui.room.InkNight
 import com.babsonradio.app.ui.room.PaperCard
 import com.babsonradio.app.ui.room.ShelfBoard
-import com.babsonradio.app.ui.room.WallCalendar
 import com.babsonradio.app.data.AppConfig
 import com.babsonradio.app.data.BackendError
 import com.babsonradio.app.data.Net
@@ -141,22 +140,8 @@ fun ScheduleScreen(config: AppConfig, signedIn: Boolean) {
                         }
                     }
                 }
-                Row(Modifier.fillMaxWidth().padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Row(Modifier.weight(1f).clickable { showMusic = !showMusic }.padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Box(Modifier.size(22.dp).border(2.dp, Color(0xFF3A362E), RoundedCornerShape(2.dp)).background(Color.White.copy(.4f)), contentAlignment = Alignment.Center) {
-                            if (showMusic) Text("✓", color = Color(0xFF1D6B4A), fontWeight = FontWeight.Bold)
-                        }
-                        Text("Show music", fontSize = 15.sp, color = ink)
-                    }
-                    Text("Events", Modifier.clickable { scope.launch { scroll.animateScrollTo(eventsY) } }.padding(6.dp),
-                        fontWeight = FontWeight.SemiBold, fontSize = 14.sp, color = if (dark) green else Color(0xFF083D28))
-                }
-            }
-        }
-        ShelfBoard(dark)
-        Bay(dark) {
-            PaperCard(dark) {
-                Text(if (sel == today) "Today" else sel.format(DateTimeFormatter.ofPattern("EEEE, MMM d", Locale.US)), fontFamily = HeadFont, fontWeight = FontWeight.Bold, fontSize = 20.sp, color = green)
+                // Option A (Ryan, Dec 23): one paper, the picked day's shows right under the week strip
+                Text(if (sel == today) "Today" else sel.format(DateTimeFormatter.ofPattern("EEEE, MMM d", Locale.US)), Modifier.padding(top = 14.dp), fontFamily = HeadFont, fontWeight = FontWeight.Bold, fontSize = 20.sp, color = green)
                 when {
                     r == null && error != null -> Text(error!!, Modifier.padding(top = 8.dp), color = Color(0xFFA3241A))
                     r == null -> Text("Loading…", Modifier.padding(top = 8.dp), color = ink.copy(.7f))
@@ -171,6 +156,16 @@ fun ScheduleScreen(config: AppConfig, signedIn: Boolean) {
                             Modifier.weight(1f), fontSize = 15.sp, color = ink)
                         if (live && signedIn && config.features.reminders && it.reminderKey.isNotBlank()) Icon(Icons.Outlined.Notifications, "Remind me", tint = ink.copy(.7f), modifier = Modifier.size(20.dp))
                     }
+                }
+                Row(Modifier.fillMaxWidth().padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Row(Modifier.weight(1f).clickable { showMusic = !showMusic }.padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Box(Modifier.size(22.dp).border(2.dp, Color(0xFF3A362E), RoundedCornerShape(2.dp)).background(Color.White.copy(.4f)), contentAlignment = Alignment.Center) {
+                            if (showMusic) Text("✓", color = Color(0xFF1D6B4A), fontWeight = FontWeight.Bold)
+                        }
+                        Text("Show music", fontSize = 15.sp, color = ink)
+                    }
+                    Text("Events", Modifier.clickable { scope.launch { scroll.animateScrollTo(eventsY) } }.padding(6.dp),
+                        fontWeight = FontWeight.SemiBold, fontSize = 14.sp, color = if (dark) green else Color(0xFF083D28))
                 }
             }
         }
@@ -203,13 +198,6 @@ fun ScheduleScreen(config: AppConfig, signedIn: Boolean) {
             }
         }
         ShelfBoard(dark)
-        Bay(dark) {
-            Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
-                WallCalendar(java.time.YearMonth.from(sel), sel.dayOfMonth, liveDays.filter { java.time.YearMonth.from(it) == java.time.YearMonth.from(sel) }.map { it.dayOfMonth }.toSet(),
-                    sel.format(DateTimeFormatter.ofPattern("MMM d (EEE)", Locale.US)) + ": " + items.filter { day(it) == sel && it.source != "auto" }.let { l -> if (l.isEmpty()) "Music all day." else l.joinToString("; ") { x -> x.title + ", " + Instant.ofEpochMilli(x.startAt.toLong()).atZone(zone).format(timeFmt) } + ". Music the rest of the day." },
-                    onPick = { d -> selected = sel.withDayOfMonth(d) })
-            }
-        }
     }
 
     event?.let { e -> EventSheet(e, zone, today) { event = null } }

@@ -395,51 +395,27 @@ struct ScheduleView: View {
         NavigationStack {
           ScrollViewReader { proxy in
             RoomPage {
+                // Option A (Ryan, Dec 23): one paper. Pick a day on the week strip and its shows list right below,
+                // then the events paper. No music plan, wall calendar or featured records on this tab.
                 RoomSheet {
-                    VStack(alignment: .leading, spacing: 12) {
+                    VStack(alignment: .leading, spacing: 10) {
                         Text("Schedule").font(BRFont.display(30)).foregroundColor(RoomInk.green)
-                        Text("This week · \(rangeLabel)").font(BRFont.body(14, .semibold)).foregroundColor(RoomInk.ink)
-                            .frame(maxWidth: .infinity, alignment: .center)
                         weekStrip
-                        HStack {
-                            RoomCheck(title: "Show music", isOn: $showMusic)
-                            Spacer()
-                            // Mockup C5: Events is a second paper further down this tab.
-                            Button("Events") { withAnimation(.easeInOut(duration: 0.35)) { proxy.scrollTo("events", anchor: .top) } }
-                                .font(BRFont.body(14, .bold)).foregroundColor(RoomInk.green).frame(minHeight: 44)
+                        VStack(alignment: .leading, spacing: 0) {
+                            Text(dayHeading(pickedDay)).font(BRFont.display(18)).foregroundColor(RoomInk.green).padding(.bottom, 4)
+                            let items = listItems
+                            if items.isEmpty {
+                                Text(slots.isLoading ? "Loading…" : AppConfigManager.shared.config.textValue("emptySchedule", default: "No live shows this day. Music is playing."))
+                                    .font(BRFont.body(14, .regular)).foregroundColor(RoomInk.sub)
+                            }
+                            ForEach(items) { e in ScheduleDayRow(entry: e) { selected = e } }
                         }
+                        RoomCheck(title: "Show music", isOn: $showMusic)
                     }
-                }
-                RoomSheet {
-                    VStack(alignment: .leading, spacing: 0) {
-                        Text(dayHeading(pickedDay)).font(BRFont.display(18)).foregroundColor(RoomInk.green).padding(.bottom, 4)
-                        let items = listItems
-                        if items.isEmpty {
-                            Text(slots.isLoading ? "Loading…" : AppConfigManager.shared.config.textValue("emptySchedule", default: "No live shows this day. Music is playing."))
-                                .font(BRFont.body(14, .regular)).foregroundColor(RoomInk.sub)
-                        }
-                        ForEach(items) { e in ScheduleDayRow(entry: e) { selected = e } }
-                    }
-                }
-                RoomSheet {
-                    // The auto DJ calendar is a tap away, so the shows with people in them come first.
-                    Button { showAuto = true } label: {
-                        HStack(spacing: 10) {
-                            Image(systemName: "music.note.list")
-                            Text("Music plan").font(BRFont.display(16))
-                            Spacer()
-                            Image(systemName: "chevron.right").font(.system(size: 12, weight: .semibold))
-                        }
-                        .foregroundColor(RoomInk.green).frame(minHeight: 44)
-                    }
-                    .buttonStyle(.plain)
                 }
                 if AppConfigManager.shared.config.membersSectionVisible("events") {
                     RoomSheet { RoomEventsPaper() }.id("events")
                 }
-                // Like the site's phone Schedule: the wall calendar and the featured records under the list (Ryan, Dec 14)
-                RoomBay { RoomWallCalendar(feed: slots.feed, picked: $calDay).padding(.top, 18) }
-                FeaturedShelves(inner: roomInnerWidth(UIScreen.main.bounds.width), label: "Featured shows") { openShowItem = $0 }
             }
             .refreshable { await slots.loadFeed() }
           }

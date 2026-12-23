@@ -68,8 +68,8 @@ struct LiveRoomView<Drawer: View>: View {
         GeometryReader { geo in
             let inner = min(geo.size.width, 900) - 24 - 28
             RoomColumn(crown: false) {
-                // 1. the hero shelf: sleeve, record player and receiver
-                RoomBay(top: 22) {
+                // 1. the hero shelf: sleeve, record player and receiver; the receiver stands right on the shelf (Ryan, Dec 23)
+                RoomBay(top: 22, bottom: 0) {
                     VStack(spacing: 10) {
                         if let a = np?.announcement, !a.text.isEmpty { noteCard(a.text) }
                         else if let note = lockedNote { noteCard(note) }

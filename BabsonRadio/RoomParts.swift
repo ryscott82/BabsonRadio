@@ -176,7 +176,8 @@ struct RoomColumn<Content: View>: View {
                 // The top of the built-in unit fills the space under the status bar, so the page starts on wood and lit wall,
                 // never on bare background (Ryan, Dec 23).
                 // Only the status bar's safe zone, not the nav bar: Host a show and your picture float over the first shelf.
-                if crown { ColumnCrown(height: statusBarHeight).padding(.horizontal, -12) }
+                // The crown itself is pinned over the top (below); this keeps the first bay from starting under it.
+                if crown { Color.clear.frame(height: statusBarHeight) }
                 content()
                 // A short page still fills the phone: the last bay's wall runs down to the plinth, no bare drywall below.
                 BayWall().frame(minHeight: 0, maxHeight: .infinity)
@@ -198,8 +199,35 @@ struct RoomColumn<Content: View>: View {
             .background(NoBounce())   // hard stop at the top and bottom of the shelf, no overscroll (Ryan, Dec 23)
         }
         .ignoresSafeArea(edges: crown ? .top : [])
+        // Pinned, so the status bar always sits on dark walnut, scrolled or not, with white time and icons on it
+        // in both day and evening (App Store contrast check, Ryan Dec 23).
+        .overlay(alignment: .top) {
+            if crown {
+                ColumnCrown(height: statusBarHeight)   // the status bar only, never the nav bar
+                    .ignoresSafeArea(edges: .top)
+                    .allowsHitTesting(false)
+            }
+        }
+        .modifier(StatusBarOnWood(on: crown))
         // Around and behind the built-in unit is the painted drywall wall, not wood (Ryan, Dec 17).
         .background { DrywallWall().ignoresSafeArea() }
+        }
+    }
+}
+
+/// White status bar text and icons over the walnut crown. A clear but "visible" bar background lets SwiftUI
+/// apply the dark bar scheme (which sets the status bar style) without drawing a bar, so Host a show and the
+/// picture still float over the first shelf.
+struct StatusBarOnWood: ViewModifier {
+    let on: Bool
+    func body(content: Content) -> some View {
+        if on {
+            content
+                .toolbarBackground(Color.clear, for: .navigationBar)
+                .toolbarBackground(.visible, for: .navigationBar)
+                .toolbarColorScheme(.dark, for: .navigationBar)
+        } else {
+            content
         }
     }
 }

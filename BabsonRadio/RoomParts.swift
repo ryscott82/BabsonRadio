@@ -175,12 +175,16 @@ struct RoomColumn<Content: View>: View {
             VStack(spacing: 0) {
                 // The top of the built-in unit fills the space under the status bar, so the page starts on wood and lit wall,
                 // never on bare background (Ryan, Dec 23).
-                if crown { ColumnCrown(height: geo.safeAreaInsets.top).padding(.horizontal, -12) }
+                // Only the status bar's safe zone, not the nav bar: Host a show and your picture float over the first shelf.
+                if crown { ColumnCrown(height: statusBarHeight).padding(.horizontal, -12) }
                 content()
+                // A short page still fills the phone: the last bay's wall runs down to the plinth, no bare drywall below.
+                BayWall().frame(minHeight: 0, maxHeight: .infinity)
                 // No footer plaque on phones (Ryan, Dec 15): the column just ends on its walnut plinth.
                 if footer { ColumnPlinth() }
             }
             .padding(.horizontal, 12)
+            .frame(minHeight: geo.size.height + (crown ? geo.safeAreaInsets.top : 0), alignment: .top)
             // the walnut posts belong to the shelving unit only
             .background {
                 ZStack {
@@ -198,6 +202,12 @@ struct RoomColumn<Content: View>: View {
         .background { DrywallWall().ignoresSafeArea() }
         }
     }
+}
+
+/// The status bar's height (the window's top safe area, without any navigation bar).
+@MainActor var statusBarHeight: CGFloat {
+    let win = UIApplication.shared.connectedScenes.compactMap { ($0 as? UIWindowScene)?.keyWindow }.first
+    return win?.safeAreaInsets.top ?? 47
 }
 
 /// The unit's top board, under the status bar: walnut with light from below along its lower edge.

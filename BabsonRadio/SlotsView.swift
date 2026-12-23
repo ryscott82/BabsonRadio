@@ -279,7 +279,6 @@ struct ScheduleView: View {
     private let daysShown = 3
     private let daysLoaded = 14
     @State private var pickedDay = Calendar.current.startOfDay(for: Date())
-    @State private var showMusic = true
     @State private var calDay: Int? = nil
     @State private var openShowItem: ShowItem?
     @State private var weekStart = Calendar.current.startOfDay(for: Date())
@@ -343,8 +342,18 @@ struct ScheduleView: View {
 
 
     /// The picked day's list: live shows and, when "Show music" is on, the automatic music blocks too.
+    /// The picked day's live shows, plus music blocks. How much music shows is set on the server (app config text
+    /// "scheduleMusic": "fill" = just enough to fill the page (default), "all", or "none"). Ryan, Dec 23.
     private var listItems: [ScheduleEntry] {
-        slots.feed.filter { (showMusic || $0.source != "auto") && $0.endAt > Date() && cal.isDate($0.startAt, inSameDayAs: pickedDay) }.sorted { $0.startAt < $1.startAt }
+        let day = slots.feed.filter { $0.endAt > Date() && cal.isDate($0.startAt, inSameDayAs: pickedDay) }.sorted { $0.startAt < $1.startAt }
+        let mode = AppConfigManager.shared.config.textValue("scheduleMusic", default: "fill")
+        if mode == "all" { return day }
+        let live = day.filter { $0.source != "auto" }
+        if mode == "none" { return live }
+        // rows of about 46 pt; the header, week strip and events paper take roughly 470 pt of the screen
+        let target = max(3, Int((UIScreen.main.bounds.height - 470) / 46))
+        let music = day.filter { $0.source == "auto" }.prefix(max(0, target - live.count))
+        return (live + music).sorted { $0.startAt < $1.startAt }
     }
     private var rangeLabel: String {
         guard let a = weekDays.first, let b = weekDays.last else { return "" }
@@ -410,7 +419,6 @@ struct ScheduleView: View {
                             }
                             ForEach(items) { e in ScheduleDayRow(entry: e) { selected = e } }
                         }
-                        RoomCheck(title: "Show music", isOn: $showMusic)
                     }
                 }
                 if AppConfigManager.shared.config.membersSectionVisible("events") {

@@ -128,6 +128,7 @@ fun LibraryScreen(config: AppConfig, isStudent: Boolean, me: com.babsonradio.app
     val list = everything.filter { (searching || category == null || it.category.equals(category, ignoreCase = true)) }
 
     com.babsonradio.app.ui.room.ColumnFrame(dark, Modifier.fillMaxSize().verticalScroll(androidx.compose.foundation.rememberScrollState())) {
+        com.babsonradio.app.ui.room.WalnutCrown(dark)
         com.babsonradio.app.ui.room.Bay(dark) {
             com.babsonradio.app.ui.room.PaperCard(dark) {
                 Text("Library", fontFamily = com.babsonradio.app.ui.HeadFont, fontWeight = FontWeight.Bold, fontSize = 30.sp, color = if (dark) Color(0xFF6FCF93) else Color(0xFF0B6B47))
@@ -165,29 +166,37 @@ fun LibraryScreen(config: AppConfig, isStudent: Boolean, me: com.babsonradio.app
             val rest = if (searching) list.drop(3) else list
             if (rest.isNotEmpty()) add((if (category != null) "${CATEGORY_NAMES[category]} shows" else if (searching) "More results" else "All episodes") to rest)
         }
-        if (shelves.isEmpty()) com.babsonradio.app.ui.room.ShelfBoard(dark)
-        shelves.forEach { (label, eps) ->
-            com.babsonradio.app.ui.room.ShelfBoard(dark, label = label)
-            com.babsonradio.app.ui.room.Bay(dark) {
-                Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                    eps.take(12).chunked(2).forEachIndexed { r, pair ->
-                        Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                            pair.forEachIndexed { c, e ->
-                                Box(Modifier.weight(1f)) {
-                                    com.babsonradio.app.ui.room.Sleeve(Modifier.fillMaxWidth().clickable { open = e }, tilt = listOf(6f, 4f, 7f, 5f)[(r * 2 + c) % 4], perspective = 900f,
-                                        bg = Brush.linearGradient(listOf(libraryColor(e.category), Color(0xFF1B1B18))), name = e.title) {
-                                        if (e.thumbnailURL.startsWith("http")) AsyncImage(e.thumbnailURL, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
-                                    }
-                                    PlayKey(Modifier.align(Alignment.TopEnd).padding(6.dp)) { open = e }
+        // Records stand on shelves (Dec 23): one row per bay (2, or 3 from 648 dp) with bottom padding 0, each row ends on a shelf; at least 2 shelves.
+        val perRow = if (androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp >= 648) 3 else 2
+        var rowsDrawn = 0
+        com.babsonradio.app.ui.room.ShelfBoard(dark, label = shelves.firstOrNull()?.first)
+        shelves.forEachIndexed { si, (_, eps) ->
+            val rows = eps.take(12).chunked(perRow)
+            rows.forEachIndexed { r, row ->
+                com.babsonradio.app.ui.room.Bay(dark, bottom = 0.dp) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.Bottom) {
+                        row.forEachIndexed { c, e ->
+                            Box(Modifier.weight(1f)) {
+                                com.babsonradio.app.ui.room.Sleeve(Modifier.fillMaxWidth().clickable { open = e }, tilt = listOf(6f, 4f, 7f, 5f)[(r * perRow + c) % 4], perspective = 900f,
+                                    bg = Brush.linearGradient(listOf(libraryColor(e.category), Color(0xFF1B1B18))), name = e.title) {
+                                    if (e.thumbnailURL.startsWith("http")) AsyncImage(e.thumbnailURL, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
                                 }
+                                PlayKey(Modifier.align(Alignment.TopEnd).padding(6.dp)) { open = e }
                             }
-                            if (pair.size == 1) Spacer(Modifier.weight(1f))
                         }
+                        repeat(perRow - row.size) { Spacer(Modifier.weight(1f)) }
                     }
                 }
+                rowsDrawn++
+                // the next group's name goes on the shelf this row stands on
+                val nextLabel = if (r == rows.lastIndex) shelves.getOrNull(si + 1)?.first else null
+                com.babsonradio.app.ui.room.ShelfBoard(dark, label = nextLabel)
             }
         }
-        com.babsonradio.app.ui.room.ShelfBoard(dark)
+        repeat((2 - rowsDrawn).coerceAtLeast(0)) {
+            com.babsonradio.app.ui.room.Bay(dark, Modifier.height(150.dp), bottom = 0.dp) {}
+            com.babsonradio.app.ui.room.ShelfBoard(dark)
+        }
     }
     open?.let { first ->
         val eps = everything.filter { it.showSlug.isNotBlank() && it.showSlug == first.showSlug }.ifEmpty { listOf(first) }.sortedByDescending { it.publishedAt }
@@ -334,6 +343,7 @@ private fun LibraryLocked(signedIn: Boolean, me: com.babsonradio.app.data.Me?, o
     var addEmail by remember { mutableStateOf(false) }
     val ink = if (dark) com.babsonradio.app.ui.room.InkNight else com.babsonradio.app.ui.room.Ink
     com.babsonradio.app.ui.room.ColumnFrame(dark, Modifier.fillMaxSize().verticalScroll(androidx.compose.foundation.rememberScrollState())) {
+        com.babsonradio.app.ui.room.WalnutCrown(dark)
         repeat(2) { row ->
             com.babsonradio.app.ui.room.Bay(dark) {
                 Box(Modifier.fillMaxWidth().height(150.dp)) {

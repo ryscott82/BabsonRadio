@@ -119,6 +119,7 @@ fun ScheduleScreen(config: AppConfig, signedIn: Boolean) {
     LaunchedEffect(Unit) { events = runCatching { Net.get("/api/events/all", EventsReply.serializer(), anonymous = true).events }.getOrDefault(emptyList()) }
 
     ColumnFrame(dark, Modifier.fillMaxSize().verticalScroll(scroll)) {
+        com.babsonradio.app.ui.room.WalnutCrown(dark)
         Bay(dark) {
             PaperCard(dark) {
                 Text("Schedule", fontFamily = HeadFont, fontWeight = FontWeight.Bold, fontSize = 30.sp, color = green)

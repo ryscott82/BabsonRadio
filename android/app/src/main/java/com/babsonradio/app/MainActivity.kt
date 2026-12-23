@@ -31,7 +31,7 @@ class MainActivity : ComponentActivity() {
             // The lamp in the room picks day or evening (remembered); club lights force evening for the session.
             val pick by com.babsonradio.app.data.Prefs.theme.collectAsState()
             val sys = androidx.compose.foundation.isSystemInDarkTheme()
-            BabsonTheme(dark = com.babsonradio.app.ui.room.Club.on || when (pick) { "day" -> false; "evening" -> true; else -> sys }) { AppRoot(app) }
+            BabsonTheme(dark = com.babsonradio.app.ui.room.Club.on || when (pick) { "day" -> false; "evening" -> true; else -> sys }) { androidx.compose.runtime.CompositionLocalProvider(androidx.compose.foundation.LocalOverscrollFactory provides null) { AppRoot(app) } }   // hard stop at the top and bottom, no stretch (Ryan, Dec 23)
         }
     }
 

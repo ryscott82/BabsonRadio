@@ -81,7 +81,7 @@ object Net {
             val text = withContext(Dispatchers.IO) { r.body?.string().orEmpty() }
             if (!r.isSuccessful) {
                 val e = runCatching { json.decodeFromString(ErrorBody.serializer(), text) }.getOrNull()
-                throw BackendError(e?.error ?: "Something went wrong.", e?.code ?: if (r.code >= 500) "BR-SRV-000" else "BR-REQ-001", e?.ref, r.code)
+                throw BackendError(e?.error ?: if (r.code >= 500 || r.code == 402) "The Babson Radio server is offline right now. Try again in a bit." else "Something went wrong.", e?.code ?: if (r.code >= 500) "BR-SRV-000" else "BR-REQ-001", e?.ref, r.code)
             }
             return try { json.decodeFromString(ser, text) }
             catch (_: Exception) { throw BackendError("Unexpected reply from the server.", "BR-CLI-004", status = r.code) }

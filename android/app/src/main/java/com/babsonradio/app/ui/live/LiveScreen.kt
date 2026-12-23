@@ -175,7 +175,7 @@ fun LiveScreen(config: AppConfig, signedIn: Boolean, invisible: Boolean = false,
             }
             com.babsonradio.app.ui.room.ShelfBoard(dark)
 
-            // Poster and clipboard
+            // Poster
             com.babsonradio.app.ui.room.Bay(dark) {
                 Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
                     if (config.text.liveBanner.isNotBlank()) com.babsonradio.app.ui.room.PaperCard(dark) { Text(config.text.liveBanner, color = if (dark) com.babsonradio.app.ui.room.InkNight else com.babsonradio.app.ui.room.Ink, fontSize = 16.sp) }
@@ -205,23 +205,25 @@ fun LiveScreen(config: AppConfig, signedIn: Boolean, invisible: Boolean = false,
                         // There is no show rating in the app: the server averages song ratings into the show's rating.
                         if (canRate && config.features.rateSong && hasSong && !np.showOnly) PosterStars(np.title + "|" + np.artist) { vm.rateSong(it) }
                     }
-                    com.babsonradio.app.ui.room.Clipboard {
-                        val d = pickedDay
-                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Bottom) {
-                            Text(if (d == null || d == today.dayOfMonth) "Up next" else today.withDayOfMonth(d).format(DateTimeFormatter.ofPattern("EEE, MMM d", Locale.US)), Modifier.weight(1f), fontFamily = HeadFont, fontWeight = FontWeight.Bold, fontSize = 24.sp, color = com.babsonradio.app.ui.room.Ink)
-                        }
-                        val dayItems = if (d == null || d == today.dayOfMonth) upcoming else schedule.filter { Instant.ofEpochMilli(it.startAt.toLong()).atZone(zone).toLocalDate() == today.withDayOfMonth(d) && it.source != "auto" }
-                        if (dayItems.isEmpty()) Text("Music all day", Modifier.padding(vertical = 6.dp), fontSize = 15.sp, color = com.babsonradio.app.ui.room.Ink)
-                        dayItems.forEachIndexed { i, it ->
-                            com.babsonradio.app.ui.room.UpNextRow(Instant.ofEpochMilli(it.startAt.toLong()).atZone(zone).format(timeFmt), it.title + if (it.hosts.isNotEmpty()) " with " + it.hosts.joinToString(" and ") else "", live = it.source != "auto", last = i == dayItems.lastIndex)
-                        }
-                    }
                 }
             }
             com.babsonradio.app.ui.room.ShelfBoard(dark)
 
-            // Wall calendar
+            // Up next clipboard right above the wall calendar, one bay, so picking a day clearly changes the clipboard (Ryan, Dec 23)
             com.babsonradio.app.ui.room.Bay(dark) {
+              Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                    com.babsonradio.app.ui.room.Clipboard {
+                    val d = pickedDay
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Bottom) {
+                        Text(if (d == null || d == today.dayOfMonth) "Up next" else today.withDayOfMonth(d).format(DateTimeFormatter.ofPattern("EEE, MMM d", Locale.US)), Modifier.weight(1f), fontFamily = HeadFont, fontWeight = FontWeight.Bold, fontSize = 24.sp, color = com.babsonradio.app.ui.room.Ink)
+                    }
+                    val dayItems = if (d == null || d == today.dayOfMonth) upcoming else schedule.filter { Instant.ofEpochMilli(it.startAt.toLong()).atZone(zone).toLocalDate() == today.withDayOfMonth(d) && it.source != "auto" }
+                    if (dayItems.isEmpty()) Text("Music all day", Modifier.padding(vertical = 6.dp), fontSize = 15.sp, color = com.babsonradio.app.ui.room.Ink)
+                    dayItems.forEachIndexed { i, it ->
+                        com.babsonradio.app.ui.room.UpNextRow(Instant.ofEpochMilli(it.startAt.toLong()).atZone(zone).format(timeFmt), it.title + if (it.hosts.isNotEmpty()) " with " + it.hosts.joinToString(" and ") else "", live = it.source != "auto", last = i == dayItems.lastIndex)
+                    }
+                }
+
                 val liveDays = schedule.filter { it.source != "auto" }.map { Instant.ofEpochMilli(it.startAt.toLong()).atZone(zone).toLocalDate() }.filter { YearMonth.from(it) == YearMonth.from(today) }.map { it.dayOfMonth }.toSet()
                 val pd = today.withDayOfMonth(pickedDay ?: today.dayOfMonth)
                 val those = schedule.filter { Instant.ofEpochMilli(it.startAt.toLong()).atZone(zone).toLocalDate() == pd && it.source != "auto" }
@@ -230,30 +232,30 @@ fun LiveScreen(config: AppConfig, signedIn: Boolean, invisible: Boolean = false,
                         pd.format(DateTimeFormatter.ofPattern("MMM d (EEE)", Locale.US)) + ": " + if (those.isEmpty()) "Music all day." else those.joinToString("; ") { s -> s.title + ", " + Instant.ofEpochMilli(s.startAt.toLong()).atZone(zone).format(timeFmt) } + ". Music the rest of the day.",
                         onPick = { pickedDay = it })
                 }
+              }
             }
             com.babsonradio.app.ui.room.ShelfBoard(dark, label = "Featured shows")
 
-            // Featured sleeves: two per row, the last is the white label
-            com.babsonradio.app.ui.room.Bay(dark) {
-                val tilts = listOf(6f, 4f, 7f, 5f, 4f, 6f)
-                val cells: List<com.babsonradio.app.data.ScheduleItem?> = featured.take(5) + listOf(null)
-                Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                    cells.chunked(2).forEachIndexed { r, pair ->
-                        Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                            pair.forEachIndexed { c, s ->
-                                val i = r * 2 + c
-                                com.babsonradio.app.ui.room.Sleeve(Modifier.weight(1f), tilt = tilts[i % 6], perspective = 900f,
-                                    bg = if (s == null) null else Brush.linearGradient(listOf(Color(0xFF1D7850), Color(0xFF0F2A1D))), name = s?.title) {
-                                    if (s == null) com.babsonradio.app.ui.room.WhiteLabel()
-                                    else if (s.imageUrl.startsWith("http")) AsyncImage(s.imageUrl, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
-                                }
+            // Featured sleeves stand on shelves: one row per bay (2 per row, 3 from 648 dp), two shelves; the last is the white label (Dec 23)
+            val perRow = if (androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp >= 648) 3 else 2
+            val tilts = listOf(6f, 4f, 7f, 5f, 4f, 6f)
+            val cells: List<com.babsonradio.app.data.ScheduleItem?> = featured.take(perRow * 2 - 1) + listOf(null)
+            cells.chunked(perRow).forEachIndexed { r, row ->
+                com.babsonradio.app.ui.room.Bay(dark, bottom = 0.dp) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.Bottom) {
+                        row.forEachIndexed { c, s ->
+                            val i = r * perRow + c
+                            com.babsonradio.app.ui.room.Sleeve(Modifier.weight(1f), tilt = tilts[i % 6], perspective = 900f,
+                                bg = if (s == null) null else Brush.linearGradient(listOf(Color(0xFF1D7850), Color(0xFF0F2A1D))), name = s?.title) {
+                                if (s == null) com.babsonradio.app.ui.room.WhiteLabel()
+                                else if (s.imageUrl.startsWith("http")) AsyncImage(s.imageUrl, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
                             }
-                            if (pair.size == 1) Spacer(Modifier.weight(1f))
                         }
+                        repeat(perRow - row.size) { Spacer(Modifier.weight(1f)) }
                     }
                 }
+                com.babsonradio.app.ui.room.ShelfBoard(dark)
             }
-            com.babsonradio.app.ui.room.ShelfBoard(dark)
 
             // Plant bay: blue pot with pothos, leaning records
             // Things stand on the shelf (bottom padding 0); the lamp stands between the plant and the records (Ryan's phone review).

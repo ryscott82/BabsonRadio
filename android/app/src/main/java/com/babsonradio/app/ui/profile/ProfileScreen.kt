@@ -157,7 +157,7 @@ fun ProfileScreen(config: AppConfig, me: Me?, signedIn: Boolean, onSignIn: () ->
     Scaffold(containerColor = Color.Transparent, topBar = {
         // In the sheet: no top bar on the profile home (no title text, Ryan Dec 16); sub-pages get a back arrow and their name.
         if (page != Page.Home) TopAppBar(title = { Text(page.title, fontFamily = HeadFont, fontWeight = FontWeight.Bold) },
-            colors = TopAppBarDefaults.topAppBarColors(containerColor = if (dark) Color(0xFF1C1A17) else Color(0xFFFBF8F1)),
+            colors = TopAppBarDefaults.topAppBarColors(containerColor = if (dark) Color(0xFF1C1A17) else Color(0xFFF6F2E6)),
             navigationIcon = { if (page != Page.Home) IconButton({ page = if (page == Page.Delete) Page.Privacy else Page.Home }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") } },
             actions = { if (page == Page.Friends) TextButton({
                 ctx.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, "Listen to Babson Radio with me: https://babsonradio.com"), "Invite"))
@@ -536,7 +536,7 @@ private fun ContactPage(me: Me?) {
     }
     Sheet {
         Text("Talk to the station or report a problem.", fontSize = 14.sp, color = sub())
-        ThinTabs(listOf("Message", "Bug", "Idea"), tab) { tab = it }
+        ThinTabs(listOf("Message", "Problem", "Idea"), tab) { tab = it }
         Spacer(Modifier.height(10.dp))
         Text(when (tab) { 0 -> "Your message"; 1 -> "What happened?"; else -> "What should we add?" }, fontWeight = FontWeight.SemiBold, color = ink())
         OutlinedTextField(text, { if (it.length <= 2000) text = it }, Modifier.fillMaxWidth().heightIn(min = 140.dp), minLines = 5)

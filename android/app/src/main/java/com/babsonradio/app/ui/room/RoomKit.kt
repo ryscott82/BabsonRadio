@@ -1,5 +1,7 @@
 package com.babsonradio.app.ui.room
 
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.ui.layout.layout
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -193,6 +195,29 @@ fun WalnutPlinth(dark: Boolean) {
     val wood = tex(R.drawable.walnut_h, tileW = 1300.dp, offX = (-100).dp, offY = (-300).dp)
     Box(Modifier.fillMaxWidth().height(26.dp).background(Color(0xFF4A2D1B)).background(wood)
         .drawWithContent { if (dark) drawRect(Color.Black.copy(.45f)); drawContent(); drawRect(Brush.verticalGradient(listOf(Color.Black.copy(.5f), Color.Transparent), 0f, 6.dp.toPx())) }.decor())
+}
+
+/**
+ * Walnut crown (Dec 23, Ryan): every shelf page but Live starts with walnut filling the status-bar area, so the top of the page is
+ * wood, never unlit wall. Runs edge to edge (through ColumnFrame's 12 dp side padding); its lower edge throws a soft shadow.
+ */
+@Composable
+fun WalnutCrown(dark: Boolean) {
+    val wood = tex(R.drawable.walnut_h, tileW = 1300.dp, offY = (-120).dp)
+    val bar = androidx.compose.foundation.layout.WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+    Box(Modifier
+        .layout { m, c ->
+            val extra = 24.dp.roundToPx()
+            val w = c.maxWidth + extra
+            val p = m.measure(c.copy(minWidth = w, maxWidth = w))
+            layout(c.maxWidth, p.height) { p.place(-extra / 2, 0) }
+        }
+        .height(bar + 10.dp).background(Color(0xFF4A2D1B)).background(wood)
+        .drawWithContent {
+            drawContent()
+            if (dark) drawRect(Color.Black.copy(.45f))
+            drawRect(Brush.verticalGradient(0f to Color.Transparent, .7f to Color.Transparent, 1f to Color.Black.copy(.35f)))
+        }.decor())
 }
 
 /** .shelf: 20 high walnut board with the lit front edge; an aluminum label plate can sit on it. Night: 70% brightness. */

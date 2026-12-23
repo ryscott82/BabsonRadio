@@ -1,5 +1,6 @@
 package com.babsonradio.app.ui
 
+import kotlinx.coroutines.launch
 import android.Manifest
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -102,7 +103,10 @@ fun AppRoot(app: BabsonApp) {
     var showVerify by rememberSaveable { mutableStateOf(false) }
     if (signedIn != null && showVerify && !signedIn.verified) { VerifyScreen(signedIn.user.email.orEmpty()) { showVerify = false }; return }
 
-    NotificationAsk(enabled = signedIn != null)
+    // Contacts are asked right at first open (Ryan, Dec 23), students only; the notification ask waits until that is answered.
+    var contactsDone by remember { mutableStateOf(false) }
+    ContactsAsk(enabled = me?.isStudent == true && config.features.contactSuggestions) { contactsDone = true }
+    NotificationAsk(enabled = signedIn != null && me != null && (contactsDone || me?.isStudent != true || !config.features.contactSuggestions))
     if (setupOpen) me?.let { m -> com.babsonradio.app.ui.auth.SetupSheet(m) { setupOpen = false; setupLater = true } }
     DoorLink(signedIn != null)
 
@@ -175,10 +179,28 @@ fun AppRoot(app: BabsonApp) {
 
 /** A10: a short explanation before the Android 13+ system prompt, once, after sign-in. */
 @Composable
+private fun ContactsAsk(enabled: Boolean, onDone: () -> Unit) {
+    val ctx = LocalContext.current
+    val prefs = remember { ctx.getSharedPreferences("br_prompts", android.content.Context.MODE_PRIVATE) }
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
+        if (ok) scope.launch { runCatching { com.babsonradio.app.contacts.ContactSync.sync(ctx) } }
+        onDone()
+    }
+    androidx.compose.runtime.LaunchedEffect(enabled) {
+        if (!enabled) return@LaunchedEffect
+        val has = androidx.core.content.ContextCompat.checkSelfPermission(ctx, Manifest.permission.READ_CONTACTS) == android.content.pm.PackageManager.PERMISSION_GRANTED
+        if (has || prefs.getBoolean("contacts_asked", false)) { onDone(); return@LaunchedEffect }
+        prefs.edit().putBoolean("contacts_asked", true).apply()
+        launcher.launch(Manifest.permission.READ_CONTACTS)   // the system prompt alone, no pre-popup (Ryan removed it)
+    }
+}
+
+@Composable
 private fun NotificationAsk(enabled: Boolean) {
     val ctx = LocalContext.current
     val prefs = remember { ctx.getSharedPreferences("br_prompts", android.content.Context.MODE_PRIVATE) }
-    var show by remember { mutableStateOf(enabled && Build.VERSION.SDK_INT >= 33 && !prefs.getBoolean("notif_asked", false)) }
+    var show by remember(enabled) { mutableStateOf(enabled && Build.VERSION.SDK_INT >= 33 && !prefs.getBoolean("notif_asked", false)) }
     val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { com.babsonradio.app.push.PushRegistrar.registerCurrent() }
     if (show) AlertDialog(
         onDismissRequest = {}, title = { Text("Stay in the loop?") },

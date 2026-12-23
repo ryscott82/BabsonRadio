@@ -109,6 +109,7 @@ fun MembersScreen(config: AppConfig, me: Me?, isStudent: Boolean, onSignIn: () -
     BackHandler(sub != Sub.Home) { sub = Sub.Home }
     val title = when (sub) { Sub.Home -> "Studio"; Sub.Book -> "Book the studio"; Sub.Mine -> "My bookings"; Sub.Training -> "Studio training"; Sub.Slots -> "My shows"; Sub.Host -> "Host panel" }
     ColumnFrame(night, Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+        com.babsonradio.app.ui.room.WalnutCrown(night)
         // E1 top: the booth PC holds every Members screen
         Bay(night) {
             Monitor(night, title, onAir) {

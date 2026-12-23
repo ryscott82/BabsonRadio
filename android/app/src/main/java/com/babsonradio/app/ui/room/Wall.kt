@@ -87,7 +87,7 @@ private fun Modifier.tack(): Modifier = drawWithContent {
 @Composable
 fun Poster(label: String, title: String, modifier: Modifier = Modifier, body: @Composable ColumnScope.() -> Unit) {
     val paper = tex(R.drawable.paper, tileW = 400.dp)
-    Column(modifier.fillMaxWidth().rotate(.4f).shadow(3.dp, RoundedCornerShape(1.dp)).clip(RoundedCornerShape(1.dp)).background(Color(0xFFEFE8D4)).background(paper)
+    Column(modifier.fillMaxWidth().rotate(.4f).shadow(3.dp, RoundedCornerShape(1.dp)).clip(RoundedCornerShape(1.dp)).background(Color(0xFFF6F2E6)).background(paper)
         .drawWithContent {
             drawContent()
             // fold lines at 50 % both ways
@@ -212,7 +212,7 @@ fun UpNextRow(time: String, text: String, live: Boolean, last: Boolean) {
 fun WallCalendar(month: java.time.YearMonth, picked: Int, liveDays: Set<Int>, note: String, onPick: (Int) -> Unit, modifier: Modifier = Modifier) {
     val paper = tex(R.drawable.paper, tileW = 360.dp)
     Box(modifier.widthIn(max = 420.dp).fillMaxWidth().padding(top = 18.dp)) {
-        Column(Modifier.fillMaxWidth().padding(top = 22.dp).rotate(-.5f).shadow(3.dp).background(Color(0xFFF6F1E4)).background(paper)
+        Column(Modifier.fillMaxWidth().padding(top = 22.dp).rotate(-.5f).shadow(3.dp).background(Color(0xFFF6F2E6)).background(paper)
             .drawWithContent {
                 drawContent()
                 // spiral rings and holes across the top
@@ -264,7 +264,7 @@ fun WallCalendar(month: java.time.YearMonth, picked: Int, liveDays: Set<Int>, no
 @Composable
 fun WhiteLabel(modifier: Modifier = Modifier) {
     val paper = tex(R.drawable.paper, tileW = 400.dp)
-    Box(modifier.fillMaxSize().background(Color(0xFFECE6D6)).background(paper)) {
+    Box(modifier.fillMaxSize().background(Color(0xFFF6F2E6)).background(paper)) {
         Text("Your show here", Modifier.align(Alignment.TopCenter).padding(top = 14.dp).rotate(-3f), fontWeight = FontWeight.Bold, fontSize = 18.sp, color = Color(0xFF123A78))
         Canvas(Modifier.align(Alignment.Center).fillMaxSize(.36f)) {
             drawCircle(Brush.radialGradient(0f to Color(0xFF111111), .5f to Color(0xFF111111), .5f to Color(0xFFF4EFE2), 1f to Color(0xFFF4EFE2)))
@@ -339,7 +339,7 @@ fun RoomLamp(dark: Boolean, onTap: () -> Unit, onDoubleTap: () -> Unit, modifier
 /** Six records leaning right on the bay's side wall (each stands on the shelf and rests on its neighbour). */
 @Composable
 fun LeaningRecords(modifier: Modifier = Modifier) {
-    val colors = listOf(0xFF1D6B4A, 0xFFECE6D6, 0xFF2E5C96, 0xFFC46A2B, 0xFF1B1A17, 0xFFAA3030).map { Color(it) }
+    val colors = listOf(0xFF24563E, 0xFFF2C08F, 0xFF3E7A56, 0xFFE8A46A, 0xFF7FAE84, 0xFFF6D7B0).map { Color(it) }
     Canvas(modifier.size(80.dp, 180.dp).decor()) {
         val th = Math.toRadians(7.0); val w = 6.dp.toPx(); val W = 80.dp.toPx()
         val last = W + 1.dp.toPx() - 180.dp.toPx() * kotlin.math.sin(th).toFloat()

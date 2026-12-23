@@ -19,7 +19,9 @@ import androidx.compose.runtime.getValue
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        enableEdgeToEdge()
+        // Status bar icons are always light: every page's top is dark (walnut crown, or Live's green wall, which album and club colors
+        // only darken). Android can't pick icon colors from the content, so this is fixed here. Nav bar icons follow the theme.
+        enableEdgeToEdge(statusBarStyle = androidx.activity.SystemBarStyle.dark(android.graphics.Color.TRANSPARENT))
         val app = application as BabsonApp
         AuthRepo.start()
         PlayerConnection.connect(this)

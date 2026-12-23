@@ -138,15 +138,16 @@ fun AppRoot(app: BabsonApp) {
 
     Scaffold(
         topBar = {
-            if (signedIn != null && !signedIn.verified && !laterVerify) Surface(color = MaterialTheme.colorScheme.secondaryContainer, modifier = Modifier.fillMaxWidth().windowInsetsPadding(WindowInsets.statusBars)) {
+            // Banners sit under a walnut strip in the status bar, so the clock and icons stay light on dark wood (Dec 23 contrast check).
+            if (signedIn != null && !signedIn.verified && !laterVerify) androidx.compose.foundation.layout.Column { com.babsonradio.app.ui.room.WalnutCrown(LocalDark.current); Surface(color = MaterialTheme.colorScheme.secondaryContainer, modifier = Modifier.fillMaxWidth()) {
                 Row(Modifier.padding(start = 16.dp, end = 4.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                     Text("Verify your email to book the studio.", Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
                     TextButton({ showVerify = true }) { Text("Verify") }
                     IconButton({ laterVerify = true }) { Icon(Icons.Filled.Close, "Dismiss") }
                 }
-            }
+            } }
             // A7: the Complete Sign Up banner stays on Live until the open setup steps are done (one prompt per visit).
-            else if (signedIn != null && current == "live" && !setupLater) com.babsonradio.app.ui.auth.SetupBanner(me) { setupOpen = true }
+            else if (signedIn != null && current == "live" && !setupLater) androidx.compose.foundation.layout.Column { com.babsonradio.app.ui.room.WalnutCrown(LocalDark.current); com.babsonradio.app.ui.auth.SetupBanner(me) { setupOpen = true } }
         },
         bottomBar = {
             val cfg = androidx.compose.ui.platform.LocalConfiguration.current
@@ -165,8 +166,8 @@ fun AppRoot(app: BabsonApp) {
         }
         if (wide) Row(Modifier.fillMaxSize().drywall(LocalDark.current, com.babsonradio.app.ui.room.drywallTex()).padding(pad)) {
             Box(Modifier.weight(1f).fillMaxSize()) { Content("live") }
-            Box(Modifier.weight(1f).fillMaxSize()) { Content(current); avatar() }
-        } else Box(Modifier.fillMaxSize().drywall(LocalDark.current, com.babsonradio.app.ui.room.drywallTex()).padding(pad)) { Content(current); avatar() }
+            androidx.compose.foundation.layout.BoxWithConstraints(Modifier.weight(1f).fillMaxSize()) { androidx.compose.runtime.CompositionLocalProvider(com.babsonradio.app.ui.room.LocalViewH provides maxHeight) { Content(current) }; avatar() }
+        } else Box(Modifier.fillMaxSize().drywall(LocalDark.current, com.babsonradio.app.ui.room.drywallTex()).padding(pad)) { androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize()) { androidx.compose.runtime.CompositionLocalProvider(com.babsonradio.app.ui.room.LocalViewH provides maxHeight) { Content(current) } }; avatar() }
     }
     if (profileOpen) androidx.compose.material3.ModalBottomSheet(onDismissRequest = { profileOpen = false },
         sheetState = androidx.compose.material3.rememberModalBottomSheetState(skipPartiallyExpanded = true),

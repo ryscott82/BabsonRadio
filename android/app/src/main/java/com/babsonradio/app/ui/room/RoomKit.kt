@@ -1,5 +1,8 @@
 package com.babsonradio.app.ui.room
 
+import androidx.compose.ui.layout.positionInParent
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.ui.layout.layout
 import androidx.annotation.DrawableRes
@@ -119,6 +122,21 @@ fun ColumnFrame(dark: Boolean, modifier: Modifier = Modifier, rails: Boolean = t
             .then(if (rails) Modifier.background(Color(0xFF4A2D1B)).background(wood).drawWithContent { if (dark) drawRect(Color.Black.copy(.5f)); drawContent() } else Modifier)
             .padding(horizontal = 12.dp), content = content)
     }
+}
+
+/** The visible page height (set by AppRoot), so short pages can stretch their last bay down to the phone's bottom edge. */
+val LocalViewH = androidx.compose.runtime.compositionLocalOf { 0.dp }
+
+/**
+ * Ryan, Dec 23: a page is never shorter than the phone. Put this on a page's last bay: it grows (never shrinks, nothing is squeezed)
+ * so the bay's wall runs down to the bottom edge. [below] = what still follows it (a 20 dp shelf, or nothing).
+ */
+@Composable
+fun Modifier.fillDown(below: Dp = 20.dp): Modifier {
+    var y by androidx.compose.runtime.remember { androidx.compose.runtime.mutableIntStateOf(0) }
+    val d = androidx.compose.ui.platform.LocalDensity.current
+    val min = (LocalViewH.current - with(d) { y.toDp() } - below).coerceAtLeast(0.dp)
+    return this.heightIn(min = min).onGloballyPositioned { y = it.positionInParent().y.toInt() }
 }
 
 /** B11 album-hued mode: the cover's color washed over the walls (set by Live when the person turned album colors on). */

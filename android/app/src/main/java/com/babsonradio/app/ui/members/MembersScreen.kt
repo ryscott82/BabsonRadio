@@ -1,5 +1,6 @@
 package com.babsonradio.app.ui.members
 
+import com.babsonradio.app.ui.room.fillDown
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -137,7 +138,7 @@ fun MembersScreen(config: AppConfig, me: Me?, isStudent: Boolean, onSignIn: () -
             }
             ShelfBoard(night)
         }
-        Bay(night, Modifier.heightIn(min = 120.dp)) {
+        Bay(night, Modifier.heightIn(min = 120.dp).fillDown(below = 0.dp)) {
             if (config.text.quietHoursNotice.isNotBlank()) PaperCard(night) {
                 Text("Studio rules", fontFamily = HeadFont, fontWeight = FontWeight.Bold, fontSize = 20.sp, color = if (night) InkNight else Ink)
                 Text(config.text.quietHoursNotice, fontSize = 14.sp, color = if (night) InkNight else Ink)

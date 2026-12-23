@@ -152,7 +152,8 @@ fun LiveScreen(config: AppConfig, signedIn: Boolean, invisible: Boolean = false,
         androidx.compose.runtime.CompositionLocalProvider(com.babsonradio.app.ui.room.LocalRoomHue provides (if (dark) hue else null)) {   // album colors only at night (Ryan)
         com.babsonradio.app.ui.room.ColumnFrame(dark, Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
             // B1 hero: no title bar on Live, the room runs up under the status bar
-            com.babsonradio.app.ui.room.Bay(dark, Modifier.windowInsetsPadding(androidx.compose.foundation.layout.WindowInsets.statusBars).padding(top = 4.dp)) {
+            // bottom 0: the receiver stands right on the shelf (Ryan, Dec 23)
+            com.babsonradio.app.ui.room.Bay(dark, Modifier.windowInsetsPadding(androidx.compose.foundation.layout.WindowInsets.statusBars).padding(top = 4.dp), bottom = 0.dp) {
                 androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth()) {
                     val inner = maxWidth
                     Column {

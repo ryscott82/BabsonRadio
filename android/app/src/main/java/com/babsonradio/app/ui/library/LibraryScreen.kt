@@ -1,5 +1,6 @@
 package com.babsonradio.app.ui.library
 
+import com.babsonradio.app.ui.room.fillDown
 import android.annotation.SuppressLint
 import android.webkit.WebView
 import androidx.compose.foundation.background
@@ -193,10 +194,14 @@ fun LibraryScreen(config: AppConfig, isStudent: Boolean, me: com.babsonradio.app
                 com.babsonradio.app.ui.room.ShelfBoard(dark, label = nextLabel)
             }
         }
-        repeat((2 - rowsDrawn).coerceAtLeast(0)) {
+        val fillers = (2 - rowsDrawn).coerceAtLeast(0)
+        repeat(fillers) { f ->
             com.babsonradio.app.ui.room.Bay(dark, Modifier.height(150.dp), bottom = 0.dp) {}
             com.babsonradio.app.ui.room.ShelfBoard(dark)
         }
+        // A short Library still reaches the bottom of the phone: an empty bay and shelf take up the rest, nothing is squeezed (Dec 23).
+        com.babsonradio.app.ui.room.Bay(dark, Modifier.fillDown(below = 20.dp), bottom = 0.dp) {}
+        com.babsonradio.app.ui.room.ShelfBoard(dark)
     }
     open?.let { first ->
         val eps = everything.filter { it.showSlug.isNotBlank() && it.showSlug == first.showSlug }.ifEmpty { listOf(first) }.sortedByDescending { it.publishedAt }
@@ -357,7 +362,7 @@ private fun LibraryLocked(signedIn: Boolean, me: com.babsonradio.app.data.Me?, o
             }
             com.babsonradio.app.ui.room.ShelfBoard(dark)
         }
-        com.babsonradio.app.ui.room.Bay(dark) {
+        com.babsonradio.app.ui.room.Bay(dark, Modifier.fillDown(below = 0.dp)) {
             com.babsonradio.app.ui.room.PaperCard(dark) {
                 Text("The Library is for students", fontFamily = com.babsonradio.app.ui.HeadFont, fontWeight = FontWeight.Bold, fontSize = 24.sp, color = ink)
                 Text(if (signedIn) "Add your Babson, Olin or Wellesley email to browse and save shows." else "Sign in with your school email to browse and save shows.",

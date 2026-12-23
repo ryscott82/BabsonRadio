@@ -400,7 +400,7 @@ private fun FriendsPage(config: AppConfig, me: Me?, friends: List<String>?, setF
         err?.let { Note(it, error = true) }
         when {
             friends == null && !granted -> {
-                Text("Find friends from your contacts. Names and numbers never leave your phone.", fontSize = 15.sp, color = ink())
+                Text("We use your contacts to help connect you with your friends, and people in Babson Sound with similar interests.", fontSize = 15.sp, color = ink())
                 Spacer(Modifier.height(10.dp))
                 GreenKey("Find friends", Modifier.fillMaxWidth(), big = false) { launcher.launch(Manifest.permission.READ_CONTACTS) }
             }
@@ -492,7 +492,7 @@ private fun PrivacyPage(config: AppConfig, me: Me?, friends: List<String>?, setF
         if (config.features.invisibleMode) SheetRow("Invisible mode", "Friends don't see what you listen to") {
             MetalSwitch(invisible) { v -> invisible = v; scope.launch { runCatching { Net.post("/api/me", obj("invisible" to v), OkReply.serializer()); AuthRepo.refreshMe() }.onFailure { invisible = !v } } }
         }
-        if (config.features.contactSuggestions && me?.isStudent == true) SheetRow("Find friends from my contacts", "Names and numbers never leave your phone", last = true) {
+        if (config.features.contactSuggestions && me?.isStudent == true) SheetRow("Find friends from my contacts", "We use your contacts to help connect you with your friends, and people in Babson Sound with similar interests.", last = true) {
             MetalSwitch(contacts) { on ->
                 if (on) launcher.launch(Manifest.permission.READ_CONTACTS)
                 else ctx.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + ctx.packageName)))

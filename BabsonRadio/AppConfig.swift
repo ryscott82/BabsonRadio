@@ -303,7 +303,7 @@ struct UpdateRecommendedBanner: View {
                     .frame(width: 44, height: 44)
             }
             .padding(.leading, 16)
-            .background(.ultraThinMaterial)
+            .background(.ultraThinMaterial, ignoresSafeAreaEdges: [])   // stays below the status bar, so its icons keep their dark or walnut backing
         }
     }
 }
@@ -322,7 +322,7 @@ struct LiveBannerStrip: View {
                 .multilineTextAlignment(.center)
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 8).padding(.horizontal, 16)
-                .background(.ultraThinMaterial)
+                .background(.ultraThinMaterial, ignoresSafeAreaEdges: [])
         }
     }
 }

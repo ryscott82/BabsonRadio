@@ -410,7 +410,7 @@ struct VerifyEmailBanner: View {
                     .frame(width: 44, height: 44)
             }
             .padding(.leading, 16)
-            .background(.ultraThinMaterial)
+            .background(.ultraThinMaterial, ignoresSafeAreaEdges: [])   // never under the status bar
             .transition(.move(edge: .top).combined(with: .opacity))
         }
     }

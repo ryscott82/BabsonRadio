@@ -439,9 +439,7 @@ struct ScheduleView: View {
                 }
                 // Like the site's phone Schedule: the wall calendar and the featured records under the list (Ryan, Dec 14)
                 RoomBay { RoomWallCalendar(feed: slots.feed, picked: $calDay).padding(.top, 18) }
-                RoomBay(label: "Featured shows") {
-                    FeaturedSleeves(inner: roomInnerWidth(UIScreen.main.bounds.width)) { openShowItem = $0 }.padding(.top, 8)
-                }
+                FeaturedShelves(inner: roomInnerWidth(UIScreen.main.bounds.width), label: "Featured shows") { openShowItem = $0 }
             }
             .refreshable { await slots.loadFeed() }
           }

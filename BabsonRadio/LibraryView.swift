@@ -141,10 +141,11 @@ struct LibraryView: View {
                         }
                     } else {
                         // 2. the shelf of records, six to a shelf, filled out with blank sleeves and a white label
-                        let rows = shelfRows
+                        // every record stands on a shelf: one row of two (three from 648 pt) per shelf (Ryan, Dec 23)
+                        let rows = shelfRows(cols: inner >= 648 ? 3 : 2)
                         ForEach(rows.indices, id: \.self) { ri in
-                            RoomBay(label: ri == 0 ? (cat.isEmpty ? "All shows" : "\(cat) shows") : nil) {
-                                shelf(rows[ri], inner: inner).padding(.top, 8)
+                            RoomBay(label: ri == 0 ? (cat.isEmpty ? "All shows" : "\(cat) shows") : nil, bottom: 0) {
+                                shelf(rows[ri], last: rows.last?.last?.0 ?? -1, inner: inner).padding(.top, 8)
                             }
                         }
                     }
@@ -256,19 +257,18 @@ struct LibraryView: View {
 
     // MARK: shelves: real shows first, then blank sleeves and the white label, at least two shelves of six
 
-    private var shelfRows: [[(Int, ShowItem?)]] {
+    private func shelfRows(cols: Int) -> [[(Int, ShowItem?)]] {
         let list = shelfShows
-        let total = max(12, Int(ceil(Double(list.count + 1) / 6)) * 6)
+        let total = max(cols * 2, Int(ceil(Double(list.count + 1) / Double(cols))) * cols)
         let items: [(Int, ShowItem?)] = (0..<total).map { i in (i, i < list.count ? list[i] : nil) }
-        return stride(from: 0, to: items.count, by: 6).map { Array(items[$0..<min($0 + 6, items.count)]) }
+        return stride(from: 0, to: items.count, by: cols).map { Array(items[$0..<min($0 + cols, items.count)]) }
     }
 
-    private func shelf(_ row: [(Int, ShowItem?)], inner: CGFloat) -> some View {
+    private func shelf(_ row: [(Int, ShowItem?)], last lastIndex: Int, inner: CGFloat) -> some View {
         let cols = inner >= 648 ? 3 : 2
         let side = (inner - CGFloat(cols - 1) * 14) / CGFloat(cols)
         let leans: [Double] = [6, 4, 7, 5, 4, 6]
-        let lastIndex = shelfRows.last?.last?.0 ?? -1
-        return LazyVGrid(columns: Array(repeating: GridItem(.fixed(side), spacing: 14), count: cols), spacing: 14) {
+        return HStack(alignment: .bottom, spacing: 14) {
             ForEach(row, id: \.0) { item in
                 let (i, show) = item
                 Group {
@@ -294,6 +294,7 @@ struct LibraryView: View {
                 }
                 .frame(width: side, height: side)
             }
+            Spacer(minLength: 0)
         }
     }
 }

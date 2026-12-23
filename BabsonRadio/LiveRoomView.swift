@@ -67,7 +67,7 @@ struct LiveRoomView<Drawer: View>: View {
     var body: some View {
         GeometryReader { geo in
             let inner = min(geo.size.width, 900) - 24 - 28
-            RoomColumn {
+            RoomColumn(crown: false) {
                 // 1. the hero shelf: sleeve, record player and receiver
                 RoomBay(top: 22) {
                     VStack(spacing: 10) {
@@ -78,21 +78,20 @@ struct LiveRoomView<Drawer: View>: View {
                     }
                     .padding(.top, geo.safeAreaInsets.top)
                 }
-                // 2. the poster and the clipboard
+                // 2. the poster
                 RoomBay {
-                    VStack(spacing: 14) {
-                        RoomPoster()   // no drawer (Ryan, Dec 16): stars for the song sit on the poster
+                    RoomPoster()   // no drawer (Ryan, Dec 16): stars for the song sit on the poster
+                }
+                // 3. Up next and the wall calendar on one shelf: the clipboard sits right above the calendar, so picking a day
+                //    visibly changes the list (Ryan, Dec 23)
+                RoomBay {
+                    VStack(spacing: 18) {
                         RoomClipboard(feed: slots.feed, loading: slots.isLoading, pickedDay: pickedDay)
+                        RoomWallCalendar(feed: slots.feed, picked: $pickedDay)
                     }
                 }
-                // 3. the wall calendar
-                RoomBay {
-                    RoomWallCalendar(feed: slots.feed, picked: $pickedDay).padding(.top, 18)
-                }
                 // 4. featured shows
-                RoomBay(label: "Featured shows") {
-                    FeaturedSleeves(inner: inner) { openShow = $0 }.padding(.top, 8)
-                }
+                FeaturedShelves(inner: inner, label: "Featured shows") { openShow = $0 }
                 // 5. the plant and the leaning records
                 // 5. the plant, the lamp (the light switch: tap for evening, double-tap for club lights) and the leaning records,
                 //    all standing on the shelf

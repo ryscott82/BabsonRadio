@@ -91,7 +91,7 @@ struct RoomPoster: View {
         .padding(.bottom, 18)
         .foregroundColor(RInk.ink)
         .environment(\.colorScheme, .light)
-        .background(PaperFill(tile: 400, base: Color(hex: "EFE8D4")))
+        .background(PaperFill(tile: 400))
         .overlay(folds.allowsHitTesting(false))
         .overlay(alignment: .topLeading) { Tack().padding(8) }
         .overlay(alignment: .topTrailing) { Tack().padding(8) }
@@ -445,7 +445,7 @@ struct RoomWallCalendar: View {
         .foregroundColor(RInk.ink)
         .environment(\.colorScheme, .light)
         .padding(.horizontal, 16).padding(.top, 20).padding(.bottom, 12)
-        .background(PaperFill(tile: 360, base: Color(hex: "F6F1E4")))
+        .background(PaperFill(tile: 360))
         .overlay(alignment: .top) { rings.padding(.horizontal, 20).offset(y: -6) }
         .cssShadow(.rgba("000000", 0.25), y: 1, blur: 1)
         .cssShadow(.rgba("000000", 0.25), x: 1, y: 2, blur: 4)

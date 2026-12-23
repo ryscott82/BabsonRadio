@@ -230,7 +230,7 @@ struct PhoneChangeSection: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text((info.map { $0.current.isEmpty ? "" : "Current number ends in \($0.current). " } ?? "") + "An admin approves changes.")
+            Text(info.map { $0.current.isEmpty ? "" : "Current number ends in \($0.current)." } ?? "")
                 .font(BRFont.body(12, .regular)).foregroundColor(sub)
             if let p = info?.pending {
                 Text("Waiting for approval: number ending in \(p.last4).")

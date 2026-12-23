@@ -84,45 +84,51 @@ struct RoomGreenKeyStyle: ButtonStyle {
     }
 }
 
-/// Featured shows on a shelf: sleeves two to a row (three from 700 wide), the white label last (spec §8).
-struct FeaturedSleeves: View {
+/// Featured shows: every record stands on a shelf, two to a shelf (three from 648 pt), the white label last (spec §8; Ryan, Dec 23).
+struct FeaturedShelves: View {
     let inner: CGFloat
+    var label: String? = nil
     var onOpen: (ShowItem) -> Void
     @ObservedObject private var shows = ShowsManager.shared
 
     var body: some View {
         let cols = inner >= 648 ? 3 : 2
-        let n = cols == 3 ? 6 : 4
+        let n = cols * 2
         let pool = shows.shows.filter(\.isFeatured).isEmpty ? shows.shows : shows.shows.filter(\.isFeatured)
         let real = Array(pool.prefix(n - 1))
         let leans: [Double] = [6, 4, 7, 5, 4, 6]
         let side = (inner - CGFloat(cols - 1) * 14) / CGFloat(cols)
-        LazyVGrid(columns: Array(repeating: GridItem(.fixed(side), spacing: 14), count: cols), spacing: 14) {
-            ForEach(0..<n, id: \.self) { i in
-                Group {
-                    if i < real.count {
-                        let s = real[i]
-                        Button { onOpen(s) } label: {
-                            RoomSleeve(lean: leans[i % 6], perspective: 900, name: s.name, nameSize: 16) {
-                                ZStack {
-                                    SleeveBG.gradient(i)
-                                    AsyncImage(url: URL(string: s.artworkURL)) { img in img.resizable().scaledToFill() } placeholder: { Color.clear }
+        ForEach(0..<2, id: \.self) { r in
+            RoomBay(label: r == 0 ? label : nil, bottom: 0) {
+                HStack(alignment: .bottom, spacing: 14) {
+                    ForEach(r * cols..<(r + 1) * cols, id: \.self) { i in
+                        Group {
+                            if i < real.count {
+                                let s = real[i]
+                                Button { onOpen(s) } label: {
+                                    RoomSleeve(lean: leans[i % 6], perspective: 900, name: s.name, nameSize: 16) {
+                                        ZStack {
+                                            SleeveBG.gradient(i)
+                                            AsyncImage(url: URL(string: s.artworkURL)) { img in img.resizable().scaledToFill() } placeholder: { Color.clear }
+                                        }
+                                    }
                                 }
+                                .buttonStyle(SleeveLiftStyle())
+                                .accessibilityLabel(s.name)
+                            } else if i == n - 1 {
+                                Button { TabRouter.shared.request = 3 } label: {
+                                    RoomSleeve(lean: leans[i % 6], perspective: 900) { WhiteLabel() }
+                                }
+                                .buttonStyle(SleeveLiftStyle())
+                                .accessibilityLabel("Your show here: how to host a show")
+                            } else {
+                                RoomSleeve(lean: leans[i % 6], perspective: 900) { SleeveBG.gradient(i) }.accessibilityHidden(true)
                             }
                         }
-                        .buttonStyle(SleeveLiftStyle())
-                        .accessibilityLabel(s.name)
-                    } else if i == n - 1 {
-                        Button { TabRouter.shared.request = 3 } label: {
-                            RoomSleeve(lean: leans[i % 6], perspective: 900) { WhiteLabel() }
-                        }
-                        .buttonStyle(SleeveLiftStyle())
-                        .accessibilityLabel("Your show here: how to host a show")
-                    } else {
-                        RoomSleeve(lean: leans[i % 6], perspective: 900) { SleeveBG.gradient(i) }.accessibilityHidden(true)
+                        .frame(width: side, height: side)
                     }
                 }
-                .frame(width: side, height: side)
+                .padding(.top, 8)
             }
         }
         .task { if shows.shows.isEmpty { await shows.load() } }

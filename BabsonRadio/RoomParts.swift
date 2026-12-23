@@ -164,12 +164,18 @@ struct CornerScrews: View {
 /// The scrolling column: walnut rails 12 pt each side, bays in between, ending with the footer plate on its walnut base.
 struct RoomColumn<Content: View>: View {
     var footer = true
+    /// The walnut crown under the status bar. Live leaves it out: its first bay runs up under the status bar instead.
+    var crown = true
     @ViewBuilder var content: () -> Content
     @Environment(\.colorScheme) private var scheme
 
     var body: some View {
+        GeometryReader { geo in
         ScrollView(showsIndicators: false) {
             VStack(spacing: 0) {
+                // The top of the built-in unit fills the space under the status bar, so the page starts on wood and lit wall,
+                // never on bare background (Ryan, Dec 23).
+                if crown { ColumnCrown(height: geo.safeAreaInsets.top).padding(.horizontal, -12) }
                 content()
                 // No footer plaque on phones (Ryan, Dec 15): the column just ends on its walnut plinth.
                 if footer { ColumnPlinth() }
@@ -185,9 +191,43 @@ struct RoomColumn<Content: View>: View {
             }
             .frame(maxWidth: 900)
             .frame(maxWidth: .infinity)
+            .background(NoBounce())   // hard stop at the top and bottom of the shelf, no overscroll (Ryan, Dec 23)
         }
+        .ignoresSafeArea(edges: crown ? .top : [])
         // Around and behind the built-in unit is the painted drywall wall, not wood (Ryan, Dec 17).
         .background { DrywallWall().ignoresSafeArea() }
+        }
+    }
+}
+
+/// The unit's top board, under the status bar: walnut with light from below along its lower edge.
+struct ColumnCrown: View {
+    let height: CGFloat
+    @Environment(\.colorScheme) private var scheme
+    var body: some View {
+        ZStack {
+            Color(hex: "4A2D1B")
+            TexFill.walnutH
+            LinearGradient(stops: [.init(color: .rgba("000000", 0.35), location: 0), .init(color: .clear, location: 0.6),
+                                   .init(color: scheme == .dark ? .rgba("FFB36B", 0.25) : .rgba("FFE8C8", 0.18), location: 1)],
+                           startPoint: .top, endPoint: .bottom)
+            if scheme == .dark { Color.rgba("000000", 0.35) }
+        }
+        .frame(height: max(height, 12))
+    }
+}
+
+/// Turns off the rubber-band bounce of the scroll view it sits in.
+struct NoBounce: UIViewRepresentable {
+    func makeUIView(context: Context) -> UIView { Finder() }
+    func updateUIView(_ uiView: UIView, context: Context) {}
+    final class Finder: UIView {
+        override func didMoveToWindow() {
+            super.didMoveToWindow()
+            var v: UIView? = superview
+            while let cur = v, !(cur is UIScrollView) { v = cur.superview }
+            if let sv = v as? UIScrollView { sv.bounces = false; sv.alwaysBounceVertical = false }
+        }
     }
 }
 
@@ -624,7 +664,7 @@ struct BluePotPlant: View {
 }
 
 struct LeaningRecords: View {
-    private let colors = ["1D6B4A", "ECE6D6", "2E5C96", "C46A2B", "1B1A17", "AA3030"]
+    private let colors = ["24563E", "F2C08F", "3E7A56", "E8A46A", "7FAE84", "F6D7B0"]   // greens and light oranges (Ryan, Dec 23)
     var body: some View {
         let deg = 7.0, th = deg * .pi / 180, w: CGFloat = 6, W: CGFloat = 80
         let last = W + 1 - 180 * CGFloat(sin(th))

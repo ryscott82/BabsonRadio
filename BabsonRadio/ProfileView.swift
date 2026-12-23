@@ -51,7 +51,7 @@ private struct SignedInProfileView: View {
 
     // Guest invite
     @State private var guestEmail = ""
-    @State private var selectedDuration: InviteDuration = .sevenDays
+    @State private var selectedDuration: InviteDuration = .endOfSemester   // one choice only (Ryan, Dec 23)
     @State private var selectedPhone: String? = nil
     @State private var inviteSent = false
     @State private var inviteError: String? = nil
@@ -171,19 +171,8 @@ private struct SignedInProfileView: View {
             }
             .navigationTitle("")
             .navigationBarTitleDisplayMode(.inline)
+            .toolbarBackground(.visible, for: .navigationBar)   // the bar shows from the start, not only after scrolling
             .toolbar {
-                ToolbarItem(placement: .principal) {
-                    HStack(spacing: 0) {
-                        Text("Babson ")
-                            .font(BRFont.display(18))
-                            .foregroundColor(scheme == .dark ? .brAccent : .brGreen)
-                            
-                        Text("Radio")
-                            .font(BRFont.display(18))
-                            .foregroundColor(scheme == .dark ? .brDkText : .brLtText)
-                            
-                    }
-                }
                 ToolbarItem(placement: .topBarLeading) {
                     Button("Done") { dismiss() }
                         .font(BRFont.body(14, .medium))
@@ -452,7 +441,7 @@ private struct SignedInProfileView: View {
         .tint(scheme == .dark ? .brAccent : .brGreen)
         .padding(18)
         .brCard()
-        .padding(.horizontal, 20)
+        .padding(.horizontal, 2)
     }
 
     // MARK: - Invite friends
@@ -471,7 +460,7 @@ private struct SignedInProfileView: View {
     private var inviteFriendsSection: some View {
         VStack(alignment: .leading, spacing: 14) {
             BRSectionHeader(title: "Invite friends")
-                .padding(.horizontal, 20)
+                .padding(.horizontal, 2)
 
             VStack(spacing: 0) {
                 // 1. People you probably know
@@ -558,19 +547,6 @@ private struct SignedInProfileView: View {
                     .overlay(RoundedRectangle(cornerRadius: 10)
                         .stroke(scheme == .dark ? Color.brDkBorder2 : Color.brLtBorder, lineWidth: 1))
 
-                    VStack(alignment: .leading, spacing: 8) {
-                        Text("Access duration")
-                            .font(BRFont.display(10))
-                            .foregroundColor(scheme == .dark ? .brDkMuted : .brLtMuted)
-                        HStack(spacing: 8) {
-                            ForEach(InviteDuration.allCases) { duration in
-                                DurationPill(duration: duration, isSelected: selectedDuration == duration) {
-                                    withAnimation(.easeInOut(duration: 0.15)) { selectedDuration = duration }
-                                }
-                            }
-                        }
-                    }
-
                     Button(action: sendInvite) {
                         HStack {
                             Spacer()
@@ -599,7 +575,7 @@ private struct SignedInProfileView: View {
                 .padding(18)
             }
             .brCard()
-            .padding(.horizontal, 20)
+            .padding(.horizontal, 2)
 
             Text("Friends you invite get guest access. Invisible mode turns suggestions off.")
                 .font(BRFont.body(11, .regular))
@@ -1068,8 +1044,10 @@ class ContactsManager: ObservableObject {
     func promptOnFirstOpen() {
         let auth = AuthManager.shared
         guard auth.isSignedIn, auth.currentUser?.isGuest != true, AppConfigManager.shared.config.feature("contactSuggestions") else { return }
-        if CNContactStore.authorizationStatus(for: .contacts) == .authorized {
-            Task { await requestAccessIfNeeded() }
+        switch CNContactStore.authorizationStatus(for: .contacts) {
+        case .authorized: Task { await requestAccessIfNeeded() }
+        case .notDetermined: requestAccess()   // ask right when the app opens (Ryan, Dec 23)
+        default: break
         }
     }
 
@@ -1239,7 +1217,7 @@ struct FeedbackView: View {
             Form {
                 Section {
                     Picker("Type", selection: $type) {
-                        Text("Something is wrong").tag("bug")
+                        Text("Problem").tag("bug")
                         Text("Idea").tag("feature")
                     }
                     .pickerStyle(.segmented)
@@ -1252,6 +1230,7 @@ struct FeedbackView: View {
                 if let errorText { Section { Text(errorText).foregroundStyle(Color.brErrorText) }.listRowBackground(HWFieldFill()) }
                 if sent { Section { Text("Sent. Thank you, we read every one.").foregroundStyle(scheme == .dark ? Color.brAccent : Color.brGreen) }.listRowBackground(HWFieldFill()) }
             }
+            .textCase(nil)   // section titles in sentence case, not all caps
             .hwPage()
             .navigationTitle("Report or suggest")
             .navigationBarTitleDisplayMode(.inline)

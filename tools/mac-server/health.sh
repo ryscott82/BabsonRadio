@@ -1,7 +1,7 @@
 #!/bin/bash
 # Babson Radio Mac server: is everything up?   bash ~/Developer/BabsonRadio/tools/mac-server/health.sh
 PORT=3100
-HOST=origin-backup.babsonradio.com
+HOST=origin-mac.babsonradio.com
 ok() { printf '   OK    %s\n' "$*"; }
 bad() { printf '   FAIL  %s\n' "$*"; BAD=1; }
 BAD=0

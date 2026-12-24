@@ -5,7 +5,7 @@ While Vercel is down, Ryan's Mac can serve the whole babsonradio.com site (sign-
 ```
 visitor → babsonradio.com (Cloudflare) → failover Worker
             ├─ Vercel answers fine            → Vercel (normal)
-            ├─ Vercel 402/429/5xx/timeout     → the Mac, via https://origin-backup.babsonradio.com (Cloudflare Tunnel)
+            ├─ Vercel 402/429/5xx/timeout     → the Mac, via https://origin-mac.babsonradio.com (Cloudflare Tunnel)
             └─ the Mac is asleep, offline or erroring → the static backup page (pages), or a 503 JSON error (API calls)
 ```
 
@@ -38,7 +38,7 @@ bash ~/Developer/BabsonRadio/tools/mac-server/setup.sh
 ```
 The script stops with a message if something is missing, and it's safe to run again. Partway through it opens a browser to sign in to Cloudflare. Pick **babsonradio.com** there. It then:
 - builds the site and runs it on port 3100. If it ever stops, it restarts within about 10 seconds, and it starts again when you log in.
-- creates the tunnel `babsonradio-mac` and the new DNS name `origin-backup.babsonradio.com`. babsonradio.com and www are not changed.
+- creates the tunnel `babsonradio-mac` and the new DNS name `origin-mac.babsonradio.com`. babsonradio.com and www are not changed.
 - keeps the Mac awake while it's plugged in.
 - runs the daily auto DJ planning at 4 AM, which Vercel Cron normally does. Birthday emails are left to Vercel, so nobody gets two.
 
@@ -47,13 +47,13 @@ The script stops with a message if something is missing, and it's safe to run ag
 ```
 bash ~/Developer/BabsonRadio/tools/mac-server/health.sh
 ```
-Every line should say OK. Then open https://origin-backup.babsonradio.com on your phone over cellular. It should be the full site.
+Every line should say OK. Then open https://origin-mac.babsonradio.com on your phone over cellular. It should be the full site.
 
 ## 4. Turn it on for babsonradio.com (needs your OK)
 
 The Worker change is in `backup-site/worker.js`, and it does nothing until a setting is added. In Cloudflare, go to Workers & Pages > **babsonradio-failover** > Settings > Variables and add:
 ```
-ORIGIN_BACKUP_URL = https://origin-backup.babsonradio.com
+ORIGIN_BACKUP_URL = https://origin-mac.babsonradio.com
 ```
 Save and deploy. To turn it off, delete that variable. Everything then goes back to Vercel or the static page, exactly as before.
 
@@ -62,7 +62,7 @@ Save and deploy. To turn it off, delete that variable. Everything then goes back
 | # | Do | Expect |
 |---|---|---|
 | 1 | Run `health.sh` | All OK |
-| 2 | Open https://origin-backup.babsonradio.com on your phone (cellular) | The full site, and you can sign in |
+| 2 | Open https://origin-mac.babsonradio.com on your phone (cellular) | The full site, and you can sign in |
 | 3 | While Vercel is paused, open babsonradio.com and in Terminal run `curl -sI https://babsonradio.com \| grep -i x-served` | The full site, and `x-served-by: mac` |
 | 4 | Sign in, book a studio slot, like a song | It works, and you can see it saved in Firebase |
 | 5 | Unplug the Mac and close the lid, wait a minute, then reload babsonradio.com | The static backup page (`x-backup-site: 1`) |
@@ -74,7 +74,7 @@ Save and deploy. To turn it off, delete that variable. Everything then goes back
 
 - **After you push** new code, run `bash ~/Developer/BabsonRadio/tools/mac-server/update.sh`. It builds the new main and restarts. If the build fails, the old version keeps running.
 - **Logs** are in `~/Library/Logs/BabsonRadio/`.
-- **Risks:** the Mac sleeping is the main one. Closing the lid on battery, or taking it off Wi-Fi, means visitors get the static backup page until it's back. That's safe, just reduced. Optionally, add a free UptimeRobot monitor on `https://origin-backup.babsonradio.com/api/nowplaying` to get an email when it drops.
+- **Risks:** the Mac sleeping is the main one. Closing the lid on battery, or taking it off Wi-Fi, means visitors get the static backup page until it's back. That's safe, just reduced. Optionally, add a free UptimeRobot monitor on `https://origin-mac.babsonradio.com/api/nowplaying` to get an email when it drops.
 - Your own `npm run dev` on port 3000 still works next to it.
 
 ## Turning it off
@@ -82,7 +82,7 @@ Save and deploy. To turn it off, delete that variable. Everything then goes back
 ```
 bash ~/Developer/BabsonRadio/tools/mac-server/uninstall.sh
 ```
-Then remove the `ORIGIN_BACKUP_URL` variable in Cloudflare. If you like, also run `cloudflared tunnel delete babsonradio-mac`, delete the `origin-backup` DNS record, and run `git worktree remove ~/Developer/BabsonRadio-server`.
+Then remove the `ORIGIN_BACKUP_URL` variable in Cloudflare. If you like, also run `cloudflared tunnel delete babsonradio-mac`, delete the `origin-mac` DNS record, and run `git worktree remove ~/Developer/BabsonRadio-server`.
 
 ## Tests
 

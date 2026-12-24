@@ -4,7 +4,7 @@
 # What it does (README.md in this folder has the why):
 #   1. a separate copy of main at ~/Developer/BabsonRadio-server (so your own unpushed work is never served)
 #   2. npm ci + next build there, then `next start` on port 3100 as a login item that restarts itself (launchd)
-#   3. a free Cloudflare Tunnel from https://origin-backup.babsonradio.com to that port (cloudflared, also launchd)
+#   3. a free Cloudflare Tunnel from https://origin-mac.babsonradio.com to that port (cloudflared, also launchd)
 #   4. keeps the Mac from sleeping while it is plugged in (caffeinate, launchd)
 #   5. runs the daily auto DJ planning at 4 AM, which Vercel Cron does while Vercel is up
 # Nothing here changes the live failover Worker or babsonradio.com itself. That is a separate switch (README step 4).
@@ -13,7 +13,7 @@ REPO="$(cd "$(dirname "$0")/../.." && pwd)"
 SRV="$HOME/Developer/BabsonRadio-server"
 WEB="$SRV/babsonsound-web"
 PORT=3100
-HOST=origin-backup.babsonradio.com
+HOST=origin-mac.babsonradio.com
 TUNNEL=babsonradio-mac
 LA="$HOME/Library/LaunchAgents"
 LOGS="$HOME/Library/Logs/BabsonRadio"
@@ -62,16 +62,20 @@ if [ -z "$CF" ]; then
 fi
 [ -x "$CF" ] || stop "Could not install cloudflared."
 echo "   $("$CF" --version)"
-if [ ! -f "$CFDIR/cert.pem" ]; then
-  echo "   A browser window opens: sign in to Cloudflare and click babsonradio.com, then come back here."
-  "$CF" tunnel login || stop "Cloudflare sign-in did not finish."
-fi
-"$CF" tunnel info "$TUNNEL" >/dev/null 2>&1 || "$CF" tunnel create "$TUNNEL" || stop "Could not create the tunnel."
-TID="$("$CF" tunnel list --name "$TUNNEL" --output json | "$NODE" -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const t=JSON.parse(s||"[]")[0];process.stdout.write(t?t.id:"")})')"
-[ -n "$TID" ] || stop "Could not read the tunnel id."
-# The DNS name for the tunnel (a new name only; babsonradio.com and www are not touched). Errors if it already exists, which is fine.
-"$CF" tunnel route dns "$TUNNEL" "$HOST" 2>&1 | sed 's/^/   /'
-cat > "$CFDIR/$TUNNEL.yml" <<EOF
+TOKENF="$CFDIR/babsonradio-tunnel.token"
+if [ -s "$TOKENF" ]; then
+  echo "   Token tunnel: using $TOKENF (made in the Cloudflare dashboard; hostname and DNS are set there)."
+  TUNNEL_CMD="exec '$CF' tunnel --no-autoupdate run --token \"\$(cat '$TOKENF')\""
+else
+  if [ ! -f "$CFDIR/cert.pem" ]; then
+    echo "   A browser window opens: sign in to Cloudflare and click babsonradio.com, then come back here."
+    "$CF" tunnel login || stop "Cloudflare sign-in did not finish."
+  fi
+  "$CF" tunnel info "$TUNNEL" >/dev/null 2>&1 || "$CF" tunnel create "$TUNNEL" || stop "Could not create the tunnel."
+  TID="$("$CF" tunnel list --name "$TUNNEL" --output json | "$NODE" -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const t=JSON.parse(s||"[]")[0];process.stdout.write(t?t.id:"")})')"
+  [ -n "$TID" ] || stop "Could not read the tunnel id."
+  "$CF" tunnel route dns "$TUNNEL" "$HOST" 2>&1 | sed 's/^/   /'
+  cat > "$CFDIR/$TUNNEL.yml" <<EOF
 tunnel: $TID
 credentials-file: $CFDIR/$TID.json
 ingress:
@@ -79,6 +83,8 @@ ingress:
     service: http://127.0.0.1:$PORT
   - service: http_status:404
 EOF
+  TUNNEL_CMD="exec '$CF' tunnel --no-autoupdate --config '$CFDIR/$TUNNEL.yml' run"
+fi
 
 step "5/6 Login items (launchd)"
 plist() { # name, then the program and its arguments; KeepAlive restarts it if it stops
@@ -94,7 +100,7 @@ plist() { # name, then the program and its arguments; KeepAlive restarts it if i
   } > "$LA/$name.plist"
 }
 plist com.babsonradio.web "$NODE" "$WEB/node_modules/next/dist/bin/next" start -p "$PORT" -H 127.0.0.1
-plist com.babsonradio.tunnel "$CF" tunnel --no-autoupdate --config "$CFDIR/$TUNNEL.yml" run
+plist com.babsonradio.tunnel /bin/bash -c "$TUNNEL_CMD"
 # -i idle sleep, -m disk, -s system sleep (only while on power). Closing the lid still sleeps unless an external display is attached.
 plist com.babsonradio.awake /usr/bin/caffeinate -ims
 # Daily auto DJ planning at 4 AM (Vercel Cron's 9:00 UTC). Not KeepAlive: it runs once at that time.

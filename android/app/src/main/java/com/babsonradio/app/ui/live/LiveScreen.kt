@@ -1,5 +1,7 @@
 package com.babsonradio.app.ui.live
 
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.draw.rotate
 import android.content.Intent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -105,6 +107,9 @@ fun LiveScreen(config: AppConfig, signedIn: Boolean, invisible: Boolean = false,
     val cfg = androidx.compose.ui.platform.LocalConfiguration.current
     // Sideways on a phone: the full screen board (B8). Tablets keep the two-pane layout.
     val landscape = cfg.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE && cfg.smallestScreenWidthDp < 600
+    val prompts = remember { ctx.getSharedPreferences("br_prompts", android.content.Context.MODE_PRIVATE) }
+    var sleeveSeen by remember { mutableStateOf(prompts.getBoolean("sleeve_seen", false)) }
+    var sleeveOpen by remember { mutableStateOf(false) }
     val reduceMotion = remember { android.provider.Settings.Global.getFloat(ctx.contentResolver, android.provider.Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f }
     var volume by remember { mutableFloatStateOf(12f / 17f) }
 
@@ -148,6 +153,7 @@ fun LiveScreen(config: AppConfig, signedIn: Boolean, invisible: Boolean = false,
     val db = -12f + volume * 17f
     val volLabel = if (volume <= 0f) "Off" else "%+.0f dB".format(db).replace("+0 dB", "0 dB")
 
+    if (sleeveOpen) AlbumSleeve(np.title, np.artist, np.album, cover) { sleeveOpen = false }
     if (landscape) Board(np, cover, emojis, signedIn && config.features.reactions && !invisible, { vm.react(it) }, hue, vm.rain, reduceMotion) else Box(Modifier.fillMaxSize()) {
         androidx.compose.runtime.CompositionLocalProvider(com.babsonradio.app.ui.room.LocalRoomHue provides (if (dark) hue else null)) {   // album colors only at night (Ryan)
         com.babsonradio.app.ui.room.ColumnFrame(dark, Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
@@ -157,9 +163,19 @@ fun LiveScreen(config: AppConfig, signedIn: Boolean, invisible: Boolean = false,
                 androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth()) {
                     val inner = maxWidth
                     Column {
-                        com.babsonradio.app.ui.room.Sleeve(Modifier.fillMaxWidth(.62f), tilt = 5f) {
-                            if (cover != null) androidx.compose.foundation.Image(cover!!, "Cover for ${np.title}", Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
-                            else androidx.compose.foundation.Image(androidx.compose.ui.res.painterResource(com.babsonradio.app.R.drawable.default_cover), "Babson Radio", Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+                        // Tap the cover for the album sleeve (tracks, links, credits). The tag shows until it has been opened once; the cover lifts once per new song.
+                        Box(Modifier.fillMaxWidth(.62f)) {
+                            val lift = remember { androidx.compose.animation.core.Animatable(0f) }
+                            LaunchedEffect(np.title) {
+                                if (reduceMotion || np.title.isBlank()) return@LaunchedEffect
+                                kotlinx.coroutines.delay(1200); lift.animateTo(-8f, androidx.compose.animation.core.tween(380)); lift.animateTo(0f, androidx.compose.animation.core.tween(520))
+                            }
+                            com.babsonradio.app.ui.room.Sleeve(Modifier.fillMaxWidth().graphicsLayer { translationY = lift.value * density }
+                                .clickable(onClickLabel = "Album info") { sleeveOpen = true; if (!sleeveSeen) { sleeveSeen = true; prompts.edit().putBoolean("sleeve_seen", true).apply() } }, tilt = 5f) {
+                                if (cover != null) androidx.compose.foundation.Image(cover!!, "Cover for ${np.title}. Tap for album info", Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+                                else androidx.compose.foundation.Image(androidx.compose.ui.res.painterResource(com.babsonradio.app.R.drawable.default_cover), "Babson Radio", Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+                            }
+                            if (!sleeveSeen && hasSong && !np.showOnly) AlbumSleeveTagAt(Modifier.align(Alignment.TopEnd).offset(x = 14.dp, y = 14.dp))
                         }
                         Box(Modifier.layout { m, c -> val pl = m.measure(c); val up = 54.dp.roundToPx(); layout(pl.width, pl.height - up) { pl.place(0, -up) } }) {
                             com.babsonradio.app.ui.room.Rig(inner,
@@ -338,3 +354,6 @@ private fun Board(np: com.babsonradio.app.data.NowPlaying, cover: androidx.compo
         EmojiRain(rain, reduceMotion)
     }
 }
+
+@Composable
+private fun AlbumSleeveTagAt(modifier: Modifier) = SleeveTag(modifier.rotate(-4f))

@@ -177,7 +177,9 @@ struct RoomColumn<Content: View>: View {
                 // never on bare background (Ryan, Dec 23).
                 // Only the status bar's safe zone, not the nav bar: Host a show and your picture float over the first shelf.
                 // The crown itself is pinned over the top (below); this keeps the first bay from starting under it.
-                if crown { Color.clear.frame(height: statusBarHeight) }
+                // Option A (Dec 24): the page starts below the nav row (status bar + Host a show / picture), so nothing is cut off;
+                // the nav row floats on the first bay's wall.
+                if crown { Color.clear.frame(height: max(geo.safeAreaInsets.top, statusBarHeight)) }
                 content()
                 // A short page still fills the phone: the last bay's wall runs down to the plinth, no bare drywall below.
                 BayWall().frame(minHeight: 0, maxHeight: .infinity)
@@ -199,6 +201,7 @@ struct RoomColumn<Content: View>: View {
             .background(NoBounce())   // hard stop at the top and bottom of the shelf, no overscroll (Ryan, Dec 23)
         }
         .ignoresSafeArea(edges: crown ? .top : [])
+        .modifier(NoTopEdgeBlur())
         // Pinned, so the status bar always sits on dark walnut, scrolled or not, with white time and icons on it
         // in both day and evening (App Store contrast check, Ryan Dec 23).
         .overlay(alignment: .top) {
@@ -212,6 +215,13 @@ struct RoomColumn<Content: View>: View {
         // Around and behind the built-in unit is the painted drywall wall, not wood (Ryan, Dec 17).
         .background { DrywallWall().ignoresSafeArea() }
         }
+    }
+}
+
+/// iOS 26 blurs content under the nav bar (the "blurry green"); the room draws its own top, so turn that off.
+struct NoTopEdgeBlur: ViewModifier {
+    func body(content: Content) -> some View {
+        if #available(iOS 26.0, *) { content.scrollEdgeEffectHidden(true, for: .top) } else { content }
     }
 }
 

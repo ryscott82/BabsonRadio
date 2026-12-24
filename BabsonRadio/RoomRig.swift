@@ -31,11 +31,28 @@ struct HeroRig: View {
     var readout: String
     var onPlay: () -> Void
     var skip: RigSkip
+    /// Tapping the cover opens the album sleeve (tracks and credits).
+    var onSleeve: () -> Void = {}
+    /// Show the "Tap for album info" tag (until the sleeve is opened once).
+    var hint = false
+    /// Changes with each new song: the cover lifts once to remind people it opens.
+    var liftKey = ""
+    @State private var lifted = false
     var body: some View {
         VStack(spacing: 0) {
             HStack {
-                RoomSleeve(lean: 5) { art.resizable().scaledToFill() }
-                    .frame(width: width * 0.62, height: width * 0.62)
+                Button(action: onSleeve) {
+                    RoomSleeve(lean: 5) { art.resizable().scaledToFill() }
+                        .frame(width: width * 0.62, height: width * 0.62)
+                        .overlay(alignment: .bottomTrailing) { if hint { SleeveHintTag().offset(x: 10, y: -width * 0.2) } }
+                }
+                .buttonStyle(SleeveLiftStyle())
+                .offset(y: lifted ? -8 : 0)
+                .accessibilityLabel("Album info and credits")
+                .onChange(of: liftKey) { _, _ in
+                    withAnimation(.easeOut(duration: 0.25)) { lifted = true }
+                    withAnimation(.easeIn(duration: 0.35).delay(0.6)) { lifted = false }
+                }
                 Spacer(minLength: 0)
             }
             .zIndex(0)

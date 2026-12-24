@@ -45,6 +45,8 @@ struct LiveRoomView<Drawer: View>: View {
     @StateObject private var skipModel = SkipModel()
     @State private var openShow: ShowItem?
     @State private var pickedDay: Int?
+    @State private var sleeveOpen = false
+    @State private var hintSeen = SleeveHint.seen
 
     private var np: NowPlayingInfo? { audio.nowPlaying }
     private var art: Image { audio.coverImage.map { Image(uiImage: $0) } ?? Image("room_cover") }
@@ -74,7 +76,8 @@ struct LiveRoomView<Drawer: View>: View {
                         if let a = np?.announcement, !a.text.isEmpty { noteCard(a.text) }
                         else if let note = lockedNote { noteCard(note) }
                         HeroRig(width: inner, art: art, playing: audio.isPlaying, buffering: audio.isBuffering, canPlay: canPlay,
-                                readout: readout, onPlay: { if canPlay { audio.toggle() } }, skip: rigSkip)
+                                readout: readout, onPlay: { if canPlay { audio.toggle() } }, skip: rigSkip,
+                                onSleeve: { sleeveOpen = true }, hint: !hintSeen, liftKey: np?.title ?? "")
                     }
                     .padding(.top, geo.safeAreaInsets.top)
                 }
@@ -115,6 +118,10 @@ struct LiveRoomView<Drawer: View>: View {
             while !Task.isCancelled { await skipModel.load(); try? await Task.sleep(nanoseconds: 10_000_000_000) }
         }
         .sheet(item: $openShow) { s in NavigationStack { ShowDetailView(show: s) } }
+        .fullScreenCover(isPresented: $sleeveOpen, onDismiss: { hintSeen = SleeveHint.seen }) {
+            AlbumSleeveView(np: np, cover: audio.coverImage) { sleeveOpen = false }
+                .presentationBackground(.clear)
+        }
     }
 
     private func noteCard(_ text: String) -> some View {

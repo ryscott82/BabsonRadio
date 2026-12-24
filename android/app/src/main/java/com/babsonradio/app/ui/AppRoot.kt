@@ -169,7 +169,7 @@ fun AppRoot(app: BabsonApp) {
             (view.context as? android.app.Activity)?.window?.let { w -> androidx.core.view.WindowCompat.getInsetsController(w, view).isAppearanceLightStatusBars = !lightIcons }
         }
         val avatar: @Composable androidx.compose.foundation.layout.BoxScope.() -> Unit = {
-            if (current != "live") Box(Modifier.align(androidx.compose.ui.Alignment.TopStart).fillMaxWidth()) { com.babsonradio.app.ui.room.WalnutCrown(darkNow) }
+            if (current != "live") Box(Modifier.align(androidx.compose.ui.Alignment.TopStart).fillMaxWidth()) { com.babsonradio.app.ui.room.WalnutCrown(darkNow, widen = false) }
             if (signedIn != null) Box(Modifier.align(androidx.compose.ui.Alignment.TopEnd).windowInsetsPadding(WindowInsets.statusBars).padding(top = 8.dp, end = 12.dp)) {
                 com.babsonradio.app.ui.profile.MeAvatar(me) { profileOpen = true }
             }

@@ -169,7 +169,7 @@ object Club {
  * [cork] = the cork board bay. [bottom] = bottom padding (0 where things stand on the shelf).
  */
 @Composable
-fun Bay(dark: Boolean, modifier: Modifier = Modifier, cork: Boolean = false, bottom: Dp = 20.dp, content: @Composable BoxScope.() -> Unit) {
+fun Bay(dark: Boolean, modifier: Modifier = Modifier, cork: Boolean = false, bottom: Dp = 20.dp, top: Dp = 18.dp, content: @Composable BoxScope.() -> Unit) {
     val wall = if (cork) tex(R.drawable.cork, tileW = 420.dp) else tex(R.drawable.drywall, tileW = 300.dp)
     val hue = LocalRoomHue.current
     val club = Club.on && !cork
@@ -204,7 +204,7 @@ fun Bay(dark: Boolean, modifier: Modifier = Modifier, cork: Boolean = false, bot
                 else drawRect(Color(0xFFFFD9B5), Offset(x, y), Size(size.width - 2 * x, 2.dp.toPx()))
             }
         }
-        .padding(start = 14.dp, end = 14.dp, top = 18.dp, bottom = bottom), content = content)
+        .padding(start = 14.dp, end = 14.dp, top = top, bottom = bottom), content = content)
 }
 
 /** Phones end the column on a 26 high walnut plinth (no footer plaque, Ryan's phone review). */
@@ -220,23 +220,29 @@ fun WalnutPlinth(dark: Boolean) {
  * wood, never unlit wall. Only the status-bar safe zone (Ryan, Dec 23: the avatar floats on the first bay). Runs edge to edge (through ColumnFrame's 12 dp side padding); its lower edge throws a soft shadow.
  */
 @Composable
-fun WalnutCrown(dark: Boolean) {
-    val wood = tex(R.drawable.walnut_h, tileW = 1300.dp, offY = (-120).dp)
+fun WalnutCrown(dark: Boolean, widen: Boolean = true) {
+    // Dec 24 (Ryan, option A): same walnut_v as the side posts (vertical grain, tile 1300, x origin at the screen edge, evening dim .5)
+    // so the top and the posts read as one piece of wood; a soft 3 dp shadow underneath. Status bar only.
+    val wood = tex(R.drawable.walnut_v, tileH = 1300.dp)
     val bar = androidx.compose.foundation.layout.WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
     Box(Modifier
-        .layout { m, c ->
+        .then(if (widen) Modifier.layout { m, c ->
             val extra = 24.dp.roundToPx()
             val w = c.maxWidth + extra
             val p = m.measure(c.copy(minWidth = w, maxWidth = w))
             layout(c.maxWidth, p.height) { p.place(-extra / 2, 0) }
-        }
+        } else Modifier.fillMaxWidth())
         .height(bar).background(Color(0xFF4A2D1B)).background(wood)
         .drawWithContent {
             drawContent()
-            if (dark) drawRect(Color.Black.copy(.45f))
-            drawRect(Brush.verticalGradient(0f to Color.Transparent, .7f to Color.Transparent, 1f to Color.Black.copy(.35f)))
+            if (dark) drawRect(Color.Black.copy(.5f))
+            val sh = 3.dp.toPx()
+            drawRect(Brush.verticalGradient(listOf(Color.Black.copy(.38f), Color.Transparent), size.height, size.height + sh), Offset(0f, size.height), Size(size.width, sh))
         }.decor())
 }
+
+/** Top padding of a shelf page's first bay: Host a show and the avatar float on its wall, the content starts below them (Dec 24). */
+val FirstBayTop = 58.dp
 
 /** .shelf: 20 high walnut board with the lit front edge; an aluminum label plate can sit on it. Night: 70% brightness. */
 @Composable

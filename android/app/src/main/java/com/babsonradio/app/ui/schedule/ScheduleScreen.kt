@@ -133,7 +133,7 @@ fun ScheduleScreen(config: AppConfig, signedIn: Boolean) {
     val dayList = (liveRows + musicRows).sortedBy { it.startAt }
     ColumnFrame(dark, Modifier.fillMaxSize().verticalScroll(scroll)) {
         com.babsonradio.app.ui.room.WalnutCrown(dark)
-        Bay(dark) {
+        Bay(dark, top = com.babsonradio.app.ui.room.FirstBayTop) {
             PaperCard(dark) {
                 Text("Schedule", fontFamily = HeadFont, fontWeight = FontWeight.Bold, fontSize = 30.sp, color = green)
                 Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {

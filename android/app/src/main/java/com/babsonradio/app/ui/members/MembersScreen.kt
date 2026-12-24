@@ -112,7 +112,7 @@ fun MembersScreen(config: AppConfig, me: Me?, isStudent: Boolean, onSignIn: () -
     ColumnFrame(night, Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
         com.babsonradio.app.ui.room.WalnutCrown(night)
         // E1 top: the booth PC holds every Members screen
-        Bay(night) {
+        Bay(night, top = com.babsonradio.app.ui.room.FirstBayTop) {
             Monitor(night, title, onAir) {
                 if (!isStudent) { Locked(onSignIn); return@Monitor }
                 if (sub == Sub.Home) Seg(listOf("Bookings", "Shows", "Training"), tab, { tab = it }, Modifier.fillMaxWidth())

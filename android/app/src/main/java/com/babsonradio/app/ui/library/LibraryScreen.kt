@@ -130,7 +130,7 @@ fun LibraryScreen(config: AppConfig, isStudent: Boolean, me: com.babsonradio.app
 
     com.babsonradio.app.ui.room.ColumnFrame(dark, Modifier.fillMaxSize().verticalScroll(androidx.compose.foundation.rememberScrollState())) {
         com.babsonradio.app.ui.room.WalnutCrown(dark)
-        com.babsonradio.app.ui.room.Bay(dark) {
+        com.babsonradio.app.ui.room.Bay(dark, top = com.babsonradio.app.ui.room.FirstBayTop) {
             com.babsonradio.app.ui.room.PaperCard(dark) {
                 Text("Library", fontFamily = com.babsonradio.app.ui.HeadFont, fontWeight = FontWeight.Bold, fontSize = 30.sp, color = if (dark) Color(0xFF6FCF93) else Color(0xFF0B6B47))
                 // .sbar: 44 tall, radius 12, ink 10 %
@@ -350,7 +350,7 @@ private fun LibraryLocked(signedIn: Boolean, me: com.babsonradio.app.data.Me?, o
     com.babsonradio.app.ui.room.ColumnFrame(dark, Modifier.fillMaxSize().verticalScroll(androidx.compose.foundation.rememberScrollState())) {
         com.babsonradio.app.ui.room.WalnutCrown(dark)
         repeat(2) { row ->
-            com.babsonradio.app.ui.room.Bay(dark) {
+            com.babsonradio.app.ui.room.Bay(dark, top = if (row == 0) com.babsonradio.app.ui.room.FirstBayTop else 18.dp) {
                 Box(Modifier.fillMaxWidth().height(150.dp)) {
                     Row(Modifier.fillMaxWidth().blur(9.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         listOf("news", "talk", "music", "interview", "podcast").shuffled(kotlin.random.Random(row)).take(3).forEach { c ->

@@ -169,11 +169,9 @@ fun LiveScreen(config: AppConfig, signedIn: Boolean, invisible: Boolean = false,
                     val inner = maxWidth
                     Column {
                         val e = ep
-                        if (e != null && !e.audio) {
-                            // A video episode: its YouTube player stands where the sleeve was; the stream is stopped.
-                            EpisodeVideo(e.youtubeID, Modifier.fillMaxWidth().aspectRatio(16f / 9f).shadow(6.dp))
-                            com.babsonradio.app.ui.auth.SteelKey("Back to live radio", Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 16.dp)) { com.babsonradio.app.audio.EpisodeNow.backToLive() }
-                        } else if (e != null) {
+                        // A Library episode (Dec 24, same as iOS): a paper card on the hero shelf above the rig; the sleeve shows the episode thumbnail.
+                        if (e != null) EpisodeCard(e, epFetching, epError, Modifier.padding(bottom = 14.dp))
+                        if (e != null) {
                             com.babsonradio.app.ui.room.Sleeve(Modifier.fillMaxWidth(.62f), tilt = 5f) {
                                 if (e.thumbnailURL.startsWith("http")) AsyncImage(e.thumbnailURL, "Cover for ${e.title}", Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
                                 else androidx.compose.foundation.Image(androidx.compose.ui.res.painterResource(com.babsonradio.app.R.drawable.default_cover), e.title, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
@@ -193,14 +191,14 @@ fun LiveScreen(config: AppConfig, signedIn: Boolean, invisible: Boolean = false,
                             }
                             if (!sleeveSeen && hasSong && !np.showOnly) AlbumSleeveTagAt(Modifier.align(Alignment.TopEnd).offset(x = 14.dp, y = 14.dp))
                         }
-                        if (e == null || e.audio) Box(Modifier.layout { m, c -> val pl = m.measure(c); val up = 54.dp.roundToPx(); layout(pl.width, pl.height - up) { pl.place(0, -up) } }) {
+                        Box(Modifier.layout { m, c -> val pl = m.measure(c); val up = 54.dp.roundToPx(); layout(pl.width, pl.height - up) { pl.place(0, -up) } }) {
                             com.babsonradio.app.ui.room.Rig(inner,
                                 art = { if (e != null && e.thumbnailURL.startsWith("http")) AsyncImage(e.thumbnailURL, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop) else if (cover != null) androidx.compose.foundation.Image(cover!!, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop) else androidx.compose.foundation.Image(androidx.compose.ui.res.painterResource(com.babsonradio.app.R.drawable.default_cover), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop) },
                                 s = com.babsonradio.app.ui.room.RigState(playing, loading || epFetching, volume, volLabel,
                                     readout = if (e != null) "Episode · ${e.title}" else if (onAir && np.showTitle.isNotBlank()) "Live · ${np.showTitle}" else "Babson Radio · live",
                                     skipLabel = if (e != null) "Live" else "Skip", skipAsked = false, canSkip = e != null || (signedIn && !onAir), eqOn = config.features.eqMode != "off"),
                                 reduceMotion = reduceMotion,
-                                onToggle = { PlayerConnection.toggle() }, onSkip = { if (e != null) com.babsonradio.app.audio.EpisodeNow.backToLive() else vm.skip() },
+                                onToggle = { if (e != null && !e.audio) com.babsonradio.app.audio.EpisodeNow.backToLive() else PlayerConnection.toggle() }, onSkip = { if (e != null) com.babsonradio.app.audio.EpisodeNow.backToLive() else vm.skip() },
                                 onVolume = { v -> volume = v; PlayerConnection.setVolume(if (v <= 0f) 0f else (10.0.pow(((-12f + v * 17f) / 20f).toDouble())).toFloat().coerceAtMost(1f)) })
                         }
                     }
@@ -212,22 +210,6 @@ fun LiveScreen(config: AppConfig, signedIn: Boolean, invisible: Boolean = false,
             com.babsonradio.app.ui.room.Bay(dark) {
                 Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
                     if (config.text.liveBanner.isNotBlank()) com.babsonradio.app.ui.room.PaperCard(dark) { Text(config.text.liveBanner, color = if (dark) com.babsonradio.app.ui.room.InkNight else com.babsonradio.app.ui.room.Ink, fontSize = 16.sp) }
-                    val pe = ep
-                    if (pe != null) com.babsonradio.app.ui.room.Poster("Episode", pe.title) {
-                        // A Library episode: show, progress and the way back; no reactions, rating or next line.
-                        Text(pe.showName.ifBlank { "Babson Radio" }, fontFamily = HeadFont, fontWeight = FontWeight.Bold, fontSize = 21.sp, lineHeight = 23.sp, color = com.babsonradio.app.ui.room.Ink)
-                        if (pe.audio) {
-                            var pos by remember(pe.id) { mutableFloatStateOf(0f) }
-                            var dur by remember(pe.id) { mutableFloatStateOf((pe.duration * 1000).toFloat()) }
-                            LaunchedEffect(pe.id) { while (true) { pos = PlayerConnection.position().toFloat(); PlayerConnection.duration().takeIf { it > 0 }?.let { dur = it.toFloat() }; delay(1000) } }
-                            com.babsonradio.app.ui.room.PosterProgress(if (dur > 0) (pos / dur).coerceIn(0f, 1f) else null, fmt((pos / 1000).toInt()), fmt((dur / 1000).toInt()))
-                        }
-                        when {
-                            epFetching -> com.babsonradio.app.ui.room.Busy("Loading the episode…", Modifier.padding(top = 8.dp))
-                            epError != null -> Text(epError!!, Modifier.padding(top = 8.dp), fontSize = 14.sp, color = Color(0xFFA3241A))
-                        }
-                        Row(Modifier.padding(top = 10.dp)) { com.babsonradio.app.ui.room.InkLink("Back to live radio") { com.babsonradio.app.audio.EpisodeNow.backToLive() } }
-                    } else
                     com.babsonradio.app.ui.room.Poster(label, if (hasSong) np.title else "Babson Radio") {
                         Text(artistLine, fontFamily = HeadFont, fontWeight = FontWeight.Bold, fontSize = 21.sp, lineHeight = 23.sp, color = com.babsonradio.app.ui.room.Ink)
                         if (hasSong && np.album.isNotBlank() && !np.showOnly) Text("From ${np.album}", Modifier.padding(top = 2.dp), fontSize = 15.sp, color = com.babsonradio.app.ui.room.PaperSub2)
@@ -407,5 +389,46 @@ private fun EpisodeVideo(id: String, modifier: Modifier) {
                 loadDataWithBaseURL("https://babsonradio.com", """<html><body style="margin:0;background:transparent"><iframe width="100%" height="100%" src="https://www.youtube-nocookie.com/embed/$id?playsinline=1&rel=0&autoplay=1" frameborder="0" allow="autoplay; encrypted-media" allowfullscreen></iframe></body></html>""", "text/html", "utf-8", null)
             }
         })
+    }
+}
+
+/**
+ * The episode card on the hero shelf (iOS match, Dec 24): the video (YouTube episodes only), "Recorded show", title, show, a seekable bar,
+ * Back 15 / Play-Pause / Forward 30, the time, and Back to live. Audio-only episodes never show YouTube.
+ */
+@Composable
+private fun EpisodeCard(e: com.babsonradio.app.data.Episode, fetching: Boolean, error: String?, modifier: Modifier) {
+    val ink = com.babsonradio.app.ui.room.Ink
+    val playing by PlayerConnection.playing.collectAsStateWithLifecycle()
+    var pos by remember(e.id) { mutableFloatStateOf(0f) }
+    var dur by remember(e.id) { mutableFloatStateOf((e.duration * 1000).toFloat()) }
+    var dragging by remember { mutableStateOf<Float?>(null) }
+    if (e.audio) LaunchedEffect(e.id) { while (true) { if (dragging == null) pos = PlayerConnection.position().toFloat(); PlayerConnection.duration().takeIf { it > 0 }?.let { dur = it.toFloat() }; delay(500) } }
+    com.babsonradio.app.ui.room.PaperCard(false, modifier) {
+        if (!e.audio && e.youtubeID.isNotBlank()) { EpisodeVideo(e.youtubeID, Modifier.fillMaxWidth().aspectRatio(16f / 9f)); Spacer(Modifier.height(12.dp)) }
+        Text("Recorded show", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = Color(0xFF0B6B47))
+        Text(e.title, fontFamily = HeadFont, fontWeight = FontWeight.Bold, fontSize = 22.sp, lineHeight = 24.sp, color = ink)
+        if (e.showName.isNotBlank()) Text(e.showName, fontSize = 15.sp, color = Color(0xFF45403A))
+        when {
+            fetching -> com.babsonradio.app.ui.room.Busy("Loading the episode…", Modifier.padding(top = 8.dp))
+            error != null -> Text(error, Modifier.padding(top = 8.dp), fontSize = 14.sp, color = Color(0xFFA3241A))
+        }
+        if (e.audio) {
+            val shown = dragging ?: pos
+            androidx.compose.material3.Slider(if (dur > 0) (shown / dur).coerceIn(0f, 1f) else 0f, { dragging = it * dur },
+                onValueChangeFinished = { dragging?.let { PlayerConnection.seekTo(it.toLong()); pos = it }; dragging = null },
+                enabled = dur > 0, colors = androidx.compose.material3.SliderDefaults.colors(thumbColor = Color(0xFF0B6B47), activeTrackColor = Color(0xFF0B6B47), inactiveTrackColor = ink.copy(.18f)))
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text(fmt((shown / 1000).toInt()), fontSize = 13.sp, color = Color(0xFF45403A))
+                Spacer(Modifier.weight(1f))
+                Text(if (dur > 0) fmt((dur / 1000).toInt()) else "", fontSize = 13.sp, color = Color(0xFF45403A))
+            }
+            Row(Modifier.fillMaxWidth().padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                com.babsonradio.app.ui.auth.SteelKey("Back 15", Modifier.weight(1f)) { PlayerConnection.seekTo((PlayerConnection.position() - 15_000).coerceAtLeast(0)) }
+                com.babsonradio.app.ui.auth.SteelKey(if (playing) "Pause" else "Play", Modifier.weight(1f)) { PlayerConnection.toggle() }
+                com.babsonradio.app.ui.auth.SteelKey("Forward 30", Modifier.weight(1f)) { PlayerConnection.seekTo(PlayerConnection.position() + 30_000) }
+            }
+        }
+        com.babsonradio.app.ui.auth.SteelKey("Back to live", Modifier.fillMaxWidth().padding(top = 8.dp)) { com.babsonradio.app.audio.EpisodeNow.backToLive() }
     }
 }

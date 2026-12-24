@@ -14,6 +14,7 @@ struct ContentView: View {
     @ObservedObject private var push = PushManager.shared
     @ObservedObject private var appConfig = AppConfigManager.shared
     @ObservedObject private var reminders = ReminderManager.shared
+    @ObservedObject private var tape = EpisodeTape.shared
     @Environment(\.scenePhase) private var scenePhase
     @ObservedObject private var theme = ArtTheme.shared
     @State private var tab = 0
@@ -43,7 +44,7 @@ struct ContentView: View {
             // A tapped show reminder opens the Schedule tab (the Schedule view opens the show itself).
             .onChange(of: reminders.openShowKey) { _, key in if key != nil && !isGuest { tab = 1 } }
             // Pressing play on an episode anywhere goes back to Live, where it plays (Ryan, Dec 24).
-            .onChange(of: EpisodeTape.shared.openLive) { _, _ in tab = 0 }
+            .onChange(of: tape.openLive) { _, _ in tab = 0 }
     }
 
     /// Guests only get Live. Anything else they reach for sends them to sign in.

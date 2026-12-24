@@ -6,3 +6,4 @@ compatibility_date = "2026-12-01"
 [vars]
 BACKUP_URL = "https://babsonradio-backup.pages.dev"
 TIMEOUT_MS = "6000"
+ORIGIN_BACKUP_URL = "https://origin-mac.babsonradio.com"

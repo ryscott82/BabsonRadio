@@ -150,7 +150,8 @@ struct AlbumSleeveView: View {
 
     private enum Side { case left, right }
     private func pageBox<C: View>(side: Side, w: CGFloat, h: CGFloat, @ViewBuilder _ c: () -> C) -> some View {
-        FitToHeight(minScale: 0.55) { c() }
+        let content = c()
+        return FitToHeight(minScale: 0.55) { content }
             .padding(26)
             .frame(width: w, height: h)
             .background(LinearGradient(colors: [paint.a, paint.b, paint.c], startPoint: UnitPoint(x: 0.25, y: 0), endPoint: UnitPoint(x: 0.75, y: 1)))
@@ -228,10 +229,10 @@ struct AlbumSleeveView: View {
                 if rows.isEmpty && info.musicians.isEmpty {
                     Text("Full credits for this album are coming soon.").font(BRFont.body(15, .regular)).foregroundColor(inkSoft)
                 }
-                ForEach(rows, id: \.0) { k, v in
+                ForEach(rows, id: \.0) { row in
                     VStack(alignment: .leading, spacing: 1) {
-                        Text(k).font(BRFont.body(13, .bold)).foregroundColor(inkSoft)
-                        Text(v).font(BRFont.body(16, .regular)).foregroundColor(ink)
+                        Text(row.0).font(BRFont.body(13, .bold)).foregroundColor(inkSoft)
+                        Text(row.1).font(BRFont.body(16, .regular)).foregroundColor(ink)
                     }
                 }
                 if !info.musicians.isEmpty {

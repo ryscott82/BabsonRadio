@@ -5,6 +5,7 @@ import { signIn } from '@/lib/auth'
 import DoorClaim from './DoorClaim'
 import { boothFetch, errText, helper } from './helper'
 import { siteHref, themeNow } from '@/lib/booth'
+import { tutorialOn } from '@/lib/boothTutorial'
 import { Btn, DoorCode, Field, Header, HelpPop, Ic, Key, Led, LowImg, LowQr, Pop, Stage, T, Tick } from './es2/Stage'
 
 // What the studio PC shows when nobody is signed in (the Welcome face of the panel): a big clock, a greeting, what is on now and next. Useful even when nobody is
@@ -69,7 +70,11 @@ export default function IdleScreen({ onBypass }: { onBypass: (pin: string, sessi
   const np = data?.nowPlaying
   const playing = np && np.playedAt && np.duration && now < (np.playedAt + np.duration) * 1000 + 15_000 && (np.live || onNow) ? np : null
   const hostLine = (i: Item) => (firstNames(i.hosts).length ? `with ${join(firstNames(i.hosts))}` : '')
-  const toSignIn = () => setView('signin')
+  // Tutorial mode: the green key skips signing in and opens the booth as the made-up host of the show on now.
+  const toSignIn = () => {
+    if (!tutorialOn()) { setView('signin'); return }
+    boothFetch<object>('/api/booth/bypass', { pin: 'tutorial' }).then(s => onBypass('tutorial', s)).catch(e => setBypassErr(errText(e)))
+  }
   // Only when more than two people are tuned in.
   const listeners = playing && (playing.listeners ?? 0) > 2 ? `${playing.listeners} listening. ` : ''
 

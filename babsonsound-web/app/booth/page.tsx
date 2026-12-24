@@ -169,6 +169,8 @@ const plain = (t: string) => t.replace(/\bBUTT(?:’s|'s)?\b/g, 'the station app
 function Console({ butt, buttRef, buttErr, browserSt, onExitPanel, night, bypass, onBypassEnd, autoLive, onWantLive, onUnlock }: { butt: Butt | null; buttRef: React.MutableRefObject<Butt | null>; buttErr: string; browserSt: BrowserState | null; onExitPanel: (token?: string) => void | Promise<void>; night: boolean; bypass: { pin: string; session: Session } | null; onBypassEnd: () => void; autoLive: boolean; onWantLive: (v: boolean) => void; onUnlock: (pin: string) => void }) {
   const { isGuest, user } = useAuth()
   const [s, setS] = useState<Session | null>(bypass?.session ?? null)
+  // The made-up host in Tutorial mode comes in through the bypass path (no Firebase sign-in) but shows as a signed-in host, not the admin PIN.
+  const nb = bypass && bypass.pin === 'tutorial' && tutorialOn() ? null : bypass
   const [error, setError] = useState('')
   const [busy, setBusy] = useState('')
   const [confirmOut, setConfirmOut] = useState(false)
@@ -261,8 +263,8 @@ function Console({ butt, buttRef, buttErr, browserSt, onExitPanel, night, bypass
   const category = info.show?.category ?? ''
   const [showDecks, setShowDecks] = useState(false)
   // No show booked (and not allowed to go live yet): Record is the big key and the small one asks the E-board and admins to go live.
-  const needsAsk = !bypass && !!s && !s.canGoLive && !s.show
-  const shownMode = live || connecting ? 'live' : recording || uploading ? 'record' : bypass && !s?.canRecord ? 'live' : needsAsk ? 'record' : mode
+  const needsAsk = !nb && !!s && !s.canGoLive && !s.show
+  const shownMode = live || connecting ? 'live' : recording || uploading ? 'record' : nb && !s?.canRecord ? 'live' : needsAsk ? 'record' : mode
   const [askSt, setAskSt] = useState<LiveRequestStatus | 'sending'>('none')
   const serverAsk = s?.liveRequest ?? 'none'
   useEffect(() => { queueMicrotask(() => setAskSt(cur => (cur === 'sending' ? cur : serverAsk))) }, [serverAsk])
@@ -431,13 +433,13 @@ function Console({ butt, buttRef, buttErr, browserSt, onExitPanel, night, bypass
   // They pressed Go live before signing in: once signed in and the session is loaded, go live right away (or show why not).
   const autoDone = useRef(false)
   useEffect(() => {
-    if (!autoLive || bypass || autoDone.current || !s || !butt || buttErr) return
+    if (!autoLive || nb || autoDone.current || !s || !butt || buttErr) return
     autoDone.current = true
     if (s.canGoLive && !live && !connecting) queueMicrotask(() => { void goLive() })
     queueMicrotask(() => onWantLive(false))
   })
 
-  if (s?.untrained && !bypass) {
+  if (s?.untrained && !nb) {
     return (
       <Stage view="booth" night={night}>
         <Header now={now} onLink={() => {}} onHelp={() => {}} />
@@ -475,8 +477,8 @@ function Console({ butt, buttRef, buttErr, browserSt, onExitPanel, night, bypass
   const ready = !!butt && !buttErr
   const problem = plain(error) || (buttErr ? 'The station app isn’t answering. It reopens by itself; give it a minute.' : '')
   const staffRole = s?.role ?? s?.level ?? ''  // the session's role when the server sends one, else the access level (director is the E-board)
-  const canExit = !bypass && ['admin', 'eboard', 'director'].includes(staffRole)
-  const isAdmin = !bypass && staffRole === 'admin'
+  const canExit = !nb && ['admin', 'eboard', 'director'].includes(staffRole)
+  const isAdmin = !nb && staffRole === 'admin'
 
   const next = s?.next
   const hero = heroMode({ live, connecting, sinceMs: now - since, nextStartAt: next?.startAt ?? null, now, show: s?.show ?? null })
@@ -484,7 +486,7 @@ function Console({ butt, buttRef, buttErr, browserSt, onExitPanel, night, bypass
   const countdownBig = hero === 'countdown' && !!next
   const showBig = hero === 'show' || hero === 'ending' || hero === 'over'
   const showName = info.show ? info.show.title : s?.show?.title || ''
-  const hostsValue = hostsText ?? ((info.show?.hosts.length ? info.show.hosts.join(', ') : '') || (bypass ? '' : s?.name ?? ''))
+  const hostsValue = hostsText ?? ((info.show?.hosts.length ? info.show.hosts.join(', ') : '') || (nb ? '' : s?.name ?? ''))
   const canEditShow = !!s?.canGoLive || !!s?.canRecord || live
   /** A typed track title goes to the site and app while live ("Artist - Title" or just a title). */
   /** Sends the typed track (title and artist) once the cursor leaves both fields. */
@@ -514,7 +516,7 @@ function Console({ butt, buttRef, buttErr, browserSt, onExitPanel, night, bypass
   const shutBrowser = () => void closeBrowser().catch(e => setError(errText(e)))
 
   // The big read-out in the centre: the welcome, the countdown to the next show, or the time left in this one.
-  const firstName = bypass ? '' : s?.firstName || ''
+  const firstName = nb ? '' : s?.firstName || ''
   // lbl: the decks strip's words before the time; sub: the small word under the time in the big read-out.
   const big = hero === 'over' ? { lbl: 'Over time, wrap up', sub: 'over time, wrap up', main: `+${mmss(-leftS)}`, warn: true }
     : showBig && s?.show ? { lbl: leftS <= 300 ? 'Time left, wrap up' : 'Time left', sub: leftS <= 300 ? 'remaining, wrap up' : 'remaining', main: mmss(leftS), warn: leftS <= 300 }
@@ -538,7 +540,7 @@ function Console({ butt, buttRef, buttErr, browserSt, onExitPanel, night, bypass
   const explicitBlocked = rating === 'explicit' && cleanHoursNow
   const checksOk = recOk && !explicitBlocked
   const checksWhy = recOk && explicitBlocked ? `Explicit shows go live from ${CLEAN_END}. Record it for later instead.` : recWhy
-  const showChecks = idle && !(bypass && s?.signInToLive)
+  const showChecks = idle && !(nb && s?.signInToLive)
 
   return (
     <>
@@ -596,11 +598,11 @@ function Console({ butt, buttRef, buttErr, browserSt, onExitPanel, night, bypass
           <label className="eng s xmm" htmlFor="f-host" style={{ left: 12, top: 230 }}>Host name</label>
           <div id="f_host" className="fld lw xmm">
             <input id="f-host" value={hostsValue} onChange={e => { setHostsText(e.target.value); info.change({ hosts: e.target.value.split(/[,;\n]+/).map(x => x.trim()).filter(Boolean) }) }}
-                   readOnly={!canEditShow} placeholder={bypass ? 'Not signed in' : 'Who is on the show'} title={canEditShow ? 'Separate names with commas.' : 'Sign in to edit.'} autoComplete="off" spellCheck={false} />
+                   readOnly={!canEditShow} placeholder={nb ? 'Not signed in' : 'Who is on the show'} title={canEditShow ? 'Separate names with commas.' : 'Sign in to edit.'} autoComplete="off" spellCheck={false} />
           </div>
 
           <div className="eng s" style={{ left: 12, top: showDecks ? 279 : 269 }}>In the studio</div>
-          {bypass ? <div id="hostlist" className="lw row px"><span className="dim">Nobody signed in</span></div>
+          {nb ? <div id="hostlist" className="lw row px"><span className="dim">Nobody signed in</span></div>
             : <CrewPanel sessionId={s?.sessionId ?? ''} crew={s?.crew ?? []} driverName={s?.firstName || s?.name || ''} onAir={!idle} getToken={token} onToast={setToast} />}
           {confirmOut ? (
             <>
@@ -608,7 +610,7 @@ function Console({ butt, buttRef, buttErr, browserSt, onExitPanel, night, bypass
               <Btn id="stay" onClick={() => setConfirmOut(false)}>Stay</Btn>
             </>
           ) : (
-            <Btn id="signout" onClick={() => (live || recording ? setConfirmOut(true) : signOutNow())} disabled={!!busy}>{bypass ? 'Back to sign in' : 'Sign out'}</Btn>
+            <Btn id="signout" onClick={() => (live || recording ? setConfirmOut(true) : signOutNow())} disabled={!!busy}>{nb ? 'Back to sign in' : 'Sign out'}</Btn>
           )}
 
           {!bypass && s && <Btn id="dmgbtn" onClick={() => setModal('damage')}>Report damage</Btn>}
@@ -620,7 +622,7 @@ function Console({ butt, buttRef, buttErr, browserSt, onExitPanel, night, bypass
             <Btn id="golive2" kind="lv" disabled aria-label={`Go live opens when the upload is done (${up!.pct}%)`} title="Go live opens when the recording has uploaded">
               <i className="fill" style={{ height: `calc((100% - 6px) * ${up!.pct / 100})` }} />
             </Btn>
-          ) : !bypass && idle && needsAsk ? (() => {
+          ) : !nb && idle && needsAsk ? (() => {
             const k = requestKey(askSt, !!s?.canRequest)
             return <Btn id="golive2" kind="lv" className="ask" onClick={askToGoLive} disabled={k.disabled} title="Asks the E-board and admins to let you go live without a booked show"><b>{k.main}</b><span className="keep">{k.sub}</span></Btn>
           })() : idle && s?.canRecord && (shownMode === 'live'
@@ -628,12 +630,12 @@ function Console({ butt, buttRef, buttErr, browserSt, onExitPanel, night, bypass
             : <Btn id="golive2" kind="lv" onClick={() => setMode('live')} title="Back to going live"><b>Go live</b><span>instead</span></Btn>)}
           {shownMode === 'live' ? (
             <GoLive wide={!s?.canRecord && !live && !connecting} live={live} connecting={connecting} recording={!!butt?.recording} onAirSeconds={butt?.streamSeconds ?? 0}
-                    canGoLive={!!s?.canGoLive} signInToLive={!!bypass && !!s?.signInToLive} onSignIn={() => { onWantLive(true); setSignInOpen(true) }} reason={s?.reason ?? ''} ready={ready} busy={busy}
+                    canGoLive={!!s?.canGoLive} signInToLive={!!nb && !!s?.signInToLive} onSignIn={() => { onWantLive(true); setSignInOpen(true) }} reason={s?.reason ?? ''} ready={ready} busy={busy}
                     checksOk={checksOk} checksWhy={checksWhy} keepWhy={recOk && explicitBlocked} adDue={adOn ? adC!.autoAt : 0} onPlayAds={playAds} idDue={idOn} onPlayId={playId}
                     onGoLive={goLive} onEnd={endShow} extra={!confirmOut} />
           ) : (
             <RecordShow st={rec.st} reload={rec.reload} getToken={token} live={live || connecting} ready={ready} checksOk={recOk} checksWhy={recWhy} myUid={bypass ? BYPASS_UID : user?.uid ?? ''} extra={!confirmOut}
-                        host={(info.show?.hosts[0] || (bypass ? '' : s?.name) || 'Studio recording')} onStatus={setRecNote} />
+                        host={(info.show?.hosts[0] || (nb ? '' : s?.name) || 'Studio recording')} onStatus={setRecNote} />
           )}
         </div>
 
@@ -676,7 +678,7 @@ function Console({ butt, buttRef, buttErr, browserSt, onExitPanel, night, bypass
         {pop === 'set' && (
           <Pop id="pop-set" title="Settings" onClose={() => setPop('')}>
             <div id="setinfo" className="lw">
-              <span className="px blk">{bypass ? 'Opened with the admin PIN' : `Signed in: ${s?.name ?? '…'}${staffRole ? ` (${staffRole})` : ''}`}</span>
+              <span className="px blk">{nb ? 'Opened with the admin PIN' : `Signed in: ${s?.name ?? '…'}${staffRole ? ` (${staffRole})` : ''}`}</span>
               <span className={`px blk ${ready ? 'dim' : 'org'}`}>{ready ? 'The studio computer is ready.' : 'The station app isn’t answering. It reopens by itself.'}</span>
             </div>
             <div className="cap eng" style={{ left: 24, top: 126 }}>Your show</div>

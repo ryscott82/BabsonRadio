@@ -8,6 +8,7 @@ cd "$(dirname "$0")/.."
 OUT=../tools/studio-helper/www
 export NEXT_TELEMETRY_DISABLED=1
 export NEXT_PUBLIC_FIREBASE_API_KEY=from-the-helper NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN=babson-radio.firebaseapp.com NEXT_PUBLIC_FIREBASE_PROJECT_ID=babson-radio
+export NEXT_PUBLIC_STREAM_URL=https://a12.asurahosting.com/listen/babson_radio/radio.mp3   # the station stream, for Play radio on the welcome screen (public; same as the iOS app)
 export NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET= NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID= NEXT_PUBLIC_FIREBASE_APP_ID=
 # Pages that read Firestore while building get nothing (the emulator addresses point nowhere); only /booth is kept.
 export FIRESTORE_EMULATOR_HOST=127.0.0.1:9 FIREBASE_AUTH_EMULATOR_HOST=127.0.0.1:9

@@ -253,15 +253,15 @@ struct ColumnCrown: View {
     let height: CGFloat
     @Environment(\.colorScheme) private var scheme
     var body: some View {
+        // Same walnut image, same direction, same scale and same tint as the side posts, so the top and the posts read as
+        // one piece of wood (Ryan, Dec 24). Only a soft shadow along its bottom edge where the wall starts.
         ZStack {
             Color(hex: "4A2D1B")
-            TexFill.walnutH
-            LinearGradient(stops: [.init(color: .rgba("000000", 0.35), location: 0), .init(color: .clear, location: 0.6),
-                                   .init(color: scheme == .dark ? .rgba("FFB36B", 0.25) : .rgba("FFE8C8", 0.18), location: 1)],
-                           startPoint: .top, endPoint: .bottom)
-            if scheme == .dark { Color.rgba("000000", 0.35) }
+            TexFill.walnutV()
+            if scheme == .dark { Color.rgba("000000", 0.5) }
         }
         .frame(height: max(height, 12))
+        .shadow(color: .rgba("000000", 0.45), radius: 3, y: 3)
     }
 }
 

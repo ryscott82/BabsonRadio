@@ -120,6 +120,7 @@ fun TrainingScreen(onBack: () -> Unit) {
     var t by remember { mutableStateOf<Training?>(null) }
     var err by remember { mutableStateOf<String?>(null) }
     var result by remember { mutableStateOf<QuizResult?>(null) }
+    if (t == null && err == null) DeskBusy("Loading training…")
     val answers = remember { mutableStateMapOf<String, Int>() }
     val scope = rememberCoroutineScope()
     val ctx = androidx.compose.ui.platform.LocalContext.current
@@ -177,6 +178,7 @@ fun SlotsScreen(onBack: () -> Unit) {
     var creating by remember { mutableStateOf(false) }
     var err by remember { mutableStateOf<String?>(null) }
     var cancel by remember { mutableStateOf<String?>(null) }
+    if (mine == null && err == null) DeskBusy("Loading your shows…")
     val scope = rememberCoroutineScope()
     suspend fun load() { try { mine = Net.get("/api/slots/mine", SlotsMine.serializer()) } catch (e: BackendError) { err = e.message } }
     LaunchedEffect(Unit) { load() }
@@ -281,6 +283,7 @@ fun HostScreen(onBack: () -> Unit) {
     var st by remember { mutableStateOf<HostStatus?>(null) }
     var err by remember { mutableStateOf<String?>(null) }
     var msg by remember { mutableStateOf<String?>(null) }
+    if (st == null && err == null) DeskBusy("Loading the host panel…")
     var headline by remember { mutableStateOf("") }; var message by remember { mutableStateOf("") }; var staffText by remember { mutableStateOf("") }
     val scope = rememberCoroutineScope()
     LaunchedEffect(Unit) { try { st = Net.get("/api/host/status", HostStatus.serializer()) } catch (e: BackendError) { err = e.message } }

@@ -53,6 +53,9 @@ object PlayerConnection {
     }
 
     fun stop() { controller?.pause() }
+    /** Episode progress in ms (0 when unknown), read by Live's poster. */
+    fun position(): Long = controller?.currentPosition ?: 0L
+    fun duration(): Long = controller?.duration?.takeIf { it > 0 } ?: 0L
     fun setVolume(v: Float) { controller?.volume = v.coerceIn(0f, 1f) }
 }
 

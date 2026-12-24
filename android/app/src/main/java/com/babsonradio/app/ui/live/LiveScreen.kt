@@ -1,5 +1,6 @@
 package com.babsonradio.app.ui.live
 
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.draw.rotate
 import android.content.Intent
@@ -110,6 +111,10 @@ fun LiveScreen(config: AppConfig, signedIn: Boolean, invisible: Boolean = false,
     val prompts = remember { ctx.getSharedPreferences("br_prompts", android.content.Context.MODE_PRIVATE) }
     var sleeveSeen by remember { mutableStateOf(prompts.getBoolean("sleeve_seen", false)) }
     var sleeveOpen by remember { mutableStateOf(false) }
+    // A Library episode on Live (Ryan, Dec 24): audio runs through the receiver, video plays in a player in the hero.
+    val ep by com.babsonradio.app.audio.EpisodeNow.current.collectAsStateWithLifecycle()
+    val epFetching by com.babsonradio.app.audio.EpisodeNow.fetching.collectAsStateWithLifecycle()
+    val epError by com.babsonradio.app.audio.EpisodeNow.error.collectAsStateWithLifecycle()
     val reduceMotion = remember { android.provider.Settings.Global.getFloat(ctx.contentResolver, android.provider.Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f }
     var volume by remember { mutableFloatStateOf(12f / 17f) }
 
@@ -163,6 +168,17 @@ fun LiveScreen(config: AppConfig, signedIn: Boolean, invisible: Boolean = false,
                 androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth()) {
                     val inner = maxWidth
                     Column {
+                        val e = ep
+                        if (e != null && !e.audio) {
+                            // A video episode: its YouTube player stands where the sleeve was; the stream is stopped.
+                            EpisodeVideo(e.youtubeID, Modifier.fillMaxWidth().aspectRatio(16f / 9f).shadow(6.dp))
+                            com.babsonradio.app.ui.auth.SteelKey("Back to live radio", Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 16.dp)) { com.babsonradio.app.audio.EpisodeNow.backToLive() }
+                        } else if (e != null) {
+                            com.babsonradio.app.ui.room.Sleeve(Modifier.fillMaxWidth(.62f), tilt = 5f) {
+                                if (e.thumbnailURL.startsWith("http")) AsyncImage(e.thumbnailURL, "Cover for ${e.title}", Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+                                else androidx.compose.foundation.Image(androidx.compose.ui.res.painterResource(com.babsonradio.app.R.drawable.default_cover), e.title, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+                            }
+                        } else
                         // Tap the cover for the album sleeve (tracks, links, credits). The tag shows until it has been opened once; the cover lifts once per new song.
                         Box(Modifier.fillMaxWidth(.62f)) {
                             val lift = remember { androidx.compose.animation.core.Animatable(0f) }
@@ -177,14 +193,14 @@ fun LiveScreen(config: AppConfig, signedIn: Boolean, invisible: Boolean = false,
                             }
                             if (!sleeveSeen && hasSong && !np.showOnly) AlbumSleeveTagAt(Modifier.align(Alignment.TopEnd).offset(x = 14.dp, y = 14.dp))
                         }
-                        Box(Modifier.layout { m, c -> val pl = m.measure(c); val up = 54.dp.roundToPx(); layout(pl.width, pl.height - up) { pl.place(0, -up) } }) {
+                        if (e == null || e.audio) Box(Modifier.layout { m, c -> val pl = m.measure(c); val up = 54.dp.roundToPx(); layout(pl.width, pl.height - up) { pl.place(0, -up) } }) {
                             com.babsonradio.app.ui.room.Rig(inner,
-                                art = { if (cover != null) androidx.compose.foundation.Image(cover!!, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop) else androidx.compose.foundation.Image(androidx.compose.ui.res.painterResource(com.babsonradio.app.R.drawable.default_cover), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop) },
-                                s = com.babsonradio.app.ui.room.RigState(playing, loading, volume, volLabel,
-                                    readout = if (onAir && np.showTitle.isNotBlank()) "Live · ${np.showTitle}" else "Babson Radio · live",
-                                    skipLabel = "Skip", skipAsked = false, canSkip = signedIn && !onAir, eqOn = config.features.eqMode != "off"),
+                                art = { if (e != null && e.thumbnailURL.startsWith("http")) AsyncImage(e.thumbnailURL, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop) else if (cover != null) androidx.compose.foundation.Image(cover!!, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop) else androidx.compose.foundation.Image(androidx.compose.ui.res.painterResource(com.babsonradio.app.R.drawable.default_cover), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop) },
+                                s = com.babsonradio.app.ui.room.RigState(playing, loading || epFetching, volume, volLabel,
+                                    readout = if (e != null) "Episode · ${e.title}" else if (onAir && np.showTitle.isNotBlank()) "Live · ${np.showTitle}" else "Babson Radio · live",
+                                    skipLabel = if (e != null) "Live" else "Skip", skipAsked = false, canSkip = e != null || (signedIn && !onAir), eqOn = config.features.eqMode != "off"),
                                 reduceMotion = reduceMotion,
-                                onToggle = { PlayerConnection.toggle() }, onSkip = { vm.skip() },
+                                onToggle = { PlayerConnection.toggle() }, onSkip = { if (e != null) com.babsonradio.app.audio.EpisodeNow.backToLive() else vm.skip() },
                                 onVolume = { v -> volume = v; PlayerConnection.setVolume(if (v <= 0f) 0f else (10.0.pow(((-12f + v * 17f) / 20f).toDouble())).toFloat().coerceAtMost(1f)) })
                         }
                     }
@@ -196,6 +212,22 @@ fun LiveScreen(config: AppConfig, signedIn: Boolean, invisible: Boolean = false,
             com.babsonradio.app.ui.room.Bay(dark) {
                 Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
                     if (config.text.liveBanner.isNotBlank()) com.babsonradio.app.ui.room.PaperCard(dark) { Text(config.text.liveBanner, color = if (dark) com.babsonradio.app.ui.room.InkNight else com.babsonradio.app.ui.room.Ink, fontSize = 16.sp) }
+                    val pe = ep
+                    if (pe != null) com.babsonradio.app.ui.room.Poster("Episode", pe.title) {
+                        // A Library episode: show, progress and the way back; no reactions, rating or next line.
+                        Text(pe.showName.ifBlank { "Babson Radio" }, fontFamily = HeadFont, fontWeight = FontWeight.Bold, fontSize = 21.sp, lineHeight = 23.sp, color = com.babsonradio.app.ui.room.Ink)
+                        if (pe.audio) {
+                            var pos by remember(pe.id) { mutableFloatStateOf(0f) }
+                            var dur by remember(pe.id) { mutableFloatStateOf((pe.duration * 1000).toFloat()) }
+                            LaunchedEffect(pe.id) { while (true) { pos = PlayerConnection.position().toFloat(); PlayerConnection.duration().takeIf { it > 0 }?.let { dur = it.toFloat() }; delay(1000) } }
+                            com.babsonradio.app.ui.room.PosterProgress(if (dur > 0) (pos / dur).coerceIn(0f, 1f) else null, fmt((pos / 1000).toInt()), fmt((dur / 1000).toInt()))
+                        }
+                        when {
+                            epFetching -> com.babsonradio.app.ui.room.Busy("Loading the episode…", Modifier.padding(top = 8.dp))
+                            epError != null -> Text(epError!!, Modifier.padding(top = 8.dp), fontSize = 14.sp, color = Color(0xFFA3241A))
+                        }
+                        Row(Modifier.padding(top = 10.dp)) { com.babsonradio.app.ui.room.InkLink("Back to live radio") { com.babsonradio.app.audio.EpisodeNow.backToLive() } }
+                    } else
                     com.babsonradio.app.ui.room.Poster(label, if (hasSong) np.title else "Babson Radio") {
                         Text(artistLine, fontFamily = HeadFont, fontWeight = FontWeight.Bold, fontSize = 21.sp, lineHeight = 23.sp, color = com.babsonradio.app.ui.room.Ink)
                         if (hasSong && np.album.isNotBlank() && !np.showOnly) Text("From ${np.album}", Modifier.padding(top = 2.dp), fontSize = 15.sp, color = com.babsonradio.app.ui.room.PaperSub2)
@@ -357,3 +389,23 @@ private fun Board(np: com.babsonradio.app.data.NowPlaying, cover: androidx.compo
 
 @Composable
 private fun AlbumSleeveTagAt(modifier: Modifier) = SleeveTag(modifier.rotate(-4f))
+
+/** A video episode's YouTube player on Live (youtube-nocookie embed, autoplay). */
+@android.annotation.SuppressLint("SetJavaScriptEnabled")
+@Composable
+private fun EpisodeVideo(id: String, modifier: Modifier) {
+    var web by remember { mutableStateOf<android.webkit.WebView?>(null) }
+    DisposableEffect(id) { onDispose { web?.destroy() } }
+    Box(modifier.background(Color.Black), contentAlignment = Alignment.Center) {
+        com.babsonradio.app.ui.room.Busy("Loading the video…", dark = true)
+        androidx.compose.ui.viewinterop.AndroidView(modifier = Modifier.fillMaxSize(), factory = { c ->
+            android.webkit.WebView(c).apply {
+                settings.javaScriptEnabled = true
+                settings.mediaPlaybackRequiresUserGesture = false
+                setBackgroundColor(android.graphics.Color.TRANSPARENT)
+                web = this
+                loadDataWithBaseURL("https://babsonradio.com", """<html><body style="margin:0;background:transparent"><iframe width="100%" height="100%" src="https://www.youtube-nocookie.com/embed/$id?playsinline=1&rel=0&autoplay=1" frameborder="0" allow="autoplay; encrypted-media" allowfullscreen></iframe></body></html>""", "text/html", "utf-8", null)
+            }
+        })
+    }
+}

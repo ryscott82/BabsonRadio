@@ -144,7 +144,7 @@ fun AlbumSleeve(title: String, artist: String, album: String, cover: ImageBitmap
                     }
                     Spacer(Modifier.height(12.dp))
                     Text2("Tracks", ink, 18, bold = true, head = true)
-                    if (i == null || i.tracks.isEmpty()) Text2(if (done) "The track list for this album is not available right now." else "Looking up the track list…", soft, 14)
+                    if (!done) SleeveBusy("Looking up the track list…", soft) else if (i == null || i.tracks.isEmpty()) Text2("The track list for this album is not available right now.", soft, 14)
                     i?.tracks?.forEach { t ->
                         val on = norm(t.title) == norm(title)
                         Row(Modifier.fillMaxWidth().padding(vertical = 3.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -168,7 +168,8 @@ fun AlbumSleeve(title: String, artist: String, album: String, cover: ImageBitmap
                         }
                     }
                     when {
-                        i == null -> Text2(if (done) "Credits are not available yet." else "Looking up credits…", soft, 15)
+                        !done -> SleeveBusy("Looking up credits…", soft)
+                        i == null -> Text2("Credits are not available yet.", soft, 15)
                         rows.isEmpty() && i.musicians.isEmpty() -> Text2("Full credits for this album are coming soon.", soft, 15)
                     }
                     rows.forEach { (k, v) ->
@@ -218,4 +219,10 @@ fun SleeveTag(modifier: Modifier = Modifier) {
     val paper = com.babsonradio.app.ui.room.tex(com.babsonradio.app.R.drawable.paper, tileW = 300.dp)
     androidx.compose.material3.Text("Tap for album info", modifier.shadow(3.dp, RoundedCornerShape(2.dp)).background(Color(0xFFF6F2E6)).background(paper)
         .padding(horizontal = 10.dp, vertical = 5.dp), fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = com.babsonradio.app.ui.room.Ink)
+}
+
+@Composable
+private fun SleeveBusy(text: String, color: Color) = Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+    androidx.compose.material3.CircularProgressIndicator(Modifier.size(16.dp), color = color, strokeWidth = 2.dp)
+    Text2(text, color, 14)
 }

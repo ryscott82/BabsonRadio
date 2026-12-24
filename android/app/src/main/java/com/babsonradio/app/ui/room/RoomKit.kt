@@ -1,5 +1,7 @@
 package com.babsonradio.app.ui.room
 
+import androidx.compose.foundation.layout.size
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.foundation.layout.heightIn
@@ -274,8 +276,10 @@ fun AluPlate(text: String, modifier: Modifier = Modifier) {
 fun PaperCard(dark: Boolean, modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
     val paper = tex(R.drawable.paper, tileW = 300.dp)
     val metal = tex(R.drawable.metal_tile)
+    androidx.compose.runtime.CompositionLocalProvider(LocalDarkInk provides dark) {
     Column(modifier.fillMaxWidth().shadow(4.dp).background(if (dark) Color(0xFF2A2B2D) else Color(0xFFF6F2E6)).background(if (dark) metal else paper)
         .padding(start = 18.dp, end = 18.dp, top = 18.dp, bottom = 16.dp), content = content)
+    }
 }
 
 val Ink = Color(0xFF1B1914)
@@ -301,3 +305,17 @@ fun Modifier.ruledBox(): Modifier = this
     .clip(androidx.compose.foundation.shape.RoundedCornerShape(6.dp))
     .background(Color.White.copy(alpha = .35f))
     .border(1.dp, Color(0x331B1914), androidx.compose.foundation.shape.RoundedCornerShape(6.dp))
+
+
+/** Loading indicator for anything waiting on the network (Ryan, Dec 24): a small green spinner beside a short line. */
+@Composable
+fun Busy(text: String = "Loading…", modifier: Modifier = Modifier, dark: Boolean = LocalDarkInk.current) {
+    androidx.compose.foundation.layout.Row(modifier.semantics(mergeDescendants = true) {}, verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(10.dp)) {
+        androidx.compose.material3.CircularProgressIndicator(Modifier.size(18.dp), color = if (dark) Color(0xFF6FCF93) else Color(0xFF0B6B47), strokeWidth = 2.5.dp)
+        androidx.compose.material3.Text(text, fontSize = 15.sp, color = if (dark) InkNight.copy(.8f) else Ink.copy(.75f))
+    }
+}
+
+/** Whether Busy sits on dark (night metal) or light (paper) ground; PaperCard provides it. */
+val LocalDarkInk = androidx.compose.runtime.compositionLocalOf { false }

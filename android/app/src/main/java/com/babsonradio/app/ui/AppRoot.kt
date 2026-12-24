@@ -118,6 +118,8 @@ fun AppRoot(app: BabsonApp) {
     val wide = androidx.compose.ui.platform.LocalConfiguration.current.smallestScreenWidthDp >= 600 && signedIn != null
     val navTabs = if (wide) tabs.filter { it.id != "live" }.ifEmpty { tabs } else tabs
     var current by rememberSaveable { mutableStateOf("live") }
+    // Playing a Library episode takes you to Live, where it runs (Ryan, Dec 24).
+    androidx.compose.runtime.LaunchedEffect(Unit) { com.babsonradio.app.audio.EpisodeNow.current.collect { if (it != null) current = "live" } }
     if (navTabs.none { it.id == current }) current = navTabs.first().id
     val isStudent = me?.isStudent == true
 

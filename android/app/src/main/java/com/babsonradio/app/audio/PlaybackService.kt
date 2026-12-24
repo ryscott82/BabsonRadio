@@ -64,13 +64,15 @@ class PlaybackService : MediaLibraryService() {
                 ListenGuard.markActive()
                 scope.launch {
                     val take = ListenGuardTakeover.requested.also { ListenGuardTakeover.requested = false }
+                    // An episode is not the live stream: no listen check-in, and pause keeps its place.
+                    if (EpisodeNow.audio.value != null) { if (exo.playbackState == Player.STATE_IDLE) exo.prepare(); exo.play(); return@launch }
                     if (ListenGuard.begin(take)) {
-                        if (exo.playbackState == Player.STATE_IDLE) { exo.setMediaItem(liveItem); exo.prepare() }
+                        if (exo.playbackState == Player.STATE_IDLE || exo.currentMediaItem?.mediaId != LIVE_ID) { exo.setMediaItem(liveItem); exo.prepare() }
                         exo.play()
                     } else { exo.stop() }
                 }
             }
-            override fun pause() { exo.stop(); ListenGuard.end() }
+            override fun pause() { if (EpisodeNow.audio.value != null) { exo.pause(); return }; exo.stop(); ListenGuard.end() }
             override fun stop() { exo.stop(); ListenGuard.end() }
             override fun setPlayWhenReady(playWhenReady: Boolean) { if (playWhenReady) play() else pause() }
         }
@@ -82,6 +84,25 @@ class PlaybackService : MediaLibraryService() {
 
         val openApp = PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
         session = MediaLibrarySession.Builder(this, guarded, LibraryCallback()).setSessionActivity(openApp).build()
+
+        // Episodes from the Library play here instead of the stream; going back to live swaps the stream back in.
+        scope.launch {
+            var wasEpisode = false
+            EpisodeNow.audio.collect { ep ->
+                if (ep != null) {
+                    if (wasEpisode || exo.currentMediaItem?.mediaId == LIVE_ID) ListenGuard.end()
+                    val md = MediaMetadata.Builder().setTitle(ep.title).setArtist(ep.show.ifBlank { "Babson Radio" }).setIsPlayable(true).setIsBrowsable(false)
+                        .setMediaType(MediaMetadata.MEDIA_TYPE_PODCAST_EPISODE)
+                    ep.art.takeIf { it.startsWith("http") }?.let { md.setArtworkUri(Uri.parse(it)) }
+                    exo.setMediaItem(MediaItem.Builder().setMediaId("episode:" + ep.id).setUri(ep.url).setMediaMetadata(md.build()).build())
+                    exo.prepare()
+                    wasEpisode = true
+                } else if (wasEpisode) {
+                    wasEpisode = false
+                    exo.stop(); exo.setMediaItem(liveItem)
+                }
+            }
+        }
 
         exo.addListener(object : Player.Listener {
             override fun onIsPlayingChanged(isPlaying: Boolean) {
@@ -115,7 +136,7 @@ class PlaybackService : MediaLibraryService() {
         pollJob = scope.launch {
             while (isActive) {
                 val np = runCatching { Net.getPublic("/api/nowplaying", NowPlaying.serializer()) }.getOrNull()
-                if (np != null && exo.mediaItemCount > 0) {
+                if (np != null && exo.mediaItemCount > 0 && exo.currentMediaItem?.mediaId == LIVE_ID) {
                     val item = buildLiveItem(np)
                     if (exo.currentMediaItem?.mediaMetadata?.title != item.mediaMetadata.title || exo.currentMediaItem?.mediaMetadata?.artist != item.mediaMetadata.artist)
                         exo.replaceMediaItem(0, item) // metadata-only change: ExoPlayer updates without re-preparing the stream

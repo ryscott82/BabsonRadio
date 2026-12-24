@@ -256,6 +256,7 @@ private fun MyBookingsList(onBack: () -> Unit) {
     var data by remember { mutableStateOf<MyBookings?>(null) }
     var err by remember { mutableStateOf<String?>(null) }
     var cancelling by remember { mutableStateOf<String?>(null) }
+    if (data == null && err == null) DeskBusy("Loading your bookings…")
     val scope = rememberCoroutineScope()
     suspend fun load() { try { data = Net.get("/api/studio/mine", MyBookings.serializer()) } catch (e: BackendError) { err = e.message } }
     LaunchedEffect(Unit) { load() }
@@ -323,6 +324,7 @@ private fun BookStudio(me: Me?, onBack: () -> Unit) {
     }
 
     val rules = grid?.rules ?: GridRules()
+    if (grid == null) DeskBusy("Loading open times…")
     fun inAny(t: Long, list: List<Span>) = list.any { t >= it.startAt.toLong() && t < it.endAt.toLong() }
     // day chips: the next 7 days
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(3.dp)) {

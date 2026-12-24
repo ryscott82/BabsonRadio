@@ -158,7 +158,7 @@ fun ScheduleScreen(config: AppConfig, signedIn: Boolean) {
                 Text(if (sel == today) "Today" else sel.format(DateTimeFormatter.ofPattern("EEEE, MMM d", Locale.US)), Modifier.padding(top = 14.dp), fontFamily = HeadFont, fontWeight = FontWeight.Bold, fontSize = 20.sp, color = green)
                 when {
                     r == null && error != null -> Text(error!!, Modifier.padding(top = 8.dp), color = Color(0xFFA3241A))
-                    r == null -> Text("Loading…", Modifier.padding(top = 8.dp), color = ink.copy(.7f))
+                    r == null -> com.babsonradio.app.ui.room.Busy("Loading the schedule…", Modifier.padding(top = 8.dp))
                     dayList.isEmpty() -> Text(config.text.emptySchedule, Modifier.padding(top = 8.dp), color = ink.copy(.8f))
                 }
                 dayList.forEachIndexed { i, it ->
@@ -185,7 +185,7 @@ fun ScheduleScreen(config: AppConfig, signedIn: Boolean) {
                 Spacer(Modifier.height(8.dp))
                 val ev = events
                 when {
-                    ev == null -> Text("Loading…", color = ink.copy(.7f))
+                    ev == null -> com.babsonradio.app.ui.room.Busy("Loading events…")
                     ev.isEmpty() -> Text("No events coming up.", fontSize = 15.sp, color = ink.copy(.8f))
                 }
                 ev.orEmpty().take(12).forEachIndexed { i, e ->

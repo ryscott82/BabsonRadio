@@ -166,6 +166,14 @@ fun WellTitle(text: String) = Text(text, fontFamily = HeadFont, fontWeight = Fon
 fun DeskText(text: String, sub: Boolean = false, modifier: Modifier = Modifier) =
     Text(text, modifier, fontSize = 14.sp, color = if (sub) DeskInk.sub() else DeskInk.text(), lineHeight = 19.sp)
 
+/** Loading on the booth PC (Dec 24): a small LCD green spinner beside a short line. */
+@Composable
+fun DeskBusy(text: String = "Loading…") = androidx.compose.foundation.layout.Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+    horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(10.dp)) {
+    androidx.compose.material3.CircularProgressIndicator(Modifier.size(16.dp), color = LcdGreen, strokeWidth = 2.dp)
+    DeskText(text, sub = true)
+}
+
 /** .k-seg: the segmented tabs; the picked one is lit LCD green. */
 @Composable
 fun Seg(options: List<String>, selected: Int, onSelect: (Int) -> Unit, modifier: Modifier = Modifier) {

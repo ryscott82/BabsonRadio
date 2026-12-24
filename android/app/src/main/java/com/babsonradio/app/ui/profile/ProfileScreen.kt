@@ -434,7 +434,7 @@ private fun RatingsPage(r: MyRatings?) {
     Sheet {
         val rows: List<Triple<String, String, Int>> = if (tab == 0) r?.songs?.map { Triple(it.title, listOf(it.artist, date(it.at)).filter { s -> s.isNotBlank() }.joinToString(" · "), it.stars) } ?: emptyList()
             else r?.shows?.map { Triple(it.title.ifBlank { "Show" }, date(it.at), it.stars) } ?: emptyList()
-        if (r == null) Text("Loading…", color = sub())
+        if (r == null) com.babsonradio.app.ui.room.Busy("Loading your ratings…")
         else if (rows.isEmpty()) Text(if (tab == 0) "Songs you rate on Live show up here." else "Shows you rate show up here.", fontSize = 15.sp, color = sub())
         rows.forEachIndexed { i, (t, s, stars) ->
             SheetRow(t, s.ifBlank { null }, last = i == rows.lastIndex) {

@@ -18,6 +18,8 @@ final class EpisodeTape: ObservableObject {
     @Published private(set) var cur: Double = 0
     @Published private(set) var len: Double = 0
     @Published private(set) var error: String?
+    /// The episode's thumbnail, shown on the hero sleeve while it plays.
+    @Published private(set) var thumb: UIImage?
     /// Bumped on every play, so the app can switch to the Live tab and close any open sheet.
     @Published private(set) var openLive = 0
 
@@ -36,8 +38,13 @@ final class EpisodeTape: ObservableObject {
         if ep == nil { resumeLive = live.isPlaying }
         if live.isPlaying { live.stop() }
         teardown()
-        ep = e; error = nil; cur = 0; len = e.duration
+        ep = e; error = nil; cur = 0; len = e.duration; thumb = nil
         openLive += 1
+        if let tu = URL(string: e.thumbnailURL), !e.thumbnailURL.isEmpty {
+            Task {
+                if let (d, _) = try? await URLSession.shared.data(from: tu), self.ep?.id == e.id { self.thumb = UIImage(data: d) }
+            }
+        }
         guard e.isAudio else { isPlaying = !e.youtubeID.isEmpty; if e.youtubeID.isEmpty { error = "This episode isn't available to play yet." }; return }
         loading = true
         Task {
@@ -92,7 +99,7 @@ final class EpisodeTape: ObservableObject {
 
     /// Ends the episode; the live stream comes back if it was playing before.
     func backToLive() {
-        teardown(); ep = nil; error = nil
+        teardown(); ep = nil; error = nil; thumb = nil
         AudioPlayerManager.shared.play()   // "Back to live" means listen live now
         resumeLive = false
     }

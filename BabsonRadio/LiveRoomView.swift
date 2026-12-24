@@ -50,7 +50,10 @@ struct LiveRoomView<Drawer: View>: View {
     @State private var hintSeen = SleeveHint.seen
 
     private var np: NowPlayingInfo? { audio.nowPlaying }
-    private var art: Image { audio.coverImage.map { Image(uiImage: $0) } ?? Image("room_cover") }
+    private var art: Image {
+        if tape.ep != nil, let t = tape.thumb { return Image(uiImage: t) }   // the episode's thumbnail while it plays
+        return audio.coverImage.map { Image(uiImage: $0) } ?? Image("room_cover")
+    }
 
     private var readout: String {
         if let ep = tape.ep { return "Episode · \(ep.title)" }

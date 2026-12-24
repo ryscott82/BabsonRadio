@@ -42,7 +42,7 @@ struct StrikesView: View {
                 if let e = error { Text(e).font(BRFont.body(16, .regular)).foregroundColor(.brRed) }
 
                 BRSectionHeader(title: "Waiting for you")
-                if pending.isEmpty { Text(loaded ? "Nothing to decide." : "Loading…").font(BRFont.body(16, .regular)).foregroundColor(sub) }
+                if pending.isEmpty { LoadingText(done: loaded, "Nothing to decide.").font(BRFont.body(16, .regular)).foregroundColor(sub) }
                 ForEach(pending) { r in pendingCard(r) }
 
                 manualAdd
@@ -217,7 +217,7 @@ struct StudioListView: View {
                         if let f = csvFile { ShareLink(item: f) { Text("Export CSV").font(BRFont.body(16, .semibold)).frame(minHeight: 44) } }
                     }
                 }
-                if rows.isEmpty { Text(loaded ? "Nothing is booked yet." : "Loading…").font(BRFont.body(16, .regular)).foregroundColor(sub) }
+                if rows.isEmpty { LoadingText(done: loaded, "Nothing is booked yet.").font(BRFont.body(16, .regular)).foregroundColor(sub) }
                 ForEach(rows) { r in
                     VStack(alignment: .leading, spacing: 4) {
                         Text("\(StationTime.range(r.startAt, r.endAt))").font(BRFont.body(16, .semibold)).foregroundColor(text)

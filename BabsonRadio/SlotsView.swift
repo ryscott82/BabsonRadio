@@ -414,7 +414,7 @@ struct ScheduleView: View {
                             Text(dayHeading(pickedDay)).font(BRFont.display(18)).foregroundColor(RoomInk.green).padding(.bottom, 4)
                             let items = listItems
                             if items.isEmpty {
-                                Text(slots.isLoading ? "Loading…" : AppConfigManager.shared.config.textValue("emptySchedule", default: "No live shows this day. Music is playing."))
+                                LoadingText(done: !slots.isLoading, AppConfigManager.shared.config.textValue("emptySchedule", default: "No live shows this day. Music is playing."))
                                     .font(BRFont.body(14, .regular)).foregroundColor(RoomInk.sub)
                             }
                             ForEach(items) { e in ScheduleDayRow(entry: e) { selected = e } }
@@ -460,7 +460,7 @@ struct ScheduleView: View {
                 ScrollViewReader { proxy in
                     ScrollView(showsIndicators: false) {
                         if slots.feed.isEmpty {
-                            Text(slots.isLoading ? "Loading…" : AppConfigManager.shared.config.textValue("emptySchedule", default: "Nothing is scheduled yet."))
+                            LoadingText(done: !slots.isLoading, AppConfigManager.shared.config.textValue("emptySchedule", default: "Nothing is scheduled yet."))
                                 .font(BRFont.body(13, .regular)).foregroundColor(subColor).padding(20)
                         } else {
                             grid

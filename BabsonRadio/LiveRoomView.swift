@@ -39,6 +39,7 @@ struct LiveRoomView<Drawer: View>: View {
     @ViewBuilder var drawer: () -> Drawer
 
     @ObservedObject private var audio = AudioPlayerManager.shared
+    @ObservedObject private var tape = EpisodeTape.shared
     @ObservedObject private var shows = ShowsManager.shared
     @ObservedObject private var auth = AuthManager.shared
     @StateObject private var slots = SlotsManager()
@@ -52,6 +53,7 @@ struct LiveRoomView<Drawer: View>: View {
     private var art: Image { audio.coverImage.map { Image(uiImage: $0) } ?? Image("room_cover") }
 
     private var readout: String {
+        if let ep = tape.ep { return "Episode · \(ep.title)" }
         if let np, np.isLive, let s = np.showTitle ?? (np.streamer.isEmpty ? nil : np.streamer) { return "Live · \(s)" }
         return "Babson Radio · live"
     }
@@ -59,6 +61,8 @@ struct LiveRoomView<Drawer: View>: View {
     private var autoPlay: Bool { (np?.title.isEmpty == false) && np?.isLive != true && np?.isShow != true }
 
     private var rigSkip: RigSkip {
+        // while an episode plays, the Skip key goes back to live radio
+        if tape.ep != nil { return RigSkip(label: "Live", enabled: true) { tape.backToLive() } }
         let guest = !auth.isSignedIn || auth.currentUser?.isGuest == true
         if guest { return RigSkip(label: "Skip", mine: false, enabled: true) { auth.goToSignIn() } }
         guard let sk = skipModel.skip, sk.eligible, autoPlay else { return RigSkip(label: "Skip", enabled: false) }
@@ -73,10 +77,13 @@ struct LiveRoomView<Drawer: View>: View {
                 // 1. the hero shelf: sleeve, record player and receiver; the receiver stands right on the shelf (Ryan, Dec 23)
                 RoomBay(top: 22, bottom: 0) {
                     VStack(spacing: 10) {
-                        if let a = np?.announcement, !a.text.isEmpty { noteCard(a.text) }
+                        TapeCard()
+                        if tape.ep != nil { EmptyView() }
+                        else if let a = np?.announcement, !a.text.isEmpty { noteCard(a.text) }
                         else if let note = lockedNote { noteCard(note) }
-                        HeroRig(width: inner, art: art, playing: audio.isPlaying, buffering: audio.isBuffering, canPlay: canPlay,
-                                readout: readout, onPlay: { if canPlay { audio.toggle() } }, skip: rigSkip,
+                        HeroRig(width: inner, art: art, playing: tape.ep != nil ? tape.isPlaying : audio.isPlaying,
+                                buffering: tape.ep != nil ? tape.loading : audio.isBuffering, canPlay: canPlay || tape.ep != nil,
+                                readout: readout, onPlay: { if tape.ep != nil { tape.toggle() } else if canPlay { audio.toggle() } }, skip: rigSkip,
                                 onSleeve: { sleeveOpen = true }, hint: !hintSeen, liftKey: np?.title ?? "")
                     }
                     .padding(.top, geo.safeAreaInsets.top)

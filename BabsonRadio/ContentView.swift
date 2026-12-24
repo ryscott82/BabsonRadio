@@ -42,6 +42,8 @@ struct ContentView: View {
         return chrome(tabs(hideBar: hideBar, sideW: sideW))
             // A tapped show reminder opens the Schedule tab (the Schedule view opens the show itself).
             .onChange(of: reminders.openShowKey) { _, key in if key != nil && !isGuest { tab = 1 } }
+            // Pressing play on an episode anywhere goes back to Live, where it plays (Ryan, Dec 24).
+            .onChange(of: EpisodeTape.shared.openLive) { _, _ in tab = 0 }
     }
 
     /// Guests only get Live. Anything else they reach for sends them to sign in.

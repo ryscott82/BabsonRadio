@@ -214,7 +214,7 @@ struct AlbumSleeveView: View {
                     .accessibilityAddTraits(on ? .isSelected : [])
                 }
             } else {
-                Text(done ? "The track list for this album isn't available right now." : "Looking up the track list…")
+                LoadingText(done: done, "The track list for this album isn't available right now.", loading: "Looking up the track list…")
                     .font(BRFont.body(15, .regular)).foregroundColor(inkSoft).frame(maxWidth: .infinity, alignment: .leading)
             }
         }
@@ -249,7 +249,7 @@ struct AlbumSleeveView: View {
                 }
                 if !info.source.isEmpty { Text("Source: \(info.source)").font(BRFont.body(12, .regular)).foregroundColor(inkSoft).padding(.top, 6) }
             } else {
-                Text(done ? "Credits aren't available yet." : "Looking up credits…").font(BRFont.body(15, .regular)).foregroundColor(inkSoft)
+                LoadingText(done: done, "Credits aren't available yet.", loading: "Looking up credits…").font(BRFont.body(15, .regular)).foregroundColor(inkSoft)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)

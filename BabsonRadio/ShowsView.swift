@@ -53,7 +53,7 @@ struct ShowsSection: View {
             if mgr.loaded && mgr.shows.isEmpty && mgr.error == nil {
                 Text("New shows will show up here as they are added.").font(BRFont.body(14, .regular)).foregroundColor(sub)
             } else if !mgr.loaded {
-                Text("Loading…").font(BRFont.body(14, .regular)).foregroundColor(sub)
+                LoadingText(done: false, "").font(BRFont.body(14, .regular)).foregroundColor(sub)
             }
             ForEach(mgr.shows) { show in
                 NavigationLink(value: show) { ShowRow(show: show) }.buttonStyle(.plain)
@@ -101,7 +101,7 @@ private struct ShowArt: View {
             (scheme == .dark ? Color.white.opacity(0.08) : Color.black.opacity(0.07))
             Text(String(show.name.prefix(1))).font(BRFont.display(30)).foregroundColor(scheme == .dark ? .brDkSub : .brLtSub)
             if let u = URL(string: show.artworkURL), !show.artworkURL.isEmpty {
-                AsyncImage(url: u) { $0.resizable().scaledToFill() } placeholder: { Color.clear }
+                AsyncImage(url: u) { $0.resizable().scaledToFill() } placeholder: { ProgressView().controlSize(.small) }
             }
         }
         .clipShape(RoundedRectangle(cornerRadius: 10))
@@ -114,8 +114,9 @@ private struct ShowArt: View {
 struct ShowDetailView: View {
     let show: ShowItem
     @ObservedObject private var lib = LibraryManager.shared
-    @State private var playing: LibEpisode? = nil
-    @State private var resumeLive = false
+    @ObservedObject private var tape = EpisodeTape.shared
+    @Environment(\.dismiss) private var dismiss
+    private var playing: LibEpisode? { nil }
     private var episodes: [LibEpisode] { lib.all.filter { $0.showSlug == show.slug } }
     private var meta: String {
         var p: [String] = []
@@ -127,17 +128,6 @@ struct ShowDetailView: View {
     var body: some View {
         ScrollView(showsIndicators: false) {
             VStack(alignment: .leading, spacing: 0) {
-                if let ep = playing {
-                    ZStack(alignment: .topTrailing) {
-                        YouTubeView(videoID: ep.youtubeID).aspectRatio(16.0 / 9.0, contentMode: .fit).frame(maxWidth: .infinity).background(Color.black)
-                        Button { closeVideo() } label: {
-                            Image(systemName: "xmark").font(.system(size: 13, weight: .bold)).foregroundColor(.white)
-                                .frame(width: 30, height: 30).background(Circle().fill(Color.black.opacity(0.6)))
-                                .frame(width: 44, height: 44)
-                        }
-                        .accessibilityLabel("Close video")
-                    }
-                }
                 VStack(alignment: .leading, spacing: 14) {
                     HStack(alignment: .top, spacing: 14) {
                         ShowArt(show: show).frame(width: playing == nil ? 84 : 52, height: playing == nil ? 84 : 52)
@@ -166,11 +156,11 @@ struct ShowDetailView: View {
                     Text("Episodes").font(BRFont.display(20)).foregroundColor(RInk.green)
                     VStack(spacing: 0) {
                         if episodes.isEmpty {
-                            Text(lib.loaded ? "No episodes yet." : "Loading…").font(BRFont.body(14, .regular)).foregroundColor(RInk.sub)
+                            LoadingText(done: lib.loaded, "No episodes yet.").font(BRFont.body(14, .regular)).foregroundColor(RInk.sub)
                                 .frame(maxWidth: .infinity, alignment: .leading)
                         }
                         ForEach(episodes) { ep in
-                            TrackRow(ep: ep, playing: playing?.id == ep.id) { play(ep) }
+                            TrackRow(ep: ep, playing: tape.ep?.id == ep.id) { play(ep) }
                         }
                     }
                     if AuthManager.shared.isSignedIn {
@@ -187,17 +177,12 @@ struct ShowDetailView: View {
         .presentationDragIndicator(.visible)
         .presentationBackground { PaperFill() }
         .task { if !lib.loaded { await lib.loadAll() } }
-        .onDisappear { if playing != nil { closeVideo() } }
     }
 
+    /// Episodes play on Live (Ryan, Dec 24): close this sheet and hand it to the tape player.
     private func play(_ ep: LibEpisode) {
-        let audio = AudioPlayerManager.shared
-        if audio.isPlaying { resumeLive = true; audio.stop() }
-        withAnimation(.easeInOut(duration: 0.2)) { playing = ep }
-    }
-    private func closeVideo() {
-        withAnimation(.easeInOut(duration: 0.2)) { playing = nil }
-        if resumeLive { resumeLive = false; AudioPlayerManager.shared.play() }
+        dismiss()
+        EpisodeTape.shared.play(ep)
     }
 }
 

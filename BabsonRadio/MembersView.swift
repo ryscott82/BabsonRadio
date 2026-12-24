@@ -182,7 +182,7 @@ struct MembersView: View {
         return VStack(alignment: .leading, spacing: 10) {
             BRSectionHeader(title: "Next up for me")
             if lines.isEmpty {
-                Text(store.loaded ? "Nothing coming up. Host a show or book the studio below." : "Loading…").font(BRFont.body(16, .regular)).foregroundColor(sub)
+                LoadingText(done: store.loaded, "Nothing coming up. Host a show or book the studio below.").font(BRFont.body(16, .regular)).foregroundColor(sub)
             }
             ForEach(lines, id: \.self) { Text($0).font(BRFont.body(16, .regular)).foregroundColor(text) }
         }
@@ -300,7 +300,7 @@ struct MembersView: View {
                 Text("A missed show or booking gets a mistake, then a warning, then a ban from hosting and booking until the semester ends. The E-board can excuse a mistake. Mistakes clear at the end of the semester.")
                     .font(BRFont.body(14, .regular)).foregroundColor(sub)
             } else {
-                Text(store.loaded ? "Good standing" : "Loading…").font(BRFont.body(16, .regular)).foregroundColor(sub)
+                LoadingText(done: store.loaded, "Good standing").font(BRFont.body(16, .regular)).foregroundColor(sub)
             }
         }
     }
@@ -338,7 +338,7 @@ struct MembersView: View {
         VStack(alignment: .leading, spacing: 10) {
             BRSectionHeader(title: "Club events")
             if store.events.isEmpty {
-                Text(store.loaded ? "No club events are planned yet." : "Loading…").font(BRFont.body(16, .regular)).foregroundColor(sub)
+                LoadingText(done: store.loaded, "No club events are planned yet.").font(BRFont.body(16, .regular)).foregroundColor(sub)
             }
             ForEach(store.events) { e in
                 VStack(alignment: .leading, spacing: 4) {

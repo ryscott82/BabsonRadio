@@ -19,6 +19,8 @@ nonisolated struct LibEpisode: Identifiable, Decodable, Hashable {
     let duration: Double
     let publishedAt: Double   // milliseconds
     let isNew: Bool
+    /// True for archived live shows (audio from AzuraCast); those never have a video.
+    var audio: Bool? = nil
 
     var subtitle: String {
         var parts = [showName]
@@ -155,7 +157,7 @@ struct LibraryView: View {
                             VStack(alignment: .leading, spacing: 12) {
                                 Text("Saved").font(BRFont.display(24)).foregroundColor(RInk.green)
                                 if lib.saved.isEmpty {
-                                    Text(lib.loaded ? "Nothing saved yet." : "Loading…").font(BRFont.body(15, .regular)).foregroundColor(sub)
+                                    LoadingText(done: lib.loaded, "Nothing saved yet.").font(BRFont.body(15, .regular)).foregroundColor(sub)
                                 }
                                 ForEach(lib.saved) { EpisodeListRow(ep: $0) }
                             }
@@ -278,7 +280,7 @@ struct LibraryView: View {
                                        tag: s.category.isEmpty ? nil : (s.category, ShowCategory(rawValue: s.category.capitalized)?.color ?? Color(hex: "46463F"))) {
                                 ZStack {
                                     (ShowCategory(rawValue: s.category.capitalized)?.color ?? Color(hex: "1D6B4A"))
-                                    AsyncImage(url: URL(string: s.artworkURL)) { img in img.resizable().scaledToFill() } placeholder: { Color.clear }
+                                    AsyncImage(url: URL(string: s.artworkURL)) { img in img.resizable().scaledToFill() } placeholder: { ProgressView().controlSize(.small) }
                                 }
                             }
                         }
@@ -332,14 +334,14 @@ struct EpisodeListRow: View {
     let ep: LibEpisode
     @ObservedObject private var lib = LibraryManager.shared
     @Environment(\.colorScheme) private var scheme
-    @State private var playing = false
+    @Environment(\.dismiss) private var dismiss
 
     var body: some View {
         HStack(spacing: 12) {
-            Button { playing = true } label: {
+            Button { dismiss(); EpisodeTape.shared.play(ep) } label: {
                 ZStack {
                     Color.black.opacity(0.55)
-                    AsyncImage(url: URL(string: ep.thumbnailURL)) { img in img.resizable().scaledToFill() } placeholder: { Color.clear }
+                    AsyncImage(url: URL(string: ep.thumbnailURL)) { img in img.resizable().scaledToFill() } placeholder: { ProgressView().controlSize(.small) }
                     Color.black.opacity(0.25)
                     Image(systemName: "play.fill").foregroundColor(.white)
                 }
@@ -370,7 +372,6 @@ struct EpisodeListRow: View {
         .padding(12)
         .frame(maxWidth: .infinity, alignment: .leading)
         .brCard()
-        .sheet(isPresented: $playing) { EpisodePlayerSheet(ep: ep) }
     }
 }
 
@@ -383,7 +384,7 @@ struct EpisodePlayerSheet: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            YouTubeView(videoID: ep.youtubeID)
+            YouTubeBox(videoID: ep.youtubeID)
                 .aspectRatio(16.0 / 9.0, contentMode: .fit)
                 .frame(maxWidth: .infinity)
                 .background(Color.black)
@@ -410,6 +411,18 @@ struct EpisodePlayerSheet: View {
     }
 }
 
+/// A YouTube player with a spinner behind it while it loads (slow connections).
+struct YouTubeBox: View {
+    let videoID: String
+    var body: some View {
+        ZStack {
+            Color.black
+            ProgressView().tint(.white).controlSize(.large)
+            YouTubeView(videoID: videoID)
+        }
+    }
+}
+
 struct YouTubeView: UIViewRepresentable {
     let videoID: String
 
@@ -420,10 +433,11 @@ struct YouTubeView: UIViewRepresentable {
         let v = WKWebView(frame: .zero, configuration: cfg)
         v.scrollView.isScrollEnabled = false
         v.isOpaque = false
-        v.backgroundColor = .black
+        v.backgroundColor = .clear            // see-through until the player draws, so the spinner behind it shows
+        v.scrollView.backgroundColor = .clear
         let html = """
         <html><head><meta name="viewport" content="width=device-width,initial-scale=1">
-        <style>html,body{margin:0;height:100%;background:#000}iframe{border:0;width:100%;height:100%}</style></head>
+        <style>html,body{margin:0;height:100%;background:transparent}iframe{border:0;width:100%;height:100%}</style></head>
         <body><iframe src="https://www.youtube-nocookie.com/embed/\(videoID)?playsinline=1&autoplay=1&rel=0"
         allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe></body></html>
         """

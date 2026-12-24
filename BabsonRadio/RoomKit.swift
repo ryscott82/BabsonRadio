@@ -109,7 +109,7 @@ struct FeaturedShelves: View {
                                     RoomSleeve(lean: leans[i % 6], perspective: 900, name: s.name, nameSize: 16) {
                                         ZStack {
                                             SleeveBG.gradient(i)
-                                            AsyncImage(url: URL(string: s.artworkURL)) { img in img.resizable().scaledToFill() } placeholder: { Color.clear }
+                                            AsyncImage(url: URL(string: s.artworkURL)) { img in img.resizable().scaledToFill() } placeholder: { ProgressView().controlSize(.small) }
                                         }
                                     }
                                 }
@@ -172,7 +172,7 @@ struct RoomEventsPaper: View {
             Text("From Campus Groups and Babson Sound.").font(BRFont.body(14, .regular)).foregroundColor(RInk.sub).padding(.bottom, 8)
             let list = store.events.filter { $0.endAt > Date() }.sorted { $0.startAt < $1.startAt }
             if list.isEmpty {
-                Text(store.loaded ? "No events are planned yet." : "Loading…").font(BRFont.body(14, .regular)).foregroundColor(RInk.sub).padding(.vertical, 8)
+                LoadingText(done: store.loaded, "No events are planned yet.").font(BRFont.body(14, .regular)).foregroundColor(RInk.sub).padding(.vertical, 8)
             }
             ForEach(Array(list.prefix(8).enumerated()), id: \.element.id) { i, e in
                 Button { open = e } label: { RoomEventRow(event: e, index: i) }.buttonStyle(.plain)

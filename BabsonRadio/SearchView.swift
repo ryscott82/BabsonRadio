@@ -86,7 +86,7 @@ struct SearchView: View {
                         .font(BRFont.body(14, .regular)).foregroundColor(scheme == .dark ? .brDkSub : .brLtSub)
                         .padding(.horizontal, 20)
                 } else if lib.all.isEmpty {
-                    Text(lib.loaded ? "No episodes yet." : "Loading…")
+                    LoadingText(done: lib.loaded, "No episodes yet.")
                         .font(BRFont.body(14, .regular)).foregroundColor(scheme == .dark ? .brDkSub : .brLtSub)
                         .padding(.horizontal, 20)
                 }

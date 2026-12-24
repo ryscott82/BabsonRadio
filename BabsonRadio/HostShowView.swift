@@ -519,7 +519,7 @@ struct HostShowView: View {
         VStack(alignment: .leading, spacing: 14) {
             BRSectionHeader(title: "My shows")
             if slots.myRequests.isEmpty {
-                Text(slots.isLoading ? "Loading…" : "You have not requested a show yet.").font(BRFont.body(16, .regular)).foregroundColor(sub)
+                LoadingText(done: !slots.isLoading, "You have not requested a show yet.").font(BRFont.body(16, .regular)).foregroundColor(sub)
             }
             ForEach(slots.myRequests) { r in
                 SlotRequestRow(request: r,

@@ -3,9 +3,8 @@ import { FieldValue, Timestamp, type Firestore } from 'firebase-admin/firestore'
 import { HttpError } from './http'
 import { cleanPath, attachProblem } from '../recordingsCore'
 export { cleanPath, attachProblem }
-import { az, azuraConfigured, blockToItems, station } from './azuracast'
+import { az, azuraConfigured, blockToItems, station, stationTimezone } from './azuracast'
 import { azDeleteMedia, azFindMedia, azSetPlaylists } from './azuraMedia'
-import { loadConfig } from './autoschedule'
 
 // Student recordings (collection `recordings`, admin SDK only). The studio PC uploads the file straight to AzuraCast with its own AzuraCast key; this
 // site only keeps the details: { uid, bookingId?, requestId?, title, azuracastPath, durationSec, status, createdAt }.
@@ -37,7 +36,7 @@ export async function airRecording(db: Firestore, requestId: string): Promise<'s
   if (!azuraConfigured()) return 'skipped'
   const media = await azFindMedia(String(rec.get('azuracastPath') ?? ''), 1)
   if (!media) { await recRef.update({ airError: 'The file was not found in AzuraCast.' }).catch(() => {}); return 'failed' }
-  const tz = (await loadConfig(db)).timezone
+  const tz = await stationTimezone() // AzuraCast reads schedule times in the station's zone
   const items = blockToItems(ms(req.get('startAt')), ms(req.get('endAt')), tz).map(i => ({ ...i, loop_once: true }))
   const pl = await az<{ id: number }>(`/station/${station()}/playlists`, {
     method: 'POST',

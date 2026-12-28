@@ -35,6 +35,19 @@ export async function az<T>(path: string, init?: RequestInit): Promise<T> {
 }
 
 export const station = () => encodeURIComponent(process.env.AZURACAST_STATION_ID || '1')
+
+/**
+ * The station's own time zone. AzuraCast reads schedule times in it, so every schedule item must be written in it, not in the Auto DJ's
+ * time zone (Dec 28: the station is on UTC, and items written in Eastern time played five hours late). Cached for 10 minutes.
+ */
+let tzCache: { tz: string; at: number } | null = null
+export async function stationTimezone(): Promise<string> {
+  if (tzCache && Date.now() - tzCache.at < 600_000) return tzCache.tz
+  const s = await az<{ timezone?: string }>(`/station/${station()}`)
+  const tz = s?.timezone || 'UTC'
+  tzCache = { tz, at: Date.now() }
+  return tz
+}
 const norm = (s: string) => s.trim().toLowerCase()
 
 /** Station-local date "YYYY-MM-DD" and HHMM for a timestamp. */
@@ -105,6 +118,7 @@ export async function syncToAzuraCast(db: Firestore, cfg: AutoConfig, now = Date
       label: d.get('label') as string, startMs: d.get('startAt').toMillis() as number, endMs: d.get('endAt').toMillis() as number,
     }))
     const lists = await az<Playlist[]>(`/station/${station()}/playlists`)
+    const stationTz = await stationTimezone()
     const byName = new Map(lists.map(p => [norm(p.name), p]))
 
     const genres = genresOf(cfg, blocks.map(b => b.label))
@@ -121,7 +135,7 @@ export async function syncToAzuraCast(db: Firestore, cfg: AutoConfig, now = Date
           const target = azuraTarget(cfg, genre, piece.clean)
           if (!target) continue // an explicit-only playlist in the clean hours: nothing of it plays (should not be planned anyway)
           const e = slot(target)
-          e.items.push(...blockToItems(piece.startMs, piece.endMs, cfg.timezone)); e.blocks++
+          e.items.push(...blockToItems(piece.startMs, piece.endMs, stationTz)); e.blocks++
         }
       }
     }

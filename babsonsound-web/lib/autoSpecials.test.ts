@@ -81,7 +81,7 @@ test('a special under 100% mixes in about that share of the airtime and the rest
 test('a seasonal playlist plays only in season, starts at Never in the mix, and is offered in votes only in season', () => {
   const cfg = cfgWith({ specials: [sp({ id: 'season', share: 0.4, when: { type: 'days', from: [12, 1], to: [12, 25] } })] })
   assert.equal(mixOf(cfg, 'Holiday Classics', 'morning'), 0)
-  for (const part of ['morning', 'afternoon', 'evening', 'weekdayNight', 'weekendNight', 'overnight'] as const) {
+  for (const part of ['morning', 'afternoon', 'evening', 'weekdayNight', 'weekendNight', 'overnight', 'weMorning', 'weAfternoon', 'weEvening', 'weOvernight'] as const) {
     assert.equal(Math.round((mixOf(cfg, 'Pop Hits', part) + mixOf(cfg, 'Jazz House', part) + mixOf(cfg, 'Holiday Classics', part)) * 100), 100)
   }
   assert.ok(inSeason(cfg, 'Holiday Classics', 2026, 12, 10)); assert.ok(!inSeason(cfg, 'Holiday Classics', 2026, 12, 26)); assert.ok(inSeason(cfg, 'Pop Hits', 2026, 12, 26))

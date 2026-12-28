@@ -236,36 +236,57 @@ export function poolOf(fillers: string[], cfg: Pick<AutoConfig, 'playlists'>): s
   return hit.length ? hit : active
 }
 
-// ── The six parts of the week ──────────────────────────────────
+// ── The parts of the week (weekday and weekend sides) ──────────────────────────────────
 
-/** Mornings 5a–12p, afternoons 12–5p, evenings 5–9p, nights 9p–2a (Sun–Wed nights are weeknights, Thu, Fri and Sat nights are weekend nights; Thursday is a party night at Babson), and overnight 2–5a every day. */
-export type Part = 'morning' | 'afternoon' | 'evening' | 'weekdayNight' | 'weekendNight' | 'overnight'
-export const PARTS: { id: Part; label: string; when: string }[] = [
-  { id: 'morning', label: 'Mornings', when: '5a–12p' },
-  { id: 'afternoon', label: 'Afternoons', when: '12–5p' },
-  { id: 'evening', label: 'Evenings', when: '5–9p' },
-  { id: 'weekdayNight', label: 'Weeknights', when: 'Sun–Wed 9p–2a' },
-  { id: 'weekendNight', label: 'Weekend nights', when: 'Thu–Sat 9p–2a' },
-  { id: 'overnight', label: 'Overnight', when: '2–5a' },
+/**
+ * The week has two sides, each with its own matrix (Ryan, Dec 27): weekdays run Sunday 9 PM to Thursday 9 PM, and the weekend runs Thursday 9 PM to
+ * Sunday 9 PM (Thursday is a party night at Babson). Each side has five parts: mornings 5a–12p, afternoons 12–5p, evenings 5–9p, nights 9p–2a and
+ * overnight 2–5a. A night and the overnight after it belong to the day the night began on.
+ */
+export type Part = 'morning' | 'afternoon' | 'evening' | 'weekdayNight' | 'overnight' | 'weMorning' | 'weAfternoon' | 'weEvening' | 'weekendNight' | 'weOvernight'
+export type Side = 'weekday' | 'weekend'
+export const SIDES: { id: Side; label: string; when: string }[] = [
+  { id: 'weekday', label: 'Weekdays', when: 'Sun 9p to Thu 9p' },
+  { id: 'weekend', label: 'Weekend', when: 'Thu 9p to Sun 9p' },
+]
+export const PARTS: { id: Part; side: Side; label: string; when: string }[] = [
+  { id: 'morning', side: 'weekday', label: 'Mornings', when: 'Mon–Thu 5a–12p' },
+  { id: 'afternoon', side: 'weekday', label: 'Afternoons', when: 'Mon–Thu 12–5p' },
+  { id: 'evening', side: 'weekday', label: 'Evenings', when: 'Mon–Thu 5–9p' },
+  { id: 'weekdayNight', side: 'weekday', label: 'Nights', when: 'Sun–Wed 9p–2a' },
+  { id: 'overnight', side: 'weekday', label: 'Overnight', when: 'Mon–Thu 2–5a' },
+  { id: 'weMorning', side: 'weekend', label: 'Mornings', when: 'Fri–Sun 5a–12p' },
+  { id: 'weAfternoon', side: 'weekend', label: 'Afternoons', when: 'Fri–Sun 12–5p' },
+  { id: 'weEvening', side: 'weekend', label: 'Evenings', when: 'Fri–Sun 5–9p' },
+  { id: 'weekendNight', side: 'weekend', label: 'Nights', when: 'Thu–Sat 9p–2a' },
+  { id: 'weOvernight', side: 'weekend', label: 'Overnight', when: 'Fri–Sun 2–5a' },
 ]
 const PART_IDS = PARTS.map(p => p.id)
+/** A weekend part that has never been set starts as a copy of its weekday twin. */
+export const WEEKDAY_TWIN: Partial<Record<Part, Part>> = { weMorning: 'morning', weAfternoon: 'afternoon', weEvening: 'evening', weOvernight: 'overnight' }
 /** The grid value that means "nothing scheduled here" (AzuraCast's default plays). */
 export const QUIET = '__quiet'
 /** What a playlist with no saved numbers starts at. */
 export const NEW_PLAYLIST_MIX = 0.5
 
-/** Which part of the week a station-local moment falls in. */
+/** Which part of the week a station-local moment falls in (dow 0 = Sunday). */
 export function partOf(dow: number, minutes: number): Part {
   const h = Math.floor(minutes / 60)
-  if (h >= 5 && h < 12) return 'morning'
-  if (h >= 12 && h < 17) return 'afternoon'
-  if (h >= 17 && h < 21) return 'evening'
-  if (h >= 2 && h < 5) return 'overnight'
+  const weekendDay = dow === 5 || dow === 6 || dow === 0 // Friday, Saturday, Sunday daytime
   const nightDow = h >= 21 ? dow : (dow + 6) % 7 // after midnight it is still the night that began yesterday
-  return nightDow >= 4 && nightDow <= 6 ? 'weekendNight' : 'weekdayNight'
+  const weekendNight = nightDow >= 4 && nightDow <= 6 // Thursday, Friday, Saturday nights
+  if (h >= 5 && h < 12) return weekendDay ? 'weMorning' : 'morning'
+  if (h >= 12 && h < 17) return weekendDay ? 'weAfternoon' : 'afternoon'
+  if (h >= 17 && h < 21) return weekendDay ? 'weEvening' : 'evening'
+  if (h >= 2 && h < 5) return weekendNight ? 'weOvernight' : 'overnight'
+  return weekendNight ? 'weekendNight' : 'weekdayNight'
 }
 /** How often a playlist plays in a part: the saved number, or what a new playlist starts at. */
-export const mixOf = (cfg: Pick<AutoConfig, 'mix'>, name: string, part: Part): number => cfg.mix?.[plKey(name)]?.[part] ?? NEW_PLAYLIST_MIX
+export const mixOf = (cfg: Pick<AutoConfig, 'mix'>, name: string, part: Part): number => {
+  const mine = cfg.mix?.[plKey(name)]
+  const twin = WEEKDAY_TWIN[part]
+  return mine?.[part] ?? (twin ? mine?.[twin] : undefined) ?? NEW_PLAYLIST_MIX
+}
 /** Is the album-color background on by default at this moment? True on weekend nights when the setting is on. */
 export function colorOnByDefault(cfg: Pick<AutoConfig, 'colorChanging' | 'colorWeekendNights' | 'timezone'>, ms: number): boolean {
   if (cfg.colorChanging) return true
@@ -273,7 +294,7 @@ export function colorOnByDefault(cfg: Pick<AutoConfig, 'colorChanging' | 'colorW
   const p = localParts(ms, cfg.timezone)
   const part = partOf(p.dow, p.minutes)
   // Overnight after a Thursday, Friday or Saturday night is still that weekend night.
-  return part === 'weekendNight' || (part === 'overnight' && [4, 5, 6].includes((p.dow + 6) % 7))
+  return part === 'weekendNight' || part === 'weOvernight'
 }
 export const gridKey = (dow: number, hour: number) => `${dow}-${hour}`
 
@@ -575,11 +596,13 @@ export function normalizeMix(v: unknown, playlists: { name: string; special?: bo
   for (const id of PART_IDS) {
     let vals = keys.map(k => {
       const mine = (src[k] ?? Object.entries(src).find(([name]) => plKey(name) === k)?.[1] ?? {}) as Record<string, unknown>
-      const x = Number(mine[id])
-      if (mine[id] !== undefined && mine[id] !== null && mine[id] !== '' && Number.isFinite(x)) return Math.min(1, Math.max(0, x))
-      // Overnight is newer than the other parts: a saved mix without it starts from the weeknight numbers.
-      const night = Number(mine.weekdayNight)
-      if (id === 'overnight' && mine.weekdayNight !== undefined && Number.isFinite(night)) return Math.min(1, Math.max(0, night))
+      const num = (part: string) => { const raw = mine[part], x = Number(raw); return raw !== undefined && raw !== null && raw !== '' && Number.isFinite(x) ? Math.min(1, Math.max(0, x)) : undefined }
+      // Overnight is newer than the other parts: a saved mix without it starts from the weeknight numbers. A weekend part never set starts as
+      // a copy of its weekday twin (Dec 27: the weekend got its own matrix).
+      const own = (part: Part): number | undefined => num(part) ?? (part === 'overnight' ? num('weekdayNight') : undefined)
+      const twin = WEEKDAY_TWIN[id]
+      const x = own(id) ?? (twin ? own(twin) : undefined)
+      if (x !== undefined) return x
       // A seasonal playlist with no numbers yet starts at Never: its special days bring it in.
       if (playlists[keys.indexOf(k)]?.special) return 0
       return DEFAULT_CONFIG.mix[k]?.[id] ?? 1 / n
@@ -635,8 +658,12 @@ function mixAndLevels(mixIn: unknown, levelsIn: unknown, playlists: AutoPlaylist
   const mix = normalizeMix(mixIn, main)
   const src = (levelsIn && typeof levelsIn === 'object' ? levelsIn : {}) as Record<string, Record<string, unknown> | undefined>
   const mixLevels: AutoConfig['mixLevels'] = {}
+  const word = (k: string, part: Part) => { const raw = src[k]?.[part]; const x = Number(raw); return raw !== undefined && raw !== null && raw !== '' && Number.isInteger(x) && x >= 0 && x <= 4 ? x : null }
   for (const id of PART_IDS) {
-    const saved = keys.map(k => { const raw = src[k]?.[id]; const x = Number(raw); return raw !== undefined && raw !== null && raw !== '' && Number.isInteger(x) && x >= 0 && x <= 4 ? x : null })
+    let saved = keys.map(k => word(k, id))
+    // A weekend part with no words yet copies its weekday twin's words.
+    const twin = WEEKDAY_TWIN[id]
+    if (twin && saved.every(x => x === null)) saved = keys.map(k => word(k, twin))
     // Words decide a part once any playlist has one there; a playlist without one counts as Never if seasonal (or newly added to the list), else Sometimes.
     if (!keys.length || saved.every(x => x === null)) continue
     const words = saved.map((x, i) => x ?? (main[i].special ? 0 : DEFAULT_LEVEL))

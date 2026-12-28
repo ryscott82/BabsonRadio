@@ -6,7 +6,7 @@ import { QUIET, gridKey, groupAzuraPlaylists, seedSeasons, localParts, normalize
 import AutoMixGrid from './AutoMixGrid'
 import AutoSpecials from './AutoSpecials'
 
-// Auto DJ settings. Normally nobody edits a schedule: each playlist has a number from 0 to 1 for six parts of the week
+// Auto DJ settings. Normally nobody edits a schedule: each playlist has a number from 0 to 1 for each part of the week (weekday and weekend sides)
 // (mornings, afternoons, evenings, weeknights, weekend nights) saying how often it plays, and the Auto DJ fills the schedule from those.
 // Below, a weekly grid lets staff pin a playlist (or silence) to specific hours; that is rarely needed.
 // Right: the next 3 days, redrawn as you edit. Real shows and booked slots are grey and the Auto DJ works around them.

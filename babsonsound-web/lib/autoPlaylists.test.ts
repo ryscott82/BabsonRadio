@@ -53,16 +53,29 @@ const week = (cfg: ReturnType<typeof sanitizeConfig>) => planAutoBlocks({ cfg, f
 const hoursOf = (bs: { startMs: number; endMs: number; label: string }[], f: string) => bs.filter(b => b.label === f).reduce((a, b) => a + (b.endMs - b.startMs) / 3_600_000, 0)
 const ALL = (v: number) => ({ morning: v, afternoon: v, evening: v, weekdayNight: v, weekendNight: v })
 
-test('six parts of the week: a night belongs to the day it starts, and overnight is 2 to 5 AM every day', () => {
-  assert.equal(PARTS.length, 6)
+test('two sides of the week, five parts each: a night belongs to the day it starts, and Thursday 9 PM to Sunday 9 PM is the weekend', () => {
+  assert.equal(PARTS.length, 10)
   assert.equal(partOf(1, 6 * 60), 'morning'); assert.equal(partOf(1, 12 * 60), 'afternoon'); assert.equal(partOf(1, 17 * 60), 'evening')
+  assert.equal(partOf(4, 12 * 60), 'afternoon'); assert.equal(partOf(4, 20 * 60), 'evening') // Thursday daytime is a weekday
+  assert.equal(partOf(5, 6 * 60), 'weMorning'); assert.equal(partOf(6, 13 * 60), 'weAfternoon'); assert.equal(partOf(0, 18 * 60), 'weEvening') // Fri, Sat, Sun
   assert.equal(partOf(1, 21 * 60), 'weekdayNight'); assert.equal(partOf(3, 21 * 60), 'weekdayNight') // Wed night
+  assert.equal(partOf(0, 21 * 60), 'weekdayNight') // Sunday 9 PM starts the weekdays
   assert.equal(partOf(4, 21 * 60), 'weekendNight'); assert.equal(partOf(5, 60), 'weekendNight') // Thu night, and Fri 1am is still Thursday's
   assert.equal(partOf(5, 21 * 60), 'weekendNight'); assert.equal(partOf(6, 23 * 60), 'weekendNight')
   assert.equal(partOf(0, 90), 'weekendNight') // Sunday 1:30am is still Saturday's night
   assert.equal(partOf(4, 60), 'weekdayNight')  // Thursday 1am is Wednesday's night
-  for (const dow of [0, 1, 2, 3, 4, 5, 6]) { assert.equal(partOf(dow, 2 * 60), 'overnight'); assert.equal(partOf(dow, 4 * 60 + 59), 'overnight') }
+  for (const dow of [1, 2, 3, 4]) assert.equal(partOf(dow, 2 * 60), 'overnight')
+  for (const dow of [5, 6, 0]) { assert.equal(partOf(dow, 2 * 60), 'weOvernight'); assert.equal(partOf(dow, 4 * 60 + 59), 'weOvernight') }
   assert.equal(partOf(1, 5 * 60), 'morning')
+})
+
+test('the weekend matrix starts as a copy of the weekday one, then is set on its own', () => {
+  const c = sanitizeConfig({ ...DEFAULT_CONFIG, playlists: PL('A', 'B'), mixLevels: { a: { morning: 4, afternoon: 1 }, b: { morning: 1, afternoon: 4 } } })
+  assert.equal(c.mix.a.weMorning, c.mix.a.morning); assert.equal(c.mixLevels.a.weMorning, 4); assert.equal(c.mixLevels.b.weAfternoon, 4)
+  const d = sanitizeConfig({ ...DEFAULT_CONFIG, playlists: PL('A', 'B'), mixLevels: { a: { morning: 4, weMorning: 1 }, b: { morning: 1, weMorning: 4 } } })
+  assert.ok((d.mix.a.morning ?? 0) > 0.5 && (d.mix.a.weMorning ?? 1) < 0.5)
+  const n = sanitizeConfig({ ...DEFAULT_CONFIG, playlists: PL('A', 'B'), mix: { a: ALL(0.8), b: ALL(0.2) } })
+  assert.equal(mixOf(n, 'A', 'weEvening'), 0.8); assert.equal(mixOf(n, 'A', 'weOvernight'), 0.8)
 })
 
 test('a saved mix without overnight numbers starts overnight from the weeknight numbers', () => {

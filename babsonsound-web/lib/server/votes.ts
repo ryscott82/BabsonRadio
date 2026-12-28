@@ -54,7 +54,7 @@ export async function thresholdFor(db: Firestore, blockMs: number): Promise<numb
  * Firestore document config/voteGenres; until then this is used. Either way only playlists that are on in the Auto DJ's playlist list
  * (not removed, not temporarily excluded) are offered.
  */
-export const DEFAULT_VOTE_GENRES = ['Pop Hits', 'Jazz House for Studying']
+export const DEFAULT_VOTE_GENRES = ['Pop', 'Jazz House for Studying']
 /** How many choices each hour shows, so votes bunch up instead of spreading thin. */
 export const OPTIONS_PER_HOUR = 5
 

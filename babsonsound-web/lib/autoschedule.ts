@@ -88,7 +88,7 @@ export interface PlannedBlock { startMs: number; endMs: number; label: string; r
 
 export const DEFAULT_CONFIG: AutoConfig = {
   enabled: true,
-  playlists: [{ name: 'Jazz House for Studying' }, { name: 'Pop Hits' }],
+  playlists: [{ name: 'Jazz House for Studying' }, { name: 'Pop', clean: 'Pop (Clean)', explicit: 'Pop (Explicit)' }],
   timezone: 'America/New_York',
   horizonHours: 336,
   stepMinutes: 30,
@@ -100,12 +100,12 @@ export const DEFAULT_CONFIG: AutoConfig = {
   colorWeekendNights: true,
   playlistMap: {},
   weightOverrides: {},
-  defaultFillers: ['Pop Hits', 'Jazz House for Studying'],
+  defaultFillers: ['Pop', 'Jazz House for Studying'],
   // Normally nobody edits a schedule: the mix below decides, and `learn` leans toward what listeners enjoy. Rules are only for old custom blocks.
   rules: [],
   mix: {
     'jazz house for studying': { morning: 0.75, afternoon: 0.5, evening: 0.4, weekdayNight: 0.8, weekendNight: 0.2 },
-    'pop hits': { morning: 0.25, afternoon: 0.5, evening: 0.6, weekdayNight: 0.2, weekendNight: 0.8 },
+    'pop': { morning: 0.25, afternoon: 0.5, evening: 0.6, weekdayNight: 0.2, weekendNight: 0.8 },
   },
   grid: {},
   mixLevels: {},
@@ -675,8 +675,55 @@ function mixAndLevels(mixIn: unknown, levelsIn: unknown, playlists: AutoPlaylist
 
 // ── Validation (used when staff save settings) ──────────────────
 
+/**
+ * Pop Hits was merged into Pop (Ryan, Dec 28): its songs moved to Pop (Clean) and Pop (Explicit). A saved config that still names Pop Hits gets Pop
+ * instead, with Pop Hits' how-often settings (the higher word where both had one), so the music on air stays balanced the same way.
+ */
+export function foldPopHits(o: Record<string, unknown>): Record<string, unknown> {
+  const OLD = 'pop hits', NEW = 'Pop'
+  const isOld = (x: unknown) => typeof x === 'string' && plKey(x) === OLD
+  const pls = Array.isArray(o.playlists) ? (o.playlists as unknown[]) : null
+  const nameOf = (x: unknown) => (typeof x === 'string' ? x : String((x as { name?: unknown } | null)?.name ?? ''))
+  if (!pls || !pls.some(x => isOld(nameOf(x)))) return o
+  const old = pls.find(x => isOld(nameOf(x)))
+  const hasPop = pls.some(x => plKey(nameOf(x)) === 'pop')
+  const playlists = pls.flatMap(x => {
+    const n = nameOf(x)
+    if (isOld(n)) return hasPop ? [] : [{ ...(typeof x === 'object' && x ? x : {}), name: NEW, clean: 'Pop (Clean)', explicit: 'Pop (Explicit)' }]
+    if (plKey(n) === 'pop') {
+      const p = (typeof x === 'object' && x ? x : { name: n }) as Record<string, unknown>
+      return [{ ...p, clean: p.clean || 'Pop (Clean)', explicit: p.explicit || 'Pop (Explicit)', ...((old as { enabled?: unknown })?.enabled !== false ? { enabled: true } : {}) }]
+    }
+    return [x]
+  })
+  const fold = (v: unknown, pick: (a: number | undefined, b: number | undefined) => number | undefined) => {
+    if (!v || typeof v !== 'object') return v
+    const src = v as Record<string, Record<string, number> | undefined>
+    const oldK = Object.keys(src).find(k => plKey(k) === OLD), popK = Object.keys(src).find(k => plKey(k) === 'pop')
+    if (!oldK) return v
+    const out = Object.fromEntries(Object.entries(src).filter(([k]) => k !== oldK && k !== popK))
+    const a = src[oldK] ?? {}, b = (popK ? src[popK] : undefined) ?? {}
+    const merged: Record<string, number> = {}
+    for (const part of new Set([...Object.keys(a), ...Object.keys(b)])) { const x = pick(a[part], b[part]); if (x !== undefined) merged[part] = x }
+    return { ...out, pop: merged }
+  }
+  const max = (a?: number, b?: number) => (a === undefined ? b : b === undefined ? a : Math.max(a, b))
+  const sum = (a?: number, b?: number) => (a === undefined ? b : b === undefined ? a : a + b)
+  const rename = (x: unknown) => (isOld(x) ? NEW : x)
+  return {
+    ...o,
+    playlists,
+    mix: fold(o.mix, sum),
+    mixLevels: fold(o.mixLevels, max),
+    grid: o.grid && typeof o.grid === 'object' ? Object.fromEntries(Object.entries(o.grid as Record<string, unknown>).map(([k, v]) => [k, rename(v)])) : o.grid,
+    specials: Array.isArray(o.specials) ? o.specials.map(x => (x && typeof x === 'object' ? { ...x, playlist: rename((x as { playlist?: unknown }).playlist) } : x)) : o.specials,
+    defaultFillers: Array.isArray(o.defaultFillers) ? [...new Set(o.defaultFillers.map(rename))] : o.defaultFillers,
+    rules: Array.isArray(o.rules) ? o.rules.map(r => (r && typeof r === 'object' && Array.isArray((r as { fillers?: unknown }).fillers) ? { ...r, fillers: [...new Set((r as { fillers: unknown[] }).fillers.map(rename))] } : r)) : o.rules,
+  }
+}
+
 export function sanitizeConfig(input: unknown): AutoConfig {
-  const o = (input ?? {}) as Record<string, unknown>
+  const o = foldPopHits((input ?? {}) as Record<string, unknown>)
   const d = DEFAULT_CONFIG
   const clamp = (v: unknown, lo: number, hi: number, dflt: number) => {
     const n = Number(v); return Number.isFinite(n) ? Math.min(hi, Math.max(lo, Math.round(n))) : dflt

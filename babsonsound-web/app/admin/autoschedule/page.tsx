@@ -23,7 +23,7 @@ const localInput = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${p
 
 /** Fix the schedule by hand: this playlist really played from X until Y (or is still playing). */
 function CorrectSchedule({ box, lab }: { box: string; lab: string }) {
-  const [label, setLabel] = useState('Pop Hits')
+  const [label, setLabel] = useState('Pop')
   const [start, setStart] = useState(() => { const d = new Date(); d.setDate(d.getDate() - 1); d.setHours(13, 0, 0, 0); return localInput(d) })
   const [end, setEnd] = useState(() => localInput(new Date()))
   const [ongoing, setOngoing] = useState(true)

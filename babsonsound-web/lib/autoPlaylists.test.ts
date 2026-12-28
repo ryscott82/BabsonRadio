@@ -6,16 +6,16 @@ const PL = (...n: string[]) => n.map(name => ({ name }))
 const names = (c: { playlists?: { name: string }[] }) => (c.playlists ?? []).map(p => p.name)
 const plan = (cfg: ReturnType<typeof sanitizeConfig>) => planAutoBlocks({ cfg, fromMs: Date.UTC(2026, 10, 16, 15), untilMs: Date.UTC(2026, 10, 16, 18), busy: [], weekly: [] })
 
-test('a saved config from before the catalog keeps only Jazz House for Studying and Pop Hits', () => {
-  const old = { ...DEFAULT_CONFIG, playlists: undefined, defaultFillers: ['Rock', 'Pop Hits', 'Lofi'] } as unknown
+test('a saved config from before the catalog keeps only Jazz House for Studying and Pop', () => {
+  const old = { ...DEFAULT_CONFIG, playlists: undefined, defaultFillers: ['Rock', 'Pop', 'Lofi'] } as unknown
   const c = sanitizeConfig(old)
-  assert.deepEqual(names(c), ['Jazz House for Studying', 'Pop Hits'])
-  assert.deepEqual(c.defaultFillers, ['Pop Hits'])
+  assert.deepEqual(names(c), ['Jazz House for Studying', 'Pop'])
+  assert.deepEqual(c.defaultFillers, ['Pop'])
 })
 
 test('playlists are unique ignoring case, capped, and never called Auto DJ', () => {
-  const c = sanitizeConfig({ ...DEFAULT_CONFIG, playlists: [{ name: 'Pop Hits' }, { name: ' pop hits ' }, { name: 'Auto DJ' }, { name: 'Rock', enabled: false }] })
-  assert.deepEqual(names(c), ['Pop Hits', 'Rock'])
+  const c = sanitizeConfig({ ...DEFAULT_CONFIG, playlists: [{ name: 'Top Hits' }, { name: ' top hits ' }, { name: 'Auto DJ' }, { name: 'Rock', enabled: false }] })
+  assert.deepEqual(names(c), ['Top Hits', 'Rock'])
   assert.equal(c.playlists?.[1].enabled, false)
   const many = sanitizeConfig({ ...DEFAULT_CONFIG, playlists: Array.from({ length: 80 }, (_, i) => ({ name: `P${i}` })) })
   assert.equal(many.playlists?.length, 40)
@@ -23,25 +23,25 @@ test('playlists are unique ignoring case, capped, and never called Auto DJ', () 
 
 test('a rule whose playlists were all deleted falls back to every playlist; an excluded one stays in the rule', () => {
   const c = sanitizeConfig({
-    ...DEFAULT_CONFIG, playlists: [{ name: 'Pop Hits' }, { name: 'Jazz', enabled: false }],
+    ...DEFAULT_CONFIG, playlists: [{ name: 'Top Hits' }, { name: 'Jazz', enabled: false }],
     rules: [{ id: 'a', name: 'A', days: [1], start: '08:00', end: '10:00', fillers: ['Gone'], priority: 5 }, { id: 'b', name: 'B', days: [1], start: '10:00', end: '12:00', fillers: ['Jazz'], priority: 5 }],
   })
-  assert.deepEqual(c.rules.find(r => r.id === 'a')?.fillers, ['Pop Hits', 'Jazz'])
+  assert.deepEqual(c.rules.find(r => r.id === 'a')?.fillers, ['Top Hits', 'Jazz'])
   assert.deepEqual(c.rules.find(r => r.id === 'b')?.fillers, ['Jazz'])
 })
 
 test('activePlaylists leaves out excluded ones, and poolOf drops them but falls back to all active', () => {
-  const c = sanitizeConfig({ ...DEFAULT_CONFIG, playlists: [{ name: 'Pop Hits' }, { name: 'Jazz', enabled: false }, { name: 'Rock' }] })
-  assert.deepEqual(activePlaylists(c), ['Pop Hits', 'Rock'])
+  const c = sanitizeConfig({ ...DEFAULT_CONFIG, playlists: [{ name: 'Top Hits' }, { name: 'Jazz', enabled: false }, { name: 'Rock' }] })
+  assert.deepEqual(activePlaylists(c), ['Top Hits', 'Rock'])
   assert.deepEqual(poolOf(['Jazz', 'Rock'], c), ['Rock'])
-  assert.deepEqual(poolOf(['Jazz'], c), ['Pop Hits', 'Rock'])
+  assert.deepEqual(poolOf(['Jazz'], c), ['Top Hits', 'Rock'])
 })
 
 test('planning never picks an excluded playlist, and plans nothing when none is active', () => {
-  const base = { ...DEFAULT_CONFIG, defaultFillers: ['Jazz', 'Pop Hits'], rules: [] }
-  const some = plan(sanitizeConfig({ ...base, playlists: [{ name: 'Pop Hits' }, { name: 'Jazz', enabled: false }] }))
-  assert.ok(some.length > 0 && some.every(b => b.label === 'Pop Hits'))
-  const none = plan(sanitizeConfig({ ...base, playlists: [{ name: 'Pop Hits', enabled: false }, { name: 'Jazz', enabled: false }] }))
+  const base = { ...DEFAULT_CONFIG, defaultFillers: ['Jazz', 'Top Hits'], rules: [] }
+  const some = plan(sanitizeConfig({ ...base, playlists: [{ name: 'Top Hits' }, { name: 'Jazz', enabled: false }] }))
+  assert.ok(some.length > 0 && some.every(b => b.label === 'Top Hits'))
+  const none = plan(sanitizeConfig({ ...base, playlists: [{ name: 'Top Hits', enabled: false }, { name: 'Jazz', enabled: false }] }))
   assert.equal(none.length, 0)
 })
 
@@ -118,11 +118,11 @@ test('moving one share rescales the others, which keep their relative sizes; 0 m
 })
 
 test('adding a playlist gives it a share and the others shrink; removing one hands its share back', () => {
-  const two = sanitizeConfig({ ...DEFAULT_CONFIG, playlists: PL('Pop Hits', 'Jazz House for Studying') })
-  const three = normalizeMix(two.mix, PL('Pop Hits', 'Jazz House for Studying', 'New'))
+  const two = sanitizeConfig({ ...DEFAULT_CONFIG, playlists: PL('Top Hits', 'Jazz House for Studying') })
+  const three = normalizeMix(two.mix, PL('Top Hits', 'Jazz House for Studying', 'New'))
   for (const part of ['morning', 'weekendNight'] as const) assert.equal(Math.round(Object.values(three).reduce((x, r) => x + (r[part] ?? 0), 0) * 100), 100)
   assert.ok((three['new'].morning ?? 0) > 0.2)
-  const back = normalizeMix(three, PL('Pop Hits', 'Jazz House for Studying'))
+  const back = normalizeMix(three, PL('Top Hits', 'Jazz House for Studying'))
   assert.equal(Math.round(Object.values(back).reduce((x, r) => x + (r.morning ?? 0), 0) * 100), 100)
 })
 
@@ -141,18 +141,18 @@ test('an hour set by hand wins over the mix, QUIET schedules nothing, an exclude
 })
 
 test('the saved mix is cleaned: 0 to 1, gaps get defaults, deleted playlists are dropped, junk grid cells are dropped', () => {
-  const c = sanitizeConfig({ ...DEFAULT_CONFIG, playlists: PL('Pop Hits', 'New One'), mix: { 'pop hits': { morning: 7, afternoon: -2, evening: 'x' }, gone: { morning: 1 } }, grid: { '1-10': 'Pop Hits', '9-1': 'Pop Hits', '1-30': 'Pop Hits', '1-5': 'Deleted' } })
-  assert.equal(mixOf(c, 'Pop Hits', 'afternoon'), 0)         // -2 is 0 and the other playlist takes the whole part
+  const c = sanitizeConfig({ ...DEFAULT_CONFIG, playlists: PL('Top Hits', 'New One'), mix: { 'top hits': { morning: 7, afternoon: -2, evening: 'x' }, gone: { morning: 1 } }, grid: { '1-10': 'Top Hits', '9-1': 'Top Hits', '1-30': 'Top Hits', '1-5': 'Deleted' } })
+  assert.equal(mixOf(c, 'Top Hits', 'afternoon'), 0)         // -2 is 0 and the other playlist takes the whole part
   assert.equal(mixOf(c, 'New One', 'afternoon'), 1)
-  assert.ok(mixOf(c, 'Pop Hits', 'evening') > 0 && mixOf(c, 'Pop Hits', 'evening') < 1) // junk falls back to a default share
+  assert.ok(mixOf(c, 'Top Hits', 'evening') > 0 && mixOf(c, 'Top Hits', 'evening') < 1) // junk falls back to a default share
   assert.ok(mixOf(c, 'New One', 'weekendNight') > 0)       // a playlist with no saved numbers still gets a share
   assert.equal('gone' in c.mix, false)
-  assert.deepEqual(c.grid, { '1-10': 'Pop Hits' })
+  assert.deepEqual(c.grid, { '1-10': 'Top Hits' })
 })
 
 test('an old saved config loses the four stock blocks (the mix replaces them) but keeps its own', () => {
-  const stock = ['study-night', 'party-night', 'wake-up', 'weekday-morning'].map(id => ({ id, name: id, days: [1], start: '08:00', end: '10:00', fillers: ['Pop Hits'], priority: 5 }))
-  const mine = { id: 'mine', name: 'Mine', days: [2], start: '08:00', end: '10:00', fillers: ['Pop Hits'], priority: 5 }
+  const stock = ['study-night', 'party-night', 'wake-up', 'weekday-morning'].map(id => ({ id, name: id, days: [1], start: '08:00', end: '10:00', fillers: ['Top Hits'], priority: 5 }))
+  const mine = { id: 'mine', name: 'Mine', days: [2], start: '08:00', end: '10:00', fillers: ['Top Hits'], priority: 5 }
   const old = sanitizeConfig({ ...DEFAULT_CONFIG, mix: undefined, rules: [...stock, mine] })
   assert.deepEqual(old.rules.map(r => r.id), ['mine'])
   const now = sanitizeConfig({ ...DEFAULT_CONFIG, rules: [...stock, mine] }) // once a mix exists nothing is dropped
@@ -181,4 +181,17 @@ test('back-to-back blocks of the same playlist come out as one longer block', ()
   // a booked show in the middle keeps two separate blocks
   const split = planAutoBlocks({ cfg, fromMs: Date.UTC(2026, 10, 16, 14), untilMs: Date.UTC(2026, 10, 16, 17), busy: [{ startMs: Date.UTC(2026, 10, 16, 15), endMs: Date.UTC(2026, 10, 16, 16) }], weekly: [] })
   assert.equal(split.length, 2)
+})
+
+test('Pop Hits folds into Pop (merged Dec 28): Pop gets its versions and Pop Hits\' settings', () => {
+  const c = sanitizeConfig({ ...DEFAULT_CONFIG, playlists: [{ name: 'Pop Hits' }, { name: 'Jazz' }], defaultFillers: ['Pop Hits'],
+    mixLevels: { 'pop hits': { morning: 4 }, jazz: { morning: 1 } }, grid: { '1-9': 'Pop Hits' } })
+  assert.deepEqual(c.playlists.map(p => p.name), ['Pop', 'Jazz'])
+  assert.equal(c.playlists[0].clean, 'Pop (Clean)'); assert.equal(c.playlists[0].explicit, 'Pop (Explicit)')
+  assert.equal(c.mixLevels.pop.morning, 4); assert.equal(c.grid['1-9'], 'Pop'); assert.deepEqual(c.defaultFillers, ['Pop'])
+  // Both on the list: one Pop, with the higher word
+  const b = sanitizeConfig({ ...DEFAULT_CONFIG, playlists: [{ name: 'Pop Hits' }, { name: 'Pop', enabled: false }, { name: 'Jazz' }], mixLevels: { 'pop hits': { morning: 2 }, pop: { morning: 0 }, jazz: { morning: 2 } } })
+  assert.deepEqual(b.playlists.map(p => p.name), ['Pop', 'Jazz']); assert.notEqual(b.playlists[0].enabled, false); assert.equal(b.mixLevels.pop.morning, 2)
+  // Saving again changes nothing
+  assert.deepEqual(sanitizeConfig(c), c)
 })

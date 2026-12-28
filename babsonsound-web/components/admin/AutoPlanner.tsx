@@ -112,7 +112,7 @@ export default function AutoPlanner({ cfg, update }: { cfg: AutoConfig; update: 
   }
   const newFromAz = useMemo(() => groupAzuraPlaylists(azNames, cfg), [azNames, cfg])
   /** Not offered ticked: AzuraCast's own fallback, jingles and archive playlists. */
-  const plumbing = (n: string) => /backup|beds|archive|copyright|jingle|sweeper|station id/i.test(n)
+  const plumbing = (n: string) => /backup|beds|archive|copyright|jingle|sweeper|station id|^pop hits$/i.test(n) // Pop Hits was merged into Pop
   // Every AzuraCast playlist is part of the Auto DJ (except AzuraCast's own plumbing): new ones join by themselves, starting at Sometimes
   // (seasonal ones at Never), and are saved with the next Save or Rebuild. Not wanted? Set its boxes to Never.
   const joined = useRef('')

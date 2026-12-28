@@ -50,8 +50,8 @@ test('splitting a block at the clean-hour edges', () => {
 })
 
 test('AzuraCast playlists are grouped: Clean/Explicit pairs become one, a lone Explicit is explicit-only, others keep their name', () => {
-  const names = ['Backup (always on)', 'Chill R&B (Clean)', 'Chill R&B (Explicit)', 'Christmas', 'Party (Explicit)', 'Pop (Clean)', 'Pop (Explicit)', 'Rap', 'Pop Hits', 'Coffee Shop Lounge']
-  const have = sanitizeConfig({ ...DEFAULT_CONFIG, playlists: [{ name: 'Pop Hits' }, { name: 'Coffee Shop Lounge' }] })
+  const names = ['Backup (always on)', 'Chill R&B (Clean)', 'Chill R&B (Explicit)', 'Christmas', 'Party (Explicit)', 'Pop (Clean)', 'Pop (Explicit)', 'Rap', 'Top Hits', 'Coffee Shop Lounge']
+  const have = sanitizeConfig({ ...DEFAULT_CONFIG, playlists: [{ name: 'Top Hits' }, { name: 'Coffee Shop Lounge' }] })
   const out = groupAzuraPlaylists(names, have)
   assert.deepEqual(out, [
     { name: 'Backup (always on)' },

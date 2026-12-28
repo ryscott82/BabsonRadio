@@ -722,6 +722,12 @@ export function foldPopHits(o: Record<string, unknown>): Record<string, unknown>
   }
 }
 
+/**
+ * AzuraCast playlists that are not genres and never join the Auto DJ: AzuraCast's own plumbing, Pop Hits (merged into Pop), and the catch-all
+ * song lists "Explicit" (the Explicit Music folder) and "Show Library" (Ryan, Dec 28: hidden from the grid).
+ */
+export const notAGenre = (name: string) => /backup|beds|archive|copyright|jingle|sweeper|station id|^pop hits$|^explicit$|^show library$/i.test(name.trim())
+
 export function sanitizeConfig(input: unknown): AutoConfig {
   const o = foldPopHits((input ?? {}) as Record<string, unknown>)
   const d = DEFAULT_CONFIG
@@ -741,7 +747,7 @@ export function sanitizeConfig(input: unknown): AutoConfig {
     ? o.playlists.slice(0, 40).flatMap(x => {
         const p = (typeof x === 'string' ? { name: x } : (x ?? {})) as Record<string, unknown>
         const name = text(p.name, 40)
-        if (!name || /auto\s*-?dj/i.test(name) || seen.has(plKey(name))) return []
+        if (!name || /auto\s*-?dj/i.test(name) || /^(explicit|show library)$/i.test(name) || seen.has(plKey(name))) return []
         seen.add(plKey(name))
         const clean = text(p.clean, 80), explicit = text(p.explicit, 80)
         return [{ name, ...(p.enabled === false ? { enabled: false } : {}), ...(p.special === true ? { special: true } : {}), ...(clean ? { clean } : {}), ...(explicit ? { explicit } : {}) }]

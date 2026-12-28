@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as RPointerEvent } from 'react'
 import { apiGet } from '@/lib/auth'
-import { QUIET, gridKey, groupAzuraPlaylists, seedSeasons, localParts, normalizeMix, planAutoBlocks, type AutoConfig, type AutoPlaylist, type Daypart } from '@/lib/autoschedule'
+import { QUIET, gridKey, groupAzuraPlaylists, seedSeasons, localParts, normalizeMix, notAGenre, planAutoBlocks, type AutoConfig, type AutoPlaylist, type Daypart } from '@/lib/autoschedule'
 import AutoMixGrid from './AutoMixGrid'
 import AutoSpecials from './AutoSpecials'
 
@@ -112,12 +112,11 @@ export default function AutoPlanner({ cfg, update }: { cfg: AutoConfig; update: 
   }
   const newFromAz = useMemo(() => groupAzuraPlaylists(azNames, cfg), [azNames, cfg])
   /** Not offered ticked: AzuraCast's own fallback, jingles and archive playlists. */
-  const plumbing = (n: string) => /backup|beds|archive|copyright|jingle|sweeper|station id|^pop hits$/i.test(n) // Pop Hits was merged into Pop
   // Every AzuraCast playlist is part of the Auto DJ (except AzuraCast's own plumbing): new ones join by themselves, starting at Sometimes
   // (seasonal ones at Never), and are saved with the next Save or Rebuild. Not wanted? Set its boxes to Never.
   const joined = useRef('')
   useEffect(() => {
-    const add = newFromAz.filter(g => !plumbing(g.name))
+    const add = newFromAz.filter(g => !notAGenre(g.name))
     const sig = add.map(g => g.name).join('|')
     if (!add.length || joined.current === sig) return
     joined.current = sig

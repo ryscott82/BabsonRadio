@@ -46,7 +46,7 @@ test('planning never picks an excluded playlist, and plans nothing when none is 
 })
 
 // ── The mix and the manual grid ──
-import { PARTS, QUIET, gridKey, mixOf, normalizeMix, partOf, setShare } from './autoschedule.ts'
+import { PARTS, QUIET, gridKey, mixOf, normalizeMix, notAGenre, partOf, setShare } from './autoschedule.ts'
 
 const WEEK = 7 * 24 * 3_600_000
 const week = (cfg: ReturnType<typeof sanitizeConfig>) => planAutoBlocks({ cfg, fromMs: Date.UTC(2026, 10, 15, 5), untilMs: Date.UTC(2026, 10, 15, 5) + WEEK, busy: [], weekly: [] })
@@ -194,4 +194,11 @@ test('Pop Hits folds into Pop (merged Dec 28): Pop gets its versions and Pop Hit
   assert.deepEqual(b.playlists.map(p => p.name), ['Pop', 'Jazz']); assert.notEqual(b.playlists[0].enabled, false); assert.equal(b.mixLevels.pop.morning, 2)
   // Saving again changes nothing
   assert.deepEqual(sanitizeConfig(c), c)
+})
+
+test('Explicit and Show Library are song lists, not genres: never in the Auto DJ (Dec 28)', () => {
+  const c = sanitizeConfig({ ...DEFAULT_CONFIG, playlists: [{ name: 'Pop' }, { name: 'Explicit' }, { name: 'Show Library' }], mixLevels: { explicit: { weekendNight: 1 } } })
+  assert.deepEqual(c.playlists.map(p => p.name), ['Pop'])
+  assert.equal(c.mix.explicit, undefined); assert.equal(c.mixLevels.explicit, undefined)
+  assert.ok(notAGenre('Explicit') && notAGenre('Show Library') && notAGenre('Pop Hits') && !notAGenre('Pop (Explicit)') && !notAGenre('Party (Explicit)'))
 })

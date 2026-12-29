@@ -10,6 +10,7 @@ import { loadConfig } from './autoschedule'
 import { visibleFriendProfiles } from './friends'
 import { listeningGroups } from './groups'
 import { PRESENCE_TTL_MS } from '../liveBundle'
+import { secondsGained } from '../listenTotals'
 
 // Pieces of the live page that more than one route needs. They moved here from the old routes (set list, ratings, reactions, host
 // access, presence) so /api/live/bundle and the old routes give the same answers from the same caches.
@@ -109,12 +110,23 @@ export async function recordPresence(db: Firestore, uid: string, listening: bool
   const sessions = db.collection('listenSessions')
   const seconds = (from: number, to: number) => Math.max(0, Math.round((to - from) / 1000))
   const startOf = (prev.get('sessionStart') as number | undefined) ?? prevAt
+  // All-time totals (lib/listenTotals.ts). `counted` marks sessions started since the counters exist; older ones come from the log.
+  const totals = db.collection('ops').doc('listenTotals')
+  let counted = prev.get('counted') === true
+  let counter = Number(prev.get('sessionSecs') ?? 0)
+  const tally = async (secs: number, isNew = false) => {
+    if (!counted) return
+    const gain = secondsGained(counter, secs)
+    counter = secs
+    if (gain || isNew) await totals.set({ seconds: FieldValue.increment(gain), ...(isNew ? { sessions: FieldValue.increment(1) } : {}) }, { merge: true }).catch(() => {})
+  }
 
   let sessionId = wasActive ? prevSession : undefined
   const sessionStart = wasActive ? startOf : now
   if (prevSession && !wasActive && prev.get('isListening') === true) {
     // The old stretch ended without a goodbye: close it where we last heard from it.
     await sessions.doc(prevSession).set({ end: Timestamp.fromMillis(prevAt), seconds: seconds(startOf, prevAt) }, { merge: true })
+    await tally(seconds(startOf, prevAt))
   }
   if (listening) {
     if (!sessionId) {
@@ -126,15 +138,20 @@ export async function recordPresence(db: Firestore, uid: string, listening: bool
         uid, platform, start: Timestamp.fromMillis(now), end: Timestamp.fromMillis(now), seconds: 0,
         label: np?.blockTitle ?? '', occId: np?.occId ?? '', exp: Timestamp.fromMillis(now + YEAR_MS),
       })
+      counted = true; counter = 0
+      await tally(0, true)
     } else if (Math.floor(prevAt / 600_000) !== Math.floor(now / 600_000)) {
       await sessions.doc(sessionId).set({ end: Timestamp.fromMillis(now), seconds: seconds(sessionStart, now) }, { merge: true })
+      await tally(seconds(sessionStart, now))
     }
   } else if (wasActive && prevSession) {
     await sessions.doc(prevSession).set({ end: Timestamp.fromMillis(now), seconds: seconds(startOf, now) }, { merge: true })
+    await tally(seconds(startOf, now))
   }
   await ref.set({
     isListening: listening, updatedAt: Timestamp.fromMillis(now),
-    ...(listening && sessionId ? { sessionId, sessionStart } : { sessionId: FieldValue.delete(), sessionStart: FieldValue.delete() }),
+    ...(listening && sessionId ? { sessionId, sessionStart, counted, sessionSecs: counter }
+      : { sessionId: FieldValue.delete(), sessionStart: FieldValue.delete(), counted: FieldValue.delete(), sessionSecs: FieldValue.delete() }),
   })
 }
 

@@ -7,14 +7,14 @@ import { useAuth } from '@/contexts/AuthContext'
 import { apiGet } from '@/lib/auth'
 
 interface Row { uid: string; name: string; platform: string; label: string; start: number; end: number; minutes: number }
-interface Data { days: number; truncated: boolean; uniqueListeners: number; sessions: number; totalHours: number; hoursUtc: number[]; list: Row[] }
+interface Data { days: number; truncated: boolean; allTime?: { listens: number; hours: number }; uniqueListeners: number; sessions: number; totalHours: number; hoursUtc: number[]; list: Row[] }
 
 const when = (ms: number) => new Date(ms).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })
 
 export default function ListeningLog() {
   const { user, isAdmin, loading } = useAuth()
   const router = useRouter()
-  const [days, setDays] = useState(7)
+  const [days, setDays] = useState<number | 'all'>(7)
   const [d, setD] = useState<Data | null>(null)
   const [err, setErr] = useState('')
   useEffect(() => { if (!loading && (!user || !isAdmin)) router.replace('/') }, [loading, user, isAdmin, router])
@@ -26,7 +26,7 @@ export default function ListeningLog() {
     const lines = ['name,platform,show or block,start,end,minutes', ...d.list.map(r => [q(r.name), r.platform, q(r.label), new Date(r.start).toISOString(), new Date(r.end).toISOString(), r.minutes].join(','))]
     const a = document.createElement('a')
     a.href = URL.createObjectURL(new Blob([lines.join('\n')], { type: 'text/csv' }))
-    a.download = `listening-log-${days}d.csv`; a.click()
+    a.download = `listening-log-${days === 'all' ? 'all-time' : `${days}d`}.csv`; a.click()
   }
 
   const [plat, setPlat] = useState('')
@@ -43,21 +43,25 @@ export default function ListeningLog() {
     <div className="px-5 lg:px-8 py-8 space-y-6">
       <div className="flex items-center gap-4">
         <h1 className="font-display text-br-dk-text text-3xl tracking-[0.1em]">Listening log</h1>
-        <select value={days} onChange={e => setDays(Number(e.target.value))} className="sk-field rounded-lg px-3 py-2 text-sm text-br-dk-text">
+        <select value={days} onChange={e => setDays(e.target.value === 'all' ? 'all' : Number(e.target.value))} className="sk-field rounded-lg px-3 py-2 text-sm text-br-dk-text">
           {[1, 7, 14, 30].map(n => <option key={n} value={n}>Last {n} day{n > 1 ? 's' : ''}</option>)}
+          <option value="all">All time</option>
         </select>
         <button type="button" onClick={csv} className="sk-key rounded-lg px-4 py-2 text-xs font-display tracking-widest text-br-dk-text ml-auto">Download csv</button>
       </div>
       {err && <p className="text-sm text-br-red">{err}</p>}
       {d && (
         <>
-          <div className="grid grid-cols-3 gap-3 text-center">
-            {[['Listeners', d.uniqueListeners], ['Sessions', d.sessions], ['Hours listened', d.totalHours]].map(([k, v]) => (
+          <div className={`grid ${d.allTime ? 'grid-cols-2' : 'grid-cols-3'} gap-3 text-center`}>
+            {(d.allTime
+              ? [['Total listeners (every listen, not unique)', d.allTime.listens.toLocaleString()], ['Total hours streamed', d.allTime.hours.toLocaleString()]]
+              : [['Listeners', d.uniqueListeners], ['Sessions', d.sessions], ['Hours listened', d.totalHours]]
+            ).map(([k, v]) => (
               <div key={k} className="sk-raised rounded-xl p-4"><p className="font-display text-3xl text-br-dk-text tabular-nums">{v}</p><p className="text-xs text-br-dk-sub">{k}</p></div>
             ))}
           </div>
           <div className="sk-raised rounded-xl p-4">
-            <p className="text-xs text-br-dk-sub mb-2">Listening by hour of day (your time)</p>
+            <p className="text-xs text-br-dk-sub mb-2">Listening by hour of day (your time){d.allTime ? ', most recent 500 sessions' : ''}</p>
             <div className="flex items-end gap-1 h-24" role="img" aria-label="Listening minutes by hour of day">
               {local.map((v, h) => <div key={h} title={`${h}:00 · ${v} min`} className="flex-1 bg-br-gold/70 rounded-t" style={{ height: `${Math.max(2, (v / max) * 100)}%` }} />)}
             </div>
@@ -78,7 +82,7 @@ export default function ListeningLog() {
                 ))}
               </tbody>
             </table>
-            {d.truncated && <p className="text-xs text-br-dk-sub py-2">Showing the most recent sessions only. Pick a shorter range for the full list.</p>}
+            {d.truncated && <p className="text-xs text-br-dk-sub py-2">Showing the most recent sessions only.{d.allTime ? ' The totals above count every session.' : ' Pick a shorter range for the full list.'}</p>}
           </div>
           <MoreButton p={paged} />
         </>

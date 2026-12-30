@@ -77,8 +77,9 @@ function Search({ q, setQ, cat, shows, count, onPlay }: { q: string; setQ: (v: s
   const x = L.pX(L.cx0 + 30, 40), w = L.pX(L.cx0 + L.cw - 30, 40) - x, y = L.rowsC[0][0] + 26
   const line = cat ? `${count} ${count === 1 ? 'show' : 'shows'} in ${cat}` : q.trim() ? `${count} ${count === 1 ? 'show' : 'shows'} match` : `${shows.length} ${shows.length === 1 ? 'show' : 'shows'} on the shelf`
   const [albums, setAlbums] = useState(false)
+  // z 14 keeps it under the light map (z 16), so the room's light falls on it like the other paper (Ryan, Dec 28).
   return (
-    <div className="searchcard" style={{ left: x, top: y, width: w, zIndex: 20 }}>
+    <div className="searchcard" style={{ left: x, top: y, width: w, zIndex: 14 }}>
       <LibTabs albums={albums} setAlbums={setAlbums} />
       <label style={{ display: 'block', fontSize: 15, fontWeight: 700, marginBottom: 4 }} htmlFor="libsearch">{albums ? 'Find an album' : hasLibraryAccess ? 'Find a show or episode' : 'Find a show'}</label>
       <SearchField id="libsearch" q={q} setQ={setQ} />

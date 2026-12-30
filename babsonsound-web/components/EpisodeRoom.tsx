@@ -29,7 +29,7 @@ export default function EpisodeRoom({ id, t = '', shows }: { id: string; t?: str
       const e = r.episode
       if (e.audio) {
         const art = e.thumbnailURL || shows.find(s => s.slug === e.showSlug)?.artworkURL || ''
-        void playEpisode({ id: e.id, title: e.title, showName: e.showName, art, duration: e.duration }, { start, quiet: true })
+        void playEpisode({ id: e.id, title: e.title, showName: e.showName, art, duration: e.duration, kind: e.category, hosts: e.contributors }, { start, quiet: true })
       }
       setRes({ key, audio: !!e.audio })
     }).catch(e => { if (!off) setRes({ key, err: (e as Error).message || 'Could not load this episode.' }) })

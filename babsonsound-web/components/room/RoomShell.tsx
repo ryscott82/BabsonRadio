@@ -92,7 +92,8 @@ export default function RoomShell({ page, shows, wall, children, front, clear }:
   const clubState = useClub()
   const evening = useEvening()
   // club lights only exist in the evening look: in the day look nothing blinks (Ryan, Dec 15)
-  const club = { on: clubState.on && evening, style: clubState.on && evening ? clubState.style : undefined }
+  const lit = clubState.on && (evening || clubState.music) // a recorded Music show brings them by day too
+  const club = { on: lit, style: lit ? clubState.style : undefined }
   const roomRef = useRef<HTMLDivElement>(null)
   // Club mode: the album cover is left out of the light maps. The hole is measured from the cover as it is really drawn (its tilt included), so it
   // matches exactly; below the record player's top edge it stops at the player's left side so the player itself keeps its light.

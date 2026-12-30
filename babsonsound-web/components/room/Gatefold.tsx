@@ -65,7 +65,7 @@ export default function Gatefold({ show, bg, onClose }: { show: RoomShow; bg: st
                 <span className="gf-t">{e.title}<small>{[day(e.publishedAt), e.isPublic ? '' : 'Students only'].filter(Boolean).join(', ')}</small></span>
                 <span className="gf-d">{e.duration ? fmtTime(e.duration) : ''}</span>
                 {onHome && e.audio
-                  ? <button type="button" className="gf-pl" aria-label={`Play ${e.title}`} onClick={() => { click('clunk'); void playEpisode({ id: e.id, title: e.title, showName: show.name, art: show.artworkURL || '', duration: e.duration }); onClose() }}>&#9654;</button>
+                  ? <button type="button" className="gf-pl" aria-label={`Play ${e.title}`} onClick={() => { click('clunk'); void playEpisode({ id: e.id, title: e.title, showName: show.name, art: show.artworkURL || '', duration: e.duration, kind: show.category, hosts: show.hostNames }); onClose() }}>&#9654;</button>
                   : <Link href={e.audio ? episodePath({ id: e.id, showName: show.name, title: e.title }) : `/shows/${show.slug}#${e.id}`} className="gf-pl" aria-label={`Play ${e.title}`}>&#9654;</Link>}
               </li>
             ))}

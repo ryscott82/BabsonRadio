@@ -980,3 +980,6 @@ main.hw-main:has(.room-page) { padding-top: var(--setup-h, 0px); padding-bottom:
 .poster .tapekey:focus-visible { outline: 2px solid currentColor; outline-offset: 2px }
 /* Beat-driven lights follow the music frame by frame (Ryan, Dec 28: lights in sync, no delay): no easing on top of club.ts's own attack. */
 .room.club[data-beat] .chead { transition: none; }
+/* Club lights by day (a recorded Music show): the room goes to its evening lighting so the club colors carry. */
+.room.club .lm-day { opacity: 0 !important; }
+.room.club .lm-night, .room.club .night-only { opacity: 1 !important; }

@@ -99,7 +99,7 @@ function useHome() {
   useEffect(() => { setTapeVolume(gainOf(Math.min(a.level, UNITY))) }, [a.level])
   const armOn = a.isPlaying || a.isBuffering || cue || tape.playing || tape.buffering
   // The cover only changes when the next one has really loaded; if it never comes, the default shows after 12 s, so nothing blinks between songs.
-  const wanted = useLoadedImage(tape.ep?.art || a.np?.art || '')
+  const wanted = useLoadedImage(tape.ep ? tape.ep.art || COVER : a.np?.art || '')
   return { a, cue, setCue, items, art: wanted || COVER, armOn }
 }
 
@@ -219,12 +219,15 @@ function nowLines(np: NowPlaying | null) {
   return { hasSong, onAir, title: hasSong ? np!.title : 'Babson Radio', artist, album: hasSong && np?.album && !np.showOnly ? `From ${np.album}` : '', label }
 }
 
+/** "A", "A and B", "A, B and C". */
+const andList = (xs: string[]) => xs.length < 2 ? xs.join('') : `${xs.slice(0, -1).join(', ')} and ${xs[xs.length - 1]}`
+
 function Poster({ np, a, x = 0, y = 0, flow = false }: { np: NowPlaying | null; a: LiveAudio; x?: number; y?: number; flow?: boolean }) {
   const ex = useLiveExtras()
   const tape = useTape()
   const tp = tape.ep
   const [copied, setCopied] = useState(false)
-  const t = tp ? { hasSong: false, onAir: false, title: tp.title, artist: tp.showName || 'Babson Radio', album: '', label: 'Recorded show' } : nowLines(np)
+  const t = tp ? { hasSong: false, onAir: false, title: tp.title, artist: tp.showName || 'Babson Radio', album: tp.hosts?.length ? `Hosted by ${andList(tp.hosts)}` : '', label: 'Recorded show' } : nowLines(np)
   const [now, setNow] = useState(0)
   useEffect(() => { const tick = () => setNow(Date.now()); tick(); const i = setInterval(tick, 1000); return () => clearInterval(i) }, [])
   const dur = tp ? tape.len : np?.duration ?? 0

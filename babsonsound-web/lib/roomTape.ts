@@ -10,7 +10,8 @@ import { EP_PARAM, epParamOf, episodePath, isEpisodePath } from '@/lib/episodeLi
 // (the same audio address the episode page uses). One recording at a time; starting it stops the live stream, and starting the live stream
 // (or "Back to live" on the receiver) stops it. State lives here, outside React, so it keeps playing while you move between pages.
 
-export interface TapeEp { id: string; title: string; showName: string; art: string; duration: number }
+/** kind: the show's category (a Music show turns the club lights on at once); hosts: their names, shown on the poster. */
+export interface TapeEp { id: string; title: string; showName: string; art: string; duration: number; kind?: string; hosts?: string[] }
 export interface Tape { ep: TapeEp | null; playing: boolean; buffering: boolean; cur: number; len: number; err: string }
 
 let state: Tape = { ep: null, playing: false, buffering: false, cur: 0, len: 0, err: '' }

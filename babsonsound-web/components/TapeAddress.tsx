@@ -27,7 +27,7 @@ export default function TapeAddress() {
     if (!id || tapeNow().ep) return
     apiGet<{ episode: Ep }>(`/api/episodes/${encodeURIComponent(id)}`).then(r => {
       const e = r.episode
-      if (e.audio) void playEpisode({ id: e.id, title: e.title, showName: e.showName, art: e.thumbnailURL || '', duration: e.duration }, { quiet: true })
+      if (e.audio) void playEpisode({ id: e.id, title: e.title, showName: e.showName, art: e.thumbnailURL || '', duration: e.duration, kind: e.category, hosts: e.contributors }, { quiet: true })
     }).catch(() => {})
   }, [path, loading])
   return null

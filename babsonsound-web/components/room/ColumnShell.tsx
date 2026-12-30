@@ -13,7 +13,7 @@ export default function ColumnShell({ children }: { children: ReactNode }) {
   const ref = useRef<HTMLDivElement>(null)
   const clubState = useClub()
   const evening = useEvening()
-  const on = clubState.on && evening
+  const on = clubState.on && (evening || clubState.music)
   useClubBeat(ref, on)
   return (
     <div className="room-col">

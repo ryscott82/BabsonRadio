@@ -9,6 +9,7 @@ import { getArtTest, onPartyChange, setColorChanging, useParty } from '@/lib/par
 import { ART_PRESETS } from '@/components/ArtTheme'
 import { currentTheme, flipTheme } from '@/components/ThemeToggle'
 import { checkWall } from '@/lib/wallCheck'
+import { useTape } from '@/lib/roomTape'
 
 // "Lights match the album": at night, when the host (or an admin, or the music setting) turned on the color-changing background,
 // the room's LED strips chase through the cover's colors and the snake plant's uplight takes them too. Evening look only.
@@ -71,8 +72,11 @@ export function whiteTone(led: string): string {
 }
 
 /** Club lights for the room: on in party mode, or when the beaver easter egg forced them. */
-export function useClub(): { on: boolean; style: CSSProperties | undefined } {
+export function useClub(): { on: boolean; style: CSSProperties | undefined; music: boolean } {
   const np = useNowPlaying()
+  // A recorded Music show from the library: club lights at once, in its own cover's colors (Ryan, Dec 28), by day too.
+  const tape = useTape()
+  const music = !!tape.ep && (tape.playing || tape.buffering) && /music/i.test(tape.ep.kind ?? '')
   const allow = np?.colorChanging === true
   useEffect(() => { setColorChanging(allow) }, [allow])
   useEffect(() => () => setColorChanging(false), [])
@@ -80,13 +84,13 @@ export function useClub(): { on: boolean; style: CSSProperties | undefined } {
   const [preset, setPreset] = useState('')
   const [forced, setForced] = useState(false)
   useEffect(() => { const sync = () => { const t = getArtTest(); setPreset(t.on ? t.preset : ''); setForced(clubForced()) }; sync(); return onPartyChange(sync) }, [])
-  const { colors: cover, bg } = useArtVivid(np?.art || undefined)
+  const { colors: cover, bg } = useArtVivid((tape.ep ? tape.ep.art : np?.art) || undefined)
   const [c1, c2, c3] = ledPalette(preset && ART_PRESETS[preset] ? ART_PRESETS[preset].colors : cover)
   const n = distinct, cs: [string, string, string] = [c1, c2, c3]
-  const on = party || forced
+  const on = party || forced || music
   const style = { '--c1': c1, '--c2': c2, '--c3': c3, '--wall': bg ? checkWall(bg, cs) : partnerTone(cs, 0, n), '--k1': partnerTone(cs, 0, n), '--k2': partnerTone(cs, 1, n), '--k3': partnerTone(cs, 2, n),
     '--w1': whiteTone(c1), '--w2': whiteTone(c2), '--w3': whiteTone(c3) } as CSSProperties
-  return { on, style: on ? style : undefined }
+  return { on, style: on ? style : undefined, music }
 }
 
 /**

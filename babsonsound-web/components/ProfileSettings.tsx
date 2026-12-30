@@ -16,6 +16,7 @@ import { cleanInstagram } from '@/lib/instagram'
 import InstagramLink from '@/components/InstagramLink'
 import ShowReminders from '@/components/ShowReminders'
 import InviteLink from '@/components/InviteLink'
+import { levelerEnabled, setLeveler } from '@/lib/spectrum'
 
 /** How many other members use the same phone number / Instagram handle. A count only, never who. */
 function useShared(refresh: unknown) {
@@ -273,6 +274,23 @@ function PhoneChange() {
 }
 
 /** A tappable row that opens its content in place. */
+/** Loudness leveling (lib/leveler.ts), on this device. */
+function LevelSwitch() {
+  const [on, setOn] = useState(true)
+  useEffect(() => { queueMicrotask(() => setOn(levelerEnabled())) }, [])
+  return (
+    <div className="sk-raised rounded-2xl p-5">
+      <div className="flex items-center justify-between gap-4">
+        <div>
+          <p className="text-br-dk-text text-sm font-semibold">Even out loudness</p>
+          <p className="text-br-dk-sub text-sm mt-1">No song plays much louder or quieter than the last, on this device.</p>
+        </div>
+        <button role="switch" aria-checked={on} onClick={() => { setLeveler(!on); setOn(!on) }} className="sk-switch shrink-0"><span className="sk-knob" /></button>
+      </div>
+    </div>
+  )
+}
+
 function Row({ title, hint, open, onToggle, children }: { title: string; hint?: string; open: boolean; onToggle: () => void; children?: React.ReactNode }) {
   return (
     <div className="sk-raised rounded-2xl">
@@ -416,6 +434,7 @@ export default function ProfileSettings() {
             </div>
           </div>
         )}
+        <LevelSwitch />
         <ErrorText>{error}</ErrorText>
 
         {aboutLater && <Row title="About you" open={open === 'about'} onToggle={() => toggle('about')}><AboutYou onSaved={loadMe} /></Row>}

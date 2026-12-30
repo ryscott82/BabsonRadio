@@ -1,4 +1,5 @@
 'use client'
+import { LEVEL_KEY, fromDb, gainFor, levelerOn, nextLoudness, rmsOf } from './leveler.ts'
 
 import { useEffect, type RefObject } from 'react'
 import { BAND_HZ, DEFAULT_BOOST, type BoostSettings } from './boostDefaults'
@@ -33,7 +34,7 @@ export function probeCors(url: string): Promise<boolean> {
   return corsProbe
 }
 
-interface Tap { ctx: AudioContext; an: AnalyserNode; data: Uint8Array<ArrayBuffer>; master: GainNode; direct: GainNode; dry: GainNode; drive: GainNode; wet: GainNode; ex: GainNode; eq: BiquadFilterNode[]; crunchHp: BiquadFilterNode; comp: DynamicsCompressorNode }
+interface Tap { level: GainNode; ctx: AudioContext; an: AnalyserNode; data: Uint8Array<ArrayBuffer>; master: GainNode; direct: GainNode; dry: GainNode; drive: GainNode; wet: GainNode; ex: GainNode; eq: BiquadFilterNode[]; crunchHp: BiquadFilterNode; comp: DynamicsCompressorNode }
 /** The sound is held back this long before the speakers while the analyser hears it right away, so the lights line up with what you hear. */
 export const AUDIO_DELAY_MS = 216
 
@@ -73,7 +74,10 @@ export function attachSpectrum(el: HTMLAudioElement): boolean {
     out.delayTime.value = AUDIO_DELAY_MS / 1000
     const master = ctx.createGain()
     master.gain.value = masterLevel
-    out.connect(master); master.connect(ctx.destination)
+    // Loudness leveling (lib/leveler.ts): a slow gain plus a gentle safety limiter, between the delay and the volume.
+    const level = ctx.createGain(), guard = ctx.createDynamicsCompressor()
+    guard.threshold.value = -3; guard.knee.value = 6; guard.ratio.value = 8; guard.attack.value = 0.004; guard.release.value = 0.2
+    out.connect(level); level.connect(guard); guard.connect(master); master.connect(ctx.destination)
     src.connect(an) // analyser is a side branch; the sound itself goes src -> gain -> speakers
     // Sound path: src -> direct -> speakers while the knob is at or below 100% (untouched). Past 100% the sound goes through
     // dry + a saturated copy (drive -> tube-style shaper -> wet), summed and rounded off by a soft clipper.
@@ -105,7 +109,7 @@ export function attachSpectrum(el: HTMLAudioElement): boolean {
     let node: AudioNode = bus
     for (const f of eq) { node.connect(f); node = f }
     node.connect(comp); comp.connect(clip); clip.connect(lim); lim.connect(out)
-    const tap: Tap = { ctx, an, data: new Uint8Array(new ArrayBuffer(an.frequencyBinCount)), master, direct, dry, drive, wet, ex, eq, crunchHp, comp }
+    const tap: Tap = { level, ctx, an, data: new Uint8Array(new ArrayBuffer(an.frequencyBinCount)), master, direct, dry, drive, wet, ex, eq, crunchHp, comp }
     taps.set(el, tap); current = tap
     setBoostDb(boostDb)
     // Phones keep a new audio context asleep (and put it to sleep again after a call, a lock or a tab switch) until it is woken from a tap.
@@ -116,6 +120,7 @@ export function attachSpectrum(el: HTMLAudioElement): boolean {
       document.addEventListener('visibilitychange', () => { if (!document.hidden) wakeSpectrum() })
     }
     el.addEventListener('playing', wakeSpectrum)
+    runLeveler(el, tap)
     return true
   } catch { return false }
 }
@@ -561,4 +566,31 @@ export function useLedSpectrum(ref: RefObject<HTMLElement | null>, playing: bool
     raf = requestAnimationFrame(tick)
     return () => { cancelAnimationFrame(raf); box.dataset.real = 'false' }
   }, [ref, playing, segments])
+}
+
+// ── loudness leveling ──
+let levelOn: boolean | null = null
+/** Turn leveling on or off (Profile > Even out loudness). Remembered on this device. */
+export function setLeveler(on: boolean) {
+  levelOn = on
+  try { localStorage.setItem(LEVEL_KEY, on ? '1' : '0') } catch { /* not remembered */ }
+  const t = current
+  if (t && !on) t.level.gain.setTargetAtTime(1, t.ctx.currentTime, 0.5)
+}
+export const levelerEnabled = () => (levelOn ??= levelerOn())
+
+function runLeveler(el: HTMLAudioElement, t: Tap) {
+  const buf = new Float32Array(new ArrayBuffer(t.an.fftSize * 4))
+  let loud: number | null = null, last = performance.now()
+  const step = () => {
+    const now = performance.now(), dt = (now - last) / 1000
+    last = now
+    if (el.paused || t.ctx.state !== 'running' || !levelerEnabled()) return
+    t.an.getFloatTimeDomainData(buf)
+    loud = nextLoudness(loud, rmsOf(buf), dt)
+    t.level.gain.setTargetAtTime(fromDb(gainFor(loud)), t.ctx.currentTime, 1.5) // slow: no pumping on a beat
+  }
+  setInterval(step, 120)
+  // A new song resets the reading a little faster: the first seconds count more.
+  el.addEventListener('play', () => { loud = null })
 }

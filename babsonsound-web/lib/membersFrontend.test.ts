@@ -26,7 +26,7 @@ test('the main bar is Live, Events, Library, About (Schedule became Events; Memb
 test('guests only get Live and Events; hosting adds Host', () => {
   assert.deepEqual(linksFor({ isGuest: true, hosting: false }).map(l => l.label), ['Live', 'Events'])
   assert.equal(linksFor({ isGuest: false, hosting: true }).at(-1)?.label, 'Host')
-  assert.equal(linksFor({ isGuest: false, hosting: false }).length, 4)
+  assert.deepEqual(linksFor({ isGuest: false, hosting: false }).map(l => l.label), ['Live', 'Events', 'Library', 'Studio', 'About'])
 })
 test('old addresses keep working: /shows goes to the Library, /browse too, show pages are untouched', () => {
   assert.deepEqual(LEGACY_REDIRECTS.find(r => r.source === '/shows'), { source: '/shows', destination: '/library#shows' })
@@ -48,7 +48,7 @@ test('the Library is the record shelf: shows on the shelves, episode search for 
   assert.match(r, /\/api\/episodes\?q=/); assert.match(r, /function LibraryColumn/)
 })
 test('Host a show is first in the profile menu for students, and absent for guests', () => {
-  assert.deepEqual(profileMenu({ isStudent: true, isGuest: false, staff: false }).map(l => l.label), ['Profile'])
+  assert.deepEqual(profileMenu({ isStudent: true, isGuest: false, staff: false }).map(l => l.label), ['Profile Settings'])
   assert.ok(!profileMenu({ isStudent: true, isGuest: false, staff: false }).some(l => l.label === 'Host a show' || l.label === 'Members'))
   assert.ok(profileMenu({ isStudent: true, isGuest: false, staff: true }).some(l => l.label === 'Settings'))
   assert.doesNotMatch(src('components/Nav.tsx'), /Request a spot/)

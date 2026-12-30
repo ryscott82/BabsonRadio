@@ -25,6 +25,7 @@ import ProfileSettings from '@/components/ProfileSettings'
 import HostShow from '@/components/HostShow'
 import AddSongs from './AddSongs'
 import ScheduleEvent from './ScheduleEvent'
+import { DESK_TAB_EVENT } from '@/lib/deskTab'
 
 interface MeTraining { studioExpiresAt?: number | null; radioExpiresAt?: number | null; studioExpired?: boolean; radioExpired?: boolean }
 interface MineShow { title: string; startAt: number; status: string }
@@ -311,6 +312,9 @@ function Screen({ m, compact = false }: { m: Member; compact?: boolean }) {
       else if (q.get('tab') === 'recordings') setTab('recorded')
       else if (q.get('tab') === 'account') setTab('account')
     })
+    const go = (e: Event) => { const t = (e as CustomEvent<string>).detail; if (t === 'account') setTab('account') }
+    window.addEventListener(DESK_TAB_EVENT, go)
+    return () => window.removeEventListener(DESK_TAB_EVENT, go)
   }, [])
   const base = m.now
   const weekDays = useMemo(() => (base ? buildDays(base, 7 * (week + 1)).slice(week * 7) : []), [base, week])

@@ -8,7 +8,8 @@ import { usePathname } from 'next/navigation'
 import { useAuth } from '@/contexts/AuthContext'
 import { signOut } from '@/lib/auth'
 import { LINKS } from '@/lib/links'
-import { activeHref, linksFor, profileMenu } from '@/lib/siteNav'
+import { PROFILE_SETTINGS_HREF, activeHref, linksFor, profileMenu } from '@/lib/siteNav'
+import { DESK_TAB_EVENT } from '@/lib/deskTab'
 import { avatarHex } from '@/lib/profile'
 import { useLiveBundle } from '@/lib/liveStore'
 import { flipTheme } from '@/components/ThemeToggle'
@@ -86,21 +87,16 @@ export default function TopBar({ fixed = false }: { fixed?: boolean }) {
           {canHost && <Link href="/profile?host=1" className="holder alu wide-only"><span>Host a show</span></Link>}
           <a href={LINKS.join} target="_blank" rel="noopener noreferrer" className="holder alu wide-only"><span>Join Babson Sound</span></a>
           {user ? (
-            isAdmin || isDirector ? (
-              <button type="button" className="avatar" style={{ '--c': color } as CSSProperties} aria-label="Profile menu" aria-expanded={profile}
-                      onClick={() => { click('switch'); setProfile(p => !p); setMenu(false) }}>{initials}</button>
-            ) : (
-              <Link href="/profile" className="avatar" style={{ '--c': color } as CSSProperties} aria-label="Your profile" onClick={() => click('switch')}>{initials}</Link>
-            )
+            <button type="button" className="avatar" style={{ '--c': color } as CSSProperties} aria-label="Profile menu" aria-expanded={profile}
+                    onClick={() => { click('switch'); setProfile(p => !p); setMenu(false) }}>{initials}</button>
           ) : (
             <Link href="/auth" className="holder alu"><span>Sign in</span></Link>
           )}
           {profile && (
             <div className="pmenu" role="menu" style={{ top: 48 }}>
-              {pm.map(m => <Link key={m.href} href={m.href} role="menuitem">{m.label}</Link>)}
-              {isGuest && <Link href="/delete-account" role="menuitem">Delete account</Link>}
+              {pm.map(m => <Link key={m.href} href={m.href} role="menuitem" onClick={() => { if (m.href === PROFILE_SETTINGS_HREF) window.dispatchEvent(new CustomEvent(DESK_TAB_EVENT, { detail: 'account' })) }}>{m.label}</Link>)}
               <hr />
-              <button type="button" role="menuitem" onClick={() => { setProfile(false); void signOut() }}>Sign out</button>
+              <button type="button" role="menuitem" onClick={() => { setProfile(false); void signOut() }}>Log Out</button>
             </div>
           )}
         </div>

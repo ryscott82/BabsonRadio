@@ -10,11 +10,15 @@ export const NAV_LINKS: NavLink[] = [
   { href: '/about', label: 'About' },
 ]
 
+export const STUDIO_LINK: NavLink = { href: '/profile', label: 'Studio' }
+
 /** Guests (not a Babson, Olin or Wellesley email) only have Live and Events. */
 export function linksFor(o: { isGuest: boolean; hosting: boolean; arts?: boolean }): NavLink[] {
   if (o.isGuest) return NAV_LINKS.filter(l => l.href === '/' || l.href === '/events')
+  // Students get a Studio tab (Ryan, Dec 28): the studio computer desk (bookings, hosting, recordings), which used to open from the profile picture.
   // BabsonARTS staff (signed in) also get a BabsonARTS tab: their communications portal.
-  const base = o.hosting ? [...NAV_LINKS, { href: '/host', label: 'Host' }] : NAV_LINKS
+  const withStudio = [...NAV_LINKS.slice(0, 3), STUDIO_LINK, ...NAV_LINKS.slice(3)]
+  const base = o.hosting ? [...withStudio, { href: '/host', label: 'Host' }] : withStudio
   return o.arts ? [...base, { href: '/arts', label: 'BabsonARTS' }] : base
 }
 
@@ -34,14 +38,15 @@ export function activeHref(pathname: string, href: string): boolean {
   if (href === '/arts') return pathname === '/arts' || pathname.startsWith('/arts/')
   if (href === '/eboard') return pathname === '/eboard' || pathname.startsWith('/eboard/')
   if (href === '/') return pathname === '/'
+  if (href === '/profile') return pathname === '/profile' || pathname === '/studio' || pathname.startsWith('/studio/')
   if (href === '/library') return pathname === '/library' || pathname.startsWith('/library/') || pathname === '/shows' || pathname.startsWith('/shows/')
   return pathname.startsWith(href)
 }
 
-/** The profile menu: Host a show is the first thing for a student. */
+/** The profile menu (Ryan, Dec 28): Profile Settings for everyone, plus the staff portal for staff. Log Out sits under it. */
+export const PROFILE_SETTINGS_HREF = '/profile?tab=account'
 export function profileMenu(o: { isStudent: boolean; isGuest: boolean; staff: boolean; staffHref?: string; staffLabel?: string }): { href: string; label: string }[] {
-  const out: { href: string; label: string }[] = [{ href: '/profile', label: 'Profile' }]
-  // Host a show and Members are already in the top bar and the phone menu, so the profile menu doesn't repeat them.
+  const out: { href: string; label: string }[] = [{ href: PROFILE_SETTINGS_HREF, label: 'Profile Settings' }]
   if (o.staff) out.push({ href: o.staffHref ?? '/admin', label: o.staffLabel ?? 'Settings' }) // Admins: Settings. E-board: their resource pages.
   return out
 }

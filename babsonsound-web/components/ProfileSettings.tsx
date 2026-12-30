@@ -15,6 +15,7 @@ import { normalizeUS } from '@/lib/phone'
 import { cleanInstagram } from '@/lib/instagram'
 import InstagramLink from '@/components/InstagramLink'
 import ShowReminders from '@/components/ShowReminders'
+import InviteLink from '@/components/InviteLink'
 
 /** How many other members use the same phone number / Instagram handle. A count only, never who. */
 function useShared(refresh: unknown) {
@@ -296,7 +297,7 @@ export default function ProfileSettings() {
   const [hosting, setHosting] = useState(false)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
-  const [open, setOpen] = useState<'' | 'color' | 'about' | 'ratings' | 'report' | 'phone' | 'instagram'>('')
+  const [open, setOpen] = useState<'' | 'color' | 'about' | 'ratings' | 'report' | 'phone' | 'instagram' | 'invite'>('')
   const [showDelete, setShowDelete] = useState(false)
   const [pw, setPw] = useState('')
   const [setupName, setSetupName] = useState('')
@@ -422,6 +423,8 @@ export default function ProfileSettings() {
         {member && <Row title="Phone number" open={open === 'phone'} onToggle={() => toggle('phone')}><PhoneChange /></Row>}
 
         {member && <Row title="Instagram" open={open === 'instagram'} onToggle={() => toggle('instagram')}><InstagramEdit /></Row>}
+
+        <Row title="Invite friends" hint="Your own link to Babson Radio" open={open === 'invite'} onToggle={() => toggle('invite')}><InviteLink /></Row>
 
         <Row title="Report a bug or suggest a feature" open={open === 'report'} onToggle={() => toggle('report')}><ReportForm /></Row>
 

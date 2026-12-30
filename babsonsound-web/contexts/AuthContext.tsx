@@ -2,7 +2,7 @@
 
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react'
 import { type User } from 'firebase/auth'
-import { apiGet, onAuthChange, getUserDoc, refreshUser } from '@/lib/auth'
+import { api, apiGet, onAuthChange, getUserDoc, refreshUser } from '@/lib/auth'
 import type { SetupState } from '@/lib/setup'
 import { devDemoSession } from '@/lib/devDemo'
 
@@ -96,6 +96,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setGrace(typeof tokenResult?.claims.graceUntil === 'number' ? tokenResult.claims.graceUntil : 0)
         setUserDoc((await getUserDoc(firebaseUser.uid).catch(() => null)) as UserDoc | null)
         setMe(await loadMe())
+        // Arrived on someone's invite link (/r/<code>)? Credit it once; the server only counts brand-new accounts.
+        if (typeof document !== 'undefined' && document.cookie.includes('br_ref=')) void api('/api/referrals/claim', {}).catch(() => {})
       } else {
         setUserDoc(null)
         setMe(null)

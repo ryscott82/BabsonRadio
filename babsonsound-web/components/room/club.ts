@@ -8,6 +8,7 @@ import { DEFAULT_LIGHTS, type LightTuning } from '@/lib/audioLight'
 import { getArtTest, onPartyChange, setColorChanging, useParty } from '@/lib/party'
 import { ART_PRESETS } from '@/components/ArtTheme'
 import { currentTheme, flipTheme } from '@/components/ThemeToggle'
+import { checkWall } from '@/lib/wallCheck'
 
 // "Lights match the album": at night, when the host (or an admin, or the music setting) turned on the color-changing background,
 // the room's LED strips chase through the cover's colors and the snake plant's uplight takes them too. Evening look only.
@@ -83,7 +84,7 @@ export function useClub(): { on: boolean; style: CSSProperties | undefined } {
   const [c1, c2, c3] = ledPalette(preset && ART_PRESETS[preset] ? ART_PRESETS[preset].colors : cover)
   const n = distinct, cs: [string, string, string] = [c1, c2, c3]
   const on = party || forced
-  const style = { '--c1': c1, '--c2': c2, '--c3': c3, '--wall': bg || partnerTone(cs, 0, n), '--k1': partnerTone(cs, 0, n), '--k2': partnerTone(cs, 1, n), '--k3': partnerTone(cs, 2, n),
+  const style = { '--c1': c1, '--c2': c2, '--c3': c3, '--wall': bg ? checkWall(bg, cs) : partnerTone(cs, 0, n), '--k1': partnerTone(cs, 0, n), '--k2': partnerTone(cs, 1, n), '--k3': partnerTone(cs, 2, n),
     '--w1': whiteTone(c1), '--w2': whiteTone(c2), '--w3': whiteTone(c3) } as CSSProperties
   return { on, style: on ? style : undefined }
 }

@@ -9,6 +9,7 @@ import { fmtTime } from '@/lib/episodePlayer'
 import { click } from './sound'
 import type { RoomShow } from './RoomShell'
 import { episodePath } from '@/lib/episodeLink'
+import ShowCover from './ShowCover'
 
 interface Ep { id: string; title: string; audio: boolean; duration: number; publishedAt: number; isPublic: boolean }
 
@@ -23,6 +24,7 @@ export default function Gatefold({ show, bg, onClose }: { show: RoomShow; bg: st
   const path = usePathname()
   const onHome = path === '/' || path.startsWith('/episode/') // only the home page has the record player
   const [eps, setEps] = useState<{ id: string; list: Ep[] } | null>(null)
+  const [closed, setClosed] = useState(true)
   useEffect(() => {
     let live = true
     getEpisodesByShow(show.id).then(r => {
@@ -38,6 +40,8 @@ export default function Gatefold({ show, bg, onClose }: { show: RoomShow; bg: st
   const list = eps?.id === show.id ? eps.list : null
   const meta = [show.hostNames?.join(' and '), show.category].filter(Boolean).join(' · ') || 'Babson Radio'
   const count = list ? list.length : show.totalEpisodes ?? 0
+  // First the closed sleeve with the show's details on its cover; a tap opens it.
+  if (closed) return <div className="gfold-scrim" onClick={onClose}><ShowCover show={show} bg={bg} onOpen={() => { click('switch'); setClosed(false) }} onClose={onClose} /></div>
   return (
     <div className="gfold-scrim" onClick={onClose}>
       <div className="gfold" role="dialog" aria-modal="true" aria-label={`${show.name}, opened`} style={{ ['--gc' as string]: bg }} onClick={e => e.stopPropagation()}>

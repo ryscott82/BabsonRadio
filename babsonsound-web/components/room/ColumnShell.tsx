@@ -4,13 +4,20 @@ import './room.css'
 import './column.css'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import TopBar from './TopBar'
-import { FooterPlate } from './RoomShell'
+import { FooterPlate, useEvening } from './RoomShell'
+import { useClub, useClubBeat } from './club'
 
 /** The listening room on phones and tablets: the walnut top bar, one green bay per shelf, the base with the footer plate. Hidden from 800 px up (tablets of 11 inches and up get the room). */
 export default function ColumnShell({ children }: { children: ReactNode }) {
+  // Club lights on phones too (Ryan, Dec 28: bring the flashing lights back to mobile): each bay glows in the cover's colors and pulses with the music.
+  const ref = useRef<HTMLDivElement>(null)
+  const clubState = useClub()
+  const evening = useEvening()
+  const on = clubState.on && evening
+  useClubBeat(ref, on)
   return (
     <div className="room-col">
-      <div className="room colr">
+      <div ref={ref} className={`room colr${on ? ' club' : ''}`} style={on ? clubState.style : undefined}>
         <TopBar />
         <div className="ccol">{children}</div>
         <div className="basep"><FooterPlate flow /></div>

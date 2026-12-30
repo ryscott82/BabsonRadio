@@ -978,3 +978,5 @@ main.hw-main:has(.room-page) { padding-top: var(--setup-h, 0px); padding-bottom:
 .poster .tapekey:hover { background: rgba(255, 255, 255, .85) }
 .poster .tapekey:active { transform: translateY(1px); box-shadow: none }
 .poster .tapekey:focus-visible { outline: 2px solid currentColor; outline-offset: 2px }
+/* Beat-driven lights follow the music frame by frame (Ryan, Dec 28: lights in sync, no delay): no easing on top of club.ts's own attack. */
+.room.club[data-beat] .chead { transition: none; }

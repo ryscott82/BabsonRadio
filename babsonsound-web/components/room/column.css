@@ -123,3 +123,17 @@
 .room.tbar .fullsk { display: none; border: 0; cursor: pointer; }
 .room.tbar .fullsk > span { min-width: 40px; padding: 0; }
 @media (min-width: 800px) { .room.tbar .fullsk { display: inline-grid; } }
+
+/* Club lights in the column (phones): the shelf strip takes the cover colors and the wall of each bay is washed by them (behind the things on
+   the shelf, so the cover keeps its true colors); both pulse with the music (club.ts sets --e1..3). */
+.room.colr.club .pb::before { opacity: 1; background: linear-gradient(90deg, var(--c1), var(--c2), var(--c3), var(--c1)); background-size: 240% 100%; animation: club-chase 7s linear infinite;
+  box-shadow: 0 0 8px 2px color-mix(in srgb, var(--c1) 70%, transparent), 0 0 22px 8px color-mix(in srgb, var(--c2) 35%, transparent); }
+.room.colr.club.club .pb { --ge: var(--e1, .5);
+  background-image: radial-gradient(ellipse 90% 55% at 50% 0%, color-mix(in srgb, var(--c1) calc(15% + var(--ge) * 45%), transparent), transparent 75%),
+                    radial-gradient(ellipse 55% 45% at 0% 100%, color-mix(in srgb, var(--c2) calc(10% + var(--ge) * 35%), transparent), transparent 70%),
+                    radial-gradient(ellipse 55% 45% at 100% 100%, color-mix(in srgb, var(--c3) calc(10% + var(--ge) * 35%), transparent), transparent 70%),
+                    linear-gradient(rgba(6,6,12,.6), rgba(6,6,12,.78)), url(/room/greenwall.jpg);
+  background-size: auto, auto, auto, auto, 700px auto; }
+.room.colr.club .pb:nth-child(4n+3) { --ge: var(--e2, .5); }
+.room.colr.club .pb:nth-child(6n+5) { --ge: var(--e3, .5); }
+.room.colr.club[data-beat] .pb::before { opacity: calc(.35 + .65 * var(--e1, 0)); }

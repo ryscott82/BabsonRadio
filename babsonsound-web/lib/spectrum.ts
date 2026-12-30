@@ -37,6 +37,15 @@ export function probeCors(url: string): Promise<boolean> {
 interface Tap { level: GainNode; ctx: AudioContext; an: AnalyserNode; data: Uint8Array<ArrayBuffer>; master: GainNode; direct: GainNode; dry: GainNode; drive: GainNode; wet: GainNode; ex: GainNode; eq: BiquadFilterNode[]; crunchHp: BiquadFilterNode; comp: DynamicsCompressorNode }
 /** The sound is held back this long before the speakers while the analyser hears it right away, so the lights line up with what you hear. */
 export const AUDIO_DELAY_MS = 216
+/** The output latency the 216 ms was tuned with (a Mac's built-in speakers). */
+const TUNED_OUTPUT_S = 0.015
+/** The hold-back for this device: speakers that already lag (Bluetooth headphones, some phones) need less, so the lights stay on the beat
+ *  everywhere (Ryan, Dec 28: EQ and lights in sync with no delay). Never below zero. */
+export function soundDelay(ctx: { outputLatency?: number; baseLatency?: number }): number {
+  const lag = (Number.isFinite(ctx.outputLatency) ? ctx.outputLatency! : 0) + (Number.isFinite(ctx.baseLatency) ? ctx.baseLatency! : 0)
+  if (!lag) return AUDIO_DELAY_MS / 1000
+  return Math.max(0, Math.min(1, AUDIO_DELAY_MS / 1000 + TUNED_OUTPUT_S - lag))
+}
 
 let wakeHooked = false
 let settings: BoostSettings = { ...DEFAULT_BOOST, bands: [...DEFAULT_BOOST.bands] }
@@ -71,7 +80,7 @@ export function attachSpectrum(el: HTMLAudioElement): boolean {
     an.fftSize = 2048; an.smoothingTimeConstant = 0.15; an.minDecibels = -90; an.maxDecibels = -6
     const src = ctx.createMediaElementSource(el)
     const out = ctx.createDelay(1)
-    out.delayTime.value = AUDIO_DELAY_MS / 1000
+    out.delayTime.value = soundDelay(ctx)
     const master = ctx.createGain()
     master.gain.value = masterLevel
     // Loudness leveling (lib/leveler.ts): a slow gain plus a gentle safety limiter, between the delay and the volume.
@@ -120,6 +129,9 @@ export function attachSpectrum(el: HTMLAudioElement): boolean {
       document.addEventListener('visibilitychange', () => { if (!document.hidden) wakeSpectrum() })
     }
     el.addEventListener('playing', wakeSpectrum)
+    const retune = () => { out.delayTime.setTargetAtTime(soundDelay(ctx), ctx.currentTime, 0.05) }
+    el.addEventListener('playing', () => setTimeout(retune, 600))
+    navigator.mediaDevices?.addEventListener?.('devicechange', () => setTimeout(retune, 800))
     runLeveler(el, tap)
     return true
   } catch { return false }

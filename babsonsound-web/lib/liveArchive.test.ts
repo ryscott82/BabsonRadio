@@ -88,7 +88,7 @@ test('the show page keeps the public list for the server, then lists students-on
   const read = (p: string) => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8')
   assert.match(read('app/shows/[slug]/page.tsx'), /<ShowEpisodes showId=\{show\.id\}/)
   assert.match(read('components/ShowEpisodes.tsx'), /getEpisodesByShow\(showId\)/)
-  assert.match(read('components/EpisodeCard.tsx'), /episode\.audio \? `\/episode\//)
+  assert.match(read('components/EpisodeCard.tsx'), /episode\.audio \? episodePath\(episode\)/)
   assert.match(read('lib/firestore.ts'), /azUniqueId/)
 })
 

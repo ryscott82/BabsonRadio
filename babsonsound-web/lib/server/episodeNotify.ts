@@ -3,6 +3,7 @@ import { Timestamp, type Firestore } from 'firebase-admin/firestore'
 import { adminAuth } from './admin'
 import { mailConfigured, sendTemplate, handled } from './mailer'
 import { episodeNoticeId } from '../recordingsCore'
+import { episodePath } from '../episodeLink'
 
 /**
  * Right after a show is first published as an episode, email each connected person (recorder, crew, hosts) a link to it.
@@ -19,7 +20,7 @@ export async function notifyEpisodeReady(db: Firestore, episodeId: string, title
     if (prof.get('unsubscribed') === true) return false
     const claim = db.collection('episodeNotices').doc(episodeNoticeId(episodeId, uid))
     try { await claim.create({ uid, episodeId, at: Timestamp.now() }) } catch { return false } // already sent
-    const ok = handled(await sendTemplate('episodeReady', user.email, { show_title: title, episode_url: `https://babsonradio.com/episode/${encodeURIComponent(episodeId)}`, attach }))
+    const ok = handled(await sendTemplate('episodeReady', user.email, { show_title: title, episode_url: `https://babsonradio.com${episodePath({ id: episodeId, title })}`, attach }))
     if (!ok) await claim.delete().catch(() => {})
     return ok
   }))

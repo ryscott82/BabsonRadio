@@ -13,6 +13,7 @@ import TermsGate from '@/components/TermsGate'
 import AudioLightConfig from '@/components/AudioLightConfig'
 import GuestFence from '@/components/GuestFence'
 import SignInModal from '@/components/SignInModal'
+import TapeAddress from '@/components/TapeAddress'
 import { THEME_SCRIPT } from '@/lib/themeScript'
 
 // Colors the browser's address bar to match the walnut top bar. ThemeToggle and the head script follow the chosen theme.
@@ -54,6 +55,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <SetupPrompt />
           <TermsGate />
           <AudioLightConfig />
+          <TapeAddress />
           <main className="hw-stage hw-main relative z-[1] pt-[calc(4rem+var(--setup-h,0px))] pb-12 flex-1">
             <AnnouncementBanner />
             {children}

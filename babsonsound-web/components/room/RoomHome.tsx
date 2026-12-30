@@ -51,6 +51,7 @@ import Sleeves, { featuredItems } from './Sleeves'
 import { bayBounds, homeSpots, roomLayout } from './geometry'
 import { Arm3D, Pivot3D } from './Arm3D'
 import { click, scratch } from './sound'
+import { episodePath } from '@/lib/episodeLink'
 
 const COVER = '/room/default-cover.jpg' // the beaver sleeve: the cover whenever a track has no album art
 const clock = (ms: number) => new Date(ms).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })
@@ -253,7 +254,7 @@ function Poster({ np, a, x = 0, y = 0, flow = false }: { np: NowPlaying | null; 
             <button type="button" className="ink tapekey" onClick={() => seekTape(tape.cur - BACK_SEC)}>Back {BACK_SEC}</button>
             <button type="button" className="ink tapekey" onClick={() => seekTape(tape.cur + FORWARD_SEC)}>Forward {FORWARD_SEC}</button>
             <button type="button" className="ink tapekey"
-                    onClick={() => { const link = `${window.location.origin}/episode/${encodeURIComponent(tp.id)}`; navigator.clipboard?.writeText(link).then(() => { setCopied(true); setTimeout(() => setCopied(false), 3000) }).catch(() => {}) }}>{copied ? 'Link copied' : 'Share'}</button>
+                    onClick={() => { const link = `${window.location.origin}${episodePath(tp)}`; navigator.clipboard?.writeText(link).then(() => { setCopied(true); setTimeout(() => setCopied(false), 3000) }).catch(() => {}) }}>{copied ? 'Link copied' : 'Share'}</button>
             <button type="button" className="ink tapekey" style={{ marginLeft: 'auto' }} onClick={backToLive}>Back to live</button>
           </div>
         )}

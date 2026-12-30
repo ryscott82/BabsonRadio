@@ -8,6 +8,7 @@ import { playEpisode } from '@/lib/roomTape'
 import { fmtTime } from '@/lib/episodePlayer'
 import { click } from './sound'
 import type { RoomShow } from './RoomShell'
+import { episodePath } from '@/lib/episodeLink'
 
 interface Ep { id: string; title: string; audio: boolean; duration: number; publishedAt: number; isPublic: boolean }
 
@@ -65,7 +66,7 @@ export default function Gatefold({ show, bg, onClose }: { show: RoomShow; bg: st
                 <span className="gf-d">{e.duration ? fmtTime(e.duration) : ''}</span>
                 {onHome && e.audio
                   ? <button type="button" className="gf-pl" aria-label={`Play ${e.title}`} onClick={() => { click('clunk'); void playEpisode({ id: e.id, title: e.title, showName: show.name, art: show.artworkURL || '', duration: e.duration }); onClose() }}>&#9654;</button>
-                  : <Link href={e.audio ? `/episode/${e.id}` : `/shows/${show.slug}#${e.id}`} className="gf-pl" aria-label={`Play ${e.title}`}>&#9654;</Link>}
+                  : <Link href={e.audio ? episodePath({ id: e.id, showName: show.name, title: e.title }) : `/shows/${show.slug}#${e.id}`} className="gf-pl" aria-label={`Play ${e.title}`}>&#9654;</Link>}
               </li>
             ))}
           </ol>

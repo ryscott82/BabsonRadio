@@ -1,3 +1,4 @@
+import { episodePath } from './episodeLink.ts'
 // Pure helpers for the episode player and the shared episode links, so the tests can cover them without a browser.
 
 export const SPEEDS = [1, 1.25, 1.5, 1.75, 2, 0.75] as const
@@ -32,8 +33,8 @@ export const clampTime = (t: number, duration: number) => {
 }
 
 /** The page address for one episode, optionally starting at a time. Whole seconds only. */
-export function episodeLink(origin: string, id: string, startSec = 0): string {
-  const base = `${origin.replace(/\/+$/, '')}/episode/${encodeURIComponent(id)}`
+export function episodeLink(origin: string, id: string, startSec = 0, names: { showName?: string; title?: string } = {}): string {
+  const base = `${origin.replace(/\/+$/, '')}${episodePath({ id, ...names })}`
   const t = Math.floor(startSec)
   return t > 0 ? `${base}?t=${t}` : base
 }

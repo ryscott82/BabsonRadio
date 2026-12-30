@@ -55,11 +55,11 @@ test('the pieces are wired: a public episode opens for anyone, a private one nee
   const api = src('app/api/episodes/[id]/route.ts')
   assert.match(api, /if \(ep\.visibility !== 'public'\) await requireLibrary\(req\)/)
   assert.match(api, /hostUids: _hosts/) // account ids are not sent to the page
-  const page = src('app/episode/[id]/page.tsx')
+  const page = src('app/episode/[...parts]/page.tsx')
   assert.match(page, /episodePreview\(e, showArt\)/)
   assert.match(src('app/api/episodes/[id]/audio/route.ts'), /visibility'\) !== 'public'\) await requireLibrary/)
   const row = src('components/EpisodeRow.tsx')
-  assert.match(row, /<EpisodePlayer ep=\{ep\} autoPlay \/>/); assert.match(row, /\/episode\/\$\{encodeURIComponent\(ep\.id\)\}/)
+  assert.match(row, /<EpisodePlayer ep=\{ep\} autoPlay \/>/); assert.match(row, /href=\{episodePath\(ep\)\}/)
   const player = src('components/EpisodePlayer.tsx')
   for (const w of ['/beaver.png', 'nextSpeed', 'BACK_SEC', 'FORWARD_SEC', 'positionKey', 'episodeLink', 'startAt']) assert.ok(player.includes(w), w)
   assert.match(player, /try \{ localStorage/) // storage can be blocked

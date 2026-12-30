@@ -10,6 +10,7 @@ import { mmss } from '@/lib/membersPage'
 import { click } from './sound'
 import HostAdder from './HostAdder'
 import FlipCounter from './FlipCounter'
+import { episodePath } from '@/lib/episodeLink'
 
 interface Ep { id: string; title: string; description: string; category: string; duration: number; publishedAt: number; visibility: 'public' | 'private'; contributors: string[]; deleteRequested: boolean; hosts?: { id: string; name: string; me: boolean }[] }
 interface Mine { status: AdultStatus; items: Ep[] }
@@ -65,7 +66,7 @@ export default function RecordedShows() {
               </div>
               {ep.hosts && ep.hosts.length > 0 && <div style={{ fontSize: 13, fontWeight: 600 }}>Hosts: {ep.hosts.map(h => h.me ? 'You' : h.name).join(', ')}</div>}
               <div style={{ display: 'flex', gap: 8, marginTop: 6, flexWrap: 'wrap' }}>
-                <Link href={`/episode/${ep.id}`} className="ekey go" style={{ ...small, display: 'inline-grid', placeItems: 'center', padding: '0 12px', textDecoration: 'none' }}>Listen</Link>
+                <Link href={episodePath(ep)} className="ekey go" style={{ ...small, display: 'inline-grid', placeItems: 'center', padding: '0 12px', textDecoration: 'none' }}>Listen</Link>
                 <button type="button" className="ekey" style={small} onClick={() => open(ep, 'edit')}>Edit</button>
                 <button type="button" className="ekey" style={small} onClick={() => open(ep, 'hosts')}>Hosts…</button>
                 {ep.visibility === 'public'

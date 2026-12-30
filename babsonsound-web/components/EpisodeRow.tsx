@@ -3,6 +3,7 @@
 import { useEffect, useRef } from 'react'
 import Link from 'next/link'
 import EpisodePlayer from '@/components/EpisodePlayer'
+import { episodePath } from '@/lib/episodeLink'
 
 export interface Ep {
   id: string; title: string; showName: string; showSlug: string; category: string; description: string
@@ -71,7 +72,7 @@ export function PlayerDialog({ ep, onClose }: { ep: Ep | null; onClose: () => vo
           </div>
           <div className="flex flex-col gap-2 shrink-0">
             <button onClick={onClose} className="sk-key rounded-lg px-3 h-9 text-sm font-display text-br-dk-text">Close</button>
-            <Link href={`/episode/${encodeURIComponent(ep.id)}`} className="sk-key rounded-lg px-3 h-9 inline-flex items-center justify-center text-sm font-display text-br-gold">Open page</Link>
+            <Link href={episodePath(ep)} className="sk-key rounded-lg px-3 h-9 inline-flex items-center justify-center text-sm font-display text-br-gold">Open page</Link>
           </div>
         </div>
       </div>

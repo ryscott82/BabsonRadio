@@ -64,7 +64,7 @@ export default function EpisodePlayer({ ep, startAt = 0, autoPlay = false, timel
   const cycleSpeed = () => { const s = nextSpeed(speed); setSpeed(s); if (audio.current) audio.current.playbackRate = s }
 
   async function share() {
-    const link = episodeLink(window.location.origin, ep.id, withTime ? cur : 0)
+    const link = episodeLink(window.location.origin, ep.id, withTime ? cur : 0, ep)
     try {
       if (navigator.share && window.matchMedia('(pointer: coarse)').matches) { await navigator.share({ title: ep.title, url: link }); return }
       await navigator.clipboard.writeText(link)

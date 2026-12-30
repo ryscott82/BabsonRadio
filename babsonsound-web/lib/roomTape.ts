@@ -4,6 +4,7 @@ import { useSyncExternalStore } from 'react'
 import { apiGet } from '@/lib/auth'
 import { applyVolume, sharedAudio } from '@/lib/spectrum'
 import { clampTime, positionKey, resumeAt } from '@/lib/episodePlayer'
+import { EP_PARAM, epParamOf, episodePath, isEpisodePath } from '@/lib/episodeLink'
 
 // A recorded show playing in the listening room: the record player and the receiver play it instead of the live stream, from AzuraCast
 // (the same audio address the episode page uses). One recording at a time; starting it stops the live stream, and starting the live stream
@@ -91,7 +92,7 @@ export async function playEpisode(ep: TapeEp, opts: { start?: number; quiet?: bo
       if (t > 0) el.currentTime = clampTime(t, d)
     }
     el.addEventListener('loadedmetadata', start)
-    setAddress(ep.id)
+    setAddress(ep)
     await el.play()
   } catch (e) {
     // A browser may refuse to start sound by itself (a shared link): the recording stays on the turntable, ready for Play.
@@ -107,17 +108,26 @@ export function toggleTape() {
 export function seekTape(t: number) { if (audio) { audio.currentTime = clampTime(t, state.len); set({ cur: audio.currentTime }) } }
 export function setTapeVolume(v: number) { level = Math.min(1, Math.max(0, v)); if (audio) applyVolume(audio, level) }
 
-/** The address bar follows the record on the player, so copying it shares that recording (/episode/<id>); back on the radio it is the home page again. */
-function setAddress(id: string) {
+/** The address bar follows the record on the player, so copying it shares that recording: /episode/<show>/<episode>/<short id> on the home
+ *  page, and ?ep=<short id>~<show> on every other page (lib/episodeLink.ts). Back on the radio it is the plain address again. */
+export function setAddress(ep: TapeEp | null) {
   if (typeof window === 'undefined') return
-  const p = window.location.pathname
-  if (id) { if (p === '/' || p.startsWith('/episode/')) window.history.replaceState(null, '', `/episode/${encodeURIComponent(id)}`) }
-  else if (p.startsWith('/episode/')) window.history.replaceState(null, '', '/')
+  const u = new URL(window.location.href)
+  const onPlayer = u.pathname === '/' || isEpisodePath(u.pathname)
+  if (ep) {
+    if (onPlayer) { u.pathname = episodePath(ep); u.searchParams.delete(EP_PARAM) }
+    else u.searchParams.set(EP_PARAM, epParamOf(ep))
+  } else {
+    if (isEpisodePath(u.pathname)) u.pathname = '/'
+    u.searchParams.delete(EP_PARAM)
+  }
+  const next = u.pathname + u.search + u.hash
+  if (next !== window.location.pathname + window.location.search + window.location.hash) window.history.replaceState(window.history.state, '', next)
 }
 
 /** Take the recording off and go back to the live stream (which then waits for Play). */
 export function backToLive() {
-  setAddress('')
+  setAddress(null)
   if (audio) { audio.pause(); audio.removeAttribute('src'); audio.load() }
   set({ ep: null, playing: false, buffering: false, cur: 0, len: 0, err: '' })
 }

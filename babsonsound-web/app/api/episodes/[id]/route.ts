@@ -5,6 +5,7 @@ import { requireLibrary } from '@/lib/server/guests'
 import { toEpisode } from '@/lib/server/episodes'
 import { isEpisodeId, matchSetlist } from '@/lib/episodePlayer'
 import { readTimeline } from '@/lib/trackLog'
+import { resolveEpisodeId } from '@/lib/server/episodeId'
 
 export const runtime = 'nodejs'
 
@@ -12,9 +13,10 @@ export const runtime = 'nodejs'
 // (that is what a shared link needs); a private one needs a signed-in Babson student, like the rest of the Library.
 export async function GET(req: Request, ctx: { params: Promise<{ id: string }> }) {
   return handle(async () => {
-    const { id } = await ctx.params
-    if (!isEpisodeId(id)) throw new HttpError(400, 'Bad episode.')
+    const raw = (await ctx.params).id
+    if (!isEpisodeId(raw)) throw new HttpError(400, 'Bad episode.')
     const db = adminDb()
+    const id = (await resolveEpisodeId(db, raw)) || raw // a short id from a shared link (lib/episodeLink.ts)
     const snap = await db.collection('episodes').doc(id).get()
     if (!snap.exists) throw new HttpError(404, 'Episode not found.', 'BR-EPI-001')
     const ep = toEpisode(snap.id, snap.data()!)

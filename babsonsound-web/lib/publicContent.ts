@@ -1,10 +1,10 @@
 // Shared by the website and the API. Content is PRIVATE (students only) unless a host adult-signs this agreement.
 
-export const PUBLIC_AGREEMENT_VERSION = '2026-10-16'
+// Dec 30 (Ryan): no "I have permission to use this content" tick. The station holds the licenses it needs to stream music.
+export const PUBLIC_AGREEMENT_VERSION = '2026-12-30'
 
 export const PUBLIC_CLAUSES: string[] = [
   'I am 18 or older, and everyone who speaks, performs or appears in this content is 18 or older. No one under 18 is in it.',
-  'I own this content or have permission to share it, including any music, clips or other material in it.',
   'Everyone who speaks or appears in it knows it will be public and has agreed to that.',
   'I understand anyone on the internet, not only Babson students, will be able to watch or listen, and copies may be saved by others.',
   'I can switch it back to private at any time. Switching it back stops new viewers from the site, but cannot remove copies already saved or shared.',

@@ -293,8 +293,8 @@ function LevelSwitch() {
 
 function Row({ title, hint, open, onToggle, children }: { title: string; hint?: string; open: boolean; onToggle: () => void; children?: React.ReactNode }) {
   return (
-    <div className="sk-raised rounded-2xl">
-      <button type="button" aria-expanded={open} onClick={onToggle} className="w-full flex items-center justify-between gap-4 p-5 text-left">
+    <div className="sk-raised rounded-2xl" style={open ? { gridColumn: '1 / -1' } : undefined}>
+      <button type="button" aria-expanded={open} onClick={onToggle} className="w-full h-full flex items-center justify-between gap-4 p-5 text-left">
         <span>
           <span className="block text-br-dk-text text-sm font-semibold">{title}</span>
           {hint && <span className="block text-br-dk-sub text-sm mt-1">{hint}</span>}
@@ -421,6 +421,8 @@ export default function ProfileSettings() {
 
         {member && <ShowReminders />}
 
+        {/* The settings as a grid of keys (Ryan, Dec 28: use the studio computer's width); an opened one spans the whole row. */}
+        <div className="grid gap-3" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(230px, 1fr))' }}>
         {member && <Row title="My ratings" open={open === 'ratings'} onToggle={() => toggle('ratings')}><MyRatings /></Row>}
 
         {member && me && (
@@ -435,7 +437,6 @@ export default function ProfileSettings() {
           </div>
         )}
         <LevelSwitch />
-        <ErrorText>{error}</ErrorText>
 
         {aboutLater && <Row title="About you" open={open === 'about'} onToggle={() => toggle('about')}><AboutYou onSaved={loadMe} /></Row>}
 
@@ -452,6 +453,8 @@ export default function ProfileSettings() {
             <p className="text-br-dk-text text-sm font-semibold">Admin</p>
           </Link>
         )}
+        </div>
+        <ErrorText>{error}</ErrorText>
 
         <div className="text-center space-y-4 pt-2">
           <GhostButton onClick={() => signOut()}>Sign out</GhostButton>

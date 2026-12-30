@@ -3,7 +3,8 @@
 import { shortTitle } from './shortTrack.ts'
 
 export interface Credit { name: string; roles: string[] }
-export interface AlbumTrack { n: number; title: string; length: number } // length in seconds, 0 when unknown
+/** length in seconds, 0 when unknown. The credits file may also say who produced, wrote and played on a single track (shown when the track opens). */
+export interface AlbumTrack { n: number; title: string; length: number; producers?: string[]; writers?: string[]; credits?: Credit[] }
 export interface AlbumInfo {
   artist: string; album: string; year: string; genre: string; label: string
   art: string
@@ -33,6 +34,15 @@ const strs = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x): x is st
 
 function str(v: unknown, max = 300): string { return typeof v === 'string' ? v.trim().slice(0, max) : '' }
 
+function creditsOf(v: unknown): Credit[] {
+  return Array.isArray(v) ? v.flatMap(m => {
+    if (!m || typeof m !== 'object') return []
+    const r = m as Record<string, unknown>
+    const name = str(r.name, 120)
+    return name ? [{ name, roles: strs(r.roles) }] : []
+  }) : []
+}
+
 /** Reads one entry of data/album-credits.json, whatever is missing from it (every part is optional). */
 export function entryToInfo(e: unknown): AlbumInfo | null {
   if (!e || typeof e !== 'object') return null
@@ -43,14 +53,15 @@ export function entryToInfo(e: unknown): AlbumInfo | null {
     if (!t || typeof t !== 'object') return []
     const r = t as Record<string, unknown>
     const title = str(r.title, 200)
-    return title ? [{ n: typeof r.n === 'number' ? r.n : i + 1, title, length: typeof r.length === 'number' && r.length > 0 ? Math.round(r.length) : 0 }] : []
+    if (!title) return []
+    const t0: AlbumTrack = { n: typeof r.n === 'number' ? r.n : i + 1, title, length: typeof r.length === 'number' && r.length > 0 ? Math.round(r.length) : 0 }
+    const producers = strs(r.producers), writers = strs(r.writers), credits = creditsOf(r.musicians)
+    if (producers.length) t0.producers = producers
+    if (writers.length) t0.writers = writers
+    if (credits.length) t0.credits = credits
+    return [t0]
   }) : []
-  const musicians: Credit[] = Array.isArray(o.musicians) ? o.musicians.flatMap(m => {
-    if (!m || typeof m !== 'object') return []
-    const r = m as Record<string, unknown>
-    const name = str(r.name, 120)
-    return name ? [{ name, roles: strs(r.roles) }] : []
-  }) : []
+  const musicians = creditsOf(o.musicians)
   const safeUrl = (u: unknown) => { const s = str(u, 400); return /^https:\/\/(music\.apple\.com|itunes\.apple\.com|open\.spotify\.com)\//.test(s) ? s : '' }
   return { artist, album, year: str(o.year, 8), genre: str(o.genre, 60), label: str(o.label, 100), art: '', appleMusic: safeUrl(o.appleMusic), spotify: safeUrl(o.spotify), tracks,
     producers: strs(o.producers), musicians, writers: strs(o.writers), engineers: strs(o.engineers), source: str(o.source, 80) }

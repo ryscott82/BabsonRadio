@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { albumKey, albumKeyLoose, findAlbum, itunesToInfo, lengthText, mergeInfo, parseCreditsFile, sameTrack } from './albumInfo.ts'
+import { albumKey, albumKeyLoose, entryToInfo, findAlbum, itunesToInfo, lengthText, mergeInfo, parseCreditsFile, sameTrack } from './albumInfo.ts'
 
 test('the key matches the credits file rule: lowercase, no accents, letters digits spaces', () => {
   assert.equal(albumKey('Beyoncé', 'Lemonade!'), 'beyonce|lemonade')
@@ -50,4 +50,12 @@ test('credits win over iTunes where they have something', () => {
   const m = mergeInfo(base, cred)!
   assert.deepEqual(m.producers, ['P'])
   assert.equal(m.tracks.length, 1)
+})
+
+test('per-track producers, writers and players are read when the file has them', () => {
+  const info = entryToInfo({ artist: 'A', album: 'B', tracks: [{ title: 'One', producers: ['P'], writers: ['W'], musicians: [{ name: 'M', roles: ['bass'] }] }, { title: 'Two' }] })!
+  assert.deepEqual(info.tracks[0].producers, ['P'])
+  assert.deepEqual(info.tracks[0].writers, ['W'])
+  assert.deepEqual(info.tracks[0].credits, [{ name: 'M', roles: ['bass'] }])
+  assert.equal(info.tracks[1].producers, undefined)
 })

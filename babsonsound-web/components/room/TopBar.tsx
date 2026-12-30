@@ -80,7 +80,7 @@ export default function TopBar({ fixed = false }: { fixed?: boolean }) {
           <span><i /><i /><i /></span>
         </button>
         <div className="right">
-          <button type="button" className="holder alu lightsk" aria-label="Full screen" title="Full screen (for a big screen, with a QR code to join)" onClick={() => { click('switch'); enterFull() }}>
+          <button type="button" className="holder alu fullsk" aria-label="Full screen" title="Full screen (for a big screen, with a QR code to join)" onClick={() => { click('switch'); enterFull() }}>
             <span><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" /></svg></span>
           </button>
           <button type="button" className="holder alu lightsk" aria-label={lights} title={lights} onClick={() => { click('switch'); flipTheme() }}>

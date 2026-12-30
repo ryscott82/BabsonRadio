@@ -9,7 +9,7 @@ import { usePathname } from 'next/navigation'
 import { useAuth } from '@/contexts/AuthContext'
 import { signOut } from '@/lib/auth'
 import { LINKS, INSTAGRAM_URL } from '@/lib/links'
-import { activeHref, linksFor, profileMenu } from '@/lib/siteNav'
+import { activeHref, linksFor, profileMenu , PROFILE_SETTINGS_HREF } from '@/lib/siteNav'
 import { avatarHex } from '@/lib/profile'
 import { useLiveBundle } from '@/lib/liveStore'
 import { flipTheme } from '@/components/ThemeToggle'
@@ -21,6 +21,8 @@ import { useFillLights } from './useFillLights'
 import { SpotLight, SpotWall } from './ClubSpot'
 import { PosterHandles, PosterLayer, PosterShop, OPEN_SHOP, useHoldToEdit } from './Posters'
 import { usePosters } from '@/lib/posters'
+import { DESK_TAB_EVENT } from '@/lib/deskTab'
+import { enterFull } from '@/lib/fullView'
 
 export interface RoomShow { id: string; slug: string; name: string; category?: string; artworkURL?: string; hostNames?: string[]; totalEpisodes?: number; description?: string }
 
@@ -369,6 +371,9 @@ export function RoomHeader() {
       <div style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: 14, position: 'relative' }}>
         {isBabson && !isGuest && <Link href="/profile?host=1" className="holder alu"><span>Host a show</span></Link>}
         <a href={LINKS.join} target="_blank" rel="noopener noreferrer" className="holder alu"><span>Join Babson Sound</span></a>
+        <button type="button" className="holder alu" aria-label="Full screen" title="Full screen (for a big screen, with a QR code to join)" style={{ border: 0, cursor: 'pointer' }} onClick={() => { click('switch'); enterFull() }}>
+          <span style={{ minWidth: 40, padding: 0 }}><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" /></svg></span>
+        </button>
         {user ? (
           <>
             <button type="button" className="avatar" style={{ '--c': color } as CSSProperties} aria-label="Profile menu" aria-expanded={open}
@@ -377,10 +382,9 @@ export function RoomHeader() {
               <>
                 <button type="button" aria-label="Close the menu" onClick={() => setOpen(false)} style={{ position: 'fixed', inset: 0, background: 'transparent', border: 0, cursor: 'default', zIndex: 39 }} />
                 <div className="pmenu" role="menu">
-                  {menu.map(m => <Link key={m.href} href={m.href} role="menuitem" onClick={() => setOpen(false)}>{m.label}</Link>)}
-                  {isGuest && <Link href="/delete-account" role="menuitem" onClick={() => setOpen(false)}>Delete account</Link>}
+                  {menu.map(m => <Link key={m.href} href={m.href} role="menuitem" onClick={() => { setOpen(false); if (m.href === PROFILE_SETTINGS_HREF) window.dispatchEvent(new CustomEvent(DESK_TAB_EVENT, { detail: 'account' })) }}>{m.label}</Link>)}
                   <hr />
-                  <button type="button" role="menuitem" onClick={() => { setOpen(false); void signOut() }}>Sign out</button>
+                  <button type="button" role="menuitem" onClick={() => { setOpen(false); void signOut() }}>Log Out</button>
                 </div>
               </>
             )}

@@ -119,3 +119,7 @@
 .room.colr .ccol { min-height: calc(100dvh - var(--setup-h, 0px)); }
 .room.colr .basep { z-index: 4; }
 .room.colr .ccol > .pb:nth-last-child(2), .room.colr .ccol > .pb:last-child { flex-grow: 1; }
+/* the full-screen key (lib/fullView.ts): tablets and up */
+.room.tbar .fullsk { display: none; border: 0; cursor: pointer; }
+.room.tbar .fullsk > span { min-width: 40px; padding: 0; }
+@media (min-width: 800px) { .room.tbar .fullsk { display: inline-grid; } }

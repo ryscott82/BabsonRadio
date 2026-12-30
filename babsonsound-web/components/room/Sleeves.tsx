@@ -1,7 +1,12 @@
 'use client'
 
 import { sleeveSpots, catColor, PLACEHOLDER_BGS } from './geometry'
+import { useState } from 'react'
 import { useRoom, type RoomShow } from './RoomShell'
+import { useAlbums } from './useAlbums'
+import AlbumSleeve from './AlbumSleeve'
+import type { AlbumCard } from '@/lib/albumPicks'
+import { click } from './sound'
 
 export interface SleeveItem { key: string; show: RoomShow | null; bg: string; blank?: boolean }
 
@@ -19,10 +24,25 @@ export function featuredItems(shows: RoomShow[], n: number, white = true): Sleev
 export default function Sleeves({ items, firstRow, dim }: { items: SleeveItem[]; firstRow: number; dim?: (s: SleeveItem) => boolean }) {
   const { L, pop, take } = useRoom()
   const spots = sleeveSpots(L, items.length, firstRow)
+  // No blank records (Ryan, Dec 28): the spare places hold real albums from the station's music; click one for its sleeve.
+  const blanks = items.filter(it => it.blank).length
+  const albums = useAlbums(blanks ? 24 : 0)
+  const [open, setOpen] = useState<AlbumCard | null>(null)
+  let bi = 0
   return (
     <>
       {items.map((it, i) => {
         const p = spots[i], s = it.show
+        const al = it.blank ? albums?.[bi++] : undefined
+        if (al) return (
+          <div key={it.key} className={`lean2${dim?.(it) ? ' dim' : ''}`}
+               style={{ left: p.x, top: p.y, width: p.s, height: p.s, transform: `perspective(1400px) rotateX(${p.lean}deg)` }}>
+            <button type="button" className="cover" style={{ background: it.bg }} aria-label={`${al.album} by ${al.artist}: album info`} onClick={() => { click('switch'); setOpen(al) }}>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={al.art.replace(/\d+x\d+bb/, '600x600bb')} alt="" loading="lazy" />
+            </button>
+          </div>
+        )
         const white = !s && !it.blank
         return (
           <div key={it.key} className={`lean2${pop?.key === it.key ? ' gone' : ''}${dim?.(it) ? ' dim' : ''}`}
@@ -39,6 +59,7 @@ export default function Sleeves({ items, firstRow, dim }: { items: SleeveItem[];
           </div>
         )
       })}
+      {open && <AlbumSleeve np={{ artist: open.artist, album: open.album, title: '' }} art={open.art} onClose={() => setOpen(null)} />}
     </>
   )
 }

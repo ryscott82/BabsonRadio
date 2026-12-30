@@ -34,7 +34,10 @@ export function sleevePaint(bg: string, colors: string[]): CSSProperties {
   return { ['--sa' as string]: a, ['--sb' as string]: b, ['--sc' as string]: c, ['--ink' as string]: ink, ['--ink-soft' as string]: light ? 'rgba(29,27,23,.72)' : 'rgba(255,255,255,.78)', ['--ink-line' as string]: light ? 'rgba(29,27,23,.2)' : 'rgba(255,255,255,.22)', ['--ink-hi' as string]: light ? 'rgba(29,27,23,.1)' : 'rgba(255,255,255,.14)' }
 }
 
-function useAlbum(np: NowPlaying | null) {
+/** What the sleeve needs to know: the playing song, or just an album picked from the shelf or the Albums tab (title empty). */
+export type SleeveSong = Pick<NowPlaying, 'artist' | 'album' | 'title'>
+
+function useAlbum(np: SleeveSong | null) {
   const [state, setState] = useState<{ key: string; info: AlbumInfo | null; done: boolean }>({ key: '', info: null, done: false })
   const key = np ? `${np.artist}|${np.album}` : ''
   useEffect(() => {
@@ -66,7 +69,7 @@ function Credits({ info }: { info: AlbumInfo }) {
   )
 }
 
-export default function AlbumSleeve({ np, art, onClose }: { np: NowPlaying | null; art: string; onClose: () => void }) {
+export default function AlbumSleeve({ np, art, onClose }: { np: SleeveSong | null; art: string; onClose: () => void }) {
   const { info, done } = useAlbum(np)
   const [tab, setTab] = useState<'tracks' | 'credits'>('tracks')
   const closeRef = useRef<HTMLButtonElement>(null)
@@ -90,7 +93,7 @@ export default function AlbumSleeve({ np, art, onClose }: { np: NowPlaying | nul
   const tracks = (
     <ol className="als-tracks">
       {info?.tracks.map(t => {
-        const on = !!np && sameTrack(np.title, t.title)
+        const on = !!np?.title && sameTrack(np.title, t.title)
         return <li key={t.n} className={on ? 'on' : ''} aria-current={on ? 'true' : undefined}><span className="n">{on ? <i className="als-eq"><u /><u /><u /></i> : t.n}</span><span className="t">{t.title}</span><span className="l">{lengthText(t.length)}</span></li>
       })}
       {!info && <li className="als-none">{done ? 'The track list for this album is not available right now.' : 'Looking up the track list…'}</li>}

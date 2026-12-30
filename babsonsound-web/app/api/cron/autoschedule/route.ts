@@ -6,6 +6,7 @@ import { runAutoApprove } from '@/lib/server/autoApprove'
 import { runHousekeeping } from '@/lib/server/housekeeping'
 import { notifyAdmins } from '@/lib/server/push'
 import { writeBackupSnapshot } from '@/lib/server/backupSnapshot'
+import { fillAlbumInfo } from '@/lib/server/albums'
 
 export const runtime = 'nodejs'
 
@@ -28,6 +29,8 @@ export async function GET(req: Request) {
     const slots = await runAutoApprove(adminDb()).catch(e => { console.error('[auto approve]', e); return null })
     // Strike flags, released studio bookings, guest deletion after 90 days, finished recordings (lib/server/housekeeping.ts).
     const housekeeping = await runHousekeeping(adminDb()).catch(e => { console.error('[housekeeping]', e); return null })
-    return { ok: true, backup, planned: r.blocks.length, kept: r.kept, slots, housekeeping }
+    // Album covers and track lengths for the Albums tab and the shelves, a batch a day (lib/server/albums.ts).
+    const albums = await fillAlbumInfo(adminDb()).catch(e => { console.error('[album fill]', e); return null })
+    return { ok: true, backup, planned: r.blocks.length, kept: r.kept, slots, housekeeping, albums }
   })
 }

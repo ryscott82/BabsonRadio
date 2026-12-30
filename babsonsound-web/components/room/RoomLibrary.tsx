@@ -13,6 +13,10 @@ import Sleeves, { featuredItems, type SleeveItem } from './Sleeves'
 import { CATEGORY_COLORS } from './geometry'
 import { click } from './sound'
 import Gatefold from './Gatefold'
+import AlbumsList from './AlbumsList'
+import AlbumSleeve from './AlbumSleeve'
+import { useAlbums } from './useAlbums'
+import type { AlbumCard } from '@/lib/albumPicks'
 
 const SHELF = 15 // five shelves of three; the lighting is baked for this many
 
@@ -72,12 +76,14 @@ function Search({ q, setQ, cat, shows, count, onPlay }: { q: string; setQ: (v: s
   // The search bar runs across the whole top shelf; the short category dividers stand below it (Ryan, Dec 13).
   const x = L.pX(L.cx0 + 30, 40), w = L.pX(L.cx0 + L.cw - 30, 40) - x, y = L.rowsC[0][0] + 26
   const line = cat ? `${count} ${count === 1 ? 'show' : 'shows'} in ${cat}` : q.trim() ? `${count} ${count === 1 ? 'show' : 'shows'} match` : `${shows.length} ${shows.length === 1 ? 'show' : 'shows'} on the shelf`
+  const [albums, setAlbums] = useState(false)
   return (
     <div className="searchcard" style={{ left: x, top: y, width: w, zIndex: 20 }}>
-      <label style={{ display: 'block', fontSize: 15, fontWeight: 700, marginBottom: 4 }} htmlFor="libsearch">{hasLibraryAccess ? 'Find a show or episode' : 'Find a show'}</label>
+      <LibTabs albums={albums} setAlbums={setAlbums} />
+      <label style={{ display: 'block', fontSize: 15, fontWeight: 700, marginBottom: 4 }} htmlFor="libsearch">{albums ? 'Find an album' : hasLibraryAccess ? 'Find a show or episode' : 'Find a show'}</label>
       <SearchField id="libsearch" q={q} setQ={setQ} />
-      <div style={{ marginTop: 10, fontSize: 14, fontWeight: 600, color: '#45403a' }}>{line}</div>
-      {found && (
+      {albums ? <AlbumsList q={q} height={300} /> : <div style={{ marginTop: 10, fontSize: 14, fontWeight: 600, color: '#45403a' }}>{line}</div>}
+      {!albums && found && (
         <div style={{ marginTop: 8, maxHeight: 180, overflowY: 'auto', borderTop: '1px solid rgba(27,25,20,.2)' }}>
           {found.length === 0 && <p style={{ margin: '6px 0 0', fontSize: 14, color: '#45403a' }}>No episodes match.</p>}
           {found.slice(0, 12).map(e => (
@@ -89,6 +95,15 @@ function Search({ q, setQ, cat, shows, count, onPlay }: { q: string; setQ: (v: s
       )}
     </div>
   )
+}
+
+/** Shows or Albums (Ryan, Dec 28: "a separate Albums tab" to learn about the music, not to play it). */
+function LibTabs({ albums, setAlbums }: { albums: boolean; setAlbums: (v: boolean) => void }) {
+  const tab = (on: boolean, label: string, v: boolean) => (
+    <button type="button" role="tab" aria-selected={on} onClick={() => { click('switch'); setAlbums(v) }}
+            style={{ border: 0, borderBottom: on ? '3px solid #0b6b47' : '3px solid transparent', background: 'none', padding: '2px 2px 4px', marginRight: 16, cursor: 'pointer', font: "700 16px 'Barlow Semi Condensed', sans-serif", color: on ? '#1b1914' : '#45403a' }}>{label}</button>
+  )
+  return <div role="tablist" aria-label="Library" style={{ display: 'flex', marginBottom: 8 }}>{tab(!albums, 'Shows', false)}{tab(albums, 'Albums', true)}</div>
 }
 
 function Dividers({ cat, setCat }: { cat: string; setCat: (c: string) => void }) {
@@ -115,20 +130,26 @@ function Dividers({ cat, setCat }: { cat: string; setCat: (c: string) => void })
 function LibraryColumn({ shows, q, setQ, cat, setCat, match, onPlay }: { shows: RoomShow[]; q: string; setQ: (v: string) => void; cat: string; setCat: (c: string) => void; match: (s: SleeveItem) => boolean; onPlay: (e: Ep) => void }) {
   const { hasLibraryAccess, found } = useEpisodeSearch(q)
   const [sheet, setSheet] = useState<RoomShow | null>(null)
+  const [albums, setAlbums] = useState(false)
   const list = shows.filter(s => match({ key: s.id, show: s, bg: '' }))
   const searching = q.trim().length > 0
   // At least two shelves of six, like the desktop shelf: real shows first, then blank sleeves and the white "Your show here".
   const shelf = featuredItems(list, Math.max(12, Math.ceil((list.length + 1) / 6) * 6))
   const rows: SleeveItem[][] = []
   for (let i = 0; i < shelf.length; i += 6) rows.push(shelf.slice(i, i + 6))
+  // Real albums in the spare places, like the desktop shelf (no blank records).
+  const shelfAlbums = useAlbums(shelf.filter(f => f.blank).length ? 24 : 0)
+  const [albumOpen, setAlbumOpen] = useState<AlbumCard | null>(null)
+  const blankIndex = new Map(shelf.filter(f => f.blank).map((f, i) => [f.key, i]))
   return (
     <ColumnShell>
       <Bay>
         <div className="searchcard flow" style={{ width: '100%' }}>
-          <label style={{ display: 'block', fontSize: 16, fontWeight: 700, marginBottom: 4 }} htmlFor="libsearch-m">{hasLibraryAccess ? 'Find a show or episode' : 'Find a show'}</label>
+          <LibTabs albums={albums} setAlbums={setAlbums} />
+          <label style={{ display: 'block', fontSize: 16, fontWeight: 700, marginBottom: 4 }} htmlFor="libsearch-m">{albums ? 'Find an album' : hasLibraryAccess ? 'Find a show or episode' : 'Find a show'}</label>
           <SearchField id="libsearch-m" q={q} setQ={setQ} />
-          <div style={{ marginTop: 8, fontSize: 14, fontWeight: 600, color: '#45403a' }}>{list.length} {list.length === 1 ? 'show' : 'shows'}{cat ? ` in ${cat}` : ''}</div>
-          {found && (
+          {albums ? <AlbumsList q={q} height={520} max={120} /> : <div style={{ marginTop: 8, fontSize: 14, fontWeight: 600, color: '#45403a' }}>{list.length} {list.length === 1 ? 'show' : 'shows'}{cat ? ` in ${cat}` : ''}</div>}
+          {!albums && found && (
             <div style={{ marginTop: 8, maxHeight: 220, overflowY: 'auto', borderTop: '1px solid rgba(27,25,20,.2)' }}>
               {found.length === 0 && <p style={{ margin: '6px 0 0', fontSize: 14, color: '#45403a' }}>No episodes match.</p>}
               {found.slice(0, 12).map(e => (
@@ -178,7 +199,16 @@ function LibraryColumn({ shows, q, setQ, cat, setCat, match, onPlay }: { shows: 
                   <span className="nm">{f.show.name}</span>
                 </span>
               </button>
-            ) : f.blank ? (
+            ) : f.blank && !searching && shelfAlbums?.[blankIndex.get(f.key) ?? -1] ? (() => {
+              const al = shelfAlbums[blankIndex.get(f.key)!]
+              return (
+                <button key={f.key} type="button" className="lean2" onClick={() => { click('switch'); setAlbumOpen(al) }} aria-label={`${al.album} by ${al.artist}: album info`}
+                        style={{ border: 0, padding: 0, background: 'none', transform: `perspective(900px) rotateX(${[6, 4, 7, 5, 4, 6][i]}deg)` }}>
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <span className="cover" style={{ background: f.bg }}><img src={al.art.replace(/\d+x\d+bb/, '300x300bb')} alt="" loading="lazy" /></span>
+                </button>
+              )
+            })() : f.blank ? (
               <span key={f.key} className="lean2" aria-hidden style={{ transform: `perspective(900px) rotateX(${[6, 4, 7, 5, 4, 6][i]}deg)` }}><span className="cover" style={{ background: f.bg }} /></span>
             ) : (
               <Link key={f.key} href="/profile" className="lean2" aria-label="Your show here: how to host a show" style={{ transform: `perspective(900px) rotateX(${[6, 4, 7, 5, 4, 6][i]}deg)` }}>
@@ -189,6 +219,7 @@ function LibraryColumn({ shows, q, setQ, cat, setCat, match, onPlay }: { shows: 
         </Bay>
       ))}
       {sheet && <ShowSheet show={sheet} onClose={() => setSheet(null)} />}
+      {albumOpen && <AlbumSleeve np={{ artist: albumOpen.artist, album: albumOpen.album, title: '' }} art={albumOpen.art} onClose={() => setAlbumOpen(null)} />}
     </ColumnShell>
   )
 }

@@ -1,8 +1,16 @@
 [
-  { "id": "blond", "src": "/room/posters/blond.jpg", "title": "Blonde", "ar": 1.5 },
-  { "id": "flower-boy", "src": "/room/posters/flower-boy.jpg", "title": "Flower Boy", "ar": 1.4 },
-  { "id": "gracie-abrams", "src": "/room/posters/gracie-abrams.jpg", "title": "Gracie Abrams", "ar": 1.486 },
-  { "id": "billie-eilish", "src": "/room/posters/billie-eilish.jpg", "title": "Billie Eilish", "ar": 1.5 },
-  { "id": "weeknd-trilogy", "src": "/room/posters/weeknd-trilogy.jpg", "title": "The Weeknd: Trilogy", "ar": 1.495 },
-  { "id": "taylor-swift", "src": "/room/posters/taylor-swift.jpg", "title": "Taylor Swift: The Eras Tour", "ar": 1.571 }
+  {"id": "blond", "src": "/room/posters/blond.jpg", "title": "Blonde", "ar": 1.5},
+  {"id": "flower-boy", "src": "/room/posters/flower-boy.jpg", "title": "Flower Boy", "ar": 1.4},
+  {"id": "gracie-abrams", "src": "/room/posters/gracie-abrams.jpg", "title": "Gracie Abrams", "ar": 1.486},
+  {"id": "billie-eilish", "src": "/room/posters/billie-eilish.jpg", "title": "Billie Eilish", "ar": 1.5},
+  {"id": "weeknd-trilogy", "src": "/room/posters/weeknd-trilogy.jpg", "title": "The Weeknd: Trilogy", "ar": 1.495},
+  {"id": "taylor-swift", "src": "/room/posters/taylor-swift.jpg", "title": "Taylor Swift: The Eras Tour", "ar": 1.571},
+  {"id": "br-jazz", "src": "/room/posters/br-jazz.jpg", "title": "Jazz House", "ar": 1.5},
+  {"id": "br-latenight", "src": "/room/posters/br-latenight.jpg", "title": "Late Night Radio", "ar": 1.5},
+  {"id": "br-vinyl", "src": "/room/posters/br-vinyl.jpg", "title": "Play It Loud", "ar": 1.5},
+  {"id": "br-levels", "src": "/room/posters/br-levels.jpg", "title": "Turn It Up", "ar": 1.5},
+  {"id": "br-beaver", "src": "/room/posters/br-beaver.jpg", "title": "Beaver Beats", "ar": 1.5},
+  {"id": "br-dance", "src": "/room/posters/br-dance.jpg", "title": "Dance Floor", "ar": 1.5},
+  {"id": "br-study", "src": "/room/posters/br-study.jpg", "title": "Study Session", "ar": 1.5},
+  {"id": "br-onair", "src": "/room/posters/br-onair.jpg", "title": "Live from the Radio Room", "ar": 1.5}
 ]

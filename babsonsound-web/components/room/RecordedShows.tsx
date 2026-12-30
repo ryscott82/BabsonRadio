@@ -8,8 +8,9 @@ import type { AdultStatus } from '@/lib/publicContent'
 import { SHOW_CATEGORIES } from '@/lib/recordingsCore'
 import { mmss } from '@/lib/membersPage'
 import { click } from './sound'
+import HostAdder from './HostAdder'
 
-interface Ep { id: string; title: string; description: string; category: string; duration: number; publishedAt: number; visibility: 'public' | 'private'; contributors: string[]; deleteRequested: boolean }
+interface Ep { id: string; title: string; description: string; category: string; duration: number; publishedAt: number; visibility: 'public' | 'private'; contributors: string[]; deleteRequested: boolean; hosts?: { id: string; name: string; me: boolean }[] }
 interface Mine { status: AdultStatus; items: Ep[] }
 
 const field: CSSProperties = { width: '100%', boxSizing: 'border-box', borderRadius: 6, border: '1px solid rgba(0,0,0,.35)', padding: '6px 8px', font: '600 14px inherit', background: '#f4f5f6', color: '#1b1d20' }
@@ -22,7 +23,7 @@ export default function RecordedShows() {
   const [err, setErr] = useState('')
   const [msg, setMsg] = useState('')
   const [busy, setBusy] = useState(false)
-  const [mode, setMode] = useState<{ id: string; kind: 'edit' | 'public' | 'delete' } | null>(null)
+  const [mode, setMode] = useState<{ id: string; kind: 'edit' | 'public' | 'delete' | 'hosts' } | null>(null)
   const [form, setForm] = useState({ title: '', description: '', category: '' })
   const [sig, setSig] = useState<PublicSignature | null>(null)
   const [reason, setReason] = useState('')
@@ -36,7 +37,7 @@ export default function RecordedShows() {
     catch (e) { setErr(e instanceof Error ? e.message : 'Could not save.') }
     setBusy(false)
   }
-  const open = (ep: Ep, kind: 'edit' | 'public' | 'delete') => {
+  const open = (ep: Ep, kind: 'edit' | 'public' | 'delete' | 'hosts') => {
     click('tick'); setErr(''); setMsg(''); setSig(null); setReason('')
     if (mode?.id === ep.id && mode.kind === kind) { setMode(null); return }
     setForm({ title: ep.title, description: ep.description, category: ep.category }); setMode({ id: ep.id, kind })
@@ -60,9 +61,11 @@ export default function RecordedShows() {
                 {ep.publishedAt ? new Date(ep.publishedAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : ''}
                 {ep.duration ? ` · ${mmss(ep.duration)}` : ''} · <b>{ep.visibility === 'public' ? 'Public' : 'Students only'}</b>{ep.deleteRequested ? ' · Deletion requested' : ''}
               </div>
+              {ep.hosts && ep.hosts.length > 0 && <div style={{ fontSize: 13, fontWeight: 600 }}>Hosts: {ep.hosts.map(h => h.me ? 'You' : h.name).join(', ')}</div>}
               <div style={{ display: 'flex', gap: 8, marginTop: 6, flexWrap: 'wrap' }}>
                 <Link href={`/episode/${ep.id}`} className="ekey go" style={{ ...small, display: 'inline-grid', placeItems: 'center', padding: '0 12px', textDecoration: 'none' }}>Listen</Link>
                 <button type="button" className="ekey" style={small} onClick={() => open(ep, 'edit')}>Edit</button>
+                <button type="button" className="ekey" style={small} onClick={() => open(ep, 'hosts')}>Hosts…</button>
                 {ep.visibility === 'public'
                   ? <button type="button" className="ekey" style={small} disabled={busy} onClick={() => run('/api/episodes/visibility', { episodeId: ep.id, public: false }, 'Now for Babson students only.')}>Make private</button>
                   : <button type="button" className="ekey" style={small} onClick={() => open(ep, 'public')}>Make public…</button>}
@@ -77,6 +80,11 @@ export default function RecordedShows() {
                   <label style={{ fontSize: 13, fontWeight: 700 }}>Type<select style={field} value={form.category} onChange={e => setForm(f => ({ ...f, category: e.target.value }))}><option value="">Not set</option>{SHOW_CATEGORIES.map(c => <option key={c}>{c}</option>)}</select></label>
                   <div style={{ display: 'flex', gap: 8 }}><button type="submit" className="ekey go" style={small} disabled={busy || !form.title.trim()}>Save</button><button type="button" className="ekey" style={small} onClick={() => setMode(null)}>Cancel</button></div>
                 </form>
+              )}
+              {m === 'hosts' && (
+                <HostAdder hosts={ep.hosts ?? []} busy={busy}
+                           onAdd={add => run('/api/episodes/hosts', { episodeId: ep.id, add }, 'Added as a host.')}
+                           onRemove={remove => run('/api/episodes/hosts', { episodeId: ep.id, remove }, 'Removed.')} />
               )}
               {m === 'public' && (
                 <div style={{ marginTop: 8, display: 'grid', gap: 8 }}>

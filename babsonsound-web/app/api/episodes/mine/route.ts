@@ -42,9 +42,17 @@ export async function GET(req: Request) {
       db.collection('episodes').where('hostUids', 'array-contains', t.uid).limit(100).get(),
     ])
     await backfillShowIds(db, snap.docs) // older live episodes with no show never reached the Library
+    // Host names for "Hosts" on each show. Ids are only sent so a host can be removed again; emails never leave the server.
+    const hostIds = [...new Set(snap.docs.flatMap(d => ((d.get('hostUids') as string[] | undefined) ?? []).map(String)))]
+    const names = new Map<string, string>()
+    for (let i = 0; i < hostIds.length; i += 100) {
+      for (const u of await db.getAll(...hostIds.slice(i, i + 100).map(u => db.collection('users').doc(u)), { fieldMask: ['firstName', 'lastName', 'displayName'] })) {
+        names.set(u.id, [u.get('firstName') ?? u.get('displayName'), u.get('lastName')].filter(Boolean).join(' ') || 'Member')
+      }
+    }
     const items = snap.docs.map(d => ({ ...toEpisode(d.id, d.data()), deleteRequested: !!d.get('deleteRequest'), rating: String(d.get('rating') ?? '') }))
       .sort((a, b) => b.publishedAt - a.publishedAt)
-      .map(({ hostUids: _h, ...o }) => o) // eslint-disable-line @typescript-eslint/no-unused-vars -- account ids stay on the server
+      .map(({ hostUids, ...o }) => ({ ...o, hosts: hostUids.map(id => ({ id, name: names.get(id) ?? 'Member', me: id === t.uid })) }))
     return { status, items }
   }, { 'Cache-Control': 'private, no-store' })
 }

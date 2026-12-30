@@ -249,12 +249,12 @@ function Poster({ np, a, x = 0, y = 0, flow = false }: { np: NowPlaying | null; 
              onClick={tp ? e => { const r = e.currentTarget.getBoundingClientRect(); seekTape(((e.clientX - r.left) / r.width) * tape.len) } : undefined}><i style={{ width: `${pct}%` }} /></div>
         <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: 3, fontSize: 12, fontWeight: 600, color: '#45403a', visibility: dur > 0 ? 'visible' : 'hidden' }}><span>{mmss(el)}</span><span>{mmss(dur)}</span></div>
         {tp && (
-          <div style={{ display: 'flex', gap: 14, marginTop: 6, fontSize: 15 }}>
-            <button type="button" className="ink" style={{ background: 'none', border: 0, padding: 0, cursor: 'pointer', font: 'inherit' }} onClick={() => seekTape(tape.cur - BACK_SEC)}>Back {BACK_SEC}</button>
-            <button type="button" className="ink" style={{ background: 'none', border: 0, padding: 0, cursor: 'pointer', font: 'inherit' }} onClick={() => seekTape(tape.cur + FORWARD_SEC)}>Forward {FORWARD_SEC}</button>
-            <button type="button" className="ink" style={{ background: 'none', border: 0, padding: 0, cursor: 'pointer', font: 'inherit' }}
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 8, fontSize: 14 }}>
+            <button type="button" className="ink tapekey" onClick={() => seekTape(tape.cur - BACK_SEC)}>Back {BACK_SEC}</button>
+            <button type="button" className="ink tapekey" onClick={() => seekTape(tape.cur + FORWARD_SEC)}>Forward {FORWARD_SEC}</button>
+            <button type="button" className="ink tapekey"
                     onClick={() => { const link = `${window.location.origin}/episode/${encodeURIComponent(tp.id)}`; navigator.clipboard?.writeText(link).then(() => { setCopied(true); setTimeout(() => setCopied(false), 3000) }).catch(() => {}) }}>{copied ? 'Link copied' : 'Share'}</button>
-            <button type="button" className="ink" style={{ background: 'none', border: 0, padding: 0, cursor: 'pointer', font: 'inherit', marginLeft: 'auto' }} onClick={backToLive}>Back to live</button>
+            <button type="button" className="ink tapekey" style={{ marginLeft: 'auto' }} onClick={backToLive}>Back to live</button>
           </div>
         )}
         {links && (

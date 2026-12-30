@@ -1,6 +1,8 @@
 'use client'
 
 import EmojiGlyph from '@/components/EmojiGlyph'
+import { tapeNow } from '@/lib/roomTape'
+import { useEpisodeRain } from '@/components/room/useEpisodeRain'
 import { reactionTheme, type EggRule } from '@/lib/reactionThemes'
 import { useHeld } from '@/lib/settle'
 import { createContext, useCallback, useContext, useEffect, useId, useRef, useState } from 'react'
@@ -101,7 +103,9 @@ function useLiveExtrasState(np: NowPlaying | null) {
     if (!can) { setMsg('Sign in with your school email to react.'); return }
     setMsg(''); rainBurst(e)
     if (tooSoon()) return
-    try { await api('/api/live/reactions', { emoji: e, cid }) }
+    // A recorded show on the turntable: the reaction is saved at this moment of the show, for its hosts and for the next listeners.
+    const tp = tapeNow()
+    try { await (tp.ep ? api(`/api/episodes/${encodeURIComponent(tp.ep.id)}/reactions`, { emoji: e, at: Math.floor(tp.cur) }) : api('/api/live/reactions', { emoji: e, cid })) }
     catch (err) { setMsg(err instanceof Error ? err.message : 'Could not send.') }
   }
 
@@ -171,6 +175,7 @@ const Ctx = createContext<Extras | null>(null)
 /** Holds the live page's shared state (reactions, ratings, set list) so the pieces can sit in different cards. */
 export function LiveExtrasProvider({ np, children }: { np: NowPlaying | null; children: React.ReactNode }) {
   const v = useLiveExtrasState(np)
+  useEpisodeRain(v.invisible)
   return <Ctx.Provider value={v}>{children}</Ctx.Provider>
 }
 function useX(): Extras { const v = useContext(Ctx); if (!v) throw new Error('LiveExtrasProvider missing'); return v }

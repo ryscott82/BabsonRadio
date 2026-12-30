@@ -9,6 +9,7 @@ import { SHOW_CATEGORIES } from '@/lib/recordingsCore'
 import { mmss } from '@/lib/membersPage'
 import { click } from './sound'
 import HostAdder from './HostAdder'
+import FlipCounter from './FlipCounter'
 
 interface Ep { id: string; title: string; description: string; category: string; duration: number; publishedAt: number; visibility: 'public' | 'private'; contributors: string[]; deleteRequested: boolean; hosts?: { id: string; name: string; me: boolean }[] }
 interface Mine { status: AdultStatus; items: Ep[] }
@@ -47,6 +48,7 @@ export default function RecordedShows() {
     <div className="k-body" style={{ gridTemplateColumns: '1fr', overflowY: 'auto' }}>
       <div className="k-well" style={{ alignSelf: 'start' }}>
         <h4>My recorded shows</h4>
+        <FlipCounter />
         <p style={{ margin: '0 0 8px', fontSize: 13, fontWeight: 600 }}>Shows recorded in the studio while you were signed in or added. They are for Babson students unless you make one public. Deleting needs the E-board to approve.</p>
         {err && <p className="k-err" role="alert">{err}</p>}
         {msg && <p className="k-ok2" role="status">{msg}</p>}

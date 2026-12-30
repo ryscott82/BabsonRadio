@@ -24,6 +24,8 @@ const serverSnap = (): Tape => ({ ep: null, playing: false, buffering: false, cu
 const SERVER = serverSnap()
 
 export const useTape = (): Tape => useSyncExternalStore(subscribe, snap, () => SERVER)
+/** The recorded show playing right now, read outside React (reactions use it to save the moment they were tapped). */
+export const tapeNow = (): Tape => state
 
 function stopLive() {
   const live = sharedAudio()

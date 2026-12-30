@@ -971,3 +971,10 @@ main.hw-main:has(.room-page) { padding-top: var(--setup-h, 0px); padding-bottom:
   background: linear-gradient(var(--pdir, 180deg), rgba(255,255,255,.62) 0%, rgba(255,255,255,0) 38%, rgba(0,0,0,0) 48%, rgba(0,0,0,.62) 100%);
   -webkit-mask: var(--pm) center / 100% 100% no-repeat; mask: var(--pm) center / 100% 100% no-repeat; mix-blend-mode: soft-light; opacity: .95; }
 .room.club[data-beat] .plit { opacity: calc(.5 + .5 * var(--pbeat, 0)); }
+
+/* Recorded-show controls on the poster are real keys (Ryan, Dec 28), not text links. */
+.poster .tapekey { appearance: none; cursor: pointer; font: inherit; font-weight: 700; line-height: 1; padding: 7px 10px; min-height: 32px;
+  border-radius: 8px; border: 1.5px solid currentColor; background: rgba(255, 255, 255, .55); box-shadow: 0 1px 0 rgba(0, 0, 0, .18); text-decoration: none }
+.poster .tapekey:hover { background: rgba(255, 255, 255, .85) }
+.poster .tapekey:active { transform: translateY(1px); box-shadow: none }
+.poster .tapekey:focus-visible { outline: 2px solid currentColor; outline-offset: 2px }

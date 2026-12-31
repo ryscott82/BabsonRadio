@@ -2,7 +2,11 @@ import 'server-only'
 import { readFile, stat } from 'node:fs/promises'
 import path from 'node:path'
 import { Timestamp, type Firestore } from 'firebase-admin/firestore'
-import { findAlbum, itunesToInfo, mergeInfo, parseCreditsFile, albumKey, albumKeyLoose, plainAlbum, type AlbumInfo } from '../albumInfo'
+import { findAlbum, mergeInfo, parseCreditsFile, albumKey, type AlbumInfo } from '../albumInfo'
+import { fromItunes } from '../itunesAlbum'
+import { catalogDoc, mergeCatalog, type CatalogAlbum } from '../albumCatalog'
+
+export { fromItunes }
 
 // Albums: the credits in data/album-credits.json, plus what iTunes knows (covers, track lengths). The first time anyone opens an album its full
 // info is saved in albumInfo/{key}, so everyone after gets it at once (the sleeve, the Albums tab and the records on the shelves).
@@ -17,37 +21,16 @@ export async function creditsMap() {
   return credits.map
 }
 
-async function jget(url: string): Promise<unknown> {
-  const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 6000)
-  try { const r = await fetch(url, { signal: ctl.signal }); return r.ok ? await r.json() : null } catch { return null } finally { clearTimeout(t) }
-}
-
-export async function fromItunes(artist: string, album: string, title: string): Promise<AlbumInfo | null> {
-  const want = albumKeyLoose(artist, album)
-  const wantTitle = albumKey('', plainAlbum(album))
-  // Edition notes ("- EP") confuse iTunes search, so it is asked with the plain name, first with the artist, then without.
-  for (const term of [`${artist} ${plainAlbum(album)}`, plainAlbum(album)]) {
-    const found = await jget(`https://itunes.apple.com/search?entity=album&limit=8&country=US&term=${encodeURIComponent(term)}`) as { results?: Record<string, unknown>[] } | null
-    const list = found?.results ?? []
-    const pick = list.find(r => albumKeyLoose(String(r.artistName ?? ''), String(r.collectionName ?? '')) === want)
-      ?? list.find(r => albumKey('', plainAlbum(String(r.collectionName ?? ''))) === wantTitle && albumKey(String(r.artistName ?? ''), '').startsWith(albumKey(artist, '').split('|')[0].slice(0, 6)))
-    if (!pick || typeof pick.collectionId !== 'number') continue
-    const rows = await jget(`https://itunes.apple.com/lookup?entity=song&country=US&id=${pick.collectionId}`) as { results?: unknown[] } | null
-    const info = itunesToInfo(rows?.results ?? [], artist, album)
-    if (info) return info
+/** Every album the site knows: the credits file first, then the station's catalog (ops/albumCatalog, written by scripts/fill-album-art.mjs). */
+let catMemo: { at: number; list: CatalogAlbum[] } | null = null
+export async function allAlbums(db: Firestore): Promise<CatalogAlbum[]> {
+  const credits = [...(await creditsMap()).values()].map(a => ({ artist: a.artist, album: a.album, year: a.year }))
+  if (!catMemo || Date.now() - catMemo.at > 10 * 60_000) {
+    const d = await db.collection(catalogDoc.collection).doc(catalogDoc.id).get().catch(() => null)
+    const list = d?.exists && Array.isArray(d.get('albums')) ? (d.get('albums') as CatalogAlbum[]) : []
+    catMemo = { at: Date.now(), list }
   }
-  // Some albums are not found by name; the song that is playing leads to its album.
-  if (title) {
-    const found = await jget(`https://itunes.apple.com/search?entity=song&limit=10&country=US&term=${encodeURIComponent(`${artist} ${title}`)}`) as { results?: Record<string, unknown>[] } | null
-    const a0 = albumKey(artist, '').split('|')[0]
-    const songs = (found?.results ?? []).filter(r => typeof r.collectionId === 'number' && albumKey(String(r.artistName ?? ''), '').split('|')[0].includes(a0.slice(0, 6)))
-    const pick = songs.find(r => albumKeyLoose(String(r.artistName ?? ''), String(r.collectionName ?? '')) === want) ?? songs[0]
-    if (pick) {
-      const rows = await jget(`https://itunes.apple.com/lookup?entity=song&country=US&id=${pick.collectionId}`) as { results?: unknown[] } | null
-      return itunesToInfo(rows?.results ?? [], artist, album)
-    }
-  }
-  return null
+  return mergeCatalog(credits, catMemo.list)
 }
 
 /** Firestore ids can't hold "/". */
@@ -85,7 +68,7 @@ export async function savedArt(db: Firestore, keys: string[]): Promise<Map<strin
 /** Once a day (the autoschedule cron): look up covers and track lengths for albums nobody has opened yet, within a time budget. */
 export async function fillAlbumInfo(db: Firestore, budgetMs = 20_000, max = 80): Promise<{ looked: number; found: number }> {
   const start = Date.now()
-  const all = [...(await creditsMap()).values()]
+  const all = await allAlbums(db)
   const have = await savedArt(db, all.map(a => albumKey(a.artist, a.album)))
   let looked = 0, found = 0
   for (const a of all) {

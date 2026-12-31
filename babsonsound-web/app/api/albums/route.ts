@@ -1,6 +1,6 @@
 import { adminDb } from '@/lib/server/admin'
 import { handle, requireUser } from '@/lib/server/http'
-import { albumInfo, creditsMap, savedArt } from '@/lib/server/albums'
+import { albumInfo, allAlbums, savedArt } from '@/lib/server/albums'
 import { albumKey } from '@/lib/albumInfo'
 import { dayKey, pickAlbums, shelfAlbums, type AlbumCard } from '@/lib/albumPicks'
 
@@ -15,7 +15,7 @@ export async function GET(req: Request) {
   const shelf = Math.min(40, Math.max(0, Number(new URL(req.url).searchParams.get('shelf')) || 0))
   return handle(async () => {
     const db = adminDb()
-    const base = [...(await creditsMap()).values()].map(a => ({ key: albumKey(a.artist, a.album), artist: a.artist, album: a.album, year: a.year, art: '' }))
+    const base = (await allAlbums(db)).map(a => ({ key: albumKey(a.artist, a.album), artist: a.artist, album: a.album, year: a.year, art: '' }))
     const art = await savedArt(db, base.map(a => a.key))
     for (const a of base) a.art = art.get(a.key) ?? ''
     // Liked artists, when someone is signed in (a shelf call is the same for everyone, so it skips this).

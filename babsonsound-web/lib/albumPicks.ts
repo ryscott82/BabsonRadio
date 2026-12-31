@@ -18,7 +18,7 @@ export function pickAlbums(all: Omit<AlbumCard, 'why'>[], liked: Map<string, num
   const likes = new Map<string, number>()
   for (const [a, n] of liked) likes.set(artistOf(a), (likes.get(artistOf(a)) ?? 0) + n)
   return all.map(a => ({ a, score: likes.get(artistOf(a.artist)) ?? 0, r: hash(`${day}|${a.key}`) }))
-    .sort((x, y) => y.score - x.score || x.r - y.r)
+    .sort((x, y) => y.score - x.score || Number(!!y.a.art) - Number(!!x.a.art) || x.r - y.r) // albums with a cover before bare ones
     .map(({ a, score }) => ({ ...a, why: score > 0 ? 'liked' as const : 'station' as const }))
 }
 
